@@ -33,7 +33,7 @@ jobs:
       - name: Generated agents and signed run-intent schema correspondence
         run: |
           cd "$RUNNER_TEMP/task_core"
-          MIX_ENV=test mix run --no-start -r "$GITHUB_WORKSPACE/scripts/ui_contract/field_algebra.exs" -r "$GITHUB_WORKSPACE/scripts/ui_contract/composition.exs" -r "$GITHUB_WORKSPACE/scripts/ui_contract/generated_agent.exs" -r "$GITHUB_WORKSPACE/scripts/ui_contract/agent_pilot.exs" "$GITHUB_WORKSPACE/scripts/ui_contract/generated_agent_test.exs"
+          MIX_ENV=test mix run --no-start -r "$GITHUB_WORKSPACE/scripts/ui_contract/field_algebra.exs" -r "$GITHUB_WORKSPACE/scripts/ui_contract/composition.exs" -r "$GITHUB_WORKSPACE/apps/agent_core/lib/agent_core/execution_port.ex" -r "$GITHUB_WORKSPACE/apps/agent_core/lib/agent_core/profiles.ex" -r "$GITHUB_WORKSPACE/apps/agent_core/lib/agent_core/capabilities.ex" -r "$GITHUB_WORKSPACE/apps/agent_core/lib/agent_core/preflight.ex" -r "$GITHUB_WORKSPACE/scripts/ui_contract/generated_agent.exs" -r "$GITHUB_WORKSPACE/scripts/ui_contract/agent_pilot.exs" "$GITHUB_WORKSPACE/scripts/ui_contract/generated_agent_test.exs"
       - name: Inventory receive decoder correspondence
         run: elixir -r apps/inventory_core/lib/inventory_core/wire.ex -r scripts/ui_contract/field_algebra.exs -r scripts/ui_contract/inventory_pilot.exs scripts/ui_contract/inventory_test.exs
       - name: Composable workspace refusal controls

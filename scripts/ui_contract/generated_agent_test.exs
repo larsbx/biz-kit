@@ -53,6 +53,44 @@ defmodule BizKit.UI.GeneratedAgentTest do
     assert {:error, :invalid_generated_agent} = GeneratedAgent.candidate(@definition, @scope, fn _ -> "bad" end)
   end
 
+  defmodule Adapter do
+    @behaviour AgentCore.ExecutionPort
+    def launch(_, _, _), do: raise("preview must never launch")
+    def poll(_), do: raise("preview must never poll")
+    def cancel(_, _), do: raise("preview must never cancel")
+  end
+
+  test "reviewed definition binds real AgentCore preflight without returning runtime secrets" do
+    manifest = %{"id" => "profile1", "version" => 1,
+      "adapter_module" => Atom.to_string(Adapter),
+      "parameters" => %{"capabilities" => %{"features" => ["text"],
+        "data_classes" => ["internal"], "regions" => ["local"],
+        "max_duration_ms" => 30_000, "max_output_bytes" => 4096}}}
+    registry = %{"profile1" => %{id: "profile1", approved: true, adapter: Adapter, manifest: manifest}}
+    profile_digest = hash(manifest)
+    {:ok, c} = draft(%{@definition | "profile_digest" => Base.encode16(profile_digest, case: :lower)})
+    req = %{"features" => ["text"], "data_classes" => ["internal"], "region" => "local",
+      "max_duration_ms" => 30_000, "max_output_bytes" => 4096}
+    run = %{run_id: "run1", intent_event_id: "intent1",
+      ticket: %{"chapter_id" => "chapter", "tenant_id" => "tenant", "project_id" => "project",
+        "task_id" => "task1", "task_version" => 1, "source_event_id" => "event1",
+        "definition_digest" => String.duplicate("e", 64)},
+      execution_profile_id: "profile1", execution_profile_digest: {:bytes, profile_digest},
+      max_duration_ms: 30_000, max_output_bytes: 4096}
+    preview = fn r, reg, requirements ->
+      GeneratedAgent.preflight_preview(c, review(c), @scope, r, reg, requirements, &hash/1, &hash/1)
+    end
+    assert {:ok, %{effect: :offline_only, run_id: "run1", execution_profile_id: "profile1"}} = preview.(run, registry, req)
+    for changed <- [put_in(run, [:ticket, "task_id"], "other"),
+      %{run | execution_profile_digest: {:bytes, <<0::256>>}},
+      %{run | execution_profile_id: "other"}] do
+      assert {:error, :generated_agent_preflight_unavailable} = preview.(changed, registry, req)
+    end
+    assert {:error, :generated_agent_preflight_unavailable} = preview.(run, put_in(registry, ["profile1", :approved], false), req)
+    assert {:error, :generated_agent_preflight_unavailable} = preview.(run, registry, %{req | "features" => ["tool_calls"]})
+    assert {:error, :generated_agent_preflight_unavailable} = preview.(run, registry, %{req | "max_duration_ms" => 40_000})
+  end
+
   test "run intent descriptors correspond to actual TaskCore registry, with no authority inputs" do
     assert {:ok, r} = AgentPilot.command("TaskAgentRunRequestedV1")
     assert Enum.all?(r.fields, fn {_, f} -> f.mode == :context end)

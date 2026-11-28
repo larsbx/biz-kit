@@ -42,7 +42,12 @@ this increment does not implement catalog persistence or collision handling.
 The two actual TaskCore agent run intent event schemas are checked
 against explicit offline field mappings. All launch-request fields are
 trusted context; only cancellation reason is an input. These are ledger
-event descriptors, not new HTTP actions. AgentCore runtime remains unchanged.
+event descriptors, not new HTTP actions. AgentCore runtime remains unchanged. A separate offline preview calls the real
+AgentCore.Preflight.prepare/4 only after exact reviewed task, scope, profile
+ID/digest and requested-feature matching against host-derived requirements.
+The output is limited to run/profile identifiers and an inert effect marker.
+It does not authenticate the run or requirements, claim a lease, or launch.
+The fixture's adapter raises if launch, poll or cancel is called.
 
 Lean proves abstract exact digest/scope/purpose/active review conditions and
 authority preservation by an inert presentation operation. These are not
@@ -53,5 +58,5 @@ fields, unapproved review, cross-scope refusal and candidate-only composition.
 Next: source-pinned artifact generation and custody, host-controlled
 review and catalog admission with uniqueness and exact task selection
 bindings, Quint current-authority/lease interleavings, actual AgentCore
-preflight/host correspondence, and authenticated renderer. Generated
+host authorization and coordinator correspondence, and authenticated renderer. Generated
 workspace proposals must undergo the same closed composition checks.

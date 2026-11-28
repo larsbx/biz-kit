@@ -38,6 +38,32 @@ defmodule BizKit.UI.GeneratedAgent do
   end
   def catalog_entry(_, _, _, _), do: {:error, :generated_agent_unavailable}
 
+  @doc """
+  Offline correspondence preview over a fresh, independently authorized run
+  and host-derived requirements. A match is not a launch or lease. Never
+  return the executable adapter or profile configuration to the UI.
+  """
+  def preflight_preview(candidate, review, scope, run, registry, requirements, hash_definition, hash_profile) do
+    with {:ok, _} <- catalog_entry(candidate, review, scope, hash_definition),
+         true <- run_matches?(candidate.definition, scope, run, requirements),
+         {:ok, plan} <- AgentCore.Preflight.prepare(run, registry, hash_profile, requirements) do
+      {:ok, %{effect: :offline_only, run_id: plan.run_id,
+              execution_profile_id: plan.execution_profile_id}}
+    else
+      _ -> {:error, :generated_agent_preflight_unavailable}
+    end
+  end
+
+  defp run_matches?(d, {c, t, p}, %{ticket: ticket, execution_profile_id: id,
+                    execution_profile_digest: {:bytes, <<_::256>> = digest}}, requirements)
+       when is_map(ticket) and is_map(requirements) do
+    {ticket["chapter_id"], ticket["tenant_id"], ticket["project_id"]} == {c, t, p} and
+      ticket["task_id"] == d["task_id"] and id == d["profile_id"] and
+      Base.encode16(digest, case: :lower) == d["profile_digest"] and
+      requirements["features"] == d["requested_features"]
+  end
+  defp run_matches?(_, _, _, _), do: false
+
   defp valid?(d, {c, t, p}) do
     Enum.sort(Map.keys(d)) == Enum.sort(@keys) and d["version"] === 1 and
       Enum.all?([c, t, p, d["task_id"], d["profile_id"]], &matches?(@id, &1)) and
