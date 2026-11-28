@@ -81,4 +81,19 @@ defmodule BizKit.UI.ContractTest do
     assert {:error, :invalid_resource_descriptor} =
       V1.validate_resource(d, %{b | predecessors: [%{task_id: "a"}]})
   end
+  test "verified task descriptors contribute components to an offline workspace" do
+    assert {:ok, cancel} = TaskPilot.command("TaskCancelledV1")
+    resource = TaskPilot.resource()
+    assert cancel.effect == :offline_only and resource.effect == :offline_only
+    scope = {"chapter", "tenant", "project"}
+    catalog = %{
+      resource.id => %{scope: scope, renderer: :graph, effect: resource.effect, inputs: %{}, outputs: %{}},
+      "task.cancel" => %{scope: scope, renderer: :form, effect: cancel.effect, inputs: %{}, outputs: %{}}
+    }
+    spec = %{version: 1, connections: [], layout: %{kind: :stack, children: [
+      %{kind: :component, id: "dependencies", component: resource.id},
+      %{kind: :component, id: "cancel", component: "task.cancel"}
+    ]}}
+    assert {:ok, %{effect: :offline_only}} = BizKit.UI.Composition.compile(spec, catalog, scope)
+  end
 end

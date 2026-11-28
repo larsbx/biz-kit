@@ -1,5 +1,9 @@
 ExUnit.start()
 
+# Same isolated locale startup as CommerceCore's own test helper.
+Application.put_env(:localize, :otp_app, :localize)
+{:ok, _apps} = Application.ensure_all_started(:localize)
+
 defmodule BizKit.UI.ValueTest do
   use ExUnit.Case, async: true
   alias BizKit.UI.{CommercePilot, Value}
