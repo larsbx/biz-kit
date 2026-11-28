@@ -235,6 +235,7 @@
         "apps/coop_substrate/lib/coop_substrate/history_archive/governance.ex",
         "apps/coop_substrate/lib/coop_substrate/history_archive/ledger_reader.ex",
         "apps/coop_substrate/lib/coop_substrate/history_archive/preflight.ex",
+        "apps/coop_substrate/lib/coop_substrate/key_fence.ex",
         "apps/coop_substrate/lib/coop_substrate/knowledge.ex",
         "apps/coop_substrate/lib/coop_substrate/log.ex",
         "apps/coop_substrate/lib/coop_substrate/log/serializer.ex",
