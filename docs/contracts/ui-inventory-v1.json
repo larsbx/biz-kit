@@ -702,6 +702,7 @@
       "source_files": [
         "apps/research_core/README.md",
         "apps/research_core/lib/research_core/access.ex",
+        "apps/research_core/lib/research_core/signed_reviews.ex",
         "apps/research_core/mix.exs"
       ]
     },
