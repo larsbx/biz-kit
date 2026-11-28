@@ -4,7 +4,7 @@ defmodule BizKit.UI.V1 do
   A descriptor is valid only relative to an explicitly supplied canonical source.
   """
 
-  @types [:string, :int, :hash, :pubkey, :bool, :bytes, :any]
+  alias BizKit.UI.FieldAlgebra
   @context ~w(tenant_id project_id task_id expected_version principal_id authorization_event_id lifecycle_version)
   @inputs %{"TaskStartedV1" => [], "TaskCancelledV1" => ["reason"]}
   @resource_types %{chapter_id: :string, tenant_id: :string, project_id: :string,
@@ -36,14 +36,10 @@ defmodule BizKit.UI.V1 do
     MapSet.disjoint?(MapSet.new(Map.keys(req)), MapSet.new(Map.keys(opt))) and
       exact?(fields, Map.keys(req) ++ Map.keys(opt)) and
       exact?(fields, @context ++ Map.fetch!(@inputs, id)) and
-      Enum.all?(fields, fn {name, field} ->
-        required = Map.has_key?(req, name)
-        type = Map.get(if(required, do: req, else: opt), name)
-
-        exact?(field, [:type, :required, :mode]) and type in @types and
-          field.type === type and field.required === required and
-          field.mode == if(name in Map.fetch!(@inputs, id), do: :input, else: :context)
-      end)
+      FieldAlgebra.check(fields, Map.new(Map.merge(req, opt), fn {name, type} ->
+        {name, %{type: type, required: Map.has_key?(req, name),
+                 mode: if(name in Map.fetch!(@inputs, id), do: :input, else: :context)}}
+      end))
   end
 
   defp fields?(_, _, _), do: false
