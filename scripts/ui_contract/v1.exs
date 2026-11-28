@@ -7,6 +7,9 @@ defmodule BizKit.UI.V1 do
   @types [:string, :int, :hash, :pubkey, :bool, :bytes, :any]
   @context ~w(tenant_id project_id task_id expected_version principal_id authorization_event_id lifecycle_version)
   @inputs %{"TaskStartedV1" => [], "TaskCancelledV1" => ["reason"]}
+  @resource_types %{chapter_id: :string, tenant_id: :string, project_id: :string,
+                    task_id: :string, state: :string, version: :int, blocked: :bool,
+                    predecessors: :task_edges, successors: :task_edges}
   @command_keys [:version, :id, :source, :fields, :roles, :disclosure, :stream, :move, :effect]
 
   def validate_command(d, source, move) when is_map(d) and is_map(source) do
@@ -53,9 +56,11 @@ defmodule BizKit.UI.V1 do
          true <- d.source == :task_dependency_projection,
          true <- d.scope == [:chapter_id, :tenant_id, :project_id],
          true <- d.identity == d.scope ++ [:task_id],
-         true <- exact?(d.fields, Map.keys(record)),
+         true <- exact?(record, Map.keys(@resource_types)),
+         true <- exact?(d.fields, Map.keys(@resource_types)),
          true <- Enum.all?(d.fields, fn {key, field} ->
            exact?(field, [:type, :mode]) and field.mode == :internal and
+             field.type == Map.fetch!(@resource_types, key) and
              value_type?(field.type, Map.fetch!(record, key))
          end),
          true <- d.relations == %{predecessors: :same_project_task, successors: :same_project_task},

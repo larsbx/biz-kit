@@ -72,6 +72,8 @@ defmodule BizKit.UI.ContractTest do
     assert Enum.map(b.predecessors, & &1.task_id) == ["a"]
     refute b.blocked
     assert {:error, :invalid_resource_descriptor} = V1.validate_resource(d, Map.put(b, :secret, "x"))
+    assert {:error, :invalid_resource_descriptor} =
+      V1.validate_resource(%{d | fields: Map.delete(d.fields, :chapter_id)}, Map.delete(b, :chapter_id))
     assert {:error, :invalid_resource_descriptor} = V1.validate_resource(d, %{b | version: "3"})
     assert {:error, :invalid_resource_descriptor} = V1.validate_resource(%{d | effect: :write}, b)
     assert {:error, :invalid_resource_descriptor} =
