@@ -29,6 +29,7 @@ lake env leanchecker --fresh --verbose BizKitCommercialLineage
 lake env leanchecker --fresh --verbose BizKitResearchCore
 lake env leanchecker --fresh --verbose BizKitUI
 lake env leanchecker --fresh --verbose BizKitUIValues
+lake env leanchecker --fresh --verbose BizKitUIQuantities
 bash check_lineage_fixtures.sh
 bash check_inventory_fixtures.sh
 
@@ -43,7 +44,7 @@ cp lean-toolchain "$scratch/audit/lean-toolchain"
 
 # The audit selects declarations by defining MODULE, not their namespace.
 # Auditing only BizKitEventProofs would omit BizKitBundles and BizKitLeases.
-for root in BizKitLeases BizKitBundles BizKitDispatch BizKitDispatchSpatial BizKitEventProofs BizKitOutcomeAdmission BizKitInventory BizKitInventoryLocations BizKitCommerce BizKitCommercialSetoff BizKitCommercialAdmission BizKitProcurementContract BizKitAgentTask BizKitDriverExclusivity BizKitDriverExclusivityE3 BizKitScf BizKitCommercialLineage BizKitResearchCore BizKitUI BizKitUIValues; do
+for root in BizKitLeases BizKitBundles BizKitDispatch BizKitDispatchSpatial BizKitEventProofs BizKitOutcomeAdmission BizKitInventory BizKitInventoryLocations BizKitCommerce BizKitCommercialSetoff BizKitCommercialAdmission BizKitProcurementContract BizKitAgentTask BizKitDriverExclusivity BizKitDriverExclusivityE3 BizKitScf BizKitCommercialLineage BizKitResearchCore BizKitUI BizKitUIValues BizKitUIQuantities; do
   lake env "$scratch/audit/.lake/build/bin/axiom-audit" \
     --root "$root" --allow propext,Classical.choice,Quot.sound
 done
