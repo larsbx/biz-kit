@@ -63,6 +63,9 @@ defmodule ProofBankCore.Portfolio do
     # Registered without review by owner decision (2026-11-08).
     {"procurement_host", :hosted, :conformance,
      "A command must be re-signed only after an explicit pre-append clock refusal, and never after an outcome that may have committed."},
+    # Inventory reconciliation; the new requirement remains unreviewed and inert.
+    {"research_core", :capability, :conformance,
+     "Record-specific narrator and community consent must remain independent; release eligibility must not itself authorize publication or access."},
     {"restaurant_core", :capability, :conformance,
      "A restaurant event must be admitted only when signed by a device a governance grant authorized for that action."},
     {"restaurant_host", :hosted, :conformance,
