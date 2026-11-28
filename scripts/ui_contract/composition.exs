@@ -5,8 +5,8 @@ defmodule BizKit.UI.Composition do
   The caller must obtain catalog and scope from the host, not a request.
   """
   @containers [:stack, :grid, :tabs]
-  @kinds [:table, :detail, :form, :board, :graph, :chart, :timeline]
-  @types [:task_ref, :order_ref, :stock_ref, :product_ref, :trip_ref]
+  @kinds [:table, :detail, :form, :board, :graph, :chart, :timeline, :agent_panel]
+  @types [:task_ref, :order_ref, :stock_ref, :product_ref, :trip_ref, :agent_candidate_ref, :agent_run_ref]
   @id ~r/\A[a-z][a-z0-9_.-]{0,79}\z/
 
   def compile(spec, catalog, scope) when is_map(spec) and is_map(catalog) do

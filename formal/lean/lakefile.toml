@@ -1,6 +1,6 @@
 name = "BizKitEventProofs"
 version = "0.1.0"
-defaultTargets = ["BizKitLeases", "BizKitBundles", "BizKitDispatch", "BizKitDispatchSpatial", "BizKitEventProofs", "BizKitOutcomeAdmission", "BizKitInventory", "BizKitInventoryLocations", "BizKitCommerce", "BizKitCommercialSetoff", "BizKitCommercialAdmission", "BizKitProcurementContract", "BizKitAgentTask", "BizKitDriverExclusivity", "BizKitDriverExclusivityE3", "BizKitScf", "BizKitCommercialLineage", "BizKitResearchCore", "BizKitUI", "BizKitUIValues", "BizKitUIQuantities", "BizKitUIComposition"]
+defaultTargets = ["BizKitLeases", "BizKitBundles", "BizKitDispatch", "BizKitDispatchSpatial", "BizKitEventProofs", "BizKitOutcomeAdmission", "BizKitInventory", "BizKitInventoryLocations", "BizKitCommerce", "BizKitCommercialSetoff", "BizKitCommercialAdmission", "BizKitProcurementContract", "BizKitAgentTask", "BizKitDriverExclusivity", "BizKitDriverExclusivityE3", "BizKitScf", "BizKitCommercialLineage", "BizKitResearchCore", "BizKitUI", "BizKitUIValues", "BizKitUIQuantities", "BizKitUIComposition", "BizKitUIGeneratedAgent"]
 
 [[lean_lib]]
 name = "BizKitLeases"
@@ -67,3 +67,6 @@ name = "BizKitUIQuantities"
 
 [[lean_lib]]
 name = "BizKitUIComposition"
+
+[[lean_lib]]
+name = "BizKitUIGeneratedAgent"
