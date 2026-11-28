@@ -1,0 +1,32 @@
+name: UI descriptor V1
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  descriptor:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Verify tested revision
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+      - uses: erlef/setup-beam@v1
+        with:
+          otp-version: '27.3.4'
+          elixir-version: '1.19.0'
+      - name: Compile portable TaskCore and run live source correspondence
+        run: |
+          cp -R apps/task_core "$RUNNER_TEMP/task_core"
+          cd "$RUNNER_TEMP/task_core"
+          MIX_ENV=test mix compile --warnings-as-errors
+          MIX_ENV=test mix run --no-start -r "$GITHUB_WORKSPACE/apps/coop_substrate/lib/coop_substrate/feed/view.ex" -r "$GITHUB_WORKSPACE/scripts/ui_contract/v1.exs" -r "$GITHUB_WORKSPACE/scripts/ui_contract/task_pilot.exs" "$GITHUB_WORKSPACE/scripts/ui_contract/contract_test.exs"
