@@ -26,6 +26,37 @@ defmodule BizKit.UI.GenerationCustody do
   end
   def build_from(_, _, _, _, _, _, _, _), do: {:error, :generation_custody_unavailable}
 
+  @doc """
+  Rebuild a custody-bound review packet. Each independently supplied checking
+  receipt must have exactly one custody locator for its evidence bytes.
+  The evidence content is not interpreted or accepted as a proof here.
+  """
+  def review_from(bound, request, source, catalog, scope, principal, reader, hash,
+                  receipts, policy, evidence_locators)
+      when is_map(bound) and is_list(receipts) and is_map(evidence_locators) and
+           is_map(source) and is_function(reader, 3) and is_function(hash, 1) do
+    with %{package: package, artifact_receipt: artifact_receipt} <- bound,
+         {:ok, bytes} <- read_verified(reader, principal, scope, artifact_receipt, source[:artifact_digest]),
+         {:ok, packet} <- Generation.review_packet(package, request, bytes, source, catalog, scope, hash, receipts, policy),
+         true <- MapSet.new(Map.keys(evidence_locators)) == MapSet.new(Enum.map(receipts, & &1.obligation_id)),
+         true <- length(Enum.uniq(Map.values(evidence_locators))) == map_size(evidence_locators),
+         true <- artifact_receipt not in Map.values(evidence_locators),
+         true <- Enum.all?(receipts, fn receipt ->
+           match?({:ok, _}, read_verified(reader, principal, scope,
+             evidence_locators[receipt.obligation_id], receipt.evidence_digest))
+         end) do
+      {:ok, %{packet: packet, artifact_receipt: artifact_receipt, evidence_locators: evidence_locators}}
+    else
+      _ -> {:error, :generation_custody_unavailable}
+    end
+  end
+  def review_from(_, _, _, _, _, _, _, _, _, _, _), do: {:error, :generation_custody_unavailable}
+
+  def review(bound, request, source, catalog, scope, principal, receipts, policy, locators) do
+    review_from(bound, request, source, catalog, scope, principal,
+      &CoopSubstrate.ArtifactCustody.read/3, &GenerationCanonical.hash!/1, receipts, policy, locators)
+  end
+
   # Recheck the exact receipt bytes at use time; a historical receipt or
   # missing object is not sufficient. No data returned on failure.
   def read_verified(reader, principal, scope, receipt, expected)

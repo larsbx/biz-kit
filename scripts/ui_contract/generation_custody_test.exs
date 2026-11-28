@@ -101,4 +101,29 @@ defmodule BizKit.UI.GenerationTest do
     assert {:error, :generation_custody_unavailable} =
       BizKit.UI.GenerationCustody.build_from(request(), @source, %{}, @scope, "agent", "receipt", reader, hash)
   end
+  test "checking evidence is independently rehashed before forming inert review packet" do
+    alias BizKit.UI.{GenerationCustody, GenerationCanonical}
+    hash = &GenerationCanonical.hash!/1
+    evidence = %{"r1" => "checker evidence one", "r2" => "checker evidence two"}
+    read = fn
+      "operator", @scope, "artifact" -> {:ok, @artifact}
+      "operator", @scope, id -> Map.fetch(evidence, id)
+      _, _, _ -> {:error, :no_grant}
+    end
+    assert {:ok, bound} = GenerationCustody.build_from(request(), @source, %{}, @scope, "operator", "artifact", read, hash)
+    locators = %{"o1" => "r1", "o2" => "r2"}
+    rs = Enum.map(receipts(bound.package), fn r ->
+      bytes = evidence[locators[r.obligation_id]]
+      %{r | evidence_digest: Base.encode16(:crypto.hash(:sha256, bytes), case: :lower)}
+    end)
+    review = fn reader, locs ->
+      GenerationCustody.review_from(bound, request(), @source, %{}, @scope, "operator", reader, hash, rs, @policy, locs)
+    end
+    assert {:ok, %{packet: %{verification_state: :unverified, activation_state: :inert}}} = review.(read, locators)
+    assert {:error, :generation_custody_unavailable} = review.(read, %{"o1" => "r2", "o2" => "r1"})
+    assert {:error, :generation_custody_unavailable} = review.(read, %{"o1" => "r1"})
+    assert {:error, :generation_custody_unavailable} = review.(read, %{"o1" => "r1", "o2" => "r1"})
+    assert {:error, :generation_custody_unavailable} =
+      review.(fn p, s, id -> if id == "r2", do: {:error, :no_grant}, else: read.(p, s, id) end, locators)
+  end
 end
