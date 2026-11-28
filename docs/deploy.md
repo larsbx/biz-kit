@@ -157,11 +157,13 @@ reviewed grant and governance signer, then sends only a signature. Submission
 is single-use; expired, replayed, unauthorized or malformed grants cannot
 append. The ledger refuses a repeat enrollment, a device key the merchant
 was already granted under another key ID (revoked or not), a key the chapter
-granted to Dispatch, and a key the chapter currently declares for a role
-(governance, steward, checkpoint or setoff reviewer); a granted device key,
-even once revoked, is never declared for a role later. The command reports
-each only as a refusal (`not_granted`), so check chapter governance, device
-configuration, key identifiers and seeds, and clock before preparing a new grant. This command does not rotate or revoke keys.
+granted to Dispatch or to a dispatcher, a key it ever bound to an active
+procurement route or operator version, and a key the chapter currently
+declares for a role (governance, steward, checkpoint or setoff reviewer); a
+granted device key, even once revoked, is never declared for a role later.
+The command reports each only as a refusal (`not_granted`), so check chapter
+governance, device configuration, key identifiers and seeds, and clock
+before preparing a new grant. This command does not rotate or revoke keys.
 Device IDs, key IDs, chapter and merchant use 1–128 ASCII letters, digits,
 `_`, `.` or `-`, starting with a letter or digit. Device IDs, key IDs, derived
 seed-variable names and device keys must be distinct in one restaurant.
@@ -225,11 +227,13 @@ The JSON contains `merchant_id`, `tenant_id` (Dispatch UUID), `key_id` and
 `pubkey` (base64url without padding). The key can be revoked with
 `revoke-device`. The seed is a base64-encoded 32-byte seed in a protected
 file on the Dispatch machine. The chapter keeps that key apart: the ledger
-refuses it if it is any of the chapter's device or role keys, or was granted
-for another tenant, and no role key may reuse it later. The command reports
-such a refusal only as `not_admitted`. One Dispatch key may serve several
-merchants of its tenant. Re-enabling Dispatch after a revoke, or switching
-tenant, takes a new key ID and a new seed file.
+refuses it if it is any of the chapter's device, role, dispatcher or
+procurement route or operator keys, or was granted for another tenant, and
+none of those may reuse it later, even once it is revoked. Give each
+dispatcher grant and each cooperative's procurement route its own seed too.
+The command reports such a refusal only as `not_admitted`. One Dispatch key
+may serve several merchants of its tenant. Re-enabling Dispatch after a
+revoke, or switching tenant, takes a new key ID and a new seed file.
 
 | Dispatch release variable | Value |
 | --- | --- |

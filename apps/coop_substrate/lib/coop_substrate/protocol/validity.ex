@@ -62,8 +62,9 @@ defmodule CoopSubstrate.Protocol.Validity do
       per-type check). Genesis (the first governance key) is trust-on-first-
       use, self-certified; later declarations/revocations are governance-
       signed; revoking the last governance key is unrepresentable. A key the
-      chapter ever granted to a restaurant device or Dispatch is never
-      declared a role key (the chapter key fence, below).
+      chapter ever granted to a restaurant device, Dispatch or a dispatcher,
+      or bound to an active procurement route or operator, is never declared
+      a role key (the chapter key fence, below).
     * `KeyRotated` (1D) — self-rotation: for a REGISTERED member, the
       rotation must be signed by the member's current key and `old_key_id`
       must match it (rotations chain). Rotations for unregistered ids stay
