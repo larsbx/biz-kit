@@ -6,7 +6,25 @@ defmodule BizKit.UI.Value do
   @max_safe 9_007_199_254_740_991
   def max_safe, do: @max_safe
 
-  def valid?(schema, value), do: check(schema, value, 0)
+  def valid?(schema, value), do: schema?(schema, 0) and check(schema, value, 0)
+
+  defp schema?(_, d) when d > 16, do: false
+  defp schema?({:literal, s}, _), do: is_binary(s)
+  defp schema?({:text, lo, hi}, _), do: is_integer(lo) and is_integer(hi) and lo >= 0 and hi >= lo
+  defp schema?({:integer, lo, hi}, _), do: is_integer(lo) and is_integer(hi) and lo <= hi
+  defp schema?({:enum, choices}, _) when is_list(choices),
+    do: choices != [] and Enum.all?(choices, &is_binary/1) and length(choices) == length(Enum.uniq(choices))
+  defp schema?(:decimal_integer, _), do: true
+  defp schema?({:nullable, s}, d), do: schema?(s, d + 1)
+  defp schema?({:list, s, lo, hi}, d),
+    do: is_integer(lo) and is_integer(hi) and lo >= 0 and hi >= lo and schema?(s, d + 1)
+  defp schema?({:object, req, opt}, d) when is_map(req) and is_map(opt) do
+    MapSet.disjoint?(MapSet.new(Map.keys(req)), MapSet.new(Map.keys(opt))) and
+      Enum.all?(Map.merge(req, opt), fn {key, s} ->
+        is_binary(key) and key != "" and schema?(s, d + 1)
+      end)
+  end
+  defp schema?(_, _), do: false
 
   defp check(_, _, depth) when depth > 16, do: false
   defp check({:literal, expected}, value, _), do: is_binary(expected) and value === expected

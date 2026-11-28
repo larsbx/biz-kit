@@ -30,6 +30,14 @@ defmodule BizKit.UI.ValueTest do
     assert Value.valid?(s, %{"required" => "a", "optional" => "b"})
   end
 
+  test "invalid schemas cannot hide behind absent, empty or null values" do
+    refute Value.valid?({:nullable, :unknown}, nil)
+    refute Value.valid?({:list, :unknown, 0, 1}, [])
+    refute Value.valid?({:object, %{}, %{"x" => :unknown}}, %{})
+    refute Value.valid?({:object, %{}, %{bad: :decimal_integer}}, %{})
+    refute Value.valid?({:enum, ["a", "a"]}, "a")
+  end
+
   test "catalog decoder and recursive shape agree on valid and invalid inputs" do
     assert CommercePilot.shape?(@wire)
     assert CommercePilot.preview(@wire, @trusted) == CommerceCore.CatalogWire.decode(@wire, @trusted)

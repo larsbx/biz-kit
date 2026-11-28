@@ -53,3 +53,5 @@ jobs:
           mix deps.get --check-locked
           cd apps/commerce_core
           MIX_ENV=test mix run --no-start -r "$GITHUB_WORKSPACE/scripts/ui_contract/value.exs" -r "$GITHUB_WORKSPACE/scripts/ui_contract/commerce_pilot.exs" "$GITHUB_WORKSPACE/scripts/ui_contract/value_test.exs"
+      - name: SCF exact centime candidate correspondence
+        run: elixir -r apps/scf_core/lib/scf_core/chart.ex -r apps/scf_core/lib/scf_core/entry.ex -r scripts/ui_contract/value.exs -r scripts/ui_contract/scf_pilot.exs scripts/ui_contract/scf_test.exs

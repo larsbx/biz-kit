@@ -22,7 +22,14 @@ decimal text codec round-trip, recursive validation correctness, or decoder
 refinement; those are explicit remaining obligations. The tests exercise
 the real CommerceCore decoder with its actual money dependency.
 
-Remaining: general rational and unit-tagged quantity algebra, SCF DZD
-centime codec and journal correspondence, recursive Lean refinement,
+SCF additionally maps a bounded, proposed offline journal input with DZD
+centimes encoded as signed decimal strings, then requires positive line amounts
+and calls Entry.new/1. The fixture checks balanced amounts beyond JavaScript's
+safe integer range and refusal of unbalanced entries. The UI candidate limits
+are narrower than the domain and do not replace it. No posting or period
+admission is claimed.
+
+Remaining: general rational and unit-tagged quantity algebra, full SCF
+ledger and statement correspondence, recursive Lean refinement,
 Dispatch OpenAPI mapping, Quint authorization, runtime UI. No inventory
 mapping-status promotion or new grants, endpoints or writers.
