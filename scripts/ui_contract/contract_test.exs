@@ -35,6 +35,10 @@ defmodule BizKit.UI.ContractTest do
       %{d | fields: Map.put(d.fields, "secret", d.fields["reason"])},
       put_in(d, [:fields, "expected_version", :type], :string),
       put_in(d, [:fields, "expected_version", :mode], :input),
+      put_in(d, [:fields, "principal_id", :mode], :input),
+      put_in(d, [:fields, "authorization_event_id", :mode], :input),
+      put_in(d, [:fields, "task_id", :mode], :input),
+      put_in(d, [:fields, "reason", :mode], :context),
       put_in(d, [:fields, "reason", :required], false),
       put_in(d, [:fields, "reason", :mode], :internal),
       Map.put(d, :endpoint, "/arbitrary")

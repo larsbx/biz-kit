@@ -7,7 +7,8 @@ Two task lifecycle event descriptions (start and cancel) are checked directly
 against TaskCore.Admission.event_types/0 and TaskCore.Readiness.moves/0.
 The pilot deliberately supplies explicit approved field types, dispositions,
 roles, scope stream and moves, so changed canonical metadata refuses instead
-of silently generating a new UI. The cancellation reason is the sole proposed
+of silently generating a new UI. The validator separately fixes the permitted field modes for these two IDs.
+The cancellation reason is the sole proposed
 user input; all other payload fields are context, not client authority.
 Event payload shapes are not HTTP request shapes. Host action bindings,
 actual context provenance, current grants, signatures, consent and revision
