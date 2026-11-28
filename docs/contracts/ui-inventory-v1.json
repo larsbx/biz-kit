@@ -735,6 +735,7 @@
         "apps/restaurant_host/lib/restaurant_host/enrollment.ex",
         "apps/restaurant_host/lib/restaurant_host/management.ex",
         "apps/restaurant_host/lib/restaurant_host/orders.ex",
+        "apps/restaurant_host/lib/restaurant_host/refusal.ex",
         "apps/restaurant_host/lib/restaurant_host/release_tasks.ex",
         "apps/restaurant_host/lib/restaurant_host/restaurant.ex",
         "apps/restaurant_host/lib/restaurant_host/web/auth_controller.ex",
