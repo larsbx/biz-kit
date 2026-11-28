@@ -56,6 +56,12 @@ defmodule CoopSubstrate.SigningDomainTest do
     "barter_core/lib/barter_core/cross_currency_consent.ex" =>
       ~r/@domain "biz-kit\/cross-currency-source-consent\/v1\\0".*bytes = @domain <> BarterCore\.digest\(fields\)/s,
     "coop_substrate/lib/coop_substrate/crypto.ex" => ~r/@hawala_domain "hawala"/,
+    # FieldWitness first constructs exact, domain-separated intent bytes.
+    # The verified bytes begin with "FieldWitness/ReviewIntent/v1\0",
+    # never with Hawala's "hawala" signing-domain prefix. Key authority
+    # is a separate host obligation; this is byte-domain evidence only.
+    "research_core/lib/research_core/signed_reviews.ex" =>
+      ~r/@domain "FieldWitness\/ReviewIntent\/v1" <> <<0>>.*IO\.iodata_to_binary\(\[\s+@domain,/s,
     "federation_service/lib/federation_service/gossip.ex" => ~r/@schema "bizkit\./,
     "federation_service/lib/federation_service/gossip_sync.ex" =>
       ~r/when is_map\(value\) do\s+"\{" <>/,
