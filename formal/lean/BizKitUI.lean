@@ -24,7 +24,7 @@ def wellFormed (f : Field) : Bool :=
 -- separate input, not a claim supplied by a descriptor.
 def check : List Field → List Field → Bool
   | [], [] => true
-  | d :: ds, r :: rs => wellFormed d && decide (d = r) && check ds rs
+  | d :: ds, r :: rs => (wellFormed d && decide (d = r)) && check ds rs
   | _, _ => false
 
 theorem check_sound (ds rs : List Field) (h : check ds rs = true) :
