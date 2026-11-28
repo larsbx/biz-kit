@@ -155,3 +155,26 @@ The proof is compiled and axiom-audited by the regular Lean coverage workflow.
 This model does **not** yet prove the host-supplied key epoch is current,
 signature-to-identity binding, serialized event admission, privacy enforcement,
 archival key destruction or refinement to the Elixir implementation.
+
+## 2026-11-28 read-side release preflight (inert)
+
+`ResearchCore.ReleasePreflight.check/3` composes verified-shape evidence into
+a restrictive *preflight only*. It requires the record's exact scope/identity
+and revision; the current unanimous consent grant for the requested material
+and audience; an explicitly granted reader; a current, approved publication
+policy; and an available, matching archive-custody observation. The reader,
+policy and custody observations must have been computed at the same signed
+ledger replay head. A mismatch or malformed value refuses rather than guessing
+authorization. The pure function performs no I/O or publication.
+
+This interface **does not verify** that the supplied host observations came
+from a genuine signed ledger or that the watermark is the latest global head.
+A fabricated self-consistent map could produce `preflight_eligible`, which
+is deliberately not an access token or durable approval. The eventual host
+MUST compute all inputs from trusted, current projections and recheck them
+under a delivery-time fence, including after key or consent revocation.
+
+Tests cover consent withdrawal, sponsor-only access, stale/mixed versions,
+cross-project substitution, absent policy, digest mismatches, material and
+audience confusion, and malformed snapshots. These are Elixir conformance
+controls, **not** Lean refinement or a secure content-serving endpoint.
