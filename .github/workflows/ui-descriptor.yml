@@ -11,7 +11,7 @@ permissions:
 jobs:
   descriptor:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
         with:
@@ -74,3 +74,7 @@ jobs:
         run: |
           cd apps/dispatch
           MIX_ENV=test mix run --no-start -r "$GITHUB_WORKSPACE/scripts/ui_contract/dispatch_pilot.exs" "$GITHUB_WORKSPACE/scripts/ui_contract/dispatch_test.exs"
+      - name: Actual CoopSubstrate canonical bytes and custody boundary
+        run: |
+          cd apps/coop_substrate
+          MIX_ENV=test mix run --no-start -r "$GITHUB_WORKSPACE/apps/proof_bank_core/lib/proof_bank_core/schema.ex" -r "$GITHUB_WORKSPACE/apps/proof_bank_core/lib/proof_bank_core.ex" -r "$GITHUB_WORKSPACE/scripts/ui_contract/composition.exs" -r "$GITHUB_WORKSPACE/scripts/ui_contract/generated_agent.exs" -r "$GITHUB_WORKSPACE/scripts/ui_contract/generation.exs" -r "$GITHUB_WORKSPACE/scripts/ui_contract/generation_canonical.exs" -r "$GITHUB_WORKSPACE/scripts/ui_contract/generation_custody.exs" -r "$GITHUB_WORKSPACE/scripts/ui_contract/generation_canonical_test.exs" "$GITHUB_WORKSPACE/scripts/ui_contract/generation_custody_test.exs"
