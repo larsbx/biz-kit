@@ -19,8 +19,8 @@ input-policy equality, name coverage, preservation of trusted uniqueness,
 changed mapping refusal and context-not-input. Map normalization, trusted
 policy construction and the relation to Elixir are outside the abstract
 theorems. Eight named finite controls compare executable Lean and Elixir
-results; the extra-row controls differ in representation (duplicate row
-versus extra unique map key), but both exercise refusal of excess coverage.
+results; the eight controls use the same named fields in sorted order. A separate
+Lean example exercises duplicate rows, which cannot occur in normalized maps.
 No claim of all-input runtime refinement. Existing formal gate builds,
 kernel-replays and axiom-audits the new library.
 
