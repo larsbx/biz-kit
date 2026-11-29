@@ -134,6 +134,62 @@ jobs:
         self.assertEqual(record["status"], "parsed")
         self.assertEqual(record["events"], ["push", "schedule", "workflow_dispatch"])
 
+    def test_reusable_workflow_is_not_a_direct_pr_trigger(self):
+        record = self.fixture("""name: Fresh Lean proof shards
+on:
+  workflow_call:
+    inputs:
+      source:
+        required: true
+        type: string
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+""")
+        self.assertEqual(record["status"], "parsed")
+        self.assertEqual(record["events"], ["workflow_call"])
+        self.assertFalse(record["pr_path_filtered"])
+        self.assertEqual(record["pr_path_patterns"], [])
+
+    def test_reusable_workflow_preserves_other_events(self):
+        record = self.fixture("""on:
+  workflow_call:
+    inputs:
+      source:
+        type: string
+      parallel:
+        type: number
+        default: 4
+      verify:
+        type: boolean
+        required: false
+  pull_request:
+    paths:
+      - 'formal/**'
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+""")
+        self.assertEqual(record["status"], "parsed")
+        self.assertEqual(record["events"], ["pull_request", "workflow_call"])
+        self.assertEqual(record["pr_path_patterns"], ["formal/**"])
+
+    def test_reusable_workflow_unsupported_fields_fail_closed(self):
+        for block in (
+            "    secrets:\n      token:\n        required: true",
+            "    inputs: {source: string}",
+            "    inputs:\n      source:\n        type: object",
+            "    inputs:\n      source:\n        required: true",
+            "    inputs:\n      source:\n        type: string\n        type: number",
+            "    inputs:\n      source:\n        type: string\n      source:\n        type: string",
+            "    inputs:\n      source:\n        type: string\n        options: [a, b]",
+            "    inputs:\n      source:\n        type: string\n        required: maybe",
+            '  "pull_request":',
+        ):
+            with self.subTest(block=block):
+                record = self.fixture("on:\n  workflow_call:\n" + block + "\njobs:\n  test:\n    runs-on: ubuntu-latest\n")
+                self.assertEqual(record["status"], "unknown")
+
     def test_duplicate_event_fails_closed(self):
         record = self.fixture("""on:
   pull_request:

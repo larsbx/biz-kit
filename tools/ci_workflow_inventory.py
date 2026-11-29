@@ -51,6 +51,7 @@ def inspect_workflow(path: Path) -> dict:
         "push": {"paths", "paths-ignore", "branches", "branches-ignore", "tags", "tags-ignore"},
         "workflow_run": {"workflows", "types", "branches", "branches-ignore"},
         "workflow_dispatch": {"inputs"},
+        "workflow_call": {"inputs"},
         "schedule": set(),
         "merge_group": {"checks_requested"},
     }
@@ -58,6 +59,10 @@ def inspect_workflow(path: Path) -> dict:
                    "tags", "tags-ignore", "types", "workflows"}
     current_input = None
     current_input_field = None
+    # Reusable workflow input declarations are recognized only in the
+    # deliberately narrow supported subset. Unknown nesting stays unknown.
+    call_inputs: dict[str, set[str]] = {}
+    call_inputs_seen = False
     for line in block:
         if not line.strip() or line.lstrip().startswith("#"):
             continue
@@ -81,6 +86,10 @@ def inspect_workflow(path: Path) -> dict:
             elif depth == 4:
                 if current_event not in event_fields or key not in event_fields[current_event]:
                     unknown.append(f"unsupported trigger field: {key}")
+                if current_event == "workflow_call" and key == "inputs":
+                    if call_inputs_seen or (value and not value.startswith("#")):
+                        unknown.append("unsupported or duplicate workflow_call inputs")
+                    call_inputs_seen = True
                 current_field = key
                 current_input = None
                 current_input_field = None
@@ -95,6 +104,29 @@ def inspect_workflow(path: Path) -> dict:
                             paths.extend(inline)
                         except (ValueError, SyntaxError):
                             unknown.append(f"unsupported inline path filter: {key}")
+            elif (depth == 6 and current_event == "workflow_call"
+                  and current_field == "inputs" and not value):
+                if key in call_inputs:
+                    unknown.append(f"duplicate workflow_call input: {key}")
+                call_inputs.setdefault(key, set())
+                current_input = key
+                current_input_field = None
+            elif (depth == 8 and current_event == "workflow_call"
+                  and current_field == "inputs" and current_input is not None
+                  and key in {"description", "required", "type", "default"}):
+                fields = call_inputs[current_input]
+                if key in fields:
+                    unknown.append(f"duplicate workflow_call input field: {key}")
+                fields.add(key)
+                scalar = value.split(" #", 1)[0].strip()
+                if key == "type" and strip_scalar(scalar) not in {"boolean", "number", "string"}:
+                    unknown.append("unsupported workflow_call input type")
+                elif key == "required" and scalar not in {"true", "false"}:
+                    unknown.append("unsupported workflow_call required value")
+                elif key in {"description", "default"} and (
+                    not scalar or scalar.startswith(("&", "*", "{", "[", "|", ">"))
+                ):
+                    unknown.append(f"unsupported workflow_call input value: {key}")
             elif (depth == 6 and current_event == "workflow_dispatch"
                   and current_field == "inputs" and not value):
                 current_input = key
@@ -129,6 +161,11 @@ def inspect_workflow(path: Path) -> dict:
                 and current_input_field == "options" and entry.strip()):
                 continue
         unknown.append("unsupported trigger structure")
+    if call_inputs_seen and not call_inputs:
+        unknown.append("empty workflow_call inputs")
+    for name, fields in call_inputs.items():
+        if "type" not in fields:
+            unknown.append(f"missing workflow_call input type: {name}")
     if unknown:
         return {
             "workflow": path.name, "status": "unknown",
