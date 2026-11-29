@@ -1,0 +1,89 @@
+name: Fresh Lean proof shards
+on:
+  workflow_call:
+    inputs:
+      source:
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.source }}
+          persist-credentials: false
+      - name: Enumerate complete module inventory
+        id: plan
+        env:
+          EXPECTED_SOURCE: ${{ inputs.source }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SOURCE"
+          python3 -B -m unittest discover -s formal/lean -p 'test_proof_ci.py' -v
+          matrix=$(python3 formal/lean/proof_ci.py plan)
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+  replay:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.source }}
+          persist-credentials: false
+      - name: Restore archive cache (always checksum verified before extraction)
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ${{ runner.temp }}/bizkit-lean-archives
+          key: lean-archive-linux-x64-${{ hashFiles('formal/lean/install-toolchain.sh', 'formal/lean/lean-toolchain') }}
+      - name: Install checksum-pinned Lean
+        env:
+          BIZKIT_LEAN_ARCHIVE_CACHE: ${{ runner.temp }}/bizkit-lean-archives
+        run: |
+          bash formal/lean/install-toolchain.sh "$RUNNER_TEMP/bizkit-lean"
+          echo "$RUNNER_TEMP/bizkit-lean/bin" >> "$GITHUB_PATH"
+      - name: Fresh build, kernel replay and compiled axiom audit
+        env:
+          EXPECTED_SOURCE: ${{ inputs.source }}
+          SHARD: ${{ matrix.shard }}
+        run: |
+          python3 formal/lean/proof_ci.py run --source "$EXPECTED_SOURCE" --shard "$SHARD" --output "$RUNNER_TEMP/lean-shard-$SHARD"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lean-shard-${{ matrix.shard }}
+          path: ${{ runner.temp }}/lean-shard-${{ matrix.shard }}/
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 90
+  coverage:
+    needs: [plan, replay]
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Require all matrix jobs to succeed
+        env:
+          PLAN: ${{ needs.plan.result }}
+          REPLAY: ${{ needs.replay.result }}
+        run: test "$PLAN" = success && test "$REPLAY" = success
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.source }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: lean-shard-*
+          path: ${{ runner.temp }}/lean-shards
+      - name: Independently check exact receipt coverage and source/run provenance
+        env:
+          EXPECTED_SOURCE: ${{ inputs.source }}
+        run: python3 formal/lean/proof_ci.py verify --source "$EXPECTED_SOURCE" --output "$RUNNER_TEMP/lean-shards"
