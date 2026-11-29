@@ -10,6 +10,7 @@ on:
       - "scripts/formal_coverage_audit.py"
       - "scripts/tests/test_formal_coverage_audit.py"
       - ".github/workflows/formal-coverage.yml"
+      - ".github/workflows/lean-proof-shards.yml"
   push:
     branches: [main]
     paths:
@@ -20,6 +21,7 @@ on:
       - "scripts/formal_coverage_audit.py"
       - "scripts/tests/test_formal_coverage_audit.py"
       - ".github/workflows/formal-coverage.yml"
+      - ".github/workflows/lean-proof-shards.yml"
   workflow_dispatch:
 
 permissions:
@@ -56,10 +58,21 @@ jobs:
       - name: Simulate, verify, witness and control every covered Quint model
         run: bash formal/check_coverage.sh
 
+  lean-shards:
+    uses: ./.github/workflows/lean-proof-shards.yml
+    with:
+      source: ${{ github.event.pull_request.head.sha || github.sha }}
+
   lean-obligations:
+    needs: lean-shards
+    if: ${{ always() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
+      - name: Require complete source-bound shard coverage
+        env:
+          RESULT: ${{ needs.lean-shards.result }}
+        run: test "$RESULT" = success
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
@@ -74,8 +87,10 @@ jobs:
         run: |
           bash formal/lean/install-toolchain.sh "$RUNNER_TEMP/bizkit-lean"
           echo "$RUNNER_TEMP/bizkit-lean/bin" >> "$GITHUB_PATH"
-      - name: Lean build, fresh kernel replay and all-module axiom audit
-        run: bash formal/lean/check.sh
+      - name: Require exact source revision
+        env:
+          EXPECTED_SOURCE: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: test "$(git rev-parse HEAD)" = "$EXPECTED_SOURCE"
       - uses: erlef/setup-beam@v1
         with:
           otp-version: "27.3.4"

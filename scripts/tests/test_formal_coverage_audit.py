@@ -22,15 +22,18 @@ class AuditTest(unittest.TestCase):
         self.root = root = Path(self.dir.name)
         (root / "formal/lean").mkdir(parents=True)
         (root / "formal/quint").mkdir(parents=True)
-        (root / "formal/lean/Good.lean").write_text(LEAN)
-        (root / "formal/lean/lakefile.toml").write_text('defaultTargets = ["Good"]\n')
-        (root / "formal/lean/check.sh").write_text("for root in Good; do audit; done\n")
+        (root / "formal/lean/BizKitGood.lean").write_text(LEAN)
+        (root / "formal/lean/lakefile.toml").write_text(
+            'defaultTargets = ["BizKitGood"]\n[[lean_lib]]\nname = "BizKitGood"\n')
+        for name in ("CheckCommercialSourceFence", "CheckDispatchSpatial",
+                     "CommercialLineageFixtures", "InventoryFixtures", "UIFieldFixtures"):
+            (root / f"formal/lean/{name}.lean").touch()
         (root / "formal/quint/m.qnt").write_text(QUINT)
         self.ids = ["a", "b", "c"]
         self.coverage = {
             "schema": module.SCHEMA,
             "covered": {
-                "a": [{"lean": "Good", "theorem": "good_safe"}],
+                "a": [{"lean": "BizKitGood", "theorem": "good_safe"}],
                 "b": [{"quint": "formal/quint/m.qnt", "invariant": "obligation",
                        "witness": "obligationWitness"}],
             },
@@ -56,13 +59,15 @@ class AuditTest(unittest.TestCase):
 
     def test_lean_theorem_must_exist_in_a_built_and_audited_module(self):
         missing = {**self.coverage, "covered": {**self.coverage["covered"],
-                   "a": [{"lean": "Good", "theorem": "absent"}]}}
-        self.assertIn("a: theorem absent not declared in formal/lean/Good.lean", str(self.audit(missing)))
-        (self.root / "formal/lean/lakefile.toml").write_text("defaultTargets = []\n")
-        (self.root / "formal/lean/check.sh").write_text("")
-        problems = str(self.audit())
-        self.assertIn("a: module Good is not a lake default target", problems)
-        self.assertIn("a: module Good is not axiom-audited by formal/lean/check.sh", problems)
+                   "a": [{"lean": "BizKitGood", "theorem": "absent"}]}}
+        self.assertIn("a: theorem absent not declared in formal/lean/BizKitGood.lean", str(self.audit(missing)))
+        (self.root / "formal/lean/lakefile.toml").write_text(
+            'defaultTargets = []\n[[lean_lib]]\nname = "BizKitGood"\n')
+        self.assertIn("a: invalid Lean proof inventory", str(self.audit()))
+
+    def test_unregistered_lean_source_rejected(self):
+        (self.root / "formal/lean/BizKitMissing.lean").touch()
+        self.assertIn("a: invalid Lean proof inventory", str(self.audit()))
 
     def test_quint_invariant_and_witness_must_be_declared(self):
         bad = {**self.coverage, "covered": {**self.coverage["covered"],
