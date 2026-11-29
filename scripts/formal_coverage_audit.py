@@ -51,21 +51,25 @@ def declares(text, keyword, name):
 
 
 def lean_problems(root, app, entry):
+    # The static registry uses the same fail-closed inventory as the actual
+    # matrix runner. This establishes planned coverage, not execution success.
+    import runpy
     module, theorem = entry.get("lean", ""), entry.get("theorem", "")
     path = root / "formal/lean" / f"{module}.lean"
     if not re.fullmatch(r"[A-Z][A-Za-z0-9]*", module) or not path.is_file():
         return [f"{app}: missing Lean module {module}"]
     short = theorem.rsplit(".", 1)[-1]
-    lakefile = (root / "formal/lean/lakefile.toml").read_text()
-    check = (root / "formal/lean/check.sh").read_text()
-    return [msg for ok, msg in [
-        (declares(path.read_text(), "theorem", short),
-         f"{app}: theorem {short} not declared in formal/lean/{module}.lean"),
-        (re.search(rf'defaultTargets\s*=\s*\[[^\]]*"{module}"', lakefile),
-         f"{app}: module {module} is not a lake default target"),
-        (re.search(rf"for root in [^;\n]*\b{module}\b", check),
-         f"{app}: module {module} is not axiom-audited by formal/lean/check.sh"),
-    ] if not ok]
+    problems = []
+    if not declares(path.read_text(), "theorem", short):
+        problems.append(f"{app}: theorem {short} not declared in formal/lean/{module}.lean")
+    runner = Path(__file__).resolve().parents[1] / "formal/lean/proof_ci.py"
+    try:
+        inventory = runpy.run_path(str(runner))["inventory"](root / "formal/lean")
+        if module not in inventory:
+            problems.append(f"{app}: module {module} is not in the Lean proof inventory")
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        problems.append(f"{app}: invalid Lean proof inventory: {error}")
+    return problems
 
 
 def quint_problems(root, app, entry):

@@ -2,14 +2,17 @@ defmodule RestaurantHost.Management do
   @moduledoc """
   Operator commands for the restaurant release. The host holds the exact
   command for a declared governance key, and its own Log admits the signature.
-  The operator's release copy signs locally without starting a ledger writer.
+  The operator's release copy signs locally without starting a ledger writer,
+  and shows a refusal as a known code (`RestaurantHost.Refusal`).
   """
 
   alias CoopSubstrate.Commands
   alias CoopSubstrate.Governance.Client
   alias CoopSubstrate.Harness.Ops
   alias RestaurantCore.{Delivery, Menu}
-  alias RestaurantHost.{DeviceGrants, Restaurant}
+  alias RestaurantHost.{DeviceGrants, Refusal, Restaurant}
+
+  @usage "restaurant.manage OP FILE --chapter CHAPTER --server URL"
 
   @operations %{
     "publish-menu" => "RestaurantMenuPublishedV1",
@@ -89,11 +92,14 @@ defmodule RestaurantHost.Management do
         IO.puts("Admitted restaurant command #{id}")
 
       error ->
-        IO.puts(:stderr, "Restaurant command refused: #{inspect(error, limit: 5)}")
-        IO.puts(:stderr, "Usage: restaurant.manage OP FILE --chapter CHAPTER --server URL")
+        IO.puts(:stderr, refusal_message(error))
         System.halt(1)
     end
   end
+
+  @doc "What `main/1` prints: a refusal's code and what to do, else the error, then the usage."
+  def refusal_message(error),
+    do: "Restaurant command refused: #{Refusal.describe(error)}\nUsage: #{@usage}"
 
   def run(args) do
     {opts, positional, invalid} =
