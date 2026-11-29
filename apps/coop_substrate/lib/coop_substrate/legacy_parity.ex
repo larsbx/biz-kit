@@ -34,7 +34,7 @@ defmodule CoopSubstrate.LegacyParity do
     with {:ok, _} <- Application.ensure_all_started(:postgrex),
          {:ok, source} <- source(conn_opts) do
       {gate, {seq, hash}} = Log.read_snapshot(server)
-      {target, duplicates} = target(gate.orchestration, chapter)
+      {target, duplicates, carried} = target(gate.orchestration, chapter)
       diff = diff(source.tasks, target)
 
       {:ok,
@@ -49,10 +49,11 @@ defmodule CoopSubstrate.LegacyParity do
            "chapter" => chapter,
            "global_seq" => seq,
            "global_hash" => hash && Base.encode16(hash, case: :lower),
-           "tasks_with_legacy_id" => map_size(target) + length(duplicates)
+           "tasks_with_legacy_id" => carried
          },
          "matched" => diff.matched,
-         "missing_in_target" => diff.missing_in_target,
+         # A row two ledger tasks claim is reported as a duplicate, not missing.
+         "missing_in_target" => diff.missing_in_target -- duplicates,
          "unexpected_in_target" => diff.unexpected_in_target,
          "duplicate_in_target" => duplicates,
          "differences" =>
@@ -155,7 +156,8 @@ defmodule CoopSubstrate.LegacyParity do
   # -- the ledger ---------------------------------------------------------------
 
   # Ledger tasks of `chapter` that carry a legacy row id, as `legacy_row_id =>
-  # task`, and the legacy ids more than one ledger task claims.
+  # task`; the legacy ids more than one ledger task claims; and how many ledger
+  # tasks carry a legacy row id at all.
   defp target(orchestration, chapter) do
     carried =
       for {{^chapter, _, _, _} = key, %{legacy_row_id: id} = task} <- orchestration.tasks,
@@ -180,7 +182,7 @@ defmodule CoopSubstrate.LegacyParity do
          }}
       end
 
-    {tasks, Enum.sort(duplicates)}
+    {tasks, Enum.sort(duplicates), length(carried)}
   end
 
   # A ledger predecessor is named by the legacy row it stands for; one with no

@@ -113,6 +113,19 @@ defmodule CoopSubstrate.LegacyParityTest do
     assert Jason.encode!(report)
   end
 
+  test "an identity two ledger tasks claim is a duplicate, counted in full, not missing", c do
+    row!(c, @a, "Same", "inbox")
+    baseline!(c, "task-a1", @a, "Same")
+    baseline!(c, "task-a2", @a, "Same")
+    baseline!(c, "task-a3", @a, "Same")
+
+    assert {:ok, report} = LegacyParity.report(c.opts, @chapter)
+    assert report["duplicate_in_target"] == [@a]
+    assert report["target"]["tasks_with_legacy_id"] == 3
+    assert report["missing_in_target"] == []
+    assert report["matched"] == 0
+  end
+
   test "it only reads: the legacy database and the ledger are unchanged", c do
     row!(c, @a, "Same", "inbox")
     baseline!(c, "task-a", @a, "Same")
