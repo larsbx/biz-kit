@@ -55,7 +55,14 @@ defmodule CoopSubstrate.Constants do
   `member` is deliberately absent — member keys live in the member registry
   (`MemberRegistered`/`KeyRotated`), never here.
   """
-  def declarable_roles, do: ["governance", "steward", "checkpoint", "commercial_setoff_reviewer"]
+  def declarable_roles,
+    do: [
+      "governance",
+      "steward",
+      "checkpoint",
+      "commercial_setoff_reviewer",
+      "derivation_executor"
+    ]
 
   @doc """
   Interview consent use-classes (corpus 11 §1.2; Phase 2A). Every use of

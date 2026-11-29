@@ -1,7 +1,7 @@
 # SpruceGoose: handing Mama's authority to biz-kit
 
-Date: 2026-11-24. Status: **decided; M0 tooling and the fence ready, nothing
-run on Mama.** Completes the
+Date: 2026-11-24. Status: **decided; M0 tooling, the fence and M4's worker
+ready, nothing run on Mama.** Completes the
 [SpruceGoose decommission checklist](2026-11-06-sprucegoose-decommission.md)
 after its surfaces moved to the [task host](2026-11-09-task-host.md). Sources:
 `larsbx/sprucegoose` at `beb513d` (`ops/mama-authority/README.md`,
@@ -60,6 +60,20 @@ command. M6 retains and rechecks this evidence; it is not the first archive.
   per-writer orders after a verified archive. The task host's native sessions
   and schema migrations remain writable; a recorded digest alone does not
   authorize installation.
+- **M4's worker.** `CoopSubstrate.Derivations` admits SpruceGoose's
+  `verify_artifact` on the ledger: governance admits a
+  `DerivationPermitAdmittedV1` once per permit ID; a governance-declared
+  `derivation_executor` key records one `DerivationOutcomeRecordedV1` per
+  permit, and admission recomputes the evidence digest from the permit, so an
+  executor cannot attest bytes it did not derive. The evidence is
+  `sprucegoose-derivation-evidence-v1` byte for byte (golden test), so a permit
+  yields the digest Mama's `derivation_outcome_receipts` recorded.
+  `Derivations.Worker.run_once/2` keeps no queue or lease: the ledger is the
+  durable intent, so two concurrent runs and a restarted one record exactly one
+  outcome per permit (`derivations_test.exs`). Only a missing, altered or
+  oversize input decides `failed`; any other error leaves the permit pending.
+  Still open: Mama's unconsumed permits arrive with the S2 import, and the
+  worker's schedule on the S1 host comes with M1.
 - **M0's check.** `scripts/sprucegoose-mama-readonly.sql`, run against a
   database migrated from `apps/spruce_goose`: every section resolves, and it
   ends in `ROLLBACK`.
