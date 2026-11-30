@@ -174,8 +174,9 @@ key fences, `coop_substrate.key_fence` and `restaurant_core.key_fence`, are at
 reachable state, with a Lean witness for every Quint witness and a Lean
 control, and each twin agrees with its Quint model at Quint's instance (the
 `sameness` block). Each also names its committed conformance vectors (the
-`conformance` block), kernel-checked as runs of `P`, which no Elixir test
-replays yet. Every other obligation is at `modeled`: a model states and
+`conformance` block), kernel-checked as runs of `P`; `coop_substrate.key_fence`'s
+test replays them through the append gate, `restaurant_core.key_fence`'s does
+not yet. Every other obligation is at `modeled`: a model states and
 checks the obligation. Its `not_established` lists what it leaves open, and
 `refinement_claimed` is false: no entry claims that the Elixir implementation
 refines its model.
@@ -189,6 +190,11 @@ bash formal/check_coverage.sh
 bash formal/sameness/check.sh coop_substrate.key_fence restaurant_core.key_fence
 bash formal/vectors/check.sh coop_substrate.key_fence restaurant_core.key_fence
 python3 -I formal/mutants/run.py --obligations coop_substrate.key_fence,restaurant_core.key_fence --kinds quint,lean
+mkdir -p /tmp/receipts && (cd apps/coop_substrate && BIZKIT_FORMAL=1 BIZKIT_FORMAL_RECEIPTS=/tmp/receipts \
+  mix test test/formal/key_fence_vectors_test.exs)
+python3 -I scripts/formal_registry_audit.py --check-receipts /tmp/receipts --head "$(git rev-parse HEAD)" \
+  --obligations coop_substrate.key_fence
+python3 -I formal/mutants/run.py --obligations coop_substrate.key_fence --kinds code,adapter
 ```
 
 The audit is static. It checks that the named artifacts exist and are wired
@@ -252,9 +258,38 @@ proved to keep. The audit checks that each file names its obligation, spec and
 generator, keeps within the budgets, takes every registered verdict class on a
 fenced step, that every `surface` entry is a def of its module, and that each
 app's copy of the reader is the canonical one; and once, that
-`BizKitConformance.lean` imports exactly the other vector libraries. Each app's
-`test/formal/key_fence_vectors_test.exs` reads its file with that copy; no test
-replays the vectors against the code yet.
+`BizKitConformance.lean` imports exactly the other vector libraries.
+
+`apps/coop_substrate/test/formal/key_fence_vectors_test.exs` replays its file
+against the append gate: the code's judge (`Procurement.live_check/2`, then
+`Validity.check/2`; the Log also runs `Scf.live_check/2` and
+`GroupBuys.live_check/2`, `:ok` on every type of the adapter's image, between
+them) and fold (`AdmissionGate.handle_event/2`), one test per vector by
+`FormalVectors.replay/2`, every step's verdict, rule by rule, and state
+compared, the probed states on the whole alphabet, and frame events of two types
+the fence does not read, each admitted and folded. The adapter in that file
+builds the envelopes, reads them and the gate back and names the code's
+verdicts, a fence refusal by a fixed table of each rule's refusal; it decides
+none (`formal/vectors/README.md`). With `BIZKIT_FORMAL_RECEIPTS` set, the replay
+writes a receipt; `--check-receipts` requires one per expected link, written at
+the head on the committed file, meeting the registry's minimums, naming the
+registry's `frame_types` in order (the adapter's `frame_types/0`) with at least
+two frame events of each and no frame event of another type, and the reviewed
+type inventory (`types_reviewed_sha256`: the production `TypeRegistry.types()`,
+the registry's own types and those `CoopSubstrate.Log.register_types!/0`
+registers at boot, as the adapter's setup does, without the test-only types
+`test_helper.exs` injects). The audit reads that each link's test calls
+`FormalVectors.replay(<path>, <adapter>)` on its file, outside comments,
+strings, charlists and sigils: without it a link supports no level above
+`agreed`. That check (A8) is a static pre-check; the receipt is the evidence
+that a replay ran. A call in dead code, such as under `if false`, or in a string
+nested in an interpolation, which A8 does not parse, passes A8, and
+only `--check-receipts` refuses it: no receipt is written.
+`restaurant_core`'s test still only reads its file. The code mutants of
+`formal/mutants/coop_substrate.key_fence.json` each change one rule of the
+fence, its refusal or a domain refusal, the adapter mutants one map of the
+adapter; `run.py --kinds code,adapter` requires the replay to refute each by its
+recorded check.
 
 ## Index convention and refinement boundary
 

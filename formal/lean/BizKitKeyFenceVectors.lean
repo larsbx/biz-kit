@@ -373,6 +373,14 @@ def Link.histories (l : Link) : List History :=
     let (more, gen) := p.histories l.choices l.inits hs.length gen
     (hs ++ more, gen)).1
 
+/-- The instance table of each instance whose probe alphabet names a dispatcher: the (tenant, key
+id) each dispatcher atom stands for, which the adapter's `DispatchDispatcherGrantedV1` carries
+and `P` does not read. The header lists it so that the adapter's table is this one: `twins`
+pairs dispatchers by tenant. -/
+def Link.tables (l : Link) : List String :=
+  (l.spec.instances.filterMap inst?).filter (fun i => (l.spec.alphabet i.name).any (·.head? == some "dispatcher"))
+    |>.flatMap fun i => i.dispatchers.map fun (x, t, k) => s!"# dispatcher {i.name} {x} tenant={t} key_id={k}"
+
 /-- The file `formal_vectors gen` writes; an error names a required verdict class no fenced step
 takes. -/
 def Link.text (l : Link) : Except String String := do
@@ -385,7 +393,7 @@ def Link.text (l : Link) : Except String String := do
   return "\n".intercalate ([s!"# biz-kit.vectors.v2 obligation={l.obligation} spec={l.specName}",
     s!"# generator=formal_vectors gen {l.obligation}",
     s!"# {plan}; regenerate with `lake exe formal_vectors gen {l.obligation}`, never edit"] ++
-    l.spec.headerLines ++ written.flatMap (·.1)) ++ "\n"
+    l.tables ++ l.spec.headerLines ++ written.flatMap (·.1)) ++ "\n"
 
 /-- The coop link draws every event and frame. Its ι₁ walks each take a pair of `twins`. -/
 def coop : Link where
@@ -416,6 +424,9 @@ def restaurant : Link where
 
 /-- The links `formal_vectors gen` writes. -/
 def links : List Link := [coop, restaurant]
+
+-- The coop link's header gives every dispatcher of ι₀ and ι₁; the restaurant link's events name none.
+#guard coop.tables.length == (i0.dispatchers ++ i1.dispatchers).length && restaurant.tables.isEmpty
 
 -- The generator fails closed: depth 1 alone takes no fence class of the restaurant link, nor the
 -- domain refusal of a reused grant key id.

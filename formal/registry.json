@@ -416,6 +416,11 @@
           "revoked roles",
           "inv"
         ],
+        "frame_types": [
+          "RestaurantMenuPublishedV1",
+          "ProcurementBusinessEnrolledV1"
+        ],
+        "types_reviewed_sha256": "70ae7c59b5ba38cbdd4bb7493f711d1a6de7130c776c07024b1e58ba73db181f",
         "min": {
           "vectors": 1100,
           "steps": 7000,
@@ -444,11 +449,19 @@
       },
       "vacuous_conjuncts": [],
       "not_established": [
-        "refinement: the model states and checks the obligation; no artifact links the Elixir implementation to the model",
+        "refinement for histories outside the committed vectors, and for constants beyond instances I0 and I1",
         "the core holder lumps RestaurantCore's own rules together (restaurant_core.key_fence models them); signatures, key ids and admit/3's domain refusals are abstracted",
         "revokeRole forgets every role binding of a key in a chapter; the code forgets one declaration",
         "two chapters, two keys and two dispatchers",
-        "Lean ≡ Quint beyond Quint's instance ι₀: `local` is exhaustive there relative to the shape classifier (formal/sameness/shape.py); the ghost `revoked`, which no guard and not the invariant reads, is compared only on sampled walks and traces (S1 to S3), and the witnesses only on those of S2 and S3"
+        "Lean ≡ Quint beyond Quint's instance ι₀: `local` is exhaustive there relative to the shape classifier (formal/sameness/shape.py); the ghost `revoked`, which no guard and not the invariant reads, is compared only on sampled walks and traces (S1 to S3), and the witnesses only on those of S2 and S3",
+        "envelope types outside γ's image and frame_types (only the production type inventory is pinned)",
+        "keys bound by event types the fence does not hold, whose KeyFence.holder/1 is nil: member keys (MemberRegistered, KeyRotated, KeyRecoveryRotated), task grants (TaskOperatorGrantedV1, TaskReviewerGrantedV1, TaskSuggesterGrantedV1, TaskDelegationGrantedV1), group-buy keys (GroupBuyMemberAuthorizedV1, GroupBuySellerAuthorizedV1, GroupBuyEscrowProviderAuthorizedV1, GroupBuyEscrowProviderPinnedV1, GroupBuyPrivateReadV1's encryption key), InterviewConsentGranted and ScfAccountantGrantedV1 (CoopSubstrate.Scf, #471); holdings/3 lists none of their bindings, so the fence neither refuses them nor counts their keys against its holders: the gate admits, for one, an SCF accountant key that a role key, restaurant grant, dispatcher or procurement slot holds in its chapter, and any of those on an accountant's key",
+        "procurement domain refusals (stale expected_version, expiry, unknown cooperative): γ never produces them",
+        "the Log append path beyond Validity.check: signatures, duplicates, global and stream chains, batches, EventStore",
+        "the Log's other live checks, Scf.live_check/2 (#471) and GroupBuys.live_check/2, which return :ok on every type of γ's image: the adapter judges with Procurement.live_check/2 and Validity.check/2",
+        "concurrency and serialization by the single appender; Postgres",
+        "ghost freshness against code: `fresh` is fixed by provenance (judged versus unfenced), never read from the gate",
+        "cryptography: keys are fixed keypairs; signature bytes are not varied"
       ]
     },
     "coop_substrate.log": {

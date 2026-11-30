@@ -10,7 +10,9 @@ artifacts it checks are wired. It never claims that the Elixir implementation
 refines a model.
 """
 import argparse
+import hashlib
 import json
+import posixpath
 import re
 import runpy
 import subprocess
@@ -437,6 +439,80 @@ def reader_problems(root, ob, app):
     return [] if same else [f"{ob}: apps/{app}/test/formal/formal_vectors.ex is not a copy of {READER}"]
 
 
+def _elixir_delimited(opening, closing):
+    """Text from `opening` to the first `closing` that no `\\` escapes (an Elixir delimiter does not nest)."""
+    return rf"{re.escape(opening)}(?:\\.|[^\\{re.escape(closing)}])*{re.escape(closing)}"
+
+
+# Elixir text that names no call: heredocs, strings and charlists, sigils of every delimiter,
+# character literals (`?'` opens no charlist) and comments. A heredoc ends at its first line whose text
+# after spaces and tabs starts with its terminator, as Elixir's tokenizer reads it: one mid-line ends
+# nothing, and no escape hides one, not even a `\` ending the line before. Interpolations are not
+# parsed: a string ends at its first unescaped quote, even one in `#{...}`.
+_ELIXIR_HEREDOCS = (r'"""[\s\S]*?\n[ \t]*"""', r"'''[\s\S]*?\n[ \t]*'''")
+_ELIXIR_QUOTES = (_elixir_delimited('"', '"'), _elixir_delimited("'", "'"))
+_ELIXIR_SIGIL = "~(?:[a-z]|[A-Z][A-Z0-9]*)(?:{})".format("|".join(
+    (*_ELIXIR_HEREDOCS, *_ELIXIR_QUOTES, *(_elixir_delimited(*pair) for pair in ("()", "[]", "{}", "<>", "//", "||")))))
+_ELIXIR_INERT = re.compile("|".join((_ELIXIR_SIGIL, *_ELIXIR_HEREDOCS, *_ELIXIR_QUOTES, r"(?<!\w)\?(?:\\.|.)",
+                                     "#[^\n]*")), re.S)
+REPLAY = re.compile(r"(?<![\w.])FormalVectors\.replay\(")
+
+
+def elixir_code(source):
+    """An Elixir source with its heredocs, strings, charlists, sigils, character literals and comments
+    blanked, newlines and offsets kept."""
+    return _ELIXIR_INERT.sub(lambda m: re.sub(r"[^\n]", " ", m.group()), source)
+
+
+def call_arguments(code, start):
+    """The (start, end) of each top-level argument of the call whose `(` ends at `start`; [] if unclosed."""
+    depth, spans, begin = 0, [], start
+    for i in range(start, len(code)):
+        depth += (code[i] in "([{") - (code[i] in ")]}")
+        if depth < 0 or (depth == 0 and code[i] == ","):
+            spans.append((begin, i))
+            begin = i + 1
+        if depth < 0:
+            return spans
+    return []
+
+
+def replay_problems(root, ob, c):
+    """A8: a vector link's test replays its committed file. Outside inert text (`elixir_code`) it calls
+    `FormalVectors.replay(<path>, <adapter>)` (a macro of arity 2: one test per vector; not
+    `Other.FormalVectors` or `MyFormalVectors`) once, and
+    <path> holds the file's path from the test's directory as a string literal, or is a module
+    attribute that every definition sets so. A static pre-check: a call in dead code, or in a string
+    nested in an interpolation, passes it, and only a receipt is evidence that a replay ran. Without it
+    the link supports no level above agreed."""
+    if c is None or c["kind"] != "vectors":
+        return []
+    source = text_of(root / c["test"])
+    code, path = elixir_code(source), '"' + posixpath.relpath(c["vectors"], posixpath.dirname(c["test"])) + '"'
+
+    def names_path(start, end):
+        argument = source[start:end].strip()
+        attribute = re.fullmatch(r"@(\w+)", argument)
+        if not attribute:
+            return path in argument
+        # Each line of code that sets the attribute, read in the source, where its value is not blank.
+        definitions = re.finditer(rf"^[ \t]*(@){attribute[1]}[ \t]+[^\s,)\]}}].*$", source, re.M)
+        lines = [m[0] for m in definitions if code[m.start(1)] == "@"]
+        return bool(lines) and all(path in line for line in lines)
+
+    calls = [call_arguments(code, m.end()) for m in REPLAY.finditer(code)]
+    replays = (len(calls) == 1 and len(calls[0]) == 2 and all(source[a:b].strip() for a, b in calls[0])
+               and names_path(*calls[0][0]))
+    return [] if replays else [f"{ob}: {c['test']} does not replay {c['vectors']} by FormalVectors.replay(<path>, "
+                               "<adapter>), so the link supports no level above agreed"]
+
+
+def replayed_level(computed, unreplayed):
+    """The computed level, capped at agreed for a vector link whose test does not replay its file."""
+    above = computed is not None and lib.LEVELS.index(computed) > lib.LEVELS.index("agreed")
+    return "agreed" if unreplayed and above else computed
+
+
 def conformance_problems(root, ob, o, budgets):
     c = o.get("conformance")
     if not c:
@@ -569,9 +645,14 @@ def audit(root, registry, records, base=None):
         if not found:
             valid[ob] = o
             files[ob], found = mutant_file(root, ob, o)
-            computed = lib.level(o, files[ob])
+            unreplayed = replay_problems(root, ob, o.get("conformance"))
+            computed = replayed_level(lib.level(o, files[ob]), unreplayed)
             over, under = claim(ob, o["level"], computed)
             found += obligation_problems(root, ob, o, registry["obligations"], files[ob], registry["budgets"]) + over
+            if lib.LEVELS.index(o["level"]) > lib.LEVELS.index("agreed"):
+                found += unreplayed
+            else:  # a link not yet claimed conformant
+                warnings += unreplayed
             warnings += under
             levels[ob] = lib.label(o, computed)
         problems += found
@@ -579,6 +660,83 @@ def audit(root, registry, records, base=None):
     complete = base is not None and len(valid) == len(registry["obligations"])
     changes, restated = ratchet(base, registry, files) if complete else ([], [])
     return Report(problems + changes, warnings, restated, levels, frozenset(o["app"] for o in valid.values()))
+
+
+# --check-receipts: the receipts the formal conformance job's replays write (formal/vectors/formal_vectors.ex).
+
+RECEIPT_COUNTS = ("vectors", "steps", "probe_states", "frames")
+RECEIPT_FIELDS = ("obligation", "head", "vectors_sha256", *RECEIPT_COUNTS, "types_sha256")
+RECEIPT_TABLES = ("verdict", "frame_type")
+
+
+def read_receipt(text):
+    """A receipt's `<key>\\t<value>` lines and its `<table>\\t<name>\\t<count>` lines (`verdict <class>`,
+    `frame_type <type>`): (fields, {table: {name: count}} in the receipt's order, problems)."""
+    fields, tables, problems = {}, {t: {} for t in RECEIPT_TABLES}, []
+    for line in text.splitlines():
+        parts = line.split("\t")
+        if len(parts) == 3 and parts[0] in tables:
+            table, key, value, name = tables[parts[0]], parts[1], parts[2], f"{parts[0]} {parts[1]}"
+        elif len(parts) == 2 and parts[0] in RECEIPT_FIELDS:
+            table, key, value, name = fields, parts[0], parts[1], parts[0]
+        else:
+            problems.append(f"has an unknown line: {line}")
+            continue
+        problems += [f"has {name} twice"] if key in table else []
+        problems += [] if table is fields and key not in RECEIPT_COUNTS or re.fullmatch("[0-9]+", value) else [
+            f"has {name} {value}, not a count"]
+        table[key] = value
+    return fields, tables, problems + [f"has no {key}" for key in RECEIPT_FIELDS if key not in fields]
+
+
+def receipt_problems(root, ob, c, path, head):
+    """A receipt of the link `c` was written at `head`, on the committed vector file, and meets the
+    registry: the minimums, each minimum verdict class on a fenced step, the frame types in the
+    registry's order with at least two frame events each and every frame event of one of them, and
+    the reviewed type inventory (TY), where the registry names it."""
+    fields, tables, malformed = read_receipt(text_of(path))
+    if malformed:
+        return [f"{ob}: {path} {problem}" for problem in malformed]
+    count, minimum, reviewed = lambda key: int(fields[key]), c["min"], c.get("types_reviewed_sha256")
+    verdicts, named = tables["verdict"], c.get("frame_types", [])
+    frames = {t: int(n) for t, n in tables["frame_type"].items()}
+    vectors = root / c["vectors"]
+    digest = hashlib.sha256(vectors.read_bytes()).hexdigest() if vectors.is_file() else None
+    rules = [(fields["obligation"] != ob, f"is the receipt of {fields['obligation']}"),
+             (fields["head"] != head, f"was written at {fields['head']}, not at the head {head}"),
+             (fields["vectors_sha256"] != digest, f"replayed a file other than {c['vectors']}"),
+             *((count(key) < minimum[key], f"replayed {count(key)} {key}, below the minimum {minimum[key]}")
+               for key in ("vectors", "steps", "probe_states")),
+             *((int(verdicts.get(v, "0")) < 1, f"has no fenced step of verdict {v}")
+               for v in minimum["verdict_classes"]),
+             (list(frames) != named, f"replayed the frame types {list(frames)}, not the registry's {named}"),
+             *((n < 2, f"replayed {n} frame events of {t}, fewer than two") for t, n in frames.items()),
+             (sum(frames.values()) != count("frames"),
+              f"replayed {count('frames')} frame events, {sum(frames.values())} of them of a frame type"),
+             (reviewed is not None and fields["types_sha256"] != reviewed,
+              f"has the type inventory {fields['types_sha256']}, not the reviewed {reviewed}")]
+    return [f"{ob}: {path} {message}" for broken, message in rules if broken]
+
+
+def vector_links(registry):
+    return sorted(ob for ob, o in registry["obligations"].items() if o.get("conformance", {}).get("kind") == "vectors")
+
+
+def check_receipts(root, registry, directory, head, obligations=None):
+    """The problems of `<directory>/<ob>.tsv`, one receipt per expected vector link (`obligations`, else
+    every vector link of the schema-valid registry), and of any other receipt there."""
+    expected, links = obligations or vector_links(registry), set(vector_links(registry))
+    found = {path.name.removesuffix(".tsv"): path for path in Path(directory).glob("*.tsv")}
+    problems = [] if expected else ["no vector link to check a receipt of"]
+    for ob in expected:
+        if ob not in links:
+            problems.append(f"{ob}: names no vector link to check a receipt of")
+        elif ob not in found:
+            problems.append(f"{ob}: no receipt {Path(directory) / (ob + '.tsv')}")
+        else:
+            problems += receipt_problems(root, ob, registry["obligations"][ob]["conformance"], found[ob], head)
+    return problems + [f"{ob}: {found[ob]} is a receipt of no expected vector link"
+                       for ob in sorted(set(found) - set(expected))]
 
 
 # Ratchet (§2.5).
@@ -926,12 +1084,30 @@ def main():
     output.add_argument("--emit-pins", metavar="FILE",
                         help="write RegistryPins.lean (A12) to FILE, for `lake env lean FILE` in formal/lean; "
                              "with --base-ref, a strengthened statement's bridge is pinned against the base")
+    output.add_argument("--check-receipts", metavar="DIR",
+                        help="check DIR/<obligation>.tsv, the receipt of each vector link's replay, against --head "
+                             "and the registry; one per link of --obligations (default: every vector link)")
+    parser.add_argument("--head", metavar="SHA", help="the commit the receipts must have been written at")
+    parser.add_argument("--obligations", type=lambda ids: ids.split(","), help="ID[,ID...]: the expected receipts")
     args = parser.parse_args()
+    for flag, given in (("--head", args.head), ("--obligations", args.obligations)):
+        if given and not args.check_receipts:
+            parser.error(f"{flag} needs --check-receipts")
+    if args.check_receipts and not args.head:
+        parser.error("--check-receipts needs --head")
     root = Path(args.root).resolve()
     try:
         registry = lib.parse((root / lib.REGISTRY).read_text(encoding="utf-8"))
     except (OSError, ValueError) as error:
         parser.error(f"unreadable {lib.REGISTRY}: {error}")
+    if args.check_receipts:
+        problems = lib.schema_problems(registry)
+        if problems:  # receipts against a malformed registry could silently skip a minimum
+            sys.exit("\n".join(problems))
+        problems = check_receipts(root, registry, args.check_receipts, args.head, args.obligations)
+        print(json.dumps({"head": args.head, "receipts": args.obligations or vector_links(registry),
+                          "problems": problems}, indent=2))
+        return 1 if problems else 0
     if args.plan:
         problems = lib.schema_problems(registry)
         if problems:  # a plan from a malformed registry could silently skip checks

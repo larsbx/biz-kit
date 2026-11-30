@@ -1,6 +1,11 @@
 # biz-kit.vectors.v2 obligation=coop_substrate.key_fence spec=BizKitKeyFence.Conformance.coopSpec
 # generator=formal_vectors gen coop_substrate.key_fence
 # seed=1 depth1=632 walks=200x12 probes=64 control=100x12 prefixed=100x(12+12) i1=150x12+twins; regenerate with `lake exe formal_vectors gen coop_substrate.key_fence`, never edit
+# dispatcher I0 x1 tenant=t1 key_id=x1
+# dispatcher I0 x2 tenant=t2 key_id=x2
+# dispatcher I1 x1 tenant=t1 key_id=x1
+# dispatcher I1 x2 tenant=t2 key_id=x2
+# dispatcher I1 x3 tenant=t1 key_id=x3
 alpha I0 declare a governance k1
 alpha I0 declare a governance k2
 alpha I0 declare a governance k3

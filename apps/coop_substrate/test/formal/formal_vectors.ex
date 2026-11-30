@@ -5,7 +5,8 @@ defmodule FormalVectors.Adapter do
   and `alpha` only read (`Map.fetch!`, so an unmapped value crashes); `rho` names the
   code's result, mapping anything it does not model to `["unexpected" | _]`; `judge` and
   `fold` are the code's functions, called verbatim; `pi` drops a model line's ghosts
-  (`nil` for a ghost line).
+  (`nil` for a ghost line). `types` is the code's type inventory, and `frame_types` the
+  envelope type `gamma` builds for each frame event `frame <f>`, the f-th.
   """
   @callback setup(ctx :: map) :: map
   @callback genesis(init :: String.t(), instance :: String.t(), ctx :: map) :: term
@@ -17,6 +18,7 @@ defmodule FormalVectors.Adapter do
   @callback alpha(gate :: term, ctx :: map) :: MapSet.t()
   @callback pi(line :: [String.t()]) :: [String.t()] | nil
   @callback types() :: [String.t()]
+  @callback frame_types() :: [String.t()]
 end
 
 defmodule FormalVectors do
@@ -34,8 +36,8 @@ defmodule FormalVectors do
     * `[ST]`   α of the gate equals π of the model state at genesis and after every step;
       the model states are the final state with the steps' deltas undone;
     * `[VC_P]` at a probed state, ρ of the code's verdict on every alphabet event;
-    * `[FR]`   a frame event (verdict `frame`) folds when the code admits it and leaves α
-      unchanged.
+    * `[FR]`   the code admits a frame event (verdict `frame`), and its fold leaves α unchanged:
+      a frame type folds into the gate, so a refused one would leave FR nothing to check.
 
   An unfenced step (`pre`, or a control vector) folds when the model's verdict is `ok`:
   there is no unfenced judge in the code to ask. TY is the receipt's `types_sha256`.
@@ -218,9 +220,13 @@ defmodule FormalVectors do
 
     cond do
       step.verdict == @frame ->
-        folded =
-          if adapter.judge(envelope, gate) == :ok, do: adapter.fold(envelope, gate), else: gate
+        result = adapter.judge(envelope, gate)
 
+        assert!(result == :ok, "FR", at, fn ->
+          "the code refuses a frame event: #{inspect(result)}"
+        end)
+
+        folded = adapter.fold(envelope, gate)
         unchanged = adapter.alpha(folded, ctx) == adapter.alpha(gate, ctx)
         assert!(unchanged, "FR", at, fn -> "a frame event changed the observable state" end)
         folded
@@ -344,14 +350,16 @@ defmodule FormalVectors do
   @doc """
   The receipt of `path`, as tab-separated `key value` lines: the obligation, the commit, the
   file's sha256, its vectors, steps and probe states, each verdict class's count on fenced
-  steps (`verdict <class> <count>`), the frame events, and the sha256 of the adapter's
-  sorted type inventory joined by newlines (TY).
+  steps (`verdict <class> <count>`), the frame events, those of each of the adapter's
+  `frame_types` in order (`frame_type <type> <count>`, `frame <f>` the f-th), and the sha256
+  of the adapter's sorted type inventory joined by newlines (TY).
   """
   def receipt(path, adapter) do
     bytes = File.read!(path)
     file = parse!(bytes)
     steps = Enum.flat_map(file.vectors, & &1.steps)
     fenced = for v <- file.vectors, v.mode == "guarded", s <- v.steps, s.fenced, do: s.verdict
+    frames = for s <- steps, s.verdict == @frame, do: s.event
 
     rows =
       [
@@ -366,10 +374,12 @@ defmodule FormalVectors do
           {_code, verdict} <- file.classes,
           do: {"verdict\t" <> Enum.join(verdict, " "), Enum.count(fenced, &(&1 == verdict))}
         ) ++
-        [
-          {"frames", Enum.count(steps, &(&1.verdict == @frame))},
-          {"types_sha256", adapter.types() |> Enum.sort() |> Enum.join("\n") |> sha256()}
-        ]
+        [{"frames", length(frames)}] ++
+        for(
+          {type, f} <- Enum.with_index(adapter.frame_types()),
+          do: {"frame_type\t" <> type, Enum.count(frames, &(&1 == ["frame", "#{f}"]))}
+        ) ++
+        [{"types_sha256", adapter.types() |> Enum.sort() |> Enum.join("\n") |> sha256()}]
 
     Enum.map_join(rows, fn {key, value} -> "#{key}\t#{value}\n" end)
   end

@@ -146,30 +146,36 @@ defmodule FormalVectorsTest do
     end
   end
 
-  test "a frame event folds when admitted and must leave the observable state alone" do
-    frame = %{
-      fenced: true,
-      event: ["note", "x"],
-      verdict: ["frame"],
-      added: [],
-      removed: [],
-      probes: []
-    }
+  test "a frame event must be admitted, and its fold must leave the observable state alone" do
+    # FR holds at every frame event, fenced or not: a `pre` step and a control vector too.
+    for {mode, kind} <- [{"guarded", "step"}, {"guarded", "pre"}, {"control", "step"}] do
+      frame = %{
+        fenced: kind == "step",
+        event: ["note", "x"],
+        verdict: ["frame"],
+        added: [],
+        removed: [],
+        probes: []
+      }
 
-    vector = %{
-      id: "f0",
-      mode: "guarded",
-      init: "plain",
-      instance: "T0",
-      steps: [frame],
-      inv: ["true"],
-      state: [["ghost", "kept"]]
-    }
+      vector = %{
+        id: "f0",
+        mode: mode,
+        init: "plain",
+        instance: "T0",
+        steps: [frame],
+        inv: ["true"],
+        state: [["ghost", "kept"]]
+      }
 
-    assert FormalVectors.check!(vector, toy(), Toy, %{bug: nil}) == :ok
-    refused("FR", fn -> FormalVectors.check!(vector, toy(), Toy, %{bug: :fr}) end)
-    # One the code refuses leaves the gate as it was, however its fold would change it.
-    assert FormalVectors.check!(vector, toy(), Toy, %{bug: :fr_refused}) == :ok
+      assert FormalVectors.check!(vector, toy(), Toy, %{bug: nil}) == :ok
+      refused("FR", fn -> FormalVectors.check!(vector, toy(), Toy, %{bug: :fr}) end)
+      # A frame type folds into the gate: one the code refuses would make FR vacuous.
+      error =
+        refused("FR", fn -> FormalVectors.check!(vector, toy(), Toy, %{bug: :fr_refused}) end)
+
+      assert error.message =~ "the code refuses a frame event: {:error, :refused}"
+    end
   end
 
   test "a probe compares no verdict for an event coded frame, and still reads it back" do
@@ -285,6 +291,40 @@ defmodule FormalVectorsTest do
            ]
   end
 
+  test "the receipt counts the frame events of each frame type, frame <f> the f-th" do
+    dir =
+      Path.join(System.tmp_dir!(), "formal-vectors-frames-#{System.unique_integer([:positive])}")
+
+    path = Path.join(dir, "frames.vec")
+    File.mkdir_p!(dir)
+
+    File.write!(path, """
+    # biz-kit.vectors.v2 obligation=self_test.frames spec=Frames
+    code o ok
+    vector v0 guarded plain I0
+    step frame 0 => frame
+    pre frame 1 => frame
+    step frame 0 => frame
+    step frame 2 => frame
+    step claim k1 h1 => ok
+    inv true
+    end
+    """)
+
+    try do
+      rows =
+        FormalVectors.receipt(path, FormalVectorsTest.Framed) |> String.split("\n", trim: true)
+
+      assert for(row <- rows, String.starts_with?(row, "frame"), do: String.split(row, "\t")) == [
+               ["frames", "4"],
+               ["frame_type", "menu", "2"],
+               ["frame_type", "enrolled", "1"]
+             ]
+    after
+      File.rm_rf!(dir)
+    end
+  end
+
   test "a receipt is due only when tests ran and none failed, was skipped or excluded" do
     passed = %{total: 3, failures: 0, skipped: 0, excluded: 0}
     assert FormalVectors.receipt_due?(passed)
@@ -362,6 +402,12 @@ defmodule FormalVectorsTest do
       File.rm_rf!(dir)
     end
   end
+end
+
+defmodule FormalVectorsTest.Framed do
+  @moduledoc "The inventory of an adapter whose `frame 0` is a menu and `frame 1` an enrolment."
+  def types, do: ["claim"]
+  def frame_types, do: ["menu", "enrolled"]
 end
 
 defmodule FormalVectorsTest.Receipts do

@@ -105,6 +105,9 @@ b k1
 end
 """
 READER = "defmodule FormalVectors do\nend\n"
+# A link's test: it replays its file through FormalVectors.replay/2; the comment holds the adapter mutants' anchors.
+REPLAY_TEST = ('defmodule B.VectorsTest do\n  @vectors Path.expand("../fixtures/formal/b.vec", __DIR__)\n'
+               "  FormalVectors.replay(@vectors, __MODULE__)\n  # gamma_one alpha_one rho_one rho_two\nend\n")
 # A Lean project formal/lean/proof_ci.py's inventory accepts: one proof module, the vector
 # libraries and the helpers.
 VECTOR_LIBS, EXE_ROOTS = sorted(ci["VECTOR_LIBS"]), sorted(ci["EXE_ROOTS"])
@@ -127,7 +130,7 @@ FILES = {
     "apps/coop/lib/coop/gate.ex": ("defmodule CoopSubstrate.Projections.AdmissionGate do\n"
                                    "  def handle_event(\n        env,\n        gate\n      ) do\n"
                                    "    {env, gate}\n  end\nend\n"),
-    "apps/b/test/formal/b_vectors_test.exs": "# gamma_one alpha_one rho_one rho_two\n",
+    "apps/b/test/formal/b_vectors_test.exs": REPLAY_TEST,
     "apps/b/test/formal/formal_vectors.ex": READER,
     "apps/b/test/fixtures/formal/b.vec": VECTORS,
 }
@@ -747,6 +750,248 @@ class SchemaTest(Fixture):
                 self.assertIn(f"b.m: superseded_by names no other obligation {target}", self.problems(bad))
 
 
+class ReplayTest(Fixture):
+    """A8: a vector link's test replays its committed file, `FormalVectors.replay(<path>, <adapter>)` (a
+    macro of arity 2, one test per vector), read statically; the receipt is the dynamic evidence. A link
+    whose test does not supports no level above agreed."""
+
+    MISSING = ("b.full: apps/b/test/formal/b_vectors_test.exs does not replay apps/b/test/fixtures/formal/b.vec "
+               "by FormalVectors.replay(<path>, <adapter>), so the link supports no level above agreed")
+    ATTRIBUTE = '  @vectors Path.expand("../fixtures/formal/b.vec", __DIR__)\n'
+
+    def setUp(self):
+        super().setUp()
+        self.registry = self.with_ob("b.full", deepcopy(FULL))
+
+    def replaying(self, body, level="boundary"):
+        self.write("apps/b/test/formal/b_vectors_test.exs",
+                   f"defmodule B.VectorsTest do\n{body}\n  # gamma_one alpha_one rho_one rho_two\nend\n")
+        return self.audit(self.edit("b.full", lambda o: o.update(level=level)))
+
+    def test_the_test_replays_its_vector_file(self):
+        for body in (self.ATTRIBUTE + "  FormalVectors.replay(@vectors, __MODULE__)",
+                     self.ATTRIBUTE + "  FormalVectors.replay(\n    @vectors,\n    B.Adapter\n  )",
+                     '  FormalVectors.replay(Path.expand("../fixtures/formal/b.vec", __DIR__), __MODULE__)',
+                     self.ATTRIBUTE + '  @moduledoc "A link (FormalVectors.replay/2)."\n'
+                     "  FormalVectors.replay(@vectors, __MODULE__) # one test per vector",
+                     # Inert text read as such: a sigil, a character literal, a doc naming the attribute.
+                     self.ATTRIBUTE + "  @quote ~s(\")\n  FormalVectors.replay(@vectors, __MODULE__)\n"
+                     "  @quotes ~w(\" \")",
+                     self.ATTRIBUTE + "  @quote ?'\n  FormalVectors.replay(@vectors, __MODULE__)\n"
+                     "  @marks [?', ?\", ?#, ?\\', ?a]",
+                     # Inert text that ends before the call: an escaped character literal, each heredoc.
+                     self.ATTRIBUTE + "  @quote ?\\'\n  FormalVectors.replay(@vectors, __MODULE__)\n  @x 'y'",
+                     *(self.ATTRIBUTE + f"  @a {q}\n  x\n  {q}\n  FormalVectors.replay(@vectors, __MODULE__)\n"
+                       f"  @b {q}\n  y\n  {q}" for q in ('"""', "'''")),
+                     self.ATTRIBUTE + "  FormalVectors.replay(@vectors, if(Code.ensure_loaded?(B), do: B, else: B.A))",
+                     self.ATTRIBUTE + '  @moduledoc """\n  @vectors "other.vec" is not this file.\n  """\n'
+                     "  FormalVectors.replay(@vectors, __MODULE__)",
+                     # A heredoc ends at its first line-start terminator: escapes in it end nothing, and a
+                     # line ending in `\` before the terminator does not hide it.
+                     *(self.ATTRIBUTE + f"  @a {q}\n  It\\{other}s 5{q[0]} tall\n  {q}\n"
+                       f"  FormalVectors.replay(@vectors, __MODULE__)\n  @b {q[0]}x{q[0]}"
+                       for q, other in (('"""', "'"), ("'''", '"'))),
+                     *(self.ATTRIBUTE + f"  @a {q}\n  x \\\n  {q}\n  FormalVectors.replay(@vectors, __MODULE__)\n"
+                       f"  @c {q}\n  y\n  {q}" for q in ('"""', "'''")),
+                     # A terminator opening a line ends the heredoc whatever follows it on the line.
+                     *(self.ATTRIBUTE + f"  @a {q}\n  x\n  {q} {op} {q[0]}y{q[0]}\n"
+                       f"  FormalVectors.replay(@vectors, __MODULE__)\n  @b {q}\n  z\n  {q}"
+                       for q, op in (('"""', "<>"), ("'''", "++")))):
+            with self.subTest(body=body):
+                report = self.replaying(body)
+                self.assertEqual(([], [], "boundary"), (report.problems, report.warnings, report.levels["b.full"]))
+
+    def test_a_test_that_does_not_replay_its_file_supports_agreed_at_most(self):
+        other = '  @other Path.expand("../fixtures/formal/other.vec", __DIR__)\n'
+        for name, body in [
+                ("no call", self.ATTRIBUTE + "  FormalVectors.read!(@vectors)"),
+                ("replay/3", self.ATTRIBUTE + "  FormalVectors.replay(@vectors, __MODULE__, %{})"),
+                ("replay/1", self.ATTRIBUTE + "  FormalVectors.replay(@vectors)"),
+                ("an empty argument", self.ATTRIBUTE + "  FormalVectors.replay(@vectors, )"),
+                ("another file", self.ATTRIBUTE + other + "  FormalVectors.replay(@other, __MODULE__)"),
+                ("the file by another path",
+                 '  FormalVectors.replay(Path.expand("fixtures/formal/b.vec", __DIR__), B)'),
+                ("an attribute set to no path", '  @vectors "b.vec"\n  FormalVectors.replay(@vectors, __MODULE__)'),
+                ("an attribute defined nowhere", "  FormalVectors.replay(@vectors, __MODULE__)"),
+                ("an attribute set again to another file", self.ATTRIBUTE + other.replace("@other", "@vectors")
+                 + "  FormalVectors.replay(@vectors, __MODULE__)"),
+                ("the path second", self.ATTRIBUTE + "  FormalVectors.replay(__MODULE__, @vectors)"),
+                ("another module's replay", self.ATTRIBUTE + "  MyFormalVectors.replay(@vectors, __MODULE__)"),
+                ("a nested module's replay", self.ATTRIBUTE + "  Other.FormalVectors.replay(@vectors, __MODULE__)"),
+                ("two calls", self.ATTRIBUTE + "  FormalVectors.replay(@vectors, __MODULE__)\n"
+                              "  FormalVectors.replay(@vectors, B.Adapter)"),
+                ("a commented call", self.ATTRIBUTE + "  # FormalVectors.replay(@vectors, __MODULE__)"),
+                ("a call in a heredoc",
+                 self.ATTRIBUTE + '  @moduledoc """\n  FormalVectors.replay(@vectors, __MODULE__)\n  """'),
+                ("a call in a string", self.ATTRIBUTE + '  @call "FormalVectors.replay(@vectors, __MODULE__)"'),
+                *((f"a call in the sigil {sigil}",
+                   self.ATTRIBUTE + f"  @call {sigil}FormalVectors.replay(@vectors, B){end}")
+                  for sigil, end in (("~s(", ")"), ("~s[", "]"), ("~s{", "}"), ("~s<", ">"), ("~s/", "/"), ("~s|", "|"),
+                                     ("~s'", "'"), ('~s"', '"'), ("~HTML(", ")"), ("~X1[", "]"), ("~X1Y[", "]"),
+                                     ("~s(\\)", ")"),
+                                     ("~S'''\n  It's ", "\n  '''"), ('~S"""\n  "', '\n  """'))),
+                ("a call in a charlist", self.ATTRIBUTE + "  @call 'FormalVectors.replay(@vectors, __MODULE__)'"),
+                ("a call in a charlist heredoc",
+                 self.ATTRIBUTE + "  @call '''\n  It's FormalVectors.replay(@vectors, __MODULE__)\n  '''"),
+                # A heredoc's terminator escaped inside it ends nothing.
+                *((f"a call after an escaped terminator in a {q} heredoc",
+                   self.ATTRIBUTE + f"  @call {q}\n  a \\{q} FormalVectors.replay(@vectors, __MODULE__)\n  {q}")
+                  for q in ("'''", '"""')),
+                # A heredoc ends only at a line whose text after spaces and tabs starts with its
+                # terminator, even below a line ending in `\`.
+                *((f"a call after a mid-line terminator in a {q} heredoc",
+                   self.ATTRIBUTE + f"  @call {q}\n  a {q} FormalVectors.replay(@vectors, __MODULE__)\n  {q}")
+                  for q in ("'''", '"""')),
+                *((f"a call after an escaped terminator opening a line in a {q} heredoc",
+                   self.ATTRIBUTE + f"  @call {q}\n  \\{q} FormalVectors.replay(@vectors, __MODULE__)\n  {q}")
+                  for q in ("'''", '"""')),
+                *((f"a call in a {q} heredoc after one with a line ending in \\",
+                   self.ATTRIBUTE + f"  @a {q}\n  x \\\n  {q}\n  @b [\n  {q}\n"
+                   f"  FormalVectors.replay(@vectors, __MODULE__)\n  {q}\n  ]")
+                  for q in ("'''", '"""')),
+                # Only a heredoc's own terminator ends it, and a sigil's heredoc ends as a heredoc does.
+                *((f"a call after a line opening with {other} in a {q} heredoc",
+                   self.ATTRIBUTE + f"  @call {q}\n  {other}\n  FormalVectors.replay(@vectors, __MODULE__)\n  {q}")
+                  for q, other in (('"""', "'''"), ("'''", '"""'))),
+                *((f"a call after a mid-line terminator in a ~S{q} heredoc",
+                   self.ATTRIBUTE + f"  @call ~S{q}\n  a {q} FormalVectors.replay(@vectors, __MODULE__)\n  {q}")
+                  for q in ("'''", '"""')),
+                ("a call in a heredoc closed by a tab-indented terminator",
+                 self.ATTRIBUTE + '  @call """\n\t"\n\tFormalVectors.replay(@vectors, __MODULE__)\n\t"""'),
+                ("an attribute set again to a string", self.ATTRIBUTE + '  @vectors "../fixtures/formal/other.vec"\n'
+                 "  FormalVectors.replay(@vectors, __MODULE__)"),
+                ("an attribute set again by a sigil", self.ATTRIBUTE + "  @vectors ~s(../fixtures/formal/other.vec)\n"
+                 "  FormalVectors.replay(@vectors, __MODULE__)")]:
+            with self.subTest(name=name):
+                report = self.replaying(body)
+                self.assertIn(self.MISSING, report.problems)
+                self.assertIn("b.full: level boundary over-claims; the evidence supports agreed", report.problems)
+                self.assertEqual("agreed", report.levels["b.full"])
+
+    def test_below_conformant_a_test_that_does_not_replay_is_a_warning(self):
+        report = self.replaying(self.ATTRIBUTE + "  FormalVectors.read!(@vectors)", level="agreed")
+        self.assertEqual(([], [self.MISSING], "agreed"), (report.problems, report.warnings, report.levels["b.full"]))
+        static = self.edit("b.full", lambda o: o.update(level="agreed", conformance={
+            **{k: v for k, v in CONFORMANCE.items() if k not in lib.VECTOR_FIELDS}, "kind": "static",
+            "static_checks": [{"kind": "xref_absence", "spec": "x"}]}))
+        self.assertEqual(([], []), (self.audit(static).problems, self.audit(static).warnings))
+
+
+HEAD = "c" * 40
+
+
+class ReceiptsTest(Fixture):
+    """--check-receipts: the conformance job's receipt of each vector link (formal/vectors/formal_vectors.ex)
+    was written at the head, on the committed file, and meets the registry's minimums and type review."""
+
+    def setUp(self):
+        super().setUp()
+        self.registry = self.with_ob("b.full", deepcopy(FULL))
+        self.receipts = self.root / "receipts"
+        self.receipts.mkdir()
+
+    def receipt(self, ob="b.full", drop=(), extra="", **fields):
+        rows = {"obligation": ob, "head": HEAD, "vectors_sha256": sha(VECTORS), "vectors": 10, "steps": 50,
+                "probe_states": 4, "verdict\tok": 3, "verdict\tfence holder_key_reuse": 1, "frames": 2,
+                "frame_type\tnoted": 2, "types_sha256": "0" * 64, **fields}
+        text = "".join(f"{k}\t{v}\n" for k, v in rows.items() if k not in drop)
+        (self.receipts / f"{ob}.tsv").write_text(text + extra)
+
+    def check(self, obligations=None, reg=None):
+        return module.check_receipts(self.root, reg or self.registry, self.receipts, HEAD, obligations)
+
+    def test_a_receipt_meeting_the_registry_passes(self):
+        self.receipt()
+        self.assertEqual([], self.check())
+        self.assertEqual([], self.check(["b.full"]))
+
+    def test_the_receipt_is_of_the_head_the_file_and_the_minimums(self):
+        dir = self.receipts
+        for fields, drop, problem in [
+                ({"head": "d" * 40}, (), f"b.full: {dir}/b.full.tsv was written at {'d' * 40}, not at the head {HEAD}"),
+                *(({"head": head}, (), f"b.full: {dir}/b.full.tsv was written at {head}, not at the head {HEAD}")
+                  for head in (HEAD[:7] + "d" * 33, HEAD[:7], HEAD[:39])),
+                ({"obligation": "b.m"}, (), f"b.full: {dir}/b.full.tsv is the receipt of b.m"),
+                ({"vectors_sha256": "0" * 64}, (),
+                 f"b.full: {dir}/b.full.tsv replayed a file other than apps/b/test/fixtures/formal/b.vec"),
+                ({"vectors": 9}, (), f"b.full: {dir}/b.full.tsv replayed 9 vectors, below the minimum 10"),
+                ({"steps": 49}, (), f"b.full: {dir}/b.full.tsv replayed 49 steps, below the minimum 50"),
+                ({"probe_states": 3}, (), f"b.full: {dir}/b.full.tsv replayed 3 probe_states, below the minimum 4"),
+                ({"verdict\tfence holder_key_reuse": 0}, (),
+                 f"b.full: {dir}/b.full.tsv has no fenced step of verdict fence holder_key_reuse"),
+                ({}, ("verdict\tfence holder_key_reuse",),
+                 f"b.full: {dir}/b.full.tsv has no fenced step of verdict fence holder_key_reuse"),
+                ({"frames": 1, "frame_type\tnoted": 1}, (),
+                 f"b.full: {dir}/b.full.tsv replayed 1 frame events of noted, fewer than two"),
+                ({"frames": 3}, (), f"b.full: {dir}/b.full.tsv replayed 3 frame events, 2 of them of a frame type"),
+                ({"frames": 0}, ("frame_type\tnoted",),
+                 f"b.full: {dir}/b.full.tsv replayed the frame types [], not the registry's ['noted']"),
+                ({"frame_type\tother": 2}, ("frame_type\tnoted",),
+                 f"b.full: {dir}/b.full.tsv replayed the frame types ['other'], not the registry's ['noted']"),
+                ({"types_sha256": "1" * 64}, (),
+                 f"b.full: {dir}/b.full.tsv has the type inventory {'1' * 64}, not the reviewed {'0' * 64}")]:
+            with self.subTest(problem=problem):
+                self.receipt(drop=drop, **fields)
+                self.assertEqual([problem], self.check())
+
+    def test_a_malformed_receipt_is_a_problem(self):
+        dir = self.receipts
+        for drop, extra, fields, problem in [
+                (("frames",), "", {}, f"b.full: {dir}/b.full.tsv has no frames"),
+                ((), "frames\t2\n", {}, f"b.full: {dir}/b.full.tsv has frames twice"),
+                ((), "verdict\tok\t1\n", {}, f"b.full: {dir}/b.full.tsv has verdict ok twice"),
+                ((), "frame_type\tnoted\t2\n", {}, f"b.full: {dir}/b.full.tsv has frame_type noted twice"),
+                ((), "seed\t1\n", {}, f"b.full: {dir}/b.full.tsv has an unknown line: seed\t1"),
+                ((), "frames 2\n", {}, f"b.full: {dir}/b.full.tsv has an unknown line: frames 2"),
+                ((), "", {"steps": "50.0"}, f"b.full: {dir}/b.full.tsv has steps 50.0, not a count"),
+                ((), "", {"verdict\tok": "-1"}, f"b.full: {dir}/b.full.tsv has verdict ok -1, not a count"),
+                ((), "", {"frame_type\tnoted": "two"}, f"b.full: {dir}/b.full.tsv has frame_type noted two, not a count"),
+                ((), "frame_type\tnoted\n", {}, f"b.full: {dir}/b.full.tsv has an unknown line: frame_type\tnoted")]:
+            with self.subTest(problem=problem):
+                self.receipt(drop=drop, extra=extra, **fields)
+                self.assertEqual([problem], self.check())
+
+    def test_frames_and_types_are_checked_where_the_registry_reviews_them(self):
+        unreviewed = self.edit("b.full", lambda o: [o["conformance"].pop(k)
+                                                     for k in ("frame_types", "types_reviewed_sha256")])
+        self.receipt(frames=0, drop=("frame_type\tnoted",), types_sha256="1" * 64)
+        self.assertEqual([], self.check(reg=unreviewed))
+        self.receipt(types_sha256="1" * 64)
+        self.assertEqual([f"b.full: {self.receipts}/b.full.tsv replayed the frame types ['noted'], not the registry's []"],
+                         self.check(reg=unreviewed))
+
+    def test_each_frame_type_replays_two_frame_events_in_the_registry_order(self):
+        dir, two = self.receipts, self.edit("b.full", lambda o: o["conformance"].update(frame_types=["noted", "logged"]))
+        for fields, extra, problems in [
+                ({"frames": 4, "frame_type\tlogged": 2}, "", []),
+                ({"frames": 4, "frame_type\tnoted": 4, "frame_type\tlogged": 0}, "",
+                 [f"b.full: {dir}/b.full.tsv replayed 0 frame events of logged, fewer than two"]),
+                ({"frames": 4}, "",
+                 [f"b.full: {dir}/b.full.tsv replayed the frame types ['noted'], not the registry's ['noted', 'logged']",
+                  f"b.full: {dir}/b.full.tsv replayed 4 frame events, 2 of them of a frame type"]),
+                ({"frames": 4, "frame_type\tlogged": 2}, "frame_type\tnoted\t2\n",
+                 [f"b.full: {dir}/b.full.tsv replayed the frame types ['logged', 'noted'], "
+                  "not the registry's ['noted', 'logged']"])]:
+            with self.subTest(fields=fields, extra=extra):
+                self.receipt(drop=("frame_type\tnoted",) if extra else (), extra=extra, **fields)
+                self.assertEqual(problems, self.check(reg=two))
+
+    def test_each_expected_link_has_its_receipt_and_no_other(self):
+        dir = self.receipts
+        self.assertEqual([f"b.full: no receipt {dir}/b.full.tsv"], self.check())
+        self.receipt()
+        self.receipt("b.m")
+        self.receipt("x.y")
+        self.assertEqual([f"b.m: {dir}/b.m.tsv is a receipt of no expected vector link",
+                          f"x.y: {dir}/x.y.tsv is a receipt of no expected vector link"], self.check())
+        self.assertEqual(["b.m: names no vector link to check a receipt of"] + [
+                          f"{ob}: {dir}/{ob}.tsv is a receipt of no expected vector link" for ob in ("b.full", "x.y")],
+                         self.check(["b.m"]))
+        for path in dir.iterdir():
+            path.unlink()
+        self.assertEqual(["no vector link to check a receipt of"], self.check(reg=registry(**deepcopy(BASIC))))
+
+
 class LevelTest(Fixture):
     def level(self, change=lambda o: None, mutants=MUTANTS):
         """The computed level of FULL after change, which must leave it and its mutant file schema-valid."""
@@ -1279,8 +1524,9 @@ class RatchetTest(Fixture):
         head["obligations"]["b.next"].pop("superseded_by")
         head["obligations"]["b.next"]["conformance"].update(
             mutants="formal/mutants/b.next.json", vectors="apps/b/test/fixtures/formal/b_next.vec",
-            generator=["formal_vectors", "gen", "b.next"])
+            generator=["formal_vectors", "gen", "b.next"], test="apps/b/test/formal/b_next_vectors_test.exs")
         self.write("formal/mutants/b.next.json", json.dumps({**MUTANTS, "obligation": "b.next"}))
+        self.write("apps/b/test/formal/b_next_vectors_test.exs", REPLAY_TEST.replace("b.vec", "b_next.vec"))
         self.write("apps/b/test/fixtures/formal/b_next.vec", VECTORS.replace("b.full", "b.next"))
         base = module.Snapshot(self.base, {"b.full": MUTANTS})
         self.assertEqual([], self.audit(head, base=base).problems)
@@ -1573,6 +1819,37 @@ class CliTest(Fixture):
         self.assertEqual(1, result.returncode)
         self.assertIn("b.full.level: expected one of", result.stderr)
         self.assertFalse(out.exists())
+
+    def test_check_receipts_compares_each_receipt_with_the_registry(self):
+        receipts = self.root / "receipts"
+        receipts.mkdir()
+        rows = {"obligation": "b.full", "head": HEAD, "vectors_sha256": sha(VECTORS), "vectors": 10, "steps": 50,
+                "probe_states": 4, "verdict\tok": 3, "verdict\tfence holder_key_reuse": 1, "frames": 2,
+                "frame_type\tnoted": 2, "types_sha256": "0" * 64}
+        (receipts / "b.full.tsv").write_text("".join(f"{k}\t{v}\n" for k, v in rows.items()))
+        passed = self.run_audit("--check-receipts", str(receipts), "--head", HEAD)
+        self.assertEqual((0, ""), (passed.returncode, passed.stderr))
+        self.assertEqual({"head": HEAD, "receipts": ["b.full"], "problems": []}, json.loads(passed.stdout))
+        failed = self.run_audit("--check-receipts", str(receipts), "--head", "d" * 40)
+        self.assertEqual(1, failed.returncode)
+        self.assertEqual([f"b.full: {receipts}/b.full.tsv was written at {HEAD}, not at the head {'d' * 40}"],
+                         json.loads(failed.stdout)["problems"])
+        narrowed = self.run_audit("--check-receipts", str(receipts), "--head", HEAD, "--obligations", "b.m")
+        self.assertEqual(1, narrowed.returncode)
+        self.assertIn("b.m: names no vector link to check a receipt of", json.loads(narrowed.stdout)["problems"])
+        headless = self.run_audit("--check-receipts", str(receipts))
+        self.assertEqual(2, headless.returncode)
+        self.assertIn("--check-receipts needs --head", headless.stderr)
+        stray = self.run_audit("--obligations", "b.full")
+        self.assertEqual(2, stray.returncode)
+        self.assertIn("--obligations needs --check-receipts", stray.stderr)
+
+    def test_check_receipts_refuses_a_registry_that_fails_its_schema(self):
+        receipts = self.root / "receipts"
+        receipts.mkdir()
+        result = self.run_audit("--check-receipts", str(receipts), "--head", HEAD, full={**FULL, "level": "best"})
+        self.assertEqual((1, ""), (result.returncode, result.stdout))
+        self.assertIn("b.full.level: expected one of", result.stderr)
 
     def test_unresolvable_base_fails_closed(self):
         result = self.run_audit("--base-ref", "refs/does-not-exist")

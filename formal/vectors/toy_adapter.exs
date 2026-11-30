@@ -76,4 +76,7 @@ defmodule FormalVectorsTest.Toy do
 
   @impl true
   def types, do: ["claim", "release"]
+
+  @impl true
+  def frame_types, do: []
 end

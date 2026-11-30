@@ -39,6 +39,10 @@ tokens. A guarded vector judges `step` lines with the fence and `pre` lines
 without it; a control vector judges both without it. Probes always use the
 fence, as the code's judge does.
 
+The comment lines before the header name the obligation and spec, the generator
+and its plan; the key fence's coop file adds its instance table, `# dispatcher
+<instance> <x> tenant=<t> key_id=<i>`, which its adapter reads.
+
 ## What the kernel checks
 
 `BizKitVectors.checkAll spec lines` is proved `by decide +kernel`, where
@@ -63,13 +67,15 @@ no index, unlike the draft format of the design.
 
 `formal_vectors.ex` is the canonical Elixir reader and driver; `sync_reader.sh`
 copies it, byte for byte, to `apps/<app>/test/formal/` of every app whose
-obligation replays vectors (`--check` only compares). An app's test implements
-the `FormalVectors.Adapter` behaviour and calls `FormalVectors.replay(path,
-adapter)` after `require FormalVectors`: one ExUnit test per vector. The adapter
-builds envelopes (`gamma`), reads them back (`alpha_event`), reads the gate
-(`alpha`), names the code's results (`rho`) and drops ghost lines (`pi`); it calls
-the code's `judge` and `fold` and never decides a verdict. The driver owns every
-comparison, and tags each failure with its check:
+obligation replays vectors (`--check` only compares). An app's test implements the
+`FormalVectors.Adapter` behaviour and calls `FormalVectors.replay(path, adapter)`
+after `require FormalVectors`: one ExUnit test per vector. The adapter builds
+envelopes (`gamma`), reads them back (`alpha_event`), reads the gate (`alpha`),
+names the code's results (`rho`) and drops ghost lines (`pi`); it calls the code's
+`judge` and `fold` and never decides a verdict. It names the code's production
+type inventory (`types`) and the envelope type of each frame event `frame <f>`,
+the f-th of `frame_types`. The driver owns every comparison, and tags each
+failure with its check:
 
 | Tag | Check |
 | --- | --- |
@@ -77,7 +83,7 @@ comparison, and tags each failure with its check:
 | `[VC_T]` | at a fenced step, the code's verdict is the model's, never `unexpected`, and the code admits exactly when the model does (FD) |
 | `[ST]` | the gate's observable state is the model state's, at genesis and after every step |
 | `[VC_P]` | at a probed state, the code's verdict on every alphabet event is the model's |
-| `[FR]` | a frame event (verdict `frame`) folds when the code admits it and changes nothing observable |
+| `[FR]` | the code admits a frame event (verdict `frame`), fenced or not, whose type folds into the gate, and its fold changes nothing observable |
 
 The model state after each step is the final state with the later steps' deltas
 undone, so the file needs no initial state. A `pre` step, and every step of a
@@ -95,9 +101,15 @@ when the suite ends with every test run and passed (`BIZKIT_FORMAL=1` without
 the directory is an error). It is tab-separated `key value` lines: `obligation`,
 `head` (`git rev-parse HEAD`, else `GITHUB_SHA`), `vectors_sha256`, `vectors`,
 `steps`, `probe_states`, `verdict <class> <count>` for each class on fenced
-steps, `frames`, and `types_sha256`, the sha256 of the adapter's sorted type
-inventory joined by newlines (TY). The formal conformance job compares a receipt
-with the registry's minimums and reviewed type inventory.
+steps, `frames` (the steps of verdict `frame`), `frame_type <type> <count>` for
+each of the adapter's `frame_types` in order (its `frame <f>` steps), and
+`types_sha256`, the sha256 of the adapter's sorted type inventory joined by
+newlines (TY). `scripts/formal_registry_audit.py --check-receipts <dir> --head
+<sha> [--obligations <ids>]` compares each receipt with the registry: its head,
+the committed file's sha256, the minimum vectors, steps, probe states and
+verdict classes, the registry's `frame_types` in order with at least two frame
+events each and every frame event of one of them, and the reviewed type
+inventory.
 
 ## Drivers
 
@@ -133,8 +145,10 @@ operator ids, two key ids of one tenant's dispatchers). The generator fails if a
 required verdict class occurs on no fenced step; a `pre` step or a control
 vector's step does not count.
 
-The coop link replays every event the append gate judges and probes all but the
-frames (`frame 0`, `frame 1`, the frame types by index). The restaurant link
+The coop link replays every event kind of `P` and probes all but the
+frames (`frame 0`, `frame 1`: `RestaurantMenuPublishedV1` and
+`ProcurementBusinessEnrolledV1`, its adapter's and its registry's `frame_types`,
+which fold into the gate and which the fence does not read). The restaurant link
 replays what RestaurantCore judges: role declarations on free slots, role
 revocations of declared ones, grants and grant revocations; it probes the grant
 events, which `Admission.check/2` judges in every state. Event tokens: `declare
