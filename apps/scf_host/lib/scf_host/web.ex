@@ -27,7 +27,12 @@ defmodule ScfHost.Router do
 
   get "/journal" do
     protected(conn, fn conn, _ctx, book ->
-      page(conn, "Journal", HTML.journal(Reports.journal(book), ULID.generate()), book.entity_id)
+      page(
+        conn,
+        "Journal",
+        HTML.journal(Reports.journal(book), ULID.generate(), book.open_year),
+        book.entity_id
+      )
     end)
   end
 
@@ -99,7 +104,11 @@ defmodule ScfHost.Router do
   get "/tva" do
     protected(conn, fn conn, _ctx, book ->
       params =
-        Map.put_new(conn.query_params, "mois", Calendar.strftime(Date.utc_today(), "%Y-%m"))
+        Map.put_new(
+          conn.query_params,
+          "mois",
+          Calendar.strftime(Reports.local_today(Scf.clock_ms()), "%Y-%m")
+        )
 
       page(conn, "TVA (G50)", HTML.tva(Reports.statements(book, params)), book.entity_id)
     end)

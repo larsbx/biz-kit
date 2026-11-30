@@ -66,7 +66,10 @@ jobs:
         working-directory: apps/scf_host
         run: mix test
       - name: Check formatting
+        shell: bash
         run: |
+          # Without globstar, ** matches one level and skips e.g. lib/scf_core.ex.
+          shopt -s globstar
           mix format apps/scf_core/{mix.exs,lib/**/*.ex,test/**/*.exs} apps/scf_host/{mix.exs,lib/**/*.ex,test/**/*.exs} \
             apps/coop_substrate/lib/coop_substrate/scf.ex apps/coop_substrate/test/scf_test.exs
           git diff --exit-code -- apps/scf_core apps/scf_host apps/coop_substrate/lib/coop_substrate/scf.ex apps/coop_substrate/test/scf_test.exs

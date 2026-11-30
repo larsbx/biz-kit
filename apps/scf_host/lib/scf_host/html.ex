@@ -29,7 +29,8 @@ defmodule ScfHost.HTML do
     scf_forbidden: "Habilitation du comptable absente ou révoquée.",
     scf_authority_expired_or_replaced: "Session ou habilitation expirée : reconnectez-vous.",
     stale_scf_admission_time: "Horloge du serveur décalée : réessayez.",
-    document_too_large: "Pièce trop volumineuse (8 Mo au plus)."
+    document_too_large: "Pièce trop volumineuse (8 Mo au plus).",
+    invalid_entry_text: "Champ de texte invalide."
   }
 
   def escape(v), do: v |> to_string() |> Plug.HTML.html_escape()
@@ -98,20 +99,20 @@ defmodule ScfHost.HTML do
 
   # -- journal ------------------------------------------------------------------
 
-  def journal(rows, command_id) do
+  def journal(rows, command_id, open_year) do
     if rows == [] do
       "<p class=\"muted\">Aucune écriture. <a href=\"/ecriture\">Saisir la première écriture</a>.</p>"
     else
       "<table><thead><tr><th>N°</th><th>Date</th><th>Jnl</th><th>Pièce</th><th>Libellé / compte</th><th class=n>Débit</th><th class=n>Crédit</th></tr></thead><tbody>" <>
-        Enum.map_join(rows, &journal_row(&1, command_id)) <> "</tbody></table>"
+        Enum.map_join(rows, &journal_row(&1, command_id, open_year)) <> "</tbody></table>"
     end
   end
 
-  defp journal_row(r, command_id) do
+  defp journal_row(r, command_id, open_year) do
     note = if r.reverses, do: " <span class=muted>(contrepasse n° #{r.reverses})</span>", else: ""
 
     "<tr><td>#{r.sequence}</td><td>#{r.date}</td><td>#{escape(r.journal)}</td><td>#{piece_link(r)}</td>" <>
-      "<td><strong>#{escape(r.label)}</strong>#{note}#{reverse_form(r, command_id)}</td><td></td><td></td></tr>" <>
+      "<td><strong>#{escape(r.label)}</strong>#{note}#{reverse_form(r, command_id, open_year)}</td><td></td><td></td></tr>" <>
       Enum.map_join(r.lines, fn {side, a, m} ->
         {d, c} = if side == :debit, do: {Money.format(m), ""}, else: {"", Money.format(m)}
 
@@ -124,14 +125,14 @@ defmodule ScfHost.HTML do
 
   defp piece_link(r), do: escape(r.piece)
 
-  defp reverse_form(%{reversible: false}, _), do: ""
+  defp reverse_form(%{reversible: false}, _, _), do: ""
 
-  defp reverse_form(r, command_id),
+  defp reverse_form(r, command_id, open_year),
     do:
       "<details><summary>Contrepasser</summary><form method=\"post\" action=\"/journal/#{r.sequence}/contrepasser\" enctype=\"multipart/form-data\">" <>
         csrf() <>
         hidden("command_id", "#{command_id}-r#{r.sequence}") <>
-        "<label>Date <input type=\"date\" name=\"date\" value=\"#{r.date}\" required></label>" <>
+        "<label>Date <input type=\"date\" name=\"date\" value=\"#{ScfHost.Reports.reversal_date(r, open_year)}\" required></label>" <>
         document_fields() <>
         "<button>Contrepasser l'écriture n° #{r.sequence}</button></form></details>"
 
@@ -143,7 +144,8 @@ defmodule ScfHost.HTML do
   # -- saisie -------------------------------------------------------------------
 
   def entry_form(command_id, params \\ %{}) do
-    rows = Map.get(params, "lines", %{})
+    rows = if is_map(params["lines"]), do: params["lines"], else: %{}
+    text = fn map, key -> if is_binary(map[key]), do: map[key], else: "" end
 
     "<form class=\"card\" method=\"post\" action=\"/ecriture\" enctype=\"multipart/form-data\">" <>
       csrf() <>
@@ -153,18 +155,18 @@ defmodule ScfHost.HTML do
         selected = if params["journal"] == code, do: " selected", else: ""
         "<option value=\"#{code}\"#{selected}>#{code} · #{name}</option>"
       end) <>
-      "</select></label><label>Date <input type=\"date\" name=\"date\" required value=\"#{escape(params["date"] || "")}\"></label>" <>
-      "<label>Libellé <input name=\"label\" maxlength=\"256\" value=\"#{escape(params["label"] || "")}\"></label><br>" <>
+      "</select></label><label>Date <input type=\"date\" name=\"date\" required value=\"#{escape(text.(params, "date"))}\"></label>" <>
+      "<label>Libellé <input name=\"label\" maxlength=\"256\" value=\"#{escape(text.(params, "label"))}\"></label><br>" <>
       document_fields() <>
       "<table><thead><tr><th>Compte</th><th class=n>Débit (DA)</th><th class=n>Crédit (DA)</th></tr></thead><tbody>" <>
       Enum.map_join(0..(@blank_lines - 1), fn i ->
-        row = rows[Integer.to_string(i)] || %{}
+        row = if is_map(rows[Integer.to_string(i)]), do: rows[Integer.to_string(i)], else: %{}
 
         cell = fn field ->
-          "<input name=\"lines[#{i}][#{field}]\" value=\"#{escape(row[field] || "")}\" inputmode=\"decimal\">"
+          "<input name=\"lines[#{i}][#{field}]\" value=\"#{escape(text.(row, field))}\" inputmode=\"decimal\">"
         end
 
-        "<tr><td><input name=\"lines[#{i}][account]\" list=\"comptes\" value=\"#{escape(row["account"] || "")}\" pattern=\"[1-7][0-9]{1,7}\"></td><td class=n>#{cell.("debit")}</td><td class=n>#{cell.("credit")}</td></tr>"
+        "<tr><td><input name=\"lines[#{i}][account]\" list=\"comptes\" value=\"#{escape(text.(row, "account"))}\" pattern=\"[1-7][0-9]{1,7}\"></td><td class=n>#{cell.("debit")}</td><td class=n>#{cell.("credit")}</td></tr>"
       end) <>
       "</tbody></table><datalist id=\"comptes\">" <>
       Enum.map_join(Enum.sort(Chart.accounts()), fn {n, l} ->

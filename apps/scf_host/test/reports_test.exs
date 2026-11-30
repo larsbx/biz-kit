@@ -97,4 +97,35 @@ defmodule ScfHost.ReportsTest do
     assert encoded =~ ~s("date":"2026-03-05")
     assert encoded =~ ~s("side":"debit")
   end
+
+  test "journal rows follow (date, log position) numerically, not as text" do
+    l =
+      Enum.reduce([10, 9, 2], Ledger.new(), fn n, l ->
+        {:ok, l} =
+          Ledger.post(l, %{
+            id: "signed-scf-v1:#{n}",
+            journal: "OD",
+            date: ~D[2026-03-05],
+            piece: "p",
+            lines: [{:debit, "512", 1}, {:credit, "101", 1}]
+          })
+
+        l
+      end)
+
+    book = %{book() | ledger: l, postings: %{}, reversed: MapSet.new()}
+    assert Enum.map(Reports.journal(book), & &1.sequence) == [2, 9, 10]
+  end
+
+  test "a contrepassation defaults to a date the open exercice accepts" do
+    assert Reports.reversal_date(%{date: ~D[2026-03-05]}, 2026) == ~D[2026-03-05]
+    assert Reports.reversal_date(%{date: ~D[2026-03-05]}, 2027) == ~D[2027-01-01]
+  end
+
+  test "today is Algeria's date (UTC+1, no DST), not UTC's" do
+    {:ok, utc, 0} = DateTime.from_iso8601("2026-03-31T23:30:00Z")
+    assert Reports.local_today(DateTime.to_unix(utc, :millisecond)) == ~D[2026-04-01]
+    {:ok, utc, 0} = DateTime.from_iso8601("2026-07-31T22:59:59Z")
+    assert Reports.local_today(DateTime.to_unix(utc, :millisecond)) == ~D[2026-07-31]
+  end
 end

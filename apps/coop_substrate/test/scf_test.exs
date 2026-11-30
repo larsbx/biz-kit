@@ -215,6 +215,22 @@ defmodule CoopSubstrate.ScfTest do
     assert Scf.state(Log.gate()) == before
   end
 
+  test "a future-dated signature is refused before it can crash the Log writer", f do
+    :ok = ready(f)
+    # Session expiry falls between the appender clock and the signed time:
+    # admitting at `now` but folding at the timestamp would disagree.
+    short = %{f.context | session_expires_at_ms: @now + 10_000}
+    ProcurementTestClock.set(@now + 20_000)
+    {:ok, future} = Scf.envelope(short, "ScfJournalEntryPostedV1", "c-future", entry())
+    ProcurementTestClock.set(@now)
+
+    writer = GenServer.whereis(Log.server())
+    head = Log.head()
+    assert {:error, {:reject, 0, :stale_scf_admission_time}} = Log.append(future)
+    assert GenServer.whereis(Log.server()) == writer
+    assert Log.head() == head
+  end
+
   test "signatures outside the admission window are refused", f do
     :ok = ready(f)
     {:ok, stale} = Scf.envelope(f.context, "ScfJournalEntryPostedV1", "c-1", entry())
@@ -250,6 +266,7 @@ defmodule CoopSubstrate.ScfTest do
 
     {:ok, book} = Scf.book(f.context)
     assert book.open_year == 2027
+    assert %{2026 => %{document: %{"id" => "pv-cloture"}}} = book.closures
     assert book.ledger.closed_through == ~D[2026-12-31]
   end
 

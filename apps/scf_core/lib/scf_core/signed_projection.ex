@@ -14,6 +14,8 @@ defmodule ScfCore.SignedProjection do
             recognized: %{},
             postings: %{},
             reversed: MapSet.new(),
+            # Each clôture's source and procès-verbal, by closed year.
+            closures: %{},
             open_year: nil
 
   @types ~w(ScfJournalEntryPostedV1 ScfServiceRevenueRecognizedV1 ScfEntryReversedV1
@@ -115,7 +117,7 @@ defmodule ScfCore.SignedProjection do
         reverse(state, ref, payload)
 
       "ScfFiscalYearClosedV1" ->
-        close_year(state, payload)
+        close_year(state, ref, payload)
 
       _ ->
         {:ok, state}
@@ -246,17 +248,26 @@ defmodule ScfCore.SignedProjection do
 
   defp reversal_target(_, _), do: {:error, :missing_reversal_target}
 
-  defp close_year(state, %{"through" => value, "document" => document}) when is_binary(value) do
-    with {:ok, _} <- supporting_document(document),
+  defp close_year(state, ref, %{"through" => value, "document" => document})
+       when is_binary(value) do
+    with {:ok, document} <- supporting_document(document),
          {:ok, date} <- Date.from_iso8601(value),
          {:ok, year_end} <- Date.new(state.open_year, 12, 31),
          :ok <- exact_close(date, year_end),
          {:ok, ledger} <- Ledger.close(state.ledger, date) do
-      {:ok, %{state | ledger: ledger, open_year: state.open_year + 1}}
+      closure = %{source: ref, document: document}
+
+      {:ok,
+       %{
+         state
+         | ledger: ledger,
+           open_year: state.open_year + 1,
+           closures: Map.put(state.closures, state.open_year, closure)
+       }}
     end
   end
 
-  defp close_year(_, _), do: {:error, :invalid_fiscal_close}
+  defp close_year(_, _, _), do: {:error, :invalid_fiscal_close}
   defp exact_close(date, date), do: :ok
   defp exact_close(_, _), do: {:error, :invalid_fiscal_close}
 

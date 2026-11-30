@@ -82,6 +82,18 @@ defmodule ScfHost.ReleaseTasks do
   def setup(o) do
     keys = Path.join(o.data_dir, "keys")
 
+    with :ok <- writable_settings(o.passthrough), do: setup(o, keys)
+  end
+
+  # Checked before any ledger append: a setting the env file cannot hold.
+  defp writable_settings(settings) do
+    case Enum.find(settings, fn {_, v} -> String.contains?(v, ["\n", "\r", <<0>>]) end) do
+      nil -> :ok
+      {name, _} -> {:error, {:invalid_setting, name}}
+    end
+  end
+
+  defp setup(o, keys) do
     # The data directory also holds the pièces: private to this user.
     with :ok <- File.mkdir_p(o.data_dir),
          :ok <- File.chmod(o.data_dir, 0o700),
@@ -116,7 +128,10 @@ defmodule ScfHost.ReleaseTasks do
   defp read_or_create_seed(path) do
     case File.read(path) do
       {:ok, hex} ->
-        Base.decode16(String.trim(hex), case: :mixed)
+        case Base.decode16(String.trim(hex), case: :mixed) do
+          {:ok, <<_::256>> = seed} -> {:ok, seed}
+          _ -> {:error, {:invalid_seed_file, path}}
+        end
 
       {:error, :enoent} ->
         {_pubkey, seed} = Crypto.generate_keypair()
@@ -261,12 +276,12 @@ defmodule ScfHost.ReleaseTasks do
         do: {k, unquote_value(v)}
   end
 
-  # Single-quoted for POSIX shells (`set -a; . scf.env`); values never hold quotes.
-  defp quote_value(v) do
-    if String.contains?(v, ["'", "\n"]), do: raise("unquotable setting"), else: "'" <> v <> "'"
-  end
+  # POSIX single quoting (`set -a; . scf.env`): a quote is written '\''.
+  defp quote_value(v), do: "'" <> String.replace(v, "'", "'\\''") <> "'"
 
-  defp unquote_value("'" <> rest), do: String.trim_trailing(rest, "'")
+  defp unquote_value("'" <> rest),
+    do: rest |> String.replace_suffix("'", "") |> String.replace("'\\''", "'")
+
   defp unquote_value(v), do: v
 
   defp replace(path, body) do

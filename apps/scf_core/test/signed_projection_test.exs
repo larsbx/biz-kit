@@ -124,6 +124,8 @@ defmodule ScfCore.SignedProjectionTest do
     correction = reversal(4, posting, "2027-01-01")
     assert {:ok, result} = replay(prefix ++ [correction])
     assert result.ledger.closed_through == ~D[2026-12-31]
+    # The procès-verbal of each clôture stays cited, so the host can serve it.
+    assert %{2026 => %{source: %{sequence: 3}, document: %{"id" => _}}} = result.closures
     assert result.postings[4].reverses == posting.ref
     assert result.postings[4].invoice == invoice.ref
     assert Ledger.balances(result.ledger) == %{}

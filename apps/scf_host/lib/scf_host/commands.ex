@@ -27,6 +27,8 @@ defmodule ScfHost.Commands do
          {:ok, attrs} <- attrs(kind, p, book) do
       {:ok, @types[kind], id, Map.put(attrs, "document", document)}
     end
+  catch
+    :invalid_entry_text -> {:error, :invalid_entry_text}
   end
 
   def build(_, _), do: {:error, :unknown_command}
@@ -45,7 +47,7 @@ defmodule ScfHost.Commands do
   end
 
   defp attrs("reversal", p, book) do
-    with {seq, ""} <- Integer.parse(to_string(p["target"])),
+    with {seq, ""} <- target(p["target"]),
          %{source: %{digest: digest}} <- book.postings[seq] do
       {:ok,
        %{
@@ -61,12 +63,13 @@ defmodule ScfHost.Commands do
   defp attrs("close", p, _book), do: {:ok, %{"through" => text(p["through"])}}
 
   # Form rows arrive as %{"0" => row, ...}; JSON as a list.
-  defp lines(rows) when is_map(rows),
-    do:
-      rows
-      |> Enum.sort_by(fn {k, _} -> String.to_integer(k) end, &<=/2)
-      |> Enum.map(&elem(&1, 1))
-      |> lines()
+  defp lines(rows) when is_map(rows) do
+    indexed = for {k, row} <- rows, {i, ""} <- [Integer.parse(k)], do: {i, row}
+
+    if length(indexed) == map_size(rows),
+      do: indexed |> Enum.sort() |> Enum.map(&elem(&1, 1)) |> lines(),
+      else: {:error, :invalid_line}
+  end
 
   defp lines(rows) when is_list(rows) do
     rows
@@ -136,5 +139,10 @@ defmodule ScfHost.Commands do
   defp present(v) when is_binary(v), do: if(String.trim(v) == "", do: nil, else: String.trim(v))
   defp present(_), do: nil
   defp text(v) when is_binary(v), do: String.trim(v)
-  defp text(_), do: ""
+  defp text(nil), do: ""
+  defp text(_), do: throw(:invalid_entry_text)
+
+  defp target(t) when is_integer(t), do: {t, ""}
+  defp target(t) when is_binary(t), do: Integer.parse(t)
+  defp target(_), do: :error
 end

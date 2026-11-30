@@ -137,4 +137,38 @@ defmodule ScfHost.ReleaseTasksTest do
     assert env["SCF_GRANT_VERSION"] == "2"
     assert env["SCF_LOGIN_SHA256"] == login
   end
+
+  test "a corrupt seed file is refused before anything is appended", %{opts: opts} do
+    path = Path.join(opts.data_dir, "keys/governance.seed")
+    File.mkdir_p!(Path.dirname(path))
+    File.write!(path, "not-hex")
+    head = Log.head()
+    assert {:error, {:invalid_seed_file, ^path}} = ReleaseTasks.setup(opts)
+    File.write!(path, String.duplicate("ab", 16))
+    assert {:error, {:invalid_seed_file, ^path}} = ReleaseTasks.setup(opts)
+    assert Log.head() == head
+  end
+
+  test "settings survive shell quoting; an unwritable one is refused before any append", %{
+    opts: opts
+  } do
+    password = "pa'ss $HOME `x` \\ end"
+    opts = put_in(opts.passthrough["EVENTSTORE_PASSWORD"], password)
+    assert {:ok, %{env_path: path}} = ReleaseTasks.setup(opts)
+    assert ReleaseTasks.read_env(path)["EVENTSTORE_PASSWORD"] == password
+
+    {sourced, 0} =
+      System.cmd("bash", ["-c", ~S(set -a; . "$1"; printf %s "$EVENTSTORE_PASSWORD"), "_", path])
+
+    assert sourced == password
+
+    fresh = %{opts | data_dir: opts.data_dir <> "-2", chapter_id: "other"}
+    head = Log.head()
+
+    assert {:error, {:invalid_setting, "EVENTSTORE_PASSWORD"}} =
+             ReleaseTasks.setup(put_in(fresh.passthrough["EVENTSTORE_PASSWORD"], "a\nb"))
+
+    assert Log.head() == head
+    File.rm_rf!(fresh.data_dir)
+  end
 end

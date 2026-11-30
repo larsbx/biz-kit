@@ -301,4 +301,34 @@ defmodule ScfHost.HTTPTest do
                 {r.status, r.resp_body}
               end).()
   end
+
+  test "the clôture's procès-verbal opens after closing; nested form fields are refused, not crashed" do
+    session = login()
+    etats = request(:get, "/etats", %{}, session)
+    command = field(etats, "command_id")
+
+    close = %{
+      "_csrf_token" => csrf(etats),
+      "command_id" => command,
+      "through" => "2026-12-31",
+      "piece" => "PV-AG",
+      "document" => upload("procès-verbal")
+    }
+
+    assert %{status: 303} = request(:post, "/cloture", close, etats)
+    hex = Base.encode16(:crypto.hash(:sha256, "procès-verbal"), case: :lower)
+    pv = request(:get, "/pieces/#{hex}", %{}, session)
+    assert pv.status == 200 and pv.resp_body == "procès-verbal"
+
+    form = request(:get, "/ecriture", %{}, session)
+
+    nested = %{
+      "_csrf_token" => csrf(form),
+      "command_id" => field(form, "command_id"),
+      "label" => %{"x" => "1"},
+      "journal" => %{"y" => "2"}
+    }
+
+    assert %{status: 422} = request(:post, "/ecriture", nested, form)
+  end
 end

@@ -16,7 +16,8 @@ defmodule CoopSubstrate.Scf do
   * Postings are singleton batches, idempotent by `command_id` per book: an
     exact retry (under current authority) returns the original event without
     appending; changed content under a known id is a conflict.
-  * Live admission requires a signature within 30 s of the appender clock
+  * Live admission requires a signature from the last 30 s (never future)
+    of the appender clock
     and a current grant and session; historical replay uses signed time, so
     later expiry or revocation never erases admitted entries.
   * Local-first: a posting's pièce justificative must be held in this
@@ -172,7 +173,8 @@ defmodule CoopSubstrate.Scf do
          open_year: book.projection.open_year,
          ledger: book.projection.ledger,
          postings: book.projection.postings,
-         reversed: book.projection.reversed
+         reversed: book.projection.reversed,
+         closures: book.projection.closures
        }}
     else
       true -> {:error, :read_request_already_appended}
@@ -351,8 +353,11 @@ defmodule CoopSubstrate.Scf do
 
   # -- authority ----------------------------------------------------------------
 
+  # Signed at most 30 s ago, never in the future: authority is checked at
+  # `now` live and at the signed time on replay, so a future timestamp could
+  # pass admission yet fail the fold (e.g. a session expiring in between).
   defp fresh(env, now) do
-    if abs(now - env.timestamp_ms) <= @window_ms,
+    if env.timestamp_ms <= now and now - env.timestamp_ms <= @window_ms,
       do: :ok,
       else: {:error, :stale_scf_admission_time}
   end

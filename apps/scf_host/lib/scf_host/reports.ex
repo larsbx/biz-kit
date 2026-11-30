@@ -8,24 +8,38 @@ defmodule ScfHost.Reports do
 
   @doc "Journal rows in (date, position) order."
   def journal(book) do
-    for e <- Ledger.entries(book.ledger) do
-      seq = sequence(e.id)
+    rows =
+      for e <- Ledger.entries(book.ledger) do
+        seq = sequence(e.id)
 
-      %{
-        sequence: seq,
-        date: e.date,
-        journal: e.journal,
-        piece: e.piece,
-        label: e.label,
-        lines: e.lines,
-        debit: ScfCore.Entry.total(e, :debit),
-        credit: ScfCore.Entry.total(e, :credit),
-        reverses: get_in(book.postings, [seq, :reverses, :sequence]),
-        document: document_hex(book.postings[seq]),
-        reversible: Map.has_key?(book.postings, seq) and not MapSet.member?(book.reversed, seq)
-      }
-    end
+        %{
+          sequence: seq,
+          date: e.date,
+          journal: e.journal,
+          piece: e.piece,
+          label: e.label,
+          lines: e.lines,
+          debit: ScfCore.Entry.total(e, :debit),
+          credit: ScfCore.Entry.total(e, :credit),
+          reverses: get_in(book.postings, [seq, :reverses, :sequence]),
+          document: document_hex(book.postings[seq]),
+          reversible: Map.has_key?(book.postings, seq) and not MapSet.member?(book.reversed, seq)
+        }
+      end
+
+    # Log positions are integers: "signed-scf-v1:10" must follow ":9".
+    Enum.sort_by(rows, &{Date.to_gregorian_days(&1.date), &1.sequence})
   end
+
+  @doc "Default date of a contrepassation: the target's, but never before the open exercice."
+  def reversal_date(%{date: date}, open_year) do
+    first = Date.new!(open_year, 1, 1)
+    if Date.before?(date, first), do: first, else: date
+  end
+
+  @doc "Today in Algeria (UTC+1, no daylight saving) at `ms` since the epoch."
+  def local_today(ms),
+    do: ms |> div(1_000) |> Kernel.+(3_600) |> DateTime.from_unix!() |> DateTime.to_date()
 
   @doc "Balance générale, TCR, bilan (at the window's end) and G50 TVA position."
   def statements(book, params) do

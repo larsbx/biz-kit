@@ -106,4 +106,31 @@ defmodule ScfHost.CommandsTest do
             %{"through" => "2026-12-31", "document" => %{"id" => "PV-AG"}}} =
              Commands.build(params, @book)
   end
+
+  test "hostile shapes are refused, never crash" do
+    assert {:error, :invalid_line} =
+             Commands.build(
+               entry(%{"a" => %{"account" => "512", "debit" => "1", "credit" => ""}}),
+               @book
+             )
+
+    reversal = %{
+      "kind" => "reversal",
+      "command_id" => "r-1",
+      "date" => "2026-03-06",
+      "piece" => "AV",
+      "document_sha256" => @sha
+    }
+
+    for target <- [%{"x" => 1}, ["7"], nil],
+        do:
+          assert(
+            {:error, :unknown_entry} = Commands.build(Map.put(reversal, "target", target), @book)
+          )
+
+    assert {:ok, _, _, _} = Commands.build(Map.put(reversal, "target", 7), @book)
+
+    assert {:error, :invalid_entry_text} =
+             Commands.build(entry([], %{"label" => %{"x" => "1"}}), @book)
+  end
 end

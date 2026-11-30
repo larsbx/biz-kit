@@ -65,9 +65,12 @@ defmodule ScfHost.Pieces do
 
   defp filename(id), do: String.replace(id, ~r/[^A-Za-z0-9._-]/, "_")
 
+  # Every document the book cites: postings' pièces and clôtures' procès-verbaux.
   defp cited(book, digest),
     do:
-      Enum.find_value(book.postings, fn {_, p} -> p.document["sha256"] == digest && p.document end)
+      Enum.find_value(Map.values(book.postings) ++ Map.values(book.closures), fn p ->
+        p.document["sha256"] == digest && p.document
+      end)
 
   defp put(bytes) do
     with {:ok, digest} <- Artifacts.put(bytes), do: {:ok, Base.encode16(digest, case: :lower)}
