@@ -44,6 +44,11 @@ jobs:
           fetch-depth: 0
       - name: Registry tests
         run: python3 -I -m unittest discover -s scripts/tests -p 'test_formal_registry*.py' -v
+      - name: Sameness tools, mutation runner and vector drivers (shape classifier, ITF codec, probe modules)
+        run: |
+          python3 -I -m unittest discover -s formal/sameness -v
+          python3 -I -m unittest discover -s formal/mutants -v
+          python3 -I -m unittest discover -s formal/vectors -v
       - name: Registry audit and ratchet (static; not a refinement proof)
         run: python3 -I scripts/formal_registry_audit.py --base-ref "origin/${{ github.base_ref || 'main' }}"
 
@@ -103,3 +108,7 @@ jobs:
           elixir-version: "1.19.0"
       - name: Replay source-pinned SCF runtime observations in Lean
         run: bash formal/lean/check_scf_correspondence.sh
+      - name: Vector reader and driver over a toy adapter (each check must refute its fault)
+        run: elixir formal/vectors/formal_vectors_test.exs
+      - name: Mutation runner on code mutants through a real mix compile and mix test
+        run: BIZKIT_REQUIRE_MIX=1 python3 -I -m unittest discover -s formal/mutants -k MixTest -v

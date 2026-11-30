@@ -267,6 +267,30 @@ class AuditTest(Fixture):
         self.assertEqual([("formal/quint/m.qnt", "m", "-", "obligation", w, 6, 9, 10, 4)
                           for w in ("obligationWitness", "otherWitness")], lib.quint_plan(wide))
 
+    def test_sameness_and_vectors_plans_list_each_linked_obligation(self):
+        full = self.with_ob("b.full", deepcopy(FULL))
+        self.assertEqual([{
+            "ob": "b.full", "file": "formal/quint/m.qnt", "spec": "m_spec", "main": "m", "control": "m_control",
+            "guard": "GUARDED", "invariant": "obligation", "witnesses": "obligationWitness",
+            "witness_max_steps": 6, "method": "local", "depth": "-", "max_states": "-", "model": "M",
+            "edges": 10, "family_runs": 12000, "seed": 1, "traces": 10, "steps": 5, "control_traces": 2,
+            "predicates": "obligation,obligationWitness", "certificates": "witnesses,control"}],
+            lib.sameness_plan(full))
+        self.assertEqual([{
+            "ob": "b.full", "app": "b", "vectors": "apps/b/test/fixtures/formal/b.vec",
+            "test": "apps/b/test/formal/b_vectors_test.exs", "kernel_module": "GoodCheck",
+            "kernel_theorem": "Good.vectors_hold", "generator": "formal_vectors,gen,b.full"}],
+            lib.vectors_plan(full))
+        deep = self.edit("b.full", lambda o: (o["quint"].update(guard_const="FENCED", witness_max_steps=9),
+                                              o["quint"].pop("control"),
+                                              o["sameness"].update(method="depth", depth=4, max_states=50)),
+                         full)
+        [row] = lib.sameness_plan(deep)
+        self.assertEqual(("FENCED", "-", 9, "depth", 4, 50), tuple(row[k] for k in (
+            "guard", "control", "witness_max_steps", "method", "depth", "max_states")))
+        static = self.edit("b.full", lambda o: o.update(conformance={**CONFORMANCE, "kind": "static"}), full)
+        self.assertEqual(([], []), (lib.sameness_plan(self.registry), lib.vectors_plan(static)))
+
 
 class RegistryJsonTest(unittest.TestCase):
     """The two v1 CoverageJsonTest cases."""
@@ -997,6 +1021,23 @@ class CliTest(Fixture):
         result = self.run_audit("--plan", "quint")
         self.assertEqual((0, "formal/quint/m.qnt m m_control obligation obligationWitness 6 6 3000 25\n"),
                          (result.returncode, result.stdout))
+
+    def test_plan_sameness_and_vectors_print_one_line_of_fields_per_obligation(self):
+        sameness = self.run_audit("--plan", "sameness")
+        self.assertEqual((0, "ob=b.full file=formal/quint/m.qnt spec=m_spec main=m control=m_control guard=GUARDED "
+                             "invariant=obligation witnesses=obligationWitness witness_max_steps=6 method=local "
+                             "depth=- max_states=- model=M edges=10 family_runs=12000 seed=1 traces=10 steps=5 "
+                             "control_traces=2 predicates=obligation,obligationWitness "
+                             "certificates=witnesses,control\n"), (sameness.returncode, sameness.stdout))
+        vectors = self.run_audit("--plan", "vectors")
+        self.assertEqual((0, "ob=b.full app=b vectors=apps/b/test/fixtures/formal/b.vec "
+                             "test=apps/b/test/formal/b_vectors_test.exs kernel_module=GoodCheck "
+                             "kernel_theorem=Good.vectors_hold generator=formal_vectors,gen,b.full\n"),
+                         (vectors.returncode, vectors.stdout))
+        spaced = self.run_audit("--plan", "vectors", full={**FULL, "conformance": {
+            **CONFORMANCE, "vectors": "apps/b/test/fixtures/formal/b c.vec"}})
+        self.assertEqual((1, ""), (spaced.returncode, spaced.stdout))
+        self.assertIn("b.full: vectors 'apps/b/test/fixtures/formal/b c.vec' holds whitespace", spaced.stderr)
 
     def test_plan_refuses_a_registry_that_fails_its_schema(self):
         self.write(lib.REGISTRY, json.dumps({**self.registry, "obligations": {

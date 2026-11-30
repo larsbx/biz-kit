@@ -4,8 +4,8 @@ A vector file records histories of an obligation's executable Lean model: the
 events, the verdict and state change after each, and the final state. Three
 checkers read the same bytes: the Lean kernel (the vectors are what the model
 computes), Quint (along the model edges) and ExUnit (the real code agrees).
-This directory holds the format, its self-test and, later, the shared Elixir
-reader.
+This directory holds the format, its self-test, the shared Elixir reader and
+the drivers.
 
 ## Text
 
@@ -53,6 +53,53 @@ The kernel compares string literals cheaply and builds strings slowly, so a
 spec returns literal tokens, and the format never needs a token to be split or
 joined. That is why a probe is one token per event, and why alphabet lines carry
 no index, unlike the draft format of the design.
+
+## Replaying against the code
+
+`formal_vectors.ex` is the canonical Elixir reader and driver; `sync_reader.sh`
+copies it, byte for byte, to `apps/<app>/test/formal/` of every app whose
+obligation replays vectors (`--check` only compares). An app's test implements
+the `FormalVectors.Adapter` behaviour and calls `FormalVectors.replay(path,
+adapter)` after `require FormalVectors`: one ExUnit test per vector. The adapter
+builds envelopes (`gamma`), reads them back (`alpha_event`), reads the gate
+(`alpha`), names the code's results (`rho`) and drops ghost lines (`pi`); it calls
+the code's `judge` and `fold` and never decides a verdict. The driver owns every
+comparison, and tags each failure with its check:
+
+| Tag | Check |
+| --- | --- |
+| `[SEC]` | the adapter reads every envelope it built back as its event |
+| `[VC_T]` | at a fenced step, the code's verdict is the model's, never `unexpected`, and the code admits exactly when the model does (FD) |
+| `[ST]` | the gate's observable state is the model state's, at genesis and after every step |
+| `[VC_P]` | at a probed state, the code's verdict on every alphabet event is the model's |
+| `[FR]` | a frame event (verdict `frame`) folds when the code admits it and changes nothing observable |
+
+The model state after each step is the final state with the later steps' deltas
+undone, so the file needs no initial state. A `pre` step, and every step of a
+control vector, folds when the model's verdict is `ok`: the code has no unfenced
+judge to ask. The reader applies the tokenizer's rules above and rejects any
+record outside the format. `elixir formal/vectors/formal_vectors_test.exs` runs
+the driver on `toy.vec` through a toy adapter (`toy_adapter.exs`), and requires
+each check to refute the fault planted for it, and a suite to write its receipt
+only when every vector passed.
+
+## Receipts
+
+With `BIZKIT_FORMAL_RECEIPTS=<dir>` the replay writes `<dir>/<obligation>.tsv`
+when the suite ends with every test run and passed (`BIZKIT_FORMAL=1` without
+the directory is an error). It is tab-separated `key value` lines: `obligation`,
+`head` (`git rev-parse HEAD`, else `GITHUB_SHA`), `vectors_sha256`, `vectors`,
+`steps`, `probe_states`, `verdict <class> <count>` for each class on fenced
+steps, `frames`, and `types_sha256`, the sha256 of the adapter's sorted type
+inventory joined by newlines (TY). The formal conformance job compares a receipt
+with the registry's minimums and reviewed type inventory.
+
+## Drivers
+
+`check.sh [--replay] <obligation id>...` requires each obligation's committed
+file to be byte-identical to its generator's output, then builds the kernel check
+modules; `--replay` adds `leanchecker --fresh` on `BizKitConformance`.
+`test_tools.py` runs this mode and `sync_reader.sh` against a fake `lake`.
 
 ## Self-test
 

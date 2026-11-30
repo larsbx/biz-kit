@@ -1,6 +1,14 @@
 #!/usr/bin/env bash
 # Conformance-vector checks (formal/vectors/README.md).
 #
+# Usage: check.sh [--replay] <obligation id>... For each obligation with vector
+# conformance in formal/registry.json (`--plan vectors`), the committed vector file must
+# be byte-identical to what its generator writes now (`lake exe <generator…>`): nobody
+# edits a vector to make code pass. Then the kernel check modules build, each proving
+# `checkAll spec vectors = true` by decide +kernel. With --replay, leanchecker --fresh
+# replays BizKitConformance, the environment that holds every such proof. Exit 1 on a stale
+# file or a failed check, 2 on a usage error.
+#
 # Usage: check.sh --self-test. Builds formal/lean/BizKitVectorsSelfTest, whose
 # kernel check of formal/vectors/toy.vec must pass, then checks copies of the
 # toy file through the same theorem: the unchanged copy, and the toy's vectors
@@ -14,10 +22,36 @@
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 
-if [[ ${1:-} != --self-test || $# -ne 1 ]]; then
-  echo "usage: $0 --self-test" >&2
-  exit 2
+usage() { echo "usage: $0 --self-test | [--replay] <obligation id>..." >&2; exit 2; }
+
+if [[ ${1:-} != --self-test ]]; then
+  replay=0
+  [[ ${1:-} == --replay ]] && { replay=1; shift; }
+  (( $# )) || usage
+  plan=$(python3 -I "$here/../../scripts/formal_registry_audit.py" --root "$here/../.." --plan vectors) || exit 2
+  scratch=$(mktemp -d "${RUNNER_TEMP:-/tmp}/bizkit-vectors.XXXXXX")
+  trap 'rm -rf "$scratch"' EXIT
+  cd "$here/../lean"
+  modules=()
+  for ob in "$@"; do
+    line=$(awk -v ob="ob=$ob" '$1 == ob' <<<"$plan")
+    [[ -n $line ]] || { echo "$ob has no vector conformance in formal/registry.json" >&2; exit 2; }
+    unset row
+    declare -A row=()
+    for field in $line; do row[${field%%=*}]=${field#*=}; done
+    IFS=, read -ra generator <<<"${row[generator]}"
+    lake exe "${generator[@]}" >"$scratch/$ob.vec"
+    if ! cmp -s "$scratch/$ob.vec" "$here/../../${row[vectors]}"; then
+      echo "$ob: ${row[vectors]} is not what ${generator[*]} writes; regenerate it, never edit it" >&2
+      exit 1
+    fi
+    modules+=("${row[kernel_module]}")
+  done
+  lake build $(printf '%s\n' "${modules[@]}" | sort -u)
+  (( replay )) && lake env leanchecker --fresh --verbose BizKitConformance
+  exit 0
 fi
+[[ $# -eq 1 ]] || usage
 
 cd "$here/../lean"
 lake build BizKitVectorsSelfTest

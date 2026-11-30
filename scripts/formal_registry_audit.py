@@ -438,8 +438,11 @@ def main():
     parser.add_argument("--root", default=str(Path(__file__).resolve().parents[1]))
     parser.add_argument("--base-ref", help="git ref whose registry (or v1 coverage, converted in memory) "
                                            "no evidence may fall below")
-    parser.add_argument("--plan", choices=["quint"], help="print one line per Quint check: file main control "
-                        "invariant witness max_steps witness_max_steps run_samples run_steps")
+    parser.add_argument("--plan", choices=["quint", "sameness", "vectors"],
+                        help="quint: one line per Quint check (file main control invariant witness max_steps "
+                             "witness_max_steps run_samples run_steps); sameness, vectors: one line of key=value "
+                             "fields per obligation that has the block (formal/sameness/check.sh, "
+                             "formal/vectors/check.sh)")
     args = parser.parse_args()
     root = Path(args.root).resolve()
     try:
@@ -450,8 +453,17 @@ def main():
         problems = lib.schema_problems(registry)
         if problems:  # a plan from a malformed registry could silently skip checks
             sys.exit("\n".join(problems))
-        for row in lib.quint_plan(registry):
-            print(*row)
+        if args.plan == "quint":
+            for row in lib.quint_plan(registry):
+                print(*row)
+            return 0
+        rows = (lib.sameness_plan if args.plan == "sameness" else lib.vectors_plan)(registry)
+        spaced = [f"{row['ob']}: {k} {v!r} holds whitespace" for row in rows for k, v in row.items()
+                  if re.search(r"\s", str(v))]
+        if spaced:  # a key=value line cannot carry it
+            sys.exit("\n".join(spaced))
+        for row in rows:
+            print(" ".join(f"{k}={v}" for k, v in row.items()))
         return 0
     records = lib.catalog(root)
     base, base_problem = (load_base(root, args.base_ref, partial(migrate.convert, records=records))

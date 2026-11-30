@@ -420,3 +420,26 @@ def quint_plan(registry):
                   q.get("witness_max_steps", q["max_steps"]), run["samples"], run["steps"])
                  for witness in q["witnesses"]}
     return sorted(rows)
+
+
+def sameness_plan(registry):
+    """One row per obligation with a sameness block: what formal/sameness/check.sh runs."""
+    return [{"ob": ob, "file": q["file"], "spec": q["spec"], "main": q["main"], "control": q.get("control", "-"),
+             "guard": q.get("guard_const", DEFAULT_GUARD), "invariant": q["invariant"],
+             "witnesses": ",".join(q["witnesses"]), "witness_max_steps": q.get("witness_max_steps", q["max_steps"]),
+             "method": s["method"], "depth": s.get("depth", "-"), "max_states": s.get("max_states", "-"),
+             "model": s["model"], "edges": s["edges"]["max"], "family_runs": registry["budgets"]["max_family_runs"],
+             **{k: s["itf"][k] for k in ("seed", "traces", "steps", "control_traces")},
+             "predicates": ",".join(s["predicates"]), "certificates": ",".join(s["certificates"])}
+            for ob, o in sorted(registry["obligations"].items())
+            for q, s in [(o.get("quint"), o.get("sameness"))] if q and s]
+
+
+def vectors_plan(registry):
+    """One row per obligation with vector conformance: what formal/vectors/check.sh and
+    sync_reader.sh read."""
+    return [{"ob": ob, "app": o["app"], "vectors": c["vectors"], "test": c["test"],
+             "kernel_module": c["kernel_check"]["module"], "kernel_theorem": c["kernel_check"]["theorem"],
+             "generator": ",".join(c["generator"])}
+            for ob, o in sorted(registry["obligations"].items())
+            for c in [o.get("conformance")] if c and c["kind"] == "vectors"]
