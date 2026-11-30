@@ -22,7 +22,8 @@ the signed Log (`CoopSubstrate.Log`, rule `RestaurantCore.Admission`).
   `/board/pair/:board/:secret` compares the secret's SHA-256 in constant time
   and puts the board in the browser's signed session. If the operator
   configures staff principals, staff must also sign in. A governance-signed
-  device revocation fences that key in the Log.
+  device revocation fences that key in the Log, and the merchant never
+  grants it again.
 * **No state of its own.** Orders are read back from the Log's gate. No
   financial operation exists: money is Hawala's, and payment is cash.
 
@@ -61,6 +62,20 @@ which these narrow jobs do not load. The override requires both `MIX_ENV=test`
 and the explicit flag; development and production keep their existing
 settings. It does not enable runtime locale downloads. `--no-start` keeps the
 host's explicit startup in its test helper.
+
+The shared PostgreSQL runner also exercises the real Dispatch worker against
+RestaurantHost over loopback HTTP. From a clean checkout, follow the disposable
+database and toolchain setup in
+[`procurement-dispatch.yml`](../../.github/workflows/procurement-dispatch.yml),
+then run `bash scripts/test-procurement-dispatch.sh`.
+
+The restaurant scenarios require checkout through delivered status, outage and
+retry recovery without duplicate assignment or custody writes, and refusal of a
+signed pickup submitted after kitchen cancellation. The runner records its
+source revision and `restaurant-worker.log` under
+`.artifacts/procurement-dispatch/<revision>/`. These scenarios use synthetic
+identities and the LiveView test client. Record a successful hosted run for the
+revision before claiming acceptance of the added cases.
 
 ## Pickup MVP boundaries
 

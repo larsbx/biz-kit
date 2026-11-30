@@ -12,28 +12,13 @@ Date: 2026-10-20. The shortest path to a running deployment.
 | --- | --- | --- |
 | `orchestration` | the ledger (`coop_substrate`), identity, cluster, the task host (`task_host`: sign-in, web view, API, change feed), SpruceGoose (CLI service, until it retires) | the settings below are set |
 | `biz_kit` | all of the above, plus `dispatch` and `keel` | dispatch's integrations are configured too |
-| `eatsbot` | `eatsbot` and its `eatsbot_*` siblings | `DATABASE_URL`, `SECRET_KEY_BASE`, `GEOCODING_TOKEN`, `TOKEN_SIGNING_SECRET` are set |
 | `restaurant` | the ledger and the rebuilt eatsbot's host (`restaurant_host`) | the [restaurant settings](#the-restaurant-release) are set |
 
-`eatsbot` is built from its own directory, so it compiles only eatsbot and its
-siblings: `docker build -f apps/eatsbot/Dockerfile .` from the repository root.
-It has a database of its own. Its production section of `runtime.exs` runs
-only for this release (or an unset `RELEASE_NAME`), and the dispatch and
-SpruceGoose sections skip it.
-
-Production eatsbot is not deployed from here: Fly deploys it from
-`larsbx/eatsbot`, which remains the source of truth (see the
-[modular platform decision](architecture/2026-10-24-modular-business-platform.md)).
-The replacement is the separate `restaurant` release described below. The
-umbrella `eatsbot` release exists for legacy build and compatibility checks.
-Keep production order writes on the existing deployment until the
-[cutover gates](architecture/2026-11-07-eatsbot-decommission.md#migration-status-as-of-november-14-2026)
-are met. The replacement starts with an empty restaurant ledger.
-
-The Telegram bot reads `TELEGRAM_BOT_TOKEN` and `TELEGRAM_WEBHOOK` (the full
-`https://…/telegram` URL) at boot. Setting `TELEGRAM_WEBHOOK` also requires
-`TELEGRAM_WEBHOOK_SECRET` (1–256 of `A-Z a-z 0-9 _ -`): the bot registers it
-with Telegram, and `POST /telegram` answers 401 to any update without it.
+Eatsbot is the `restaurant` release described below: the rebuilt eatsbot,
+started with an empty restaurant ledger. The legacy `apps/eatsbot*` apps and
+their `eatsbot` release are retired (decommission R6,
+[R0 inventory](architecture/2026-11-16-eatsbot-r0-inventory.md)); their history
+stays in git. Its GraphQL API and Telegram bot were dropped (decisions D2, D3).
 
 Nothing depends on dispatch, so `orchestration` leaves it out. In
 production, dispatch refuses to start until it has these:
@@ -170,9 +155,15 @@ The host holds a grant for five minutes, bound to chapter, merchant and the
 configured device key. The client checks the canonical bytes match the
 reviewed grant and governance signer, then sends only a signature. Submission
 is single-use; expired, replayed, unauthorized or malformed grants cannot
-append. A repeat enrollment is refused as already granted. For refusal,
-check chapter governance, device configuration, key identifiers and clock
-before preparing a new grant. This command does not rotate or revoke keys.
+append. The ledger refuses a repeat enrollment, a device key the merchant
+was already granted under another key ID (revoked or not), a key the chapter
+granted to Dispatch or to a dispatcher, a key it ever bound to an active
+procurement route or operator version, and a key the chapter currently
+declares for a role (governance, steward, checkpoint or setoff reviewer); a
+granted device key, even once revoked, is never declared for a role later.
+The command names each refusal and what to do about it
+([When a restaurant command is refused](#when-a-restaurant-command-is-refused)).
+This command does not rotate or revoke keys.
 Device IDs, key IDs, chapter and merchant use 1–128 ASCII letters, digits,
 `_`, `.` or `-`, starting with a letter or digit. Device IDs, key IDs, derived
 seed-variable names and device keys must be distinct in one restaurant.
@@ -212,7 +203,8 @@ mix restaurant.manage publish-menu menu.json --chapter chapter-genesis --server 
 To revoke a board or storefront key, use the JSON
 `{"merchant_id":"shop","key_id":"k-board"}` with the same command, replacing
 `publish-menu` with `revoke-device`. Replace a revoked key by enrolling a new
-key ID. Both operations are available from an operator's release copy:
+key ID with a new seed: the merchant never grants a revoked key again, so set a
+fresh `RESTAURANT_DEVICE_SEED_<DEVICE_ID>` before enrolling. Both operations are available from an operator's release copy:
 
 ```sh
 bin/restaurant eval 'RestaurantHost.ReleaseTasks.manage(["publish-menu", "menu.json", "--chapter", "chapter-genesis", "--server", "https://order.example"])'
@@ -234,7 +226,14 @@ Enroll a dedicated Dispatch key with
 The JSON contains `merchant_id`, `tenant_id` (Dispatch UUID), `key_id` and
 `pubkey` (base64url without padding). The key can be revoked with
 `revoke-device`. The seed is a base64-encoded 32-byte seed in a protected
-file on the Dispatch machine.
+file on the Dispatch machine. The chapter keeps that key apart: the ledger
+refuses it if it is any of the chapter's device, role, dispatcher or
+procurement route or operator keys, or was granted for another tenant, and
+none of those may reuse it later, even once it is revoked. Give each
+dispatcher grant and each cooperative's procurement route its own seed too.
+The command names such a refusal `key_not_separate`. One Dispatch key
+may serve several merchants of its tenant. Re-enabling Dispatch after a
+revoke, or switching tenant, takes a new key ID and a new seed file.
 
 | Dispatch release variable | Value |
 | --- | --- |
@@ -272,6 +271,68 @@ courier, changed route, or cancellation after accepted custody requires
 operator reconciliation. The pilot uses a fixed destination and does not
 collect customer addresses in checkout.
 
+### When a restaurant command is refused
+
+`restaurant.grant` and `restaurant.manage`, and their release tasks, print a
+refusal's code and what to do, for example
+`Restaurant command refused: stale_menu: The menu revision moved. ...`, and
+exit non-zero. The host names these ledger refusals only to the chapter's
+governance, on a signed request to prepare a command or on the held ID that
+request returned, and never echoes a key ID or role:
+
+| Code | Meaning and what to do |
+| --- | --- |
+| `key_not_separate` | The public key is already another kind of key in this chapter (a device, Dispatch, dispatcher or procurement key, revoked or not, or a declared role key) or serves another Dispatch tenant. Make a new seed and key ID. |
+| `restaurant_key_already_granted` | This merchant already granted this key ID or public key, revoked or not. Use a new key ID and seed. |
+| `restaurant_device_not_active` | No active grant has that key ID at this merchant. |
+| `stale_menu` | The menu revision moved. Read `GET /api/restaurant-menu` and prepare again. |
+| `invalid_restaurant_menu` | The menu items or prices are malformed. |
+| `invalid_restaurant_grant` | The device grant fields are malformed. |
+| `invalid_dispatch_tenant` | `tenant_id` must be the Dispatch tenant UUID. |
+| `invalid_dispatch_grant` | The Dispatch grant fields or public key are malformed. |
+| `restaurant_governance_not_declared` | The signing governance key is not declared in the chapter. |
+| `role_key_not_declared` | The signing key is not, or no longer, declared for its role, for example revoked between prepare and submit. |
+| `invalid_signature` | The signature does not verify under the held governance key. Check the seed. |
+
+The host's own refusals are unchanged: `forbidden` (the governance request
+was not authenticated; check the key ID, its seed and the clock),
+`unknown_device`, `bad_request`, `unknown_command` (the hold expired or was
+spent; prepare again), `signature_count` and `unknown_governance_key`. The
+operator's copy refuses to sign with `not_what_was_shown` when the host
+offers other bytes than the reviewed command, and also reports
+`governance_key_unavailable` and `invalid_options`. `restaurant.grant`
+reports `unexpected_proposal`, having signed nothing, when it cannot fetch
+or read the device's proposal (for example, the host is unreachable or does
+not serve that device) or the proposal names another chapter, merchant or
+device, and `not_granted` when, after the proposal was shown, the host stops
+answering or its answer cannot be read; a hold it returns without signing
+bytes is `unexpected_proposal` too. Any other ledger refusal is still
+`not_admitted`, and the host logs it at info level.
+
+## Audit chapter key history
+
+The key fence refuses only new claims: a ledger keeps booting with any
+collision an older appender admitted. Every release that carries the ledger
+can audit that history read-only, without the appender, from a release copy
+with the release's runtime environment:
+
+```sh
+bin/restaurant eval 'CoopSubstrate.ReleaseTasks.audit_keys()'
+```
+
+It prints a JSON report and exits non-zero while any finding is open and not
+accepted. Run the new release copy's audit once per ledger (restaurant,
+procurement, any other) before upgrading, against the live database or a
+restored copy, and remediate what it finds first: once the fence runs,
+renewing a colliding procurement route or operator grant is refused until its
+key is rotated. Run it again after the fenced release is the only appender,
+and after each remediation. A dispatcher grant is never revoked, so once only
+findings that dispatchers alone hold open remain, retire each seed off the
+ledger, record that in the key custody records, and pass the findings' IDs:
+`audit_keys(accept: ["EVENT_ID/RULE", ...])` then exits 0.
+[The key-collision audit](architecture/restaurant-key-collision-audit.md)
+gives the other recipes, the report and the remediation for each finding.
+
 ## Testing a deployment
 
 `scripts/release-smoke.sh` is what the `release-smoke` CI job runs, and it
@@ -291,8 +352,9 @@ The script signs task commands on the release's own ledger and checks:
 `scripts/restaurant-release-smoke.sh` does the same for the `restaurant`
 release (the `release-smoke` job of `restaurant-core.yml`): build, migrate
 twice, boot, check the storefront and board pairing over HTTP, then enroll both
-devices with the operator-side release command over HTTP and complete a pickup
-order on the release's own ledger in a fresh chapter. Only the initial
+devices with the operator-side release command over HTTP, complete a pickup
+order on the release's own ledger in a fresh chapter, and audit its chapter
+key history from a VM without the appender. Only the initial
 governance declaration is bootstrapped; no device grant is manually appended.
 The operator VM is checked to have no running ledger and receives no device
 seeds; the server receives no governance seed. PostgreSQL 16 is required.

@@ -4,7 +4,6 @@ on:
   pull_request:
     paths:
       - 'apps/fulfillment_core/**'
-      - 'apps/eatsbot_core/**'
       - 'apps/dispatch/**'
       - 'apps/biz_kit_composition/**'
       - 'mix.exs'
@@ -26,7 +25,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: erlef/setup-beam@v1
         with:
           otp-version: '27.3.4'
@@ -45,7 +44,6 @@ jobs:
           apps/fulfillment_core/test/order_coupling_safety_test.exs
           apps/fulfillment_core/test/fulfillment_core_test.exs
           apps/fulfillment_core/test/wire_test.exs
-          apps/eatsbot_core/lib/orders/fulfillment_bridge.ex
           apps/dispatch/lib/dispatch/fulfillment_bridge.ex
       - name: Validate shared contract
         working-directory: apps/fulfillment_core
