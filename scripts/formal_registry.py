@@ -336,7 +336,8 @@ def label(o, computed):
     return f"{computed} (static conformance)" if static else computed
 
 
-# v1 migration (§2.6), used in memory while a ratchet base still carries v1.
+# v1 migration (§2.6): the grouping that formal_registry_migrate.convert names and seeds,
+# used in memory while a ratchet base still carries v1.
 
 # The v1 shape migrate_v1 reads: required keys and types only, other keys ignored as v1
 # did. The v2 rules of the result (identifiers, max_steps >= 1) are migrated_problems.

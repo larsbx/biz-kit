@@ -20,10 +20,12 @@ from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
 from typing import NamedTuple
 
-# `python3 -I` puts no script directory on sys.path: load the library by path.
-_spec = spec_from_file_location("formal_registry", Path(__file__).with_name("formal_registry.py"))
-lib = module_from_spec(_spec)
-_spec.loader.exec_module(lib)
+# `python3 -I` puts no script directory on sys.path: load the v1 converter by path,
+# and with it the library.
+_spec = spec_from_file_location("formal_registry_migrate", Path(__file__).with_name("formal_registry_migrate.py"))
+migrate = module_from_spec(_spec)
+_spec.loader.exec_module(migrate)
+lib = migrate.lib
 
 
 class Snapshot(NamedTuple):
@@ -434,7 +436,7 @@ def load_base(root, ref, migrate):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", default=str(Path(__file__).resolve().parents[1]))
-    parser.add_argument("--base-ref", help="git ref whose registry (or v1 coverage, migrated in memory) "
+    parser.add_argument("--base-ref", help="git ref whose registry (or v1 coverage, converted in memory) "
                                            "no evidence may fall below")
     parser.add_argument("--plan", choices=["quint"], help="print one line per Quint check: file main control "
                         "invariant witness max_steps witness_max_steps run_samples run_steps")
@@ -452,7 +454,7 @@ def main():
             print(*row)
         return 0
     records = lib.catalog(root)
-    base, base_problem = (load_base(root, args.base_ref, partial(lib.migrate_v1, records=records))
+    base, base_problem = (load_base(root, args.base_ref, partial(migrate.convert, records=records))
                           if args.base_ref else (None, None))
     report = audit(root, registry, records, base)
     problems = ([base_problem] if base_problem else []) + report.problems

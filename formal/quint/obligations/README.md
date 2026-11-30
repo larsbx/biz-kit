@@ -18,10 +18,13 @@ Each file has three modules:
 violated proves that the state is reachable and that `obligation` does not
 hold vacuously.
 
-`formal/check_coverage.sh` typechecks each model, simulates it, verifies it
-with bounded Apalache, and checks the witness and the control. The models
-abstract the rule, not the Elixir code: coverage here is **not** a claim that
-the implementation refines the model.
+Each model is an obligation in `formal/registry.json`, which names its file,
+modules, invariant and witnesses. `formal/check_coverage.sh` runs every check
+the registry plans: it typechecks each model, simulates it and verifies it with
+bounded Apalache; the control must violate the invariant, and each witness must
+be reached by simulation and by Apalache within the obligation's
+`witness_max_steps`. The models abstract the rule, not the Elixir code:
+coverage here is **not** a claim that the implementation refines the model.
 
 ## Where the code does not (fully) enforce the obligation
 

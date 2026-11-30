@@ -159,6 +159,33 @@ runs the Lean kernel/axiom audit and the Quint typecheck, simulation,
 bounded model check and all three negative controls. **Do not merge a runtime consumer
 before its proof obligations and refinement tests are green.**
 
+## Formal obligation registry
+
+`formal/registry.json` (`biz-kit.formal-registry.v2`) names, for each formal
+obligation of a Proof Bank catalog app, the artifacts that check it: a bounded
+Quint model, an unbounded Lean theorem, or both. It replaced
+`formal/coverage.json`: `scripts/formal_registry_migrate.py` converted the last
+v1 file (kept as `scripts/tests/fixtures/formal_coverage_v1.json`) into 36
+obligations, and its tests show that no Quint check or Lean theorem was lost.
+Each obligation's `level` must equal the level its evidence supports. Every
+obligation is at `modeled`: a model states and checks the obligation. Its
+`not_established` lists what it leaves open, and `refinement_claimed` is false:
+no entry claims that the Elixir implementation refines its model.
+
+```sh
+python3 -I -m unittest discover -s scripts/tests -p 'test_formal_registry*.py' -v
+python3 -I scripts/formal_registry_audit.py --base-ref origin/main
+bash formal/check_coverage.sh
+```
+
+The audit is static. It checks that the named artifacts exist and are wired
+and, against the base branch, that no evidence shrinks; a v1 base is converted
+in memory. `check_coverage.sh` runs the Quint obligations: typecheck,
+simulation, bounded Apalache verification, a negative control that must
+violate the invariant, and every witness, which simulation and Apalache
+(within `witness_max_steps`) must both reach. These checks are bounded and at
+one instance. `formal/lean/check.sh` checks the Lean modules.
+
 ## Index convention and refinement boundary
 
 The Lean modules use **zero-based indices**: committed entries are

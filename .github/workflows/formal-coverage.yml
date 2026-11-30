@@ -7,8 +7,9 @@ on:
       - "proof_bank/**"
       - "apps/*/mix.exs"
       - "apps/scf_core/**"
-      - "scripts/formal_coverage_audit.py"
-      - "scripts/tests/test_formal_coverage_audit.py"
+      - "scripts/formal_registry*.py"
+      - "scripts/tests/test_formal_registry*.py"
+      - "scripts/tests/fixtures/formal_coverage_v1.json"
       - ".github/workflows/formal-coverage.yml"
       - ".github/workflows/lean-proof-shards.yml"
   push:
@@ -18,8 +19,9 @@ on:
       - "proof_bank/**"
       - "apps/*/mix.exs"
       - "apps/scf_core/**"
-      - "scripts/formal_coverage_audit.py"
-      - "scripts/tests/test_formal_coverage_audit.py"
+      - "scripts/formal_registry*.py"
+      - "scripts/tests/test_formal_registry*.py"
+      - "scripts/tests/fixtures/formal_coverage_v1.json"
       - ".github/workflows/formal-coverage.yml"
       - ".github/workflows/lean-proof-shards.yml"
   workflow_dispatch:
@@ -28,8 +30,10 @@ permissions:
   contents: read
 
 jobs:
-  # Every catalog app is covered or listed uncovered; the uncovered list may
-  # only shrink against the base branch.
+  # formal/registry.json: every catalog app is covered or listed uncovered,
+  # each obligation's stated level equals the level its evidence supports, and
+  # no evidence shrinks against the base branch (a v1 base is converted in
+  # memory). Static: the jobs below run the artifacts.
   ratchet:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -38,10 +42,10 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
-      - name: Audit tests
-        run: python3 -I -m unittest discover -s scripts/tests -p 'test_formal_coverage_audit.py' -v
-      - name: Coverage and ratchet
-        run: python3 -I scripts/formal_coverage_audit.py --base-ref "origin/${{ github.base_ref || 'main' }}"
+      - name: Registry tests
+        run: python3 -I -m unittest discover -s scripts/tests -p 'test_formal_registry*.py' -v
+      - name: Registry audit and ratchet (static; not a refinement proof)
+        run: python3 -I scripts/formal_registry_audit.py --base-ref "origin/${{ github.base_ref || 'main' }}"
 
   quint-obligations:
     runs-on: ubuntu-24.04
@@ -55,7 +59,9 @@ jobs:
           node-version: "22"
       - name: Install version-pinned Quint
         run: npm install --global --no-audit --no-fund @informalsystems/quint@0.32.0 && bash scripts/quint-evaluator.sh
-      - name: Simulate, verify, witness and control every covered Quint model
+      - name: A witness Apalache cannot reach within its depth fails the check
+        run: bash formal/check_coverage.sh --self-test
+      - name: Simulate, verify, witness (Apalache) and control every registered Quint obligation (bounded)
         run: bash formal/check_coverage.sh
 
   lean-shards:
