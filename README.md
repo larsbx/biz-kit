@@ -91,6 +91,14 @@ mix compile
 dispatch's test database connects as the Postgres role `dispatch`; create it
 (`create role dispatch login superuser;`) on a fresh cluster.
 
+### Quickstarts
+
+- [Operations quickstart](QUICKSTART_OPERATIONS.md): the local stack (ledger,
+  task host, restaurant, Dispatch), the signed `mix` tasks that replace the
+  `sprucegoose` CLI, artifact verification, releases and retiring a writer.
+- [Procurement and Dispatch quickstart](QUICKSTART_PROCUREMENT.md): the
+  packaged, Docker-only acceptance run.
+
 ### Eatsbot delivery verification quickstart
 
 From the repository root, fetch the reviewed [delivery handoff PR #365](https://github.com/larsbx/biz-kit/pull/365) into your local object store. The runner tests the pinned commit by default and accepts an optional commit as its third argument.
@@ -172,7 +180,34 @@ production writers have been consolidated.
   its OpenAPI contract is `apps/dispatch/contracts/openapi.json` — the
   d-patch field app's DTOs are held to a copy of it.
 
-## Roadmap
+## Next steps
+
+Retiring the two legacy products. Owner steps need a shell on, or
+credentials for, systems this repository cannot reach.
+
+**Eatsbot**: done in code. `restaurant_host` serves it, and the imported apps
+were removed in R6 ([checklist](docs/architecture/2026-11-07-eatsbot-decommission.md)).
+The remaining steps are the owner's:
+
+1. Activate the `adder-ws` deployment: set the repository variables
+   `ADDER_WS_CD=true` and `ADDER_WS_CD_ACCEPTANCE=v1` ([adder-ws CD](docs/adder-ws-cd.md)).
+2. Destroy the old Fly app (`fly apps destroy eatsbot`), then revoke its Fly
+   tokens and the `FLY_API_TOKEN` and `FLY_API_TOKEN_SSH` secrets.
+3. Archive `larsbx/eatsbot`.
+
+**SpruceGoose**: moving Mama's authority to the ledger, step by step in the
+[handover](docs/architecture/2026-11-24-sprucegoose-mama-handover.md).
+
+| Step | State | Next |
+| --- | --- | --- |
+| M0 inventory | Script ready ([`sprucegoose-mama-readonly.sql`](scripts/sprucegoose-mama-readonly.sql)) | Owner runs it on Mama and records the output |
+| M1 target | Waiting on the host | Owner names the S1 host; deployment files follow |
+| M2 import rehearsal | Blocked on M0 and M1 | Import a frozen Mama dump on the target and compare counts |
+| M3 consumers | `mix coop.task` and its focused tasks, with tests | Confirm nothing an operator needs is CLI-only |
+| M4 worker | `verify_artifact` on the ledger (`CoopSubstrate.Derivations`) | Schedule the worker on the M1 host; Mama's open permits arrive with M2 |
+| M5 switch | Archive, preflight and fence commands ready | Owner: stop writes, archive, fence Mama's database |
+| M6 retire | After M5 | Remove `apps/spruce_goose` and archive `larsbx/sprucegoose` |
+
 
 ### Configurable operations workspace
 
