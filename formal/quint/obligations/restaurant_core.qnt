@@ -69,8 +69,11 @@ module restaurant_core_control {
 // RestaurantDeviceGrantedV1 and RestaurantDispatchGrantedV1
 // (key_conflicts/2: apart, then once), and the converse for RoleKeyDeclared
 // (role_key_conflicts/3, applied by CoopSubstrate.KeyFence from Validity).
-// Abstracted: signatures (governance signs every grant), key ids and admit/3's
-// other refusals, and grant revocation: a revoked grant stays in the state,
+// A grant carries its key id, and admit/3 grants a (chapter, merchant, key id)
+// once, fenced or not: two grants of one key at one merchant are two elements,
+// so the obligation's merchant conjunct, like once, is observable.
+// Abstracted: signatures (governance signs every grant), admit/3's other
+// refusals, and grant revocation: a revoked grant stays in the state,
 // so revoking never changes which keys are held and cannot break the
 // obligation. A role revocation forgets that declaration (Membership deletes
 // it), so a revoked role key may later be granted, as revocationWitness
@@ -80,12 +83,13 @@ module restaurant_key_fence_spec {
 
   pure val CHAPTERS = Set("a", "b")
   pure val MERCHANTS = Set("m1", "m2")
+  pure val KEY_IDS = Set("i1", "i2")
   pure val KEYS = Set("k1", "k2", "k3")
   pure val TENANTS = Set("t1", "t2")
   // declaration slots (role, key id)
   pure val SLOTS = Set("governance", "steward")
 
-  type Grant = { chapter: str, merchant: str, key: str, dispatch: bool, tenant: str }
+  type Grant = { chapter: str, merchant: str, keyId: str, key: str, dispatch: bool, tenant: str }
 
   var grants: Set[Grant]
   // currently declared role keys: (chapter, slot, key)
@@ -98,15 +102,17 @@ module restaurant_key_fence_spec {
 
   def roleKey(c: str, k: str): bool = roleKeys.exists(r => r._1 == c and r._3 == k)
 
-  action grant(c: str, m: str, k: str, d: bool, t: str): bool = {
+  action grant(c: str, m: str, i: str, k: str, d: bool, t: str): bool = {
     val held = grants.filter(h => h.chapter == c and h.key == k)
     val apart =
       not(roleKey(c, k)) and
         (if (d) held.forall(h => h.dispatch and h.tenant == t) else held.forall(h => not(h.dispatch)))
     val once = held.forall(h => h.merchant != m)
     all {
+      not(grants.exists(g => g.chapter == c and g.merchant == m and g.keyId == i)),
       not(GUARDED) or (apart and once),
-      grants' = grants.union(Set({ chapter: c, merchant: m, key: k, dispatch: d, tenant: if (d) t else "" })),
+      grants' = grants.union(Set({ chapter: c, merchant: m, keyId: i, key: k, dispatch: d,
+                                   tenant: if (d) t else "" })),
       roleKeys' = roleKeys,
       revoked' = revoked,
     }
@@ -129,11 +135,12 @@ module restaurant_key_fence_spec {
 
   action step = nondet c = CHAPTERS.oneOf()
     nondet m = MERCHANTS.oneOf()
+    nondet i = KEY_IDS.oneOf()
     nondet k = KEYS.oneOf()
     nondet d = Set(true, false).oneOf()
     nondet t = TENANTS.oneOf()
     nondet s = SLOTS.oneOf()
-    any { grant(c, m, k, d, t), declareRole(c, s, k), revokeRole(c, s) }
+    any { grant(c, m, i, k, d, t), declareRole(c, s, k), revokeRole(c, s) }
 
   val obligation =
     grants.forall(g => grants.forall(h =>

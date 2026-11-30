@@ -1,0 +1,107 @@
+{
+  "obligation": "restaurant_core.key_fence",
+  "guards": [
+    {
+      "model": "quint",
+      "conjunct": "grant: apart, the key is no declared role key"
+    },
+    {
+      "model": "quint",
+      "conjunct": "grant: apart, the key's held grants are on its side, a Dispatch key's of its tenant"
+    },
+    {
+      "model": "quint",
+      "conjunct": "grant: once, no held grant of the key is the merchant's"
+    },
+    {
+      "model": "quint",
+      "conjunct": "declareRole: no grant holds the key"
+    }
+  ],
+  "mutants": [
+    {
+      "id": "N-apart-role",
+      "kind": "conjunct",
+      "target": "formal/quint/obligations/restaurant_core.qnt",
+      "anchor": "not(roleKey(c, k)) and",
+      "replacement": "true and",
+      "expect": {
+        "killed_by": "quint_verify"
+      },
+      "guard": 0
+    },
+    {
+      "id": "N-apart-side",
+      "kind": "conjunct",
+      "target": "formal/quint/obligations/restaurant_core.qnt",
+      "anchor": "(if (d) held.forall(h => h.dispatch and h.tenant == t) else held.forall(h => not(h.dispatch)))",
+      "replacement": "true",
+      "expect": {
+        "killed_by": "quint_verify"
+      },
+      "guard": 1
+    },
+    {
+      "id": "N-once",
+      "kind": "conjunct",
+      "target": "formal/quint/obligations/restaurant_core.qnt",
+      "anchor": "not(GUARDED) or (apart and once)",
+      "replacement": "not(GUARDED) or (apart and true)",
+      "expect": {
+        "killed_by": "quint_verify"
+      },
+      "guard": 2
+    },
+    {
+      "id": "N-declare-grant",
+      "kind": "conjunct",
+      "target": "formal/quint/obligations/restaurant_core.qnt",
+      "anchor": "not(GUARDED) or not(grants.exists(g => g.chapter == c and g.key == k))",
+      "replacement": "not(GUARDED) or true",
+      "expect": {
+        "killed_by": "quint_verify"
+      },
+      "guard": 3
+    },
+    {
+      "id": "N-inv-merchant",
+      "kind": "conjunct",
+      "target": "formal/quint/obligations/restaurant_core.qnt",
+      "anchor": "  val obligation =\n    grants.forall(g => grants.forall(h =>\n      (g != h and g.chapter == h.chapter and g.key == h.key) implies\n        (g.merchant != h.merchant and g.dispatch == h.dispatch and (not(g.dispatch) or g.tenant == h.tenant))))\n    and grants.forall(g => not(roleKey(g.chapter, g.key)))\n",
+      "replacement": "  val obligation =\n    ((grants.forall(g => grants.forall(h =>\n      (g != h and g.chapter == h.chapter and g.key == h.key) implies\n        (g.dispatch == h.dispatch and (not(g.dispatch) or g.tenant == h.tenant))))) and\n    (grants.forall(g => not(roleKey(g.chapter, g.key)))))\n    implies grants.forall(g => grants.forall(h =>\n      (g != h and g.chapter == h.chapter and g.key == h.key) implies\n        g.merchant != h.merchant))\n",
+      "expect": {
+        "killed_by": "quint_control"
+      }
+    },
+    {
+      "id": "N-inv-side",
+      "kind": "conjunct",
+      "target": "formal/quint/obligations/restaurant_core.qnt",
+      "anchor": "  val obligation =\n    grants.forall(g => grants.forall(h =>\n      (g != h and g.chapter == h.chapter and g.key == h.key) implies\n        (g.merchant != h.merchant and g.dispatch == h.dispatch and (not(g.dispatch) or g.tenant == h.tenant))))\n    and grants.forall(g => not(roleKey(g.chapter, g.key)))\n",
+      "replacement": "  val obligation =\n    ((grants.forall(g => grants.forall(h =>\n      (g != h and g.chapter == h.chapter and g.key == h.key) implies\n        g.merchant != h.merchant))) and\n    (grants.forall(g => not(roleKey(g.chapter, g.key)))))\n    implies grants.forall(g => grants.forall(h =>\n      (g != h and g.chapter == h.chapter and g.key == h.key) implies\n        (g.dispatch == h.dispatch and (not(g.dispatch) or g.tenant == h.tenant))))\n",
+      "expect": {
+        "killed_by": "quint_control"
+      }
+    },
+    {
+      "id": "N-inv-dispatch",
+      "kind": "conjunct",
+      "target": "formal/quint/obligations/restaurant_core.qnt",
+      "anchor": "  val obligation =\n    grants.forall(g => grants.forall(h =>\n      (g != h and g.chapter == h.chapter and g.key == h.key) implies\n        (g.merchant != h.merchant and g.dispatch == h.dispatch and (not(g.dispatch) or g.tenant == h.tenant))))\n    and grants.forall(g => not(roleKey(g.chapter, g.key)))\n",
+      "replacement": "  val obligation =\n    ((grants.forall(g => grants.forall(h =>\n      (g != h and g.chapter == h.chapter and g.key == h.key) implies\n        (g.merchant != h.merchant and (not(g.dispatch) or g.tenant == h.tenant))))) and\n    (grants.forall(g => not(roleKey(g.chapter, g.key)))))\n    implies grants.forall(g => grants.forall(h =>\n      (g != h and g.chapter == h.chapter and g.key == h.key) implies\n        g.dispatch == h.dispatch))\n",
+      "expect": {
+        "equivalent": "implied by the tenant clause: a device grant's tenant is \"\" and a Dispatch grant's is one of TENANTS, so the clause fails for a Dispatch grant and a device grant of one key; N-inv-side checks the side conjunct whole"
+      }
+    },
+    {
+      "id": "N-inv-role",
+      "kind": "conjunct",
+      "target": "formal/quint/obligations/restaurant_core.qnt",
+      "anchor": "  val obligation =\n    grants.forall(g => grants.forall(h =>\n      (g != h and g.chapter == h.chapter and g.key == h.key) implies\n        (g.merchant != h.merchant and g.dispatch == h.dispatch and (not(g.dispatch) or g.tenant == h.tenant))))\n    and grants.forall(g => not(roleKey(g.chapter, g.key)))\n",
+      "replacement": "  val obligation =\n    ((grants.forall(g => grants.forall(h =>\n      (g != h and g.chapter == h.chapter and g.key == h.key) implies\n        g.merchant != h.merchant))) and\n    (grants.forall(g => grants.forall(h =>\n      (g != h and g.chapter == h.chapter and g.key == h.key) implies\n        (g.dispatch == h.dispatch and (not(g.dispatch) or g.tenant == h.tenant))))))\n    implies grants.forall(g => not(roleKey(g.chapter, g.key)))\n",
+      "expect": {
+        "killed_by": "quint_control"
+      }
+    }
+  ]
+}

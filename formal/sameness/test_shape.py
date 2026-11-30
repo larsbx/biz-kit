@@ -47,13 +47,14 @@ class PilotTest(unittest.TestCase):
 
     def test_restaurant_key_fence_spec_classifies_all_but_its_ghost_revocation(self):
         """HEAD's revokeRole adds to the ghost `revoked` a set computed from roleKeys, which is
-        no `{x ∈ X | keep x} ∪ constants` update: the classifier must reject it, not guess."""
+        no `{x ∈ X | keep x} ∪ constants` update: the classifier must reject it, not guess.
+        A grant's unused key id is a ∀ over grants in both modes, outside the fence (PF1)."""
         result = shape.classify((OBLIGATIONS / "restaurant_core.qnt").read_text(), "restaurant_key_fence_spec")
         same = {"roleKeys": "keep", "revoked": "keep"}
         self.assertEqual({
-            "grant": {"instances": 48, "fence_conjuncts": 3,
+            "grant": {"instances": 96, "fence_conjuncts": 3,
                       "guarded": [form(["grants", "roleKeys"], grants="add", **same)],
-                      "control": [form(grants="add", **same)]},
+                      "control": [form(["grants"], grants="add", **same)]},
             "declareRole": {"instances": 12, "fence_conjuncts": 1,
                             "guarded": [form(["grants", "roleKeys"], grants="keep", roleKeys="add", revoked="keep")],
                             "control": [form(["roleKeys"], grants="keep", roleKeys="add", revoked="keep")]},
