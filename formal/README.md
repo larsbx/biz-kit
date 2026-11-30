@@ -169,11 +169,12 @@ v1 file (kept as `scripts/tests/fixtures/formal_coverage_v1.json`) into 36
 obligations, and its tests show that no Quint check or Lean theorem was lost.
 Each obligation's `level` must equal the level its evidence supports. The two
 key fences, `coop_substrate.key_fence` and `restaurant_core.key_fence`, are at
-`dual`: their Quint models have Lean twins in `formal/lean/BizKitKeyFence.lean`
+`agreed`: their Quint models have Lean twins in `formal/lean/BizKitKeyFence.lean`
 (`K`, `R`, and `P`, the append gate the code implements), proved for every
 reachable state, with a Lean witness for every Quint witness and a Lean
-control. Every other obligation is at `modeled`: a model states and checks the
-obligation. Its `not_established` lists what it leaves open, and
+control, and each twin agrees with its Quint model at Quint's instance (the
+`sameness` block). Every other obligation is at `modeled`: a model states and
+checks the obligation. Its `not_established` lists what it leaves open, and
 `refinement_claimed` is false: no entry claims that the Elixir implementation
 refines its model.
 
@@ -183,6 +184,8 @@ python3 -I scripts/formal_registry_audit.py --base-ref origin/main
 python3 -I scripts/formal_registry_audit.py --emit-pins /tmp/RegistryPins.lean
 (cd formal/lean && lake env lean -DwarningAsError=true /tmp/RegistryPins.lean)
 bash formal/check_coverage.sh
+bash formal/sameness/check.sh coop_substrate.key_fence restaurant_core.key_fence
+python3 -I formal/mutants/run.py --obligations coop_substrate.key_fence,restaurant_core.key_fence --kinds quint,lean
 ```
 
 The audit is static. It checks that the named artifacts exist and are wired
@@ -198,8 +201,29 @@ the witnesses, the control) exists, and every declaration of a registered
 module uses only `propext`, `Classical.choice` and `Quot.sound`. A statement
 reaches Lean only as a string literal: it must parse as exactly one term and
 elaborate, with no hole (`_`, `sorry`) left, to the theorem's type. Compiled
-with `-DwarningAsError=true`, the file also fails on any warning. The witness
-and control theorems are checked for existence only, not for their statements.
+with `-DwarningAsError=true`, the file also fails on any warning. RegistryPins
+checks the witness and control theorems for existence only; S3 below pins their
+statements.
+
+`formal/sameness/check.sh` compares a Lean twin with its Quint model at Quint's
+instance, the only one it has, through `formal_vectors` (`lake build
+formal_vectors` in `formal/lean`), the twin's codec in
+`formal/lean/BizKitKeyFenceVectors.lean`. `local` is exhaustive there, relative
+to the shape classifier `formal/sameness/shape.py`: every action instance on the
+probe family of its Lean shape, in both modes, the invariant on every state of
+at most two elements, and Apalache on the initial states. The methods
+`reachable` and `depth` have no family yet: `formal_vectors` has no
+`quint-reach`, which the rollout's F2 adds, so the audit refuses them and
+`check.sh` stops on them with a tool error. The ghost `revoked`, which no guard
+and not the invariant reads (`local` refuses a spec where one does), is
+compared only by S1 to S3, and the witnesses only by S2 and S3. S1
+runs seeded Lean walks in Quint; S2 replays Quint's walks in Lean, every
+successor and predicate value compared; S3 certifies Apalache's shortest trace
+to each witness and to the control's violation as reachable in Lean, by
+`decide`, and pins the registered witness or control theorem to the
+proposition certified. S1 to S3 are sampled.
+`formal/mutants/<obligation>.json` lists Quint and Lean mutants, each with the
+link that must kill it; `run.py` checks that it does.
 Once an obligation's conformance block names its mutant file, RegistryPins also
 checks that the Lean twin's `fenceConjuncts` equals the guards the file lists;
 no conformance block names one yet.

@@ -63,21 +63,31 @@ def text_of(path):
 _NOISE = re.compile(r'//[^\n]*|/\*.*?\*/|"(?:[^"\\\n]|\\.)*"', re.S)
 
 
-def quint_modules(source):
-    """{name: body} of the top-level `module name { … }` blocks, braces matched
-    with comments and strings blanked."""
-    code = _NOISE.sub(lambda m: re.sub(r"\S", " ", m.group()), source)
-    modules, depth, name, start = {}, 0, None, 0
+def blank(text):
+    return re.sub(r"\S", " ", text)
+
+
+def quint_spans(code):
+    """{name: (start, end)} of the body of each top-level `module name { … }` block of code whose
+    comments and strings are blanked."""
+    spans, depth, name, start = {}, 0, None, 0
     for m in re.finditer(r"\bmodule\s+(\w+)\s*\{|[{}]", code):
         if m.group() == "}":
             depth -= 1
             if depth == 0 and name:
-                modules[name] = code[start:m.start()]
+                spans[name] = (start, m.start())
         else:
             if depth == 0:
                 name, start = m.group(1), m.end()
             depth += 1
-    return modules
+    return spans
+
+
+def quint_modules(source):
+    """{name: body} of the top-level `module name { … }` blocks, braces matched
+    with comments and strings blanked."""
+    code = _NOISE.sub(lambda m: blank(m.group()), source)
+    return {name: code[start:end] for name, (start, end) in quint_spans(code).items()}
 
 
 def declares_val(body, name):
@@ -114,6 +124,119 @@ def quint_problems(root, ob, q):
                for v in (q["invariant"], *q["witnesses"]) if spec is not None and not declares_val(spec, v)]
             + ([f"{ob}: an obligation model needs a negative control module"]
                if file.startswith(lib.OBLIGATIONS) and "control" not in q else []))
+
+
+# A7: sameness quotes, tripwires that force re-review when either side changes. Never evidence.
+
+_QUINT_DECLARATION = re.compile(r"(?:pure\s+)?(?:val|def|action|run|temporal|const|var|type|import|export|assume)\b"
+                                r"(?:\s+(\w+))?")
+
+
+def quint_declarations(source, module):
+    """{name: text} of a Quint module's top-level declarations, each from its keyword to the next
+    one, comments dropped and whitespace collapsed; None if there is no such module. A
+    declaration starts a line outside every `{ … }`, indented as the body's least indented line."""
+    code = _NOISE.sub(lambda m: blank(m.group()), source)
+    text = _NOISE.sub(lambda m: m.group() if m.group().startswith('"') else blank(m.group()), source)
+    if module not in (spans := quint_spans(code)):
+        return None
+    start, end = spans[module]
+    lines, at, depth = [], start, 0
+    for line in code[start:end].splitlines(keepends=True):
+        if line.strip():
+            lines.append((at, depth, len(line) - len(line.lstrip())))
+        depth += line.count("{") - line.count("}")
+        at += len(line)
+    top = min((indent for _, _, indent in lines), default=0)
+    starts = [(at, m.group(1)) for at, depth, indent in lines if depth == 0 and indent == top
+              if (m := _QUINT_DECLARATION.match(code, at + indent))]
+    bounds = [at for at, _ in starts[1:]] + [end]
+    return {name: " ".join(text[at:stop].split()) for (at, name), stop in zip(starts, bounds) if name}
+
+
+_LEAN_DECLARATION = re.compile(r"\s*(?:@\[[^\]]*\]\s*)*"
+                               r"(?:(?:private|protected|noncomputable|partial|nonrec|unsafe)\s+)*"
+                               r"(?:theorem|lemma|def|abbrev|instance|opaque|structure|inductive|class)\s+([\w.'!?]+)")
+_LEAN_SCOPE = re.compile(r"^[ \t]*(namespace|(?:noncomputable\s+)?section|end)\b[ \t]*([\w.']*)", re.M)
+
+
+# As Lean.Parser.whitespace reads them: a block comment opens with `/-` and nests.
+_LEAN_NESTING = re.compile(r"/-|-/")
+
+
+def _comment_end(source, start):
+    """The end of the block comment whose body starts at start, or None if it is unterminated."""
+    depth = 1
+    for mark in _LEAN_NESTING.finditer(source, start):
+        depth += 1 if mark.group() == "/-" else -1
+        if depth == 0:
+            return mark.end()
+    return None
+
+
+def lean_code(source):
+    """(source with comments and strings blanked, the spans of its doc comments)."""
+    chars, docs, i = list(source), [], 0
+    while i < len(source):
+        if source.startswith("--", i):
+            j = source.find("\n", i)
+            j = len(source) if j < 0 else j
+        elif source.startswith("/-", i):
+            j = _comment_end(source, i + 2) or len(source)
+            if source.startswith("/--", i):
+                docs.append((i, j))
+        elif source[i] == '"':
+            j = (m.end() if (m := re.compile(r'"(?:[^"\\]|\\.)*"').match(source, i)) else len(source))
+        else:
+            i += 1
+            continue
+        chars[i:j] = [c if c == "\n" else " " for c in source[i:j]]
+        i = j
+    return "".join(chars), docs
+
+
+def lean_doc_comments(source):
+    """{full name: doc comment} of a Lean file's declarations that have one, each named by the
+    namespaces open around it."""
+    code, docs = lean_code(source)
+    scopes, found, stack = list(_LEAN_SCOPE.finditer(code)), {}, []
+    events = iter(scopes)
+    event = next(events, None)
+    for start, end in docs:
+        while event and event.start() < end:
+            kind, name = event.group(1), event.group(2)
+            if kind == "namespace":
+                stack.append(name.split("."))
+            elif kind.endswith("section"):
+                stack.append([])
+            elif stack:
+                stack.pop()
+            event = next(events, None)
+        if m := _LEAN_DECLARATION.match(code, end):
+            found[".".join([part for parts in stack for part in parts] + [m.group(1)])] = source[start:end]
+    return found
+
+
+def quote_problems(root, ob, o):
+    """Each sameness quote pairs a ```quint block of a Lean declaration's doc comment with the
+    Quint declaration it transliterates: equal but for whitespace and Quint comments."""
+    q, lean = o.get("quint"), o.get("lean")
+    paths = [f"{LEAN_DIR}/{m}.lean" for m in lean["modules"] if (root / LEAN_DIR / f"{m}.lean").is_file()]
+    if not (paths and (root / q["file"]).is_file()):
+        return []  # A5 and A6 report the missing files
+    docs = {name: doc for path in paths for name, doc in lean_doc_comments(text_of(root / path)).items()}
+    quint = quint_declarations(text_of(root / q["file"]), q["spec"]) or {}
+    problems = []
+    for pair in o["sameness"]["quotes"]:
+        name, defined = pair["lean"], pair["quint"]
+        blocks = [" ".join(b.split()) for b in re.findall(r"```quint\n(.*?)```", docs.get(name, ""), re.S)]
+        why = (f"no declaration {name} with a doc comment in {', '.join(paths)}" if name not in docs else
+               f"the doc comment of {name} holds no ```quint block" if not blocks else
+               f"module {q['spec']} of {q['file']} declares no {defined}" if defined not in quint else
+               None if quint[defined] in blocks else
+               f"no ```quint block in the doc comment of {name} is {q['spec']}'s {defined}, whitespace aside")
+        problems += [f"{ob}: quote {name} ↔ {defined}: {why}"] if why else []
+    return problems
 
 
 # A6: Lean, static. RegistryPins is the authoritative name and statement check.
@@ -247,6 +370,7 @@ def obligation_problems(root, ob, o, obligations, mutants):
     return ([message for broken, message in rules if broken]
             + [f"{ob}: missing file {p}" for p in named_paths(o) if not (root / p).is_file()]
             + (quint_problems(root, ob, q) if q else []) + (lean_problems(root, ob, lean) if lean else [])
+            + (quote_problems(root, ob, o) if q and lean and "sameness" in o else [])
             + [f"{ob}: vacuous conjunct {v['conjunct']} names unknown mutant {name}"
                for v in o["vacuous_conjuncts"] for name in (v["mutant"], v["enforced_by"]) if name not in known])
 

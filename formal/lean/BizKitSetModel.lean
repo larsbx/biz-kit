@@ -284,6 +284,20 @@ def pairs (as : List A) (bs : List B) : List (St A B) :=
     (as.flatMap fun x => bs.map fun y => ([x], [y])) ++
     bs.flatMap fun y => bs.map fun y' => ([], [y, y'])
 
+/-- The sets of at most two elements of `l`, each once. -/
+def upToTwoOf (l : List E) : List (List E) :=
+  [] :: (l.zipIdx.flatMap fun (x, i) => [x] :: (l.drop (i + 1)).map ([x, ·]))
+
+/-- `pairs` with `(∅,∅)`, each state once: every state of at most two elements across both
+components. Its states are those of `pairs` up to `SetEq`; the sameness link `local` checks a
+width-2 invariant on them. -/
+def upToTwo (as : List A) (bs : List B) : List (St A B) :=
+  (upToTwoOf as).map (·, []) ++ (as.flatMap fun x => bs.map fun y => ([x], [y])) ++
+    ((upToTwoOf bs).drop 1).map ([], ·)
+
+#guard upToTwo [1, 2] [true] ==
+  [([], []), ([1], []), ([1, 2], []), ([2], []), ([1], [true]), ([2], [true]), ([], [true])]
+
 /-- `φ` holds of a state iff it holds of each restriction of the state to two elements. -/
 def Local2 (φ : St A B → Prop) : Prop :=
   ∀ σ : St A B, φ σ ↔ (∀ x ∈ σ.1, ∀ x' ∈ σ.1, φ ([x, x'], [])) ∧

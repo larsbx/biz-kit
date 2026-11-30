@@ -102,6 +102,116 @@
       "expect": {
         "killed_by": "quint_control"
       }
+    },
+    {
+      "id": "Q2",
+      "kind": "quint",
+      "target": "formal/quint/obligations/restaurant_core.qnt",
+      "anchor": "val once = held.forall(h => h.merchant != m)",
+      "replacement": "val once = true",
+      "expect": {
+        "killed_by": "local"
+      }
+    },
+    {
+      "id": "Q4",
+      "kind": "quint",
+      "target": "formal/quint/obligations/restaurant_core.qnt",
+      "anchor": "roleKeys' = roleKeys.filter(r => not(r._1 == c and r._2 == s)),",
+      "replacement": "roleKeys' = roleKeys,",
+      "expect": {
+        "killed_by": "local"
+      }
+    },
+    {
+      "id": "Q6",
+      "kind": "quint",
+      "target": "formal/quint/obligations/restaurant_core.qnt",
+      "anchor": "\n    and grants.forall(g => not(roleKey(g.chapter, g.key)))",
+      "replacement": "\n    and true",
+      "expect": {
+        "killed_by": "local"
+      }
+    },
+    {
+      "id": "Q10",
+      "kind": "quint",
+      "target": "formal/quint/obligations/restaurant_core.qnt",
+      "anchor": "not(GUARDED) or (apart and once),",
+      "replacement": "not(GUARDED) or (apart and once and not(roleKeys.exists(r => r._2 == \"steward\"))),",
+      "expect": {
+        "killed_by": "local"
+      }
+    },
+    {
+      "id": "Q-keyid-chapter",
+      "kind": "quint",
+      "target": "formal/quint/obligations/restaurant_core.qnt",
+      "anchor": "g.chapter == c and g.merchant == m and g.keyId == i",
+      "replacement": "g.merchant == m and g.keyId == i",
+      "expect": {
+        "killed_by": "local"
+      }
+    },
+    {
+      "id": "Q-keyid-merchant",
+      "kind": "quint",
+      "target": "formal/quint/obligations/restaurant_core.qnt",
+      "anchor": "g.chapter == c and g.merchant == m and g.keyId == i",
+      "replacement": "g.chapter == c and g.keyId == i",
+      "expect": {
+        "killed_by": "local"
+      }
+    },
+    {
+      "id": "Q-keyid-key",
+      "kind": "quint",
+      "target": "formal/quint/obligations/restaurant_core.qnt",
+      "anchor": "g.chapter == c and g.merchant == m and g.keyId == i",
+      "replacement": "g.chapter == c and g.merchant == m and g.keyId == i and g.key == k",
+      "expect": {
+        "killed_by": "local"
+      }
+    },
+    {
+      "id": "Q-alphabet",
+      "kind": "quint",
+      "target": "formal/quint/obligations/restaurant_core.qnt",
+      "anchor": "pure val SLOTS = Set(\"governance\", \"steward\")",
+      "replacement": "pure val SLOTS = Set(\"governance\", \"steward\", \"owner\")",
+      "expect": {
+        "killed_by": "local"
+      }
+    },
+    {
+      "id": "L6",
+      "kind": "lean",
+      "target": "formal/lean/BizKitKeyFence.lean",
+      "anchor": "     g.merchant ≠ h.merchant ∧ g.dispatch = h.dispatch ∧",
+      "replacement": "     g.dispatch = h.dispatch ∧",
+      "expect": {
+        "killed_by": "local"
+      }
+    },
+    {
+      "id": "W-R-witness",
+      "kind": "lean",
+      "target": "formal/lean/BizKitKeyFence.lean",
+      "anchor": "theorem r_dispatch_share_reachable : ∃ σ : RS, R.Reachable true σ ∧ RW.DispatchShare σ := by",
+      "replacement": "theorem r_dispatch_share_reachable : ∃ σ : RS, R.Reachable true σ := by",
+      "expect": {
+        "killed_by": "S3"
+      }
+    },
+    {
+      "id": "W-R-control",
+      "kind": "lean",
+      "target": "formal/lean/BizKitKeyFence.lean",
+      "anchor": "theorem r_control_violates : ∃ σ : RS, R.Reachable false σ ∧ ¬ R.Obligation σ := by",
+      "replacement": "theorem r_control_violates : ∃ σ : RS, R.Reachable false σ := by",
+      "expect": {
+        "killed_by": "S3"
+      }
     }
   ]
 }

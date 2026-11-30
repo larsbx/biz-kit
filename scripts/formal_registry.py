@@ -423,16 +423,19 @@ def quint_plan(registry):
 
 
 def sameness_plan(registry):
-    """One row per obligation with a sameness block: what formal/sameness/check.sh runs."""
+    """One row per obligation with a sameness block: what formal/sameness/check.sh runs. S3 pins
+    each witness's and the control's registered Lean theorem to the proposition it certifies."""
     return [{"ob": ob, "file": q["file"], "spec": q["spec"], "main": q["main"], "control": q.get("control", "-"),
              "guard": q.get("guard_const", DEFAULT_GUARD), "invariant": q["invariant"],
              "witnesses": ",".join(q["witnesses"]), "witness_max_steps": q.get("witness_max_steps", q["max_steps"]),
              "method": s["method"], "depth": s.get("depth", "-"), "max_states": s.get("max_states", "-"),
              "model": s["model"], "edges": s["edges"]["max"], "family_runs": registry["budgets"]["max_family_runs"],
              **{k: s["itf"][k] for k in ("seed", "traces", "steps", "control_traces")},
-             "predicates": ",".join(s["predicates"]), "certificates": ",".join(s["certificates"])}
+             "predicates": ",".join(s["predicates"]), "certificates": ",".join(s["certificates"]),
+             "lean_witnesses": ",".join(f"{w}:{name}" for w, name in lean["witnesses"].items()),
+             "lean_control": lean.get("control", "-")}
             for ob, o in sorted(registry["obligations"].items())
-            for q, s in [(o.get("quint"), o.get("sameness"))] if q and s]
+            for q, s, lean in [(o.get("quint"), o.get("sameness"), o.get("lean", {"witnesses": {}}))] if q and s]
 
 
 def vectors_plan(registry):

@@ -7,7 +7,7 @@
     "max_kernel_seconds": 60,
     "max_quint_edges": 2000,
     "max_probe_states": 64,
-    "max_family_runs": 12000
+    "max_family_runs": 24000
   },
   "obligations": {
     "agent_core.launch_authority": {
@@ -261,7 +261,7 @@
       "app": "coop_substrate",
       "catalog_role": "additional",
       "statement": "A key bound by a role declaration, a restaurant grant, a dispatcher grant, an active procurement route or an active procurement operator grant is bound by no other of these holders in its chapter: role keys and restaurant grants, each dispatcher grant, each cooperative's procurement route, and the procurement operators, who may share one key across cooperatives (CoopSubstrate.KeyFence.check/2).",
-      "level": "dual",
+      "level": "agreed",
       "model_fit": "abstracted",
       "quint": {
         "file": "formal/quint/obligations/coop_substrate.qnt",
@@ -305,14 +305,91 @@
           "rotationWitness": "BizKitKeyFence.Instances.k_rotation_reachable",
           "revocationWitness": "BizKitKeyFence.Instances.k_revocation_reachable"
         },
-        "control": "BizKitKeyFence.Instances.k_control_violates"
+        "control": "BizKitKeyFence.Instances.k_control_violates",
+        "locality": {
+          "step": "BizKitKeyFence.K.step_shape",
+          "obligation": "BizKitKeyFence.K.obligation_local"
+        }
+      },
+      "sameness": {
+        "method": "local",
+        "instance": "I0",
+        "model": "K",
+        "quotes": [
+          {
+            "lean": "BizKitKeyFence.K.Free",
+            "quint": "free"
+          },
+          {
+            "lean": "BizKitKeyFence.K.step",
+            "quint": "bind"
+          },
+          {
+            "lean": "BizKitKeyFence.K.step",
+            "quint": "revokeRole"
+          },
+          {
+            "lean": "BizKitKeyFence.K.step",
+            "quint": "deactivate"
+          },
+          {
+            "lean": "BizKitKeyFence.K.Obligation",
+            "quint": "obligation"
+          },
+          {
+            "lean": "BizKitKeyFence.KW.OperatorShare",
+            "quint": "obligationWitness"
+          },
+          {
+            "lean": "BizKitKeyFence.KW.Remediation",
+            "quint": "remediationWitness"
+          },
+          {
+            "lean": "BizKitKeyFence.KW.CrossChapter",
+            "quint": "crossChapterWitness"
+          },
+          {
+            "lean": "BizKitKeyFence.KW.Rotated",
+            "quint": "rotated"
+          },
+          {
+            "lean": "BizKitKeyFence.KW.Rotation",
+            "quint": "rotationWitness"
+          },
+          {
+            "lean": "BizKitKeyFence.KW.Revocation",
+            "quint": "revocationWitness"
+          }
+        ],
+        "edges": {
+          "max": 2000
+        },
+        "itf": {
+          "seed": 1,
+          "traces": 1000,
+          "steps": 25,
+          "control_traces": 100
+        },
+        "predicates": [
+          "obligation",
+          "obligationWitness",
+          "remediationWitness",
+          "crossChapterWitness",
+          "rotationWitness",
+          "revocationWitness"
+        ],
+        "certificates": [
+          "witnesses",
+          "control"
+        ]
       },
       "vacuous_conjuncts": [],
       "not_established": [
         "refinement: the model states and checks the obligation; no artifact links the Elixir implementation to the model",
         "the core holder lumps RestaurantCore's own rules together (restaurant_core.key_fence models them); signatures, key ids and admit/3's domain refusals are abstracted",
         "revokeRole forgets every role binding of a key in a chapter; the code forgets one declaration",
-        "two chapters, two keys and two dispatchers"
+        "two chapters, two keys and two dispatchers",
+        "Lean ≡ Quint beyond Quint's instance ι₀: `local` is exhaustive there relative to the shape classifier (formal/sameness/shape.py); the ghost `revoked`, which no guard and not the invariant reads, is compared only on sampled walks and traces (S1 to S3), and the witnesses only on those of S2 and S3"
       ]
     },
     "coop_substrate.log": {
@@ -705,7 +782,7 @@
       "app": "restaurant_core",
       "catalog_role": "additional",
       "statement": "A new grant or role key keeps a chapter's keys apart: no grant holds a declared role key, a Dispatch key is none of the chapter's device keys and serves one tenant, and a merchant grants each key once, revoked or not (RestaurantCore.Admission.key_conflicts/2, role_key_conflicts/3 via CoopSubstrate.KeyFence).",
-      "level": "dual",
+      "level": "agreed",
       "model_fit": "abstracted",
       "quint": {
         "file": "formal/quint/obligations/restaurant_core.qnt",
@@ -745,12 +822,70 @@
           "obligationWitness": "BizKitKeyFence.Instances.r_dispatch_share_reachable",
           "revocationWitness": "BizKitKeyFence.Instances.r_revocation_reachable"
         },
-        "control": "BizKitKeyFence.Instances.r_control_violates"
+        "control": "BizKitKeyFence.Instances.r_control_violates",
+        "locality": {
+          "step": "BizKitKeyFence.R.step_shape",
+          "obligation": "BizKitKeyFence.R.obligation_local"
+        }
+      },
+      "sameness": {
+        "method": "local",
+        "instance": "I0",
+        "model": "R",
+        "quotes": [
+          {
+            "lean": "BizKitKeyFence.R.RoleKey",
+            "quint": "roleKey"
+          },
+          {
+            "lean": "BizKitKeyFence.R.step",
+            "quint": "grant"
+          },
+          {
+            "lean": "BizKitKeyFence.R.step",
+            "quint": "declareRole"
+          },
+          {
+            "lean": "BizKitKeyFence.R.step",
+            "quint": "revokeRole"
+          },
+          {
+            "lean": "BizKitKeyFence.R.Obligation",
+            "quint": "obligation"
+          },
+          {
+            "lean": "BizKitKeyFence.RW.DispatchShare",
+            "quint": "obligationWitness"
+          },
+          {
+            "lean": "BizKitKeyFence.RW.Revocation",
+            "quint": "revocationWitness"
+          }
+        ],
+        "edges": {
+          "max": 2000
+        },
+        "itf": {
+          "seed": 1,
+          "traces": 1000,
+          "steps": 25,
+          "control_traces": 100
+        },
+        "predicates": [
+          "obligation",
+          "obligationWitness",
+          "revocationWitness"
+        ],
+        "certificates": [
+          "witnesses",
+          "control"
+        ]
       },
       "vacuous_conjuncts": [],
       "not_established": [
         "refinement: the model states and checks the obligation; no artifact links the Elixir implementation to the model",
-        "revokeRole has no last-governance-key refusal; grant revocation is not an action"
+        "revokeRole has no last-governance-key refusal; grant revocation is not an action",
+        "Lean ≡ Quint beyond Quint's instance ι₀: `local` is exhaustive there relative to the shape classifier (formal/sameness/shape.py); the ghost `revoked`, which no guard and not the invariant reads, is compared only on sampled walks and traces (S1 to S3), and the witnesses only on those of S2 and S3"
       ]
     },
     "restaurant_host.signs_shown": {

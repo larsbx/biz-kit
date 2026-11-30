@@ -3,47 +3,57 @@
 #
 # Usage: check.sh [--only local|S1|S2|S3] <obligation id>...
 #
-# Per obligation, from its formal/registry.json sameness block (`--plan sameness`):
+# Per obligation, from its formal/registry.json sameness block (`--plan sameness`), once
+# `formal_vectors list` shows the registered model as the obligation's codec, of its Quint
+# file and spec (A7):
 #   local  method local: shape.py must classify the spec (else `FAIL local-shape`: the
 #          method does not apply, and no family runs), then the Lean-chosen `local` edge
-#          and obligation families run within one max_family_runs budget (exhaustive at
-#          Quint's instance, classifier-trusted); method reachable or depth: a tool error,
-#          as formal_vectors has no quint-reach, their family, before formal_layer F2 (the
-#          audit refuses both methods); method sampled: nothing.
-#   S1     Lean → Quint: the K and R edges the vectors traverse (sampled).
+#          and obligation families run within one max_family_runs budget, and Apalache
+#          checks the initial states (E1) (exhaustive at Quint's instance,
+#          classifier-trusted); method reachable or depth: a tool error, as formal_vectors
+#          has no quint-reach, their family, before formal_layer F2 (the audit refuses both
+#          methods); method sampled: nothing.
+#   S1     Lean → Quint: the edges of seeded Lean walks of the twin, both modes (sampled).
 #   S2     Quint → Lean: seeded `quint run --mbt` walks of the probe modules (probe_module.py),
 #          guarded and control, as itf.py histories that Lean replays in one call, each trace
-#          in its own mode: every predicate must be seen true and false, and the fence keeps
-#          the obligation true on guarded walks (sampled). A state's probe is recorded on its
-#          successor, so a walk takes one step past itf.steps: a walk that does not deadlock
-#          has every state to that depth probed; a walk's last state never is.
+#          in its own mode: every registered predicate must be seen true and false, and the
+#          fence keeps the obligation true on guarded walks (sampled). A state's probe is
+#          recorded on its successor, so a walk takes one step past itf.steps: a walk that
+#          does not deadlock has every state to that depth probed; its last state never is.
 #   S3     Apalache's shortest trace to each witness and to the control's violation,
-#          certified reachable in Lean by `decide`; a certificate that uses `sorry` is a
+#          certified reachable in Lean by `decide`, the registered witness or control
+#          theorem pinned to the proposition certified; a certificate that uses `sorry` is a
 #          tool error.
 #
 # formal_vectors (formal/lean, `lake build formal_vectors`; FORMAL_VECTORS overrides the
 # binary) runs in formal/lean, every path it is given or prints absolute; <dir> holds a copy
 # of the obligation's Quint file, imported by its stem:
+#   list prints `<ob> <model> <Quint file stem> <spec>` per obligation it has a codec for;
 #   quint-local <ob> <dir>, quint-sma <ob> <dir> and
 #   quint-edges <ob> <dir> write Quint shards into <dir> and print one line per shard,
-#   `<file> <module> <runs>`, every run named r<digits>. quint-local and quint-sma read
+#   `<file> <module> <runs>`, every run named r<digits>, and may print lines
+#   `verify <file> <module> <invariant> ok|violation`: Apalache's verdict expected of the
+#   invariant on the module's initial states (quint-local's E1). quint-local and quint-sma read
 #   shape.py's classification in <dir>/shape.json: quint-local's family is 𝔽 of the Lean
-#   shape, quint-sma's the states of at most two elements over the clause components of
-#   both sides. They refuse only a spec whose components are not the Lean shape's, which
-#   voids `determined`; a form that differs from Lean's is the runs' to expose, as
-#   `determined` holds for any Quint shape in the grammar;
+#   shape, quint-sma's every state of at most two elements across the components, which
+#   covers both sides' clauses. They refuse only a spec whose components and ghosts are not
+#   the Lean shape's, or whose action instances are not Lean's, which voids `determined`; a
+#   form that differs from Lean's is the runs' to expose, as `determined` holds for any
+#   Quint shape in the grammar;
 #   itf-replay <ob> reads histories of both modes on stdin;
-#   certify <ob> <witness>|control <dir> reads one history on stdin and prints the path
-#   of the Lean module of `decide` certificates it writes.
+#   certify <ob> <witness>|control <dir> <theorem> reads one history on stdin and prints
+#   the path of the Lean module of `decide` certificates it writes, which pins <theorem>,
+#   the registered Lean theorem, to the proposition certified.
 # A refusal, a replay or a certificate that disagrees prints `FAIL <reason>` lines and exits 1,
 # which refutes the link; FAIL lines with any other exit status are a tool error.
 #
 # Every shard runs once, with `quint test --backend=typescript --match='^r[0-9]+$'`, in
 # parallel, and must report exactly its runs passing: `quint test` that matches nothing
-# exits 0. A shard listed twice is a tool error. Exit 0: every link passed; 1: a link
-# refuted sameness (a `FAIL <link>` line says which); 2: a usage or tool error, which
-# establishes nothing. QUINT names the quint executable (default quint); put the pinned
-# Lean first on PATH.
+# exits 0. A shard listed twice is a tool error. Then each `verify` line runs `quint verify
+# --max-steps=0`, one at a time (Apalache serves one), and must give the verdict expected.
+# Exit 0: every link passed; 1: a link refuted sameness (a `FAIL <link>` line says
+# which); 2: a usage or tool error, which establishes nothing. QUINT names the quint
+# executable (default quint); put the pinned Lean first on PATH.
 set -uo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../.." && pwd)
@@ -73,6 +83,7 @@ else
   (cd "$root/formal/lean" && lake build formal_vectors) >&2 || tool_error "lake build formal_vectors"
   exe=$root/formal/lean/.lake/build/bin/formal_vectors
 fi
+listed=$(cd "$root/formal/lean" && "$exe" list) || tool_error "formal_vectors list"
 
 # shard <file> <module> <runs>: writes <file>.status (pass, fail or error) and <file>.why.
 shard() {
@@ -109,20 +120,50 @@ vectors() {
 }
 
 # emit <link> <formal_vectors subcommand…>: its shard manifest, every line checked, joins
-# `manifests`; a refusal refutes <link> and returns 1.
+# `manifests`, and its `verify` lines join `verifies`; a refusal refutes <link> and returns 1.
 emit() {
-  local link=$1 manifest="$dir/$1.$2.runs" file module runs
+  local link=$1 out="$dir/$1.$2.out" manifest="$dir/$1.$2.runs" file module runs
   shift
-  vectors "$link" "$manifest" "$@" || return 1
+  vectors "$link" "$out" "$@" || return 1
+  grep -v '^verify ' "$out" >"$manifest"
+  grep '^verify ' "$out" >"$manifest.verify"
   [[ -s $manifest ]] || tool_error "$link: formal_vectors $* wrote no shard"
   while read -r file module runs; do
     [[ $file == /* && -f $file && $module =~ ^[A-Za-z_][A-Za-z0-9_]*$ && $runs =~ ^[1-9][0-9]*$ ]] ||
       tool_error "$link: formal_vectors $1 printed the shard line '$file $module $runs'"
   done <"$manifest"
+  while read -r line; do
+    [[ $line =~ ^verify\ /[^\ ]+\.qnt\ [A-Za-z_][A-Za-z0-9_]*\ [A-Za-z_][A-Za-z0-9_]*\ (ok|violation)$ &&
+      -f $(cut -d' ' -f2 <<<"$line") ]] || tool_error "$link: formal_vectors $1 printed the line '$line'"
+  done <"$manifest.verify"
   manifests+=("$manifest")
+  verifies+=("$manifest.verify")
 }
 
-# runs <link> <budget>: every shard of the emitted manifests, once each, within one budget.
+# inits <link>: each `verify` line of the emitted manifests, one at a time.
+inits() {
+  local link=$1 file module invariant expected log outcome
+  while read -r _ file module invariant expected; do
+    log=$file.$invariant.log
+    (cd "$(dirname "$file")" && "$QUINT" verify --main="$module" --max-steps=0 --invariant="$invariant" \
+      "$(basename "$file")") >"$log" 2>&1
+    case $?:$(grep -o -m1 '\[ok\]\|\[violation\]' "$log") in
+      0:\[ok\]) outcome=ok ;;
+      [1-9]*:\[violation\]) outcome=violation ;;
+      *) tool_error "$link: quint verify $module $invariant: $(tail -5 "$log")" ;;
+    esac
+    [[ $outcome == "$expected" ]] && continue
+    if [[ $expected == ok ]]; then
+      fail "$link" "init: an initial state of $module violates $invariant"
+    else
+      fail "$link" "init: no initial state of $module violates $invariant"
+    fi
+  done < <(cat /dev/null "${verifies[@]}")
+  verifies=()
+}
+
+# runs <link> <budget>: every shard of the emitted manifests, once each, within one budget,
+# then their init checks.
 runs() {
   local link=$1 budget=$2 all="$dir/$1.runs" file module runs total=0 twice
   cat "${manifests[@]}" >"$all"
@@ -140,6 +181,7 @@ runs() {
     esac
   done <"$all"
   echo "$link: $total runs in $(wc -l <"$all") shards" >&2
+  inits "$link"
 }
 
 family() {
@@ -188,13 +230,19 @@ walks() {
 }
 
 certificates() {
-  local targets=() target name module invariant mode cert out
+  local targets=() target name module invariant mode theorem cert out
   [[ ,${row[certificates]}, == *,witnesses,* ]] &&
-    for name in ${row[witnesses]//,/ }; do targets+=("$name ${row[main]} $name guarded"); done
-  [[ ,${row[certificates]}, == *,control,* ]] && targets+=("control ${row[control]} ${row[invariant]} control")
+    for name in ${row[witnesses]//,/ }; do
+      theorem=$(tr , '\n' <<<"${row[lean_witnesses]}" | sed -n "s/^$name://p")
+      [[ -n $theorem ]] || tool_error "S3: $ob registers no Lean theorem for its witness $name"
+      targets+=("$name ${row[main]} $name guarded $theorem")
+    done
+  [[ ,${row[certificates]}, == *,control,* ]] &&
+    targets+=("control ${row[control]} ${row[invariant]} control ${row[lean_control]}")
   for target in "${targets[@]}"; do
-    read -r name module invariant mode <<<"$target"
-    [[ $module != - ]] || tool_error "S3: $ob certifies its control but names none"
+    read -r name module invariant mode theorem <<<"$target"
+    [[ $module != - && $theorem != - ]] ||
+      tool_error "S3: $ob certifies its control but names no control module or Lean control theorem"
     (cd "$dir" && "$QUINT" verify --main="$module" --invariant="$invariant" --max-steps="${row[witness_max_steps]}" \
       --out-itf="s3_$name.itf.json" "$base") >"$dir/s3_$name.log" 2>&1
     if ! grep -q '\[violation\]' "$dir/s3_$name.log"; then
@@ -203,7 +251,7 @@ certificates() {
       continue
     fi
     python3 -I "$here/itf.py" "--$mode" "$dir/s3_$name.itf.json" >"$dir/s3_$name.hist" || tool_error "S3: itf.py ($name)"
-    vectors S3 "$dir/s3_$name.out" certify "$ob" "$name" "$dir" <"$dir/s3_$name.hist" || continue
+    vectors S3 "$dir/s3_$name.out" certify "$ob" "$name" "$dir" "$theorem" <"$dir/s3_$name.hist" || continue
     cert=$(tail -1 "$dir/s3_$name.out")
     [[ -f $cert ]] || tool_error "S3: certify $name printed no module path"
     if out=$(cd "$root/formal/lean" && lake env lean "$cert" 2>&1); then
@@ -212,6 +260,8 @@ certificates() {
     fi
     if grep -q 'proved that the proposition' <<<"$out" && grep -q 'is false' <<<"$out"; then
       fail S3 "the $name certificate is refuted: $(grep -m1 error <<<"$out")"
+    elif grep -qi 'error: .*type mismatch' <<<"$out" && grep -qxF -e "  $theorem" -e "  @$theorem" <<<"$out"; then
+      fail S3 "$theorem does not state the proposition the $name certificate proves"
     else
       tool_error "S3: lake env lean $cert: $(tail -5 <<<"$out")"
     fi
@@ -224,11 +274,13 @@ for ob in "$@"; do
   unset row
   declare -A row=()
   for field in $line; do row[${field%%=*}]=${field#*=}; done
+  codec="$ob ${row[model]} $(basename "${row[file]}" .qnt) ${row[spec]}"
+  grep -qxF "$codec" <<<"$listed" || tool_error "formal_vectors list has no line '$codec'"
   dir=$scratch/$ob base=$(basename "${row[file]}")
   mkdir -p "$dir" && cp "$root/${row[file]}" "$dir/" || tool_error "$ob: cannot copy ${row[file]}"
   for link in "${links[@]}"; do
     [[ -z $only || $only == "$link" ]] || continue
-    manifests=()
+    manifests=() verifies=()
     case $link in
       local) family ;;
       S1) emit S1 quint-edges "$ob" "$dir" && runs S1 "${row[edges]}" ;;

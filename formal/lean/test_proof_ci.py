@@ -14,16 +14,19 @@ class ProofCI(unittest.TestCase):
         self.root = Path(self.tmp.name)
         self.modules = [f'BizKitTest{i}' for i in range(9)]
         self.vectors = sorted(ci.VECTOR_LIBS)  # libraries, no default targets
-        for m in self.modules + self.vectors:
+        self.exes = sorted(ci.EXE_ROOTS)  # lean_exe roots, no libraries
+        for m in self.modules + self.vectors + self.exes:
             (self.root / (m + '.lean')).touch()
         for f in ['CheckCommercialSourceFence.lean', 'CheckDispatchSpatial.lean',
                   'CommercialLineageFixtures.lean', 'InventoryFixtures.lean', 'UIFieldFixtures.lean']:
             (self.root / f).touch()
         self.config(self.modules)
 
-    def config(self, targets, libs=None):
+    def config(self, targets, libs=None, exes=None):
         (self.root / 'lakefile.toml').write_text('defaultTargets = ' + json.dumps(targets) + '\n' +
-            ''.join(f'[[lean_lib]]\nname = "{m}"\n' for m in libs or self.modules + self.vectors))
+            ''.join(f'[[lean_lib]]\nname = "{m}"\n' for m in libs or self.modules + self.vectors) +
+            ''.join(f'[[lean_exe]]\nname = "tool{i}"\n{root}' for i, root in enumerate(
+                [f'root = "{r}"\n' for r in self.exes] if exes is None else exes)))
 
     def test_partition_complete(self):
         groups = ci.plan(self.root)
@@ -50,6 +53,27 @@ class ProofCI(unittest.TestCase):
                 finally:  # a failing case leaves the next one its sources
                     for m in removed:
                         (self.root / (m + '.lean')).touch()
+
+    def test_lean_exe_roots_are_classified(self):
+        # A tool's root holds no proof: it is classified by name, and no other source may hide there.
+        helper = min(ci.HELPERS).removesuffix('.lean')
+        for case, exes in {'no lean_exe': [],
+                           'a helper as the root': [f'root = "{helper}"\n'],
+                           'a library as the root': [f'root = "{self.modules[0]}"\n'],
+                           'one more tool': [f'root = "{self.exes[0]}"\n', f'root = "{helper}"\n'],
+                           'a root twice': [f'root = "{self.exes[0]}"\n'] * 2}.items():
+            with self.subTest(case=case):
+                self.config(self.modules, exes=exes)
+                with self.assertRaises(ValueError): ci.plan(self.root)
+        # Lake's default root is the tool's name.
+        self.config(self.modules, exes=[''])
+        with self.assertRaises(ValueError): ci.plan(self.root)
+        (self.root / 'lakefile.toml').write_text((self.root / 'lakefile.toml').read_text().replace(
+            'name = "tool0"\n', f'name = "{self.exes[0]}"\n'))
+        self.assertEqual(sorted(self.modules), ci.inventory(self.root))
+        self.config(self.modules)
+        (self.root / (self.exes[0] + '.lean')).unlink()
+        with self.assertRaises(ValueError): ci.plan(self.root)
 
     def test_unregistered_module(self):
         (self.root / 'BizKitForgotten.lean').touch()

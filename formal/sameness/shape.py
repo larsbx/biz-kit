@@ -10,10 +10,17 @@ instance and the invariant of these forms, for components X, Y:
 
 where p, q, k and ψ read no state but their bound elements. An action instance fixes the
 nondet choices of `step`; its parameters, `pure val`s and the guard constant are then
-constants and fold away, and `def`s and local `val`s are inlined. The classifier reads
-forms: it never evaluates a predicate on a state, and it rejects whatever it does not
-recognise, which leaves the obligation to a weaker sameness method. It is trusted (§6.1
-risk 2): its tests are test_shape.py.
+constants and fold away, and `def`s and local `val`s are inlined. A var that no guard (of
+any instance, in either mode) and not the invariant reads is `unread`: no component's step
+depends on it, so a Lean twin may forget it as a ghost, and its update may be any expression
+the classifier reads that always yields a value (form `ghost`), so it never disables its
+action. The classifier reads forms: it never evaluates a
+predicate on a state, and it rejects whatever it does not recognise, which leaves the
+obligation to a weaker sameness method. It is trusted (§6.1 risk 2): its tests are
+test_shape.py.
+
+The JSON also lists the `alphabet`: each action instance as its action's name and its
+arguments, as Quint literals; `formal_vectors quint-local` compares it with Lean's.
 
 Usage: shape.py FILE SPEC [--guard GUARDED] [--invariant obligation] [--step step]
 prints the classification as JSON, and each rejection on a line of stderr; exit 0 if
@@ -664,12 +671,30 @@ def update(var, e):
     raise Reject(f"{var}' is not {{x ∈ {var} | keep x}} ∪ constants")
 
 
-def form(spec, decl, args, guard):
-    """The form of one action instance, or Reject."""
-    body = spec.norm(decl.body, {p: ("lit", a) for p, a in zip(decl.params, args)}, guard)
+def normal_form(spec, decl, args, guard):
+    """An action instance's normal form, or Reject."""
+    return spec.norm(decl.body, {p: ("lit", a) for p, a in zip(decl.params, args)}, guard)
+
+
+def parts(body):
+    """A normal form's conjuncts: its guards and assignments."""
+    return body[1] if body[0] == "and" else [body]
+
+
+def reads(e):
+    return {n[1] for n in nodes(e) if n[0] == "var"}
+
+
+def guard_reads(body):
+    return set().union(*(reads(i) for i in parts(body) if i[0] != "assign"))
+
+
+def form(spec, body, unread):
+    """The form of one action instance's normal form, or Reject; an unread var's update outside
+    the grammar is a `ghost`."""
     if body == LIT_FALSE:
         return {"never": True}
-    items = body[1] if body[0] == "and" else [body]
+    items = parts(body)
     assigned = Counter(i[1] for i in items if i[0] == "assign")
     for var in spec.vars:
         if assigned[var] != 1:
@@ -680,9 +705,56 @@ def form(spec, decl, args, guard):
     exists = [x for kind, x in kinds if kind == "exists"]
     if len(exists) > 1:
         raise Reject("a guard has at most one ∃ conjunct")
-    updates = {i[1]: update(i[1], i[2]) for i in items if i[0] == "assign"}
+    updates = {i[1]: ghost(i[1], i[2]) if i[1] in unread else update(i[1], i[2]) for i in items if i[0] == "assign"}
     return {"forall": sorted({x for kind, x in kinds if kind == "forall"}), "exists": exists[0] if exists else None,
             "updates": {var: updates[var] for var in spec.vars}}
+
+
+TOTAL = set(METHODS) | QUANTIFIERS
+
+
+def total(n):
+    """A node yields a value whenever its operands do: no method but TOTAL's, `/` and `%` only
+    by a nonzero constant, `^` only to a positive constant (Quint refuses 0^0 and i^j, j < 0)."""
+    match n:
+        case ("dot", _, name, args) if args is not None:
+            return name in TOTAL
+        case ("bin", "/" | "%", _, ("lit", int() as divisor)):
+            return divisor != 0
+        case ("bin", "^", _, ("lit", int() as power)):
+            return power > 0
+        case ("bin", "/" | "%" | "^", _, _):
+            return False
+    return True
+
+
+def ghost(var, e):
+    """An unread var's update: its grammar form, else `ghost` if it always yields a value."""
+    try:
+        return update(var, e)
+    except Reject:
+        if not all(map(total, nodes(e))):
+            raise Reject(f"{var}' is not {{x ∈ {var} | keep x}} ∪ constants, and a ghost's update uses only "
+                         "operators that always yield a value") from None
+        return "ghost"
+
+
+def literal(v):
+    """A constant as Quint writes it."""
+    match v:
+        case bool():
+            return "true" if v else "false"
+        case int():
+            return str(v)
+        case str():
+            return f'"{v}"'
+        case Record():
+            return "{ " + ", ".join(f"{k}: {literal(x)}" for k, x in v) + " }"
+        case tuple():
+            return "(" + ", ".join(map(literal, v)) + ")"
+        case frozenset():
+            return "Set(" + ", ".join(map(literal, elements(v))) + ")"
+    raise AssertionError(f"no Quint literal for {v!r}")
 
 
 def instances(spec, step, guard):
@@ -728,7 +800,7 @@ def fence_conjuncts(spec, decl):
     """The guard conjuncts present only when the guard constant is true (A9's count)."""
     def conjuncts(guard):
         body = spec.norm(decl.body, {p: ("param", p) for p in decl.params}, guard)
-        return Counter(canon(i) for i in (body[1] if body[0] == "and" else [body]) if i[0] != "assign")
+        return Counter(canon(i) for i in parts(body) if i[0] != "assign")
     try:
         return sum((conjuncts(True) - conjuncts(False)).values())
     except Reject:
@@ -754,23 +826,24 @@ def clauses(e, prefix=()):
 
 
 def invariant(spec, name):
-    """The invariant's clauses. It must not read the guard constant: the control checks it
-    under the other value, and (E3) compares one invariant with Lean's."""
+    """The invariant's clauses, and the vars it reads (all of them where it cannot be read). It
+    must not read the guard constant: the control checks it under the other value, and (E3)
+    compares one invariant with Lean's."""
     if name not in spec.defs or spec.defs[name].params:
-        return {"name": name, "rejected": f"no val {name}"}
+        return {"name": name, "rejected": f"no val {name}"}, set(spec.vars)
     rejected = {"name": name, "rejected": f"the invariant {name} is not a conjunction of ∀∀ clauses of width ≤ 2"}
     try:
         guarded, control = (canon(spec.norm(spec.defs[name].body, {}, mode)) for mode in (True, False))
         if guarded != control:
             return {"name": name, "rejected": f"the invariant {name} reads {spec.guard}: "
-                                              "the control would check another invariant"}
+                                              "the control would check another invariant"}, set(spec.vars)
         found = clauses(guarded)
     except Reject:
-        return rejected
+        return rejected, set(spec.vars)
     if any(len(c) > 2 for c in found):
-        return rejected
+        return rejected, set(spec.vars)
     unique = [c for i, c in enumerate(found) if c not in found[:i]]
-    return {"name": name, "width": max((len(c) for c in found), default=0), "clauses": unique}
+    return {"name": name, "width": max((len(c) for c in found), default=0), "clauses": unique}, reads(guarded)
 
 
 def classify(text, spec_name, guard="GUARDED", invariant_name="obligation", step="step"):
@@ -784,21 +857,35 @@ def classify(text, spec_name, guard="GUARDED", invariant_name="obligation", step
             raise Reject(f"its action instances differ with {guard}: {len(found)} guarded, {len(control)} control")
     except (QuintError, Reject) as why:
         found, problems = [], problems + [f"{step}: {why}"]
-    actions, rejected = {}, Counter()
+    modes = (("guarded", True), ("control", False))
+    bodies, rejected = {}, Counter()
+    for name, args, decl in found:
+        for mode, value in modes:
+            try:
+                bodies[(name, args, mode)] = normal_form(spec, decl, args, value)
+            except Reject as why:
+                rejected[(name, mode, str(why))] += 1
+    inv, readers = invariant(spec, invariant_name)
+    readers = readers.union(*map(guard_reads, bodies.values()))
+    unread = [v for v in spec.vars if v not in readers]
+    actions = {}
     for name, args, decl in found:
         entry = actions.setdefault(name, {"instances": 0, "fence_conjuncts": fence_conjuncts(spec, decl),
                                           "guarded": [], "control": []})
         entry["instances"] += 1
-        for mode, value in (("guarded", True), ("control", False)):
+        for mode, _ in modes:
+            if (name, args, mode) not in bodies:
+                continue
             try:
-                shape = form(spec, decl, args, value)
+                shape = form(spec, bodies[(name, args, mode)], unread)
             except Reject as why:
                 rejected[(name, mode, str(why))] += 1
                 continue
             if shape not in entry[mode]:
                 entry[mode].append(shape)
-    return {"spec": spec_name, "guard": guard, "vars": list(decls["var"]), "problems": problems,
-            "instances": len(found), "actions": actions, "invariant": invariant(spec, invariant_name),
+    return {"spec": spec_name, "guard": guard, "vars": list(decls["var"]), "unread": unread, "problems": problems,
+            "instances": len(found), "actions": actions, "invariant": inv,
+            "alphabet": [[name, *map(literal, args)] for name, args, _ in found],
             "rejected": [{"action": a, "mode": m, "instances": n, "reason": r}
                          for (a, m, r), n in rejected.items()]}
 

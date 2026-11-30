@@ -1,0 +1,172 @@
+{
+  "obligation": "coop_substrate.key_fence",
+  "guards": [
+    {
+      "model": "quint",
+      "conjunct": "bind: free, no other holder binds the key in the chapter"
+    }
+  ],
+  "mutants": [
+    {
+      "id": "N-free",
+      "kind": "conjunct",
+      "target": "formal/quint/obligations/coop_substrate.qnt",
+      "anchor": "not(GUARDED) or free(c, k, h),",
+      "replacement": "not(GUARDED) or true,",
+      "expect": {
+        "killed_by": "quint_verify"
+      },
+      "guard": 0
+    },
+    {
+      "id": "Q1",
+      "kind": "quint",
+      "target": "formal/quint/obligations/coop_substrate.qnt",
+      "anchor": "binds.forall(b => (b.chapter == c and b.key == k) implies b.holder == h)",
+      "replacement": "binds.forall(b => b.key == k implies b.holder == h)",
+      "expect": {
+        "killed_by": "local"
+      }
+    },
+    {
+      "id": "Q3",
+      "kind": "quint",
+      "target": "formal/quint/obligations/coop_substrate.qnt",
+      "anchor": "val obligation = binds.forall(",
+      "replacement": "val obligation = true or binds.forall(",
+      "expect": {
+        "killed_by": "local"
+      }
+    },
+    {
+      "id": "Q5",
+      "kind": "quint",
+      "target": "formal/quint/obligations/coop_substrate.qnt",
+      "anchor": "binds.exists(b => b.chapter == c and b.slot == s),",
+      "replacement": "true,",
+      "expect": {
+        "killed_by": "local"
+      }
+    },
+    {
+      "id": "Q7",
+      "kind": "quint",
+      "target": "formal/quint/obligations/coop_substrate.qnt",
+      "anchor": "binds' = binds.filter(b => not(b.chapter == c and b.key == k and b.slot == \"role\")),",
+      "replacement": "binds' = binds.filter(b => not(b.key == k and b.slot == \"role\")),",
+      "expect": {
+        "killed_by": "local"
+      }
+    },
+    {
+      "id": "Q8",
+      "kind": "quint",
+      "target": "formal/quint/obligations/coop_substrate.qnt",
+      "anchor": "deactivated' = deactivated.union(Set((c, s))),\n    binds' = binds,",
+      "replacement": "deactivated' = deactivated.union(Set((c, s))),\n    binds' = binds.filter(b => not(b.chapter == c and b.slot == s)),",
+      "expect": {
+        "killed_by": "local"
+      }
+    },
+    {
+      "id": "Q9",
+      "kind": "quint",
+      "target": "formal/quint/obligations/coop_substrate.qnt",
+      "anchor": "b.chapter == o.chapter and b.key == o.key and b.slot != o.slot)))",
+      "replacement": "b.chapter == o.chapter and b.key == o.key)))",
+      "expect": {
+        "killed_by": "S2"
+      }
+    },
+    {
+      "id": "Q11",
+      "kind": "quint",
+      "target": "formal/quint/obligations/coop_substrate.qnt",
+      "anchor": "binds' = if (seeded) PRE_FENCE else Set(),",
+      "replacement": "binds' = Set(),",
+      "expect": {
+        "killed_by": "local"
+      }
+    },
+    {
+      "id": "Q-reads-ghost",
+      "kind": "quint",
+      "target": "formal/quint/obligations/coop_substrate.qnt",
+      "anchor": "not(GUARDED) or free(c, k, h),",
+      "replacement": "not(GUARDED) or (free(c, k, h) and revoked.forall(r => r != (c, k))),",
+      "expect": {
+        "killed_by": "local"
+      }
+    },
+    {
+      "id": "Q-control-only",
+      "kind": "quint",
+      "target": "formal/quint/obligations/coop_substrate.qnt",
+      "anchor": "not(GUARDED) or free(c, k, h),",
+      "replacement": "(GUARDED and free(c, k, h)) or (not(GUARDED) and binds.forall(b => b.holder == h)),",
+      "expect": {
+        "killed_by": "local"
+      }
+    },
+    {
+      "id": "Q-control-ghost",
+      "kind": "quint",
+      "target": "formal/quint/obligations/coop_substrate.qnt",
+      "anchor": "not(GUARDED) or free(c, k, h),",
+      "replacement": "(GUARDED and free(c, k, h)) or (not(GUARDED) and revoked.forall(r => r != (c, k))),",
+      "expect": {
+        "killed_by": "local"
+      }
+    },
+    {
+      "id": "Q-alphabet",
+      "kind": "quint",
+      "target": "formal/quint/obligations/coop_substrate.qnt",
+      "anchor": "pure val KEYS = Set(\"k1\", \"k2\")",
+      "replacement": "pure val KEYS = Set(\"k1\", \"k2\", \"k3\")",
+      "expect": {
+        "killed_by": "local"
+      }
+    },
+    {
+      "id": "L2",
+      "kind": "lean",
+      "target": "formal/lean/BizKitKeyFence.lean",
+      "anchor": "  ∀ b ∈ σ.binds, (b.chapter = c ∧ b.key = k) → b.holder = h",
+      "replacement": "  ∀ b ∈ σ.binds, b.key = k → b.holder = h",
+      "expect": {
+        "killed_by": "local"
+      }
+    },
+    {
+      "id": "L3",
+      "kind": "lean",
+      "target": "formal/lean/BizKitKeyFence.lean",
+      "anchor": "  ∀ b ∈ σ.binds, (b.chapter = c ∧ b.key = k) → b.holder = h",
+      "replacement": "  ∀ b ∈ σ.binds, (b.fresh = true ∧ b.chapter = c ∧ b.key = k) → b.holder = h",
+      "expect": {
+        "killed_by": "local"
+      }
+    },
+    {
+      "id": "W-K-witness",
+      "kind": "lean",
+      "target": "formal/lean/BizKitKeyFence.lean",
+      "anchor": "    ∃ σ : KS, K.Reachable true \"role\" σ ∧ KW.OperatorShare \"operator\" σ := by",
+      "replacement": "    ∃ σ : KS, K.Reachable true \"role\" σ := by",
+      "expect": {
+        "killed_by": "S3"
+      }
+    },
+    {
+      "id": "W-K-control",
+      "kind": "lean",
+      "target": "formal/lean/BizKitKeyFence.lean",
+      "anchor": "theorem k_control_violates : ∃ σ : KS, K.Reachable false \"role\" σ ∧ ¬ K.Obligation σ := by",
+      "replacement": "theorem k_control_violates : ∃ σ : KS, K.Reachable false \"role\" σ := by",
+      "expect": {
+        "killed_by": "S3"
+      }
+    }
+  ]
+}

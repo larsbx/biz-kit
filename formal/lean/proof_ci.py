@@ -24,6 +24,9 @@ HELPERS = {'CheckCommercialSourceFence.lean', 'CheckDispatchSpatial.lean',
 # --self-test builds BizKitVectorsSelfTest, importing BizKitVectorFile, and checks the kernel's
 # verdict on the toy vector file and each corrupted copy.
 VECTOR_LIBS = {'BizKitVectorFile', 'BizKitVectorsSelfTest'}
+# The roots of the lean_exe tools, which hold no proof: formal_vectors, which formal/sameness/check.sh
+# and formal/vectors/check.sh build and run, and whose output Quint or the kernel checks.
+EXE_ROOTS = {'FormalVectorsMain'}
 
 
 def digest(path):
@@ -46,6 +49,8 @@ def inventory(root=ROOT):
     # A shard replays and audits the module a library names, so a library is that one module.
     require(not any(key in lib for lib in config['lean_lib'] for key in ('roots', 'globs')),
             'a library that sets roots or globs is not the one module it names')
+    exes = [exe.get('root', exe['name']) for exe in config.get('lean_exe', [])]  # Lake's default root
+    require(len(exes) == len(set(exes)) and set(exes) == EXE_ROOTS, 'lean_exe roots must be EXE_ROOTS')
     lean_sources = [p for p in root.rglob('*.lean') if '.lake' not in p.relative_to(root).parts]
     require(all(p.parent == root for p in lean_sources), 'nested Lean sources need explicit inventory policy')
     sources = [p for p in lean_sources if p.name.startswith('BizKit')]
@@ -53,7 +58,8 @@ def inventory(root=ROOT):
     require(bool(targets) and set(targets) | VECTOR_LIBS == set(libs) == {p.stem for p in sources},
             'Lake targets, libraries and proof sources must agree exactly')
     # Reject newly added Lean roots that evade the BizKit naming convention.
-    require({p.name for p in root.glob('*.lean')} == {p.name for p in sources} | HELPERS,
+    require({p.name for p in root.glob('*.lean')} == {p.name for p in sources} | HELPERS
+            | {exe + '.lean' for exe in EXE_ROOTS},
             'unclassified or missing Lean source; review proof/fixture policy')
     return sorted(targets)
 

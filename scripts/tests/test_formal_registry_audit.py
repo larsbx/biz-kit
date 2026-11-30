@@ -27,6 +27,14 @@ theorem good_safe : True := trivial
 theorem bridge_safe : True := trivial
 theorem witness_reachable : True := trivial
 theorem control_violates : True := trivial
+/-- Quint `step`, reindented:
+```quint
+action step = all {
+      not(GUARDED) or x >= 0,
+      val y = x
+      x' = y
+    }
+``` -/
 def step_shape : Nat := 0
 theorem obligation_local : True := trivial
 theorem stronger : True := trivial
@@ -76,12 +84,13 @@ BOUNDARY = ["CoopSubstrate.Protocol.Validity.check/2",
             "CoopSubstrate.Projections.AdmissionGate.handle_event/2"]
 # A Lean project formal/lean/proof_ci.py's inventory accepts: one proof module, the vector
 # libraries and the helpers.
-VECTOR_LIBS = sorted(ci["VECTOR_LIBS"])
+VECTOR_LIBS, EXE_ROOTS = sorted(ci["VECTOR_LIBS"]), sorted(ci["EXE_ROOTS"])
 FILES = {
     "formal/lean/BizKitGood.lean": LEAN,
     "formal/lean/lakefile.toml": 'defaultTargets = ["BizKitGood"]\n' + "".join(
-        f'\n[[lean_lib]]\nname = "{m}"\n' for m in ["BizKitGood", *VECTOR_LIBS]),
-    **{f"formal/lean/{name}": "" for name in sorted(ci["HELPERS"]) + [f"{m}.lean" for m in VECTOR_LIBS]},
+        f'\n[[lean_lib]]\nname = "{m}"\n' for m in ["BizKitGood", *VECTOR_LIBS]) + "".join(
+        f'\n[[lean_exe]]\nname = "tool"\nroot = "{r}"\n' for r in EXE_ROOTS),
+    **{f"formal/lean/{name}": "" for name in sorted(ci["HELPERS"]) + [f"{m}.lean" for m in VECTOR_LIBS + EXE_ROOTS]},
     "formal/quint/m.qnt": QUINT,
     "formal/quint/single.qnt": SINGLE,
     "apps/b/lib/b.ex": "defmodule B do\n  def rule_one, do: :one\n  def rule_two, do: :two\nend\n",
@@ -197,7 +206,7 @@ class AuditTest(Fixture):
         missing = self.edit("a.good", lambda o: o["lean"]["model_theorem"].update(name="Good.absent"))
         self.assertIn("a.good: Lean name Good.absent not declared in formal/lean/BizKitGood.lean",
                       self.problems(missing))
-        self.write("formal/lean/lakefile.toml", 'defaultTargets = []\n[[lean_lib]]\nname = "BizKitGood"\n')
+        self.write("formal/lean/lakefile.toml", FILES["formal/lean/lakefile.toml"].replace('["BizKitGood"]', "[]", 1))
         self.assertEqual(["a.good: invalid Lean proof inventory: Lake targets, libraries and proof sources "
                           "must agree exactly"], self.audit().problems)
         gone = self.edit("a.good", lambda o: o["lean"].update(modules=["Gone"]))
@@ -275,7 +284,8 @@ class AuditTest(Fixture):
             "guard": "GUARDED", "invariant": "obligation", "witnesses": "obligationWitness",
             "witness_max_steps": 6, "method": "local", "depth": "-", "max_states": "-", "model": "M",
             "edges": 10, "family_runs": 12000, "seed": 1, "traces": 10, "steps": 5, "control_traces": 2,
-            "predicates": "obligation,obligationWitness", "certificates": "witnesses,control"}],
+            "predicates": "obligation,obligationWitness", "certificates": "witnesses,control",
+            "lean_witnesses": "obligationWitness:Good.witness_reachable", "lean_control": "Good.control_violates"}],
             lib.sameness_plan(full))
         self.assertEqual([{
             "ob": "b.full", "app": "b", "vectors": "apps/b/test/fixtures/formal/b.vec",
@@ -286,11 +296,79 @@ class AuditTest(Fixture):
                                               o["quint"].pop("control"),
                                               o["sameness"].update(method="depth", depth=4, max_states=50)),
                          full)
+        deep["obligations"]["b.full"]["lean"].pop("control")
         [row] = lib.sameness_plan(deep)
-        self.assertEqual(("FENCED", "-", 9, "depth", 4, 50), tuple(row[k] for k in (
-            "guard", "control", "witness_max_steps", "method", "depth", "max_states")))
+        self.assertEqual(("FENCED", "-", 9, "depth", 4, 50, "-"), tuple(row[k] for k in (
+            "guard", "control", "witness_max_steps", "method", "depth", "max_states", "lean_control")))
         static = self.edit("b.full", lambda o: o.update(conformance={**CONFORMANCE, "kind": "static"}), full)
         self.assertEqual(([], []), (lib.sameness_plan(self.registry), lib.vectors_plan(static)))
+
+
+class QuotesTest(Fixture):
+    """A7: each sameness quote pairs a ```quint block of a Lean declaration's doc comment with the
+    Quint definition it transliterates, equal but for whitespace and Quint comments: a tripwire
+    that forces re-review when either side changes, never evidence of sameness."""
+
+    def setUp(self):
+        super().setUp()
+        self.registry = self.with_ob("b.full", deepcopy(FULL))
+
+    def quoting(self, *pairs):
+        return self.edit("b.full", lambda o: o["sameness"].update(
+            quotes=[{"lean": lean, "quint": quint} for lean, quint in pairs]))
+
+    def quote_problems(self, reg):
+        return [p for p in self.audit(reg).problems if ": quote " in p]
+
+    def test_a_quote_matches_its_definition_whatever_the_whitespace_and_quint_comments(self):
+        self.assertEqual([], self.audit().problems)
+        self.write("formal/quint/m.qnt", QUINT.replace("    val y = x\n", "    val y = x  // the old x\n\n"))
+        self.assertEqual([], self.quote_problems(self.registry))
+
+    def test_a_quote_whose_texts_differ_is_a_problem(self):
+        self.write("formal/quint/m.qnt", QUINT.replace("not(GUARDED) or x >= 0", "not(GUARDED) or x > 0"))
+        self.assertEqual(["b.full: quote Good.step_shape ↔ step: no ```quint block in the doc comment of "
+                          "Good.step_shape is m_spec's step, whitespace aside"], self.quote_problems(self.registry))
+
+    def test_any_block_of_the_doc_comment_may_match_and_a_def_is_quoted_whole(self):
+        self.write("formal/lean/BizKitGood.lean", LEAN.replace("theorem stronger : True := trivial", (
+            "/-- Two blocks:\n```quint\nval obligation = x > 0\n```\nand\n```quint\npure def twice(a: int): int =\n"
+            "  val sum = a + a\n  sum\n```\n-/\ntheorem stronger : True := trivial")))
+        self.assertEqual([], self.quote_problems(self.quoting(("Good.stronger", "twice"))))
+        self.assertEqual(["b.full: quote Good.stronger ↔ obligation: no ```quint block in the doc comment of "
+                          "Good.stronger is m_spec's obligation, whitespace aside"],
+                         self.quote_problems(self.quoting(("Good.stronger", "obligation"))))
+
+    def test_a_doc_comment_ends_where_lean_ends_it(self):
+        # Block comments nest, so a comment inside the doc comment does not end it.
+        self.write("formal/lean/BizKitGood.lean", LEAN.replace("theorem stronger : True := trivial", (
+            "/-- Nested /- a remark -/ text.\n```quint\nval obligation = x >= 0\n```\n-/\n"
+            "theorem stronger : True := trivial")))
+        self.assertEqual([], self.quote_problems(self.quoting(("Good.stronger", "obligation"))))
+
+    def test_each_side_must_resolve(self):
+        self.write("formal/lean/BizKitGood.lean", LEAN.replace("theorem good_safe", "/-- No Quint here. -/\ntheorem good_safe"))
+        cases = [(("Good.good_safe", "step"), "the doc comment of Good.good_safe holds no ```quint block"),
+                 (("Good.bridge_safe", "step"), "no declaration Good.bridge_safe with a doc comment in "
+                                                "formal/lean/BizKitGood.lean"),
+                 (("Good.absent", "step"), "no declaration Good.absent with a doc comment in formal/lean/BizKitGood.lean"),
+                 (("step_shape", "step"), "no declaration step_shape with a doc comment in formal/lean/BizKitGood.lean"),
+                 (("Good.step_shape", "absent"), "module m_spec of formal/quint/m.qnt declares no absent"),
+                 (("Good.step_shape", "y"), "module m_spec of formal/quint/m.qnt declares no y"),
+                 (("Good.step_shape", "elsewhere"), "module m_spec of formal/quint/m.qnt declares no elsewhere")]
+        for (lean, quint), message in cases:
+            with self.subTest(lean=lean, quint=quint):
+                self.assertEqual([f"b.full: quote {lean} ↔ {quint}: {message}"],
+                                 self.quote_problems(self.quoting((lean, quint))))
+
+    def test_a_declaration_is_named_by_its_namespaces(self):
+        self.write("formal/lean/BizKitGood.lean", LEAN + (
+            "namespace Other\n/-- ```quint\nval obligation = x >= 0\n``` -/\ndef step_shape : Nat := 1\n"
+            "end Other\n"))
+        self.assertEqual([], self.quote_problems(self.quoting(("Other.step_shape", "obligation"))))
+        self.assertEqual(["b.full: quote Good.step_shape ↔ obligation: no ```quint block in the doc comment of "
+                          "Good.step_shape is m_spec's obligation, whitespace aside"],
+                         self.quote_problems(self.quoting(("Good.step_shape", "obligation"))))
 
 
 class RegistryJsonTest(unittest.TestCase):
@@ -451,8 +529,8 @@ class SchemaTest(Fixture):
 
     def test_a_module_is_replayed_and_audited_only_through_the_proof_inventory(self):
         # The CI shards replay and axiom-audit proof_ci's inventory, the lake default targets: a
-        # helper source or a vector library is none of them.
-        for other in (min(ci["HELPERS"]).removesuffix(".lean"), VECTOR_LIBS[0]):
+        # helper source, a vector library or a tool's root is none of them.
+        for other in (min(ci["HELPERS"]).removesuffix(".lean"), VECTOR_LIBS[0], EXE_ROOTS[0]):
             with self.subTest(other=other):
                 self.write(f"formal/lean/{other}.lean", LEAN)
                 self.assertEqual([f"a.good: module {other} is not in the Lean proof inventory"],
@@ -705,6 +783,8 @@ class GuardsTest(Fixture):
 
     def test_the_count_sums_the_fence_conjuncts_of_every_action(self):
         self.write("formal/quint/m.qnt", QUINT.replace("  action step = all {", TWO_ACTIONS, 1))
+        self.registry["obligations"]["b.full"]["sameness"]["quotes"] = [{"lean": "Good.step_shape", "quint": "first"}]
+        self.write("formal/lean/BizKitGood.lean", LEAN.replace("action step = all {", "action first = all {"))
         self.assertEqual("[]", self.guarded("quint", "quint", "quint"))
         self.assertIn("b.full: guards list 2 Quint conjuncts; shape.py counts 3 fence conjuncts in m_spec",
                       self.guarded("quint", "quint"))
@@ -1216,7 +1296,8 @@ class CliTest(Fixture):
                              "invariant=obligation witnesses=obligationWitness witness_max_steps=6 method=local "
                              "depth=- max_states=- model=M edges=10 family_runs=12000 seed=1 traces=10 steps=5 "
                              "control_traces=2 predicates=obligation,obligationWitness "
-                             "certificates=witnesses,control\n"), (sameness.returncode, sameness.stdout))
+                             "certificates=witnesses,control lean_witnesses=obligationWitness:Good.witness_reachable "
+                             "lean_control=Good.control_violates\n"), (sameness.returncode, sameness.stdout))
         vectors = self.run_audit("--plan", "vectors")
         self.assertEqual((0, "ob=b.full app=b vectors=apps/b/test/fixtures/formal/b.vec "
                              "test=apps/b/test/formal/b_vectors_test.exs kernel_module=GoodCheck "

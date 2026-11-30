@@ -284,4 +284,72 @@ theorem checkAll_sound (spec : VectorSpec) (ls : Lines) (h : checkAll spec ls = 
     rw [hhead] at hls
     exact ⟨hcodes, _, vs, hls.symm, hvs, h.1, fun v hv => checkVector_sound spec v (h.2 v hv)⟩
 
+/-! ## Sameness codecs
+
+`formal_vectors` compares a Lean twin with its Quint model at Quint's instance ι₀ (formal_layer
+§1.7–1.8) through a `SamenessSpec`: the twin's step and predicates at the instance's atoms, the
+Quint literals of its states and actions, how a `biz-kit.histories.v1` history
+(formal/sameness/itf.py) reads back into them, and the Lean source of an S3 certificate. It is
+compiled code; the kernel never reduces it. -/
+
+/-- A Lean twin at Quint's instance, as the sameness links read and write it. -/
+structure SamenessSpec where
+  /-- The registry obligation; the codec's name (`sameness.model`); the Quint file's stem, its
+  spec module and guard constant. -/
+  obligation : String
+  model : String
+  file : String
+  spec : String
+  guard : String
+  State : Type
+  Action : Type
+  /-- The Quint vars `local` compares, and the vars the twin forgets, its ghosts. -/
+  components : List String
+  ghosts : List String
+  /-- The instance's initial states and action instances (Quint's `init` and `step`). -/
+  inits : List State
+  alphabet : List Action
+  /-- One action, `none` where its guard is false; `true` is the fenced model. -/
+  step : Bool → State → Action → Option State
+  /-- An action instance as Quint calls it: the action's name and its argument literals. -/
+  call : Action → String × List String
+  /-- Each var, components then ghosts, with its value as a Quint literal. -/
+  vars : State → List (String × String)
+  /-- Whether two states hold the same sets in every var (`true`) or in the components. -/
+  same : Bool → State → State → Bool
+  /-- The invariant: its Quint name and Lean value. -/
+  invariant : String × (State → Bool)
+  /-- Each Quint witness `val` (true until its witness is found): its name, and the Lean
+  proposition, as source and as a value, that holds where it is found. -/
+  witnesses : List (String × String × (State → Bool))
+  /-- 𝔽 of the Lean shape of an action instance in a mode, and every state of at most two
+  elements across the components (§1.8): the `local` families, their ghosts empty. -/
+  family : Bool → Action → List State
+  pairs : List State
+  /-- A state from its `<var> <token>…` lines; an action from its Quint name and nondet picks. -/
+  decodeState : List (List String) → Except String State
+  decodeAction : String → List String → Except String Action
+  /-- Lean source of an S3 certificate: the modules it imports, the state type, the
+  reachability predicate of a mode and the invariant's proposition, a run from an initial
+  state that proves `∃ σ, reachable σ ∧ p σ` (`exists_run`), and states and actions. -/
+  imports : List String
+  stateType : String
+  reachable : Bool → String
+  invariantProp : String
+  existsRun : String
+  leanState : State → String
+  leanAction : Action → String
+
+/-- The registered predicates as Quint states them: the invariant, then each witness `val`. -/
+def SamenessSpec.predicates (spec : SamenessSpec) : List (String × (spec.State → Bool)) :=
+  spec.invariant :: spec.witnesses.map fun (name, _, found) => (name, fun σ => !found σ)
+
+/-- The proposition the S3 certificate of a witness or of `control` proves, and the mode its
+trace runs in. -/
+def SamenessSpec.certificate (spec : SamenessSpec) (target : String) : Option (Bool × String) :=
+  if target == "control" then
+    some (false, s!"∃ σ : {spec.stateType}, {spec.reachable false} σ ∧ ¬ {spec.invariantProp} σ")
+  else (spec.witnesses.find? (·.1 == target)).map fun (_, found, _) =>
+    (true, s!"∃ σ : {spec.stateType}, {spec.reachable true} σ ∧ {found} σ")
+
 end BizKitVectors

@@ -7,9 +7,15 @@ FAKE_SHARDS names the files it writes and lists, in order (default <subcommand>_
 with the module <subcommand> (`-` as `_`); FAKE_REPLAY and FAKE_CERTIFY =
 ok|fail|fail-ok|crash|crash-fail for itf-replay and certify (fail-ok prints FAIL lines and exits
 0); FAKE_TRACES = how many traces `quint run` writes short; FAKE_VERIFY = violation|ok|crash
-for `quint verify`; FAKE_CERT = ok|refuted|sorry|sorry-quoted|broken, what `lake env lean` makes of the
-certificate (sorry: Lean 4.35's warning, sorry-quoted: older Lean's). They log their calls to
-calls.log, and itf-replay and certify the `trace` lines they read; formal_vectors fails outside formal/lean.
+for `quint verify`, FAKE_INIT_VERIFY = <invariant>:ok|violation|crash,… for a `--max-steps=0` one
+(default initIsLean:ok,initNot0:violation, what quint-local's init lines expect), FAKE_INIT=none
+for no init lines; FAKE_LIST = the lines `formal_vectors list` prints (default `toy.fence T toy
+toy_spec`); FAKE_CERT = ok|refuted|sorry|sorry-quoted|broken|mismatch|mismatch-other, what `lake
+env lean` makes of the certificate (sorry: Lean 4.35's warning, sorry-quoted: older Lean's,
+mismatch: the registered theorem certify names states another proposition, mismatch-other: a
+type mismatch on another term). They log their calls to calls.log, `quint run` the predicates
+its probe module records, and itf-replay and certify the `trace` lines they read; formal_vectors
+fails outside formal/lean.
 """
 import json
 import os
@@ -47,9 +53,17 @@ if sys.argv[1] == "test":
         print(f"  {failed} failed")
     sys.exit(status[0] if status else 1 if failed else 0)
 if sys.argv[1] == "run":
+    probed = re.findall(r'"(\w+)" -> ', Path(sys.argv[-1]).read_text())
+    log.open("a").write(f"probes {args['--main']}: {' '.join(probed)}\n")
     for i in range(int(args["--n-traces"]) - int(os.environ.get("FAKE_TRACES", "0"))):
         shutil.copy(os.environ["FAKE_TRACE"], args["--out-itf"].replace("{seq}", str(i)))
     print("[ok] No violation found")
+if sys.argv[1] == "verify" and "--max-steps=0" in sys.argv:
+    outcomes = dict(o.split(":") for o in os.environ.get("FAKE_INIT_VERIFY", "initIsLean:ok,initNot0:violation").split(","))
+    mode = outcomes[args["--invariant"]]
+    print({"violation": "[violation] Found an issue (1s).", "ok": "[ok] No violation found (1s)."}.get(
+        mode, "error: the Apalache server is unreachable"))
+    sys.exit(0 if mode == "ok" else 1)
 if sys.argv[1] == "verify":
     mode = os.environ.get("FAKE_VERIFY", "violation")
     if mode == "violation":
@@ -64,7 +78,9 @@ from pathlib import Path
 log = Path(os.environ["FAKE_LOG"]); log.open("a").write("formal_vectors " + " ".join(sys.argv[1:]) + "\n")
 assert Path.cwd().parts[-2:] == ("formal", "lean"), f"formal_vectors runs in formal/lean, not {Path.cwd()}"
 sub = sys.argv[1]
-if sub.startswith("quint-"):
+if sub == "list":
+    print(os.environ.get("FAKE_LIST", "toy.fence T toy toy_spec").replace(";", "\n"))
+elif sub.startswith("quint-"):
     if sub in ("quint-local", "quint-sma"):
         # The Lean side compares the classification with its own shape: shape.py's JSON is in <dir>.
         assert json.loads((Path(sys.argv[3]) / "shape.json").read_text())["rejected"] == []
@@ -77,6 +93,11 @@ if sub.startswith("quint-"):
             shard = Path(sys.argv[3]) / name
             shard.write_text(f"// fake {fake}\n")
             print(os.path.relpath(shard) if os.environ.get("FAKE_RELATIVE") else shard, sub.replace("-", "_"), fake.split(":")[0])
+    if sub == "quint-local" and os.environ.get("FAKE_INIT") != "none":
+        init = Path(sys.argv[3]) / "local_init.qnt"
+        init.write_text("// fake init\n")
+        print("verify", init, "local_init", "initIsLean", "ok")
+        print("verify", init, "local_init", "initNot0", "violation")
 elif sub in ("itf-replay", "certify"):
     text = sys.stdin.read().splitlines()
     assert text[0] == "# biz-kit.histories.v1", text[:1]
@@ -86,7 +107,7 @@ elif sub in ("itf-replay", "certify"):
         print("FAIL trace t_0 step 1: successor differs")
     if sub == "certify" and mode == "ok":
         cert = Path(sys.argv[4]) / f"Cert_{sys.argv[3]}.lean"
-        cert.write_text(os.environ.get("FAKE_CERT", "ok"))
+        cert.write_text(os.environ.get("FAKE_CERT", "ok") + "\n" + sys.argv[5])
         print(cert)
     sys.exit({"ok": 0, "fail-ok": 0, "fail": 1}.get(mode, 3))
 """
@@ -96,11 +117,14 @@ from pathlib import Path
 log = Path(os.environ["FAKE_LOG"]); log.open("a").write("lake " + " ".join(sys.argv[1:]) + "\n")
 assert sys.argv[1:3] == ["env", "lean"], sys.argv
 cert = Path(sys.argv[3])
+mode, theorem = cert.read_text().split("\n")
+mismatch = "{}:5:0: error: Type mismatch\n  {}\nhas type\n  True\nbut is expected to have type\n  False"  # Lean 4.35
 print({"ok": "", "sorry": f"{cert}:3:8: warning: declaration uses `sorry`",
        "sorry-quoted": f"{cert}:3:8: warning: declaration uses 'sorry'",
        "refuted": f"error: {cert}:3:2: Tactic `decide` proved that the proposition\n  reachable w\nis false",
-       "broken": f"error: {cert}:1:0: unknown module prefix 'BizKitKeyFence'"}[cert.read_text()])
-sys.exit(1 if cert.read_text() in ("refuted", "broken") else 0)
+       "broken": f"error: {cert}:1:0: unknown module prefix 'BizKitKeyFence'",
+       "mismatch": mismatch.format(cert, theorem), "mismatch-other": mismatch.format(cert, "K.exists_run")}[mode])
+sys.exit(1 if mode in ("refuted", "broken", "mismatch", "mismatch-other") else 0)
 """
 
 
@@ -131,7 +155,7 @@ class CheckTest(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
-    def registry(self, budgets=(), **sameness):
+    def registry(self, budgets=(), lean_names=None, **sameness):
         q = {"file": "formal/quint/toy.qnt", "spec": "toy_spec", "main": "toy", "control": "toy_control",
              "invariant": "obligation", "witnesses": ["w"], "max_steps": 3}
         lean = {"modules": ["Toy"], "model_theorem": {"name": "Toy.safe", "statement": "True"},
@@ -142,6 +166,9 @@ class CheckTest(unittest.TestCase):
              "predicates": ["obligation", "w"], "certificates": ["witnesses", "control"], **sameness}
         if s["method"] != "local":
             lean.pop("locality")
+        if lean_names is not None:
+            lean.pop("control")
+            lean.update(lean_names)
         o = {"app": "toy", "catalog_role": "additional", "statement": "toy", "level": "agreed",
              "model_fit": "abstracted", "quint": q, "lean": lean, "sameness": s, "vacuous_conjuncts": [],
              "not_established": ["refinement"]}
@@ -165,7 +192,8 @@ class CheckTest(unittest.TestCase):
         for link in ("S1", "S2"):
             self.assertEqual(0, self.check("--only", link, "toy.fence").returncode)
         subcommands = [c.split()[1:] for c in self.calls() if c.startswith("formal_vectors")]
-        self.assertEqual(["quint-local", "quint-sma", "quint-edges", "itf-replay"], [c[0] for c in subcommands])
+        self.assertEqual(["list", "quint-local", "quint-sma", "list", "quint-edges", "list", "itf-replay"],
+                         [c[0] for c in subcommands])
         self.assertTrue(all("--match=^r[0-9]+$" in c for c in self.calls() if c.startswith("quint test")))
 
     def test_s2_walks_both_modes_seeded_and_replays_them_in_one_call(self):
@@ -179,10 +207,12 @@ class CheckTest(unittest.TestCase):
                           ["--main=probe_control", "--seed=1", "--max-samples=1", "--n-traces=1", "--max-steps=3"]],
                          [[a for a in c if a.startswith(("--main=", "--seed=", "--max-samples=", "--n-traces=",
                                                          "--max-steps="))] for c in runs])
-        self.assertEqual([["itf-replay", "toy.fence"]],
+        self.assertEqual([["list"], ["itf-replay", "toy.fence"]],
                          [c.split()[1:] for c in self.calls() if c.startswith("formal_vectors")])
         self.assertEqual(["histories itf-replay: trace t_0 guarded, trace t_1 guarded, trace t_0 control"],
                          [c for c in self.calls() if c.startswith("histories")])
+        self.assertEqual(["probes probe_guarded: obligation w", "probes probe_control: obligation w"],
+                         [c for c in self.calls() if c.startswith("probes")], "every registered predicate")
         self.assertIn("S2: replayed 2 guarded and 1 control walks of up to 3 steps, 6 states probed, "
                       "the deepest at step 1", result.stderr, "each fixture walk has 2 steps: its last state is unprobed")
 
@@ -219,7 +249,7 @@ class CheckTest(unittest.TestCase):
                 result = self.check("--only", "local", "toy.fence", **{fake: "refuse"})
                 self.assertEqual((1, "FAIL local: components: Quint's state is xs ys, Lean's xs\n"),
                                  (result.returncode, result.stdout), result.stderr)
-                self.assertEqual(["quint-local", "quint-sma"][:1 + (sub == "quint-sma")],
+                self.assertEqual(["list", "quint-local", "quint-sma"][:2 + (sub == "quint-sma")],
                                  [c.split()[1] for c in self.calls() if c.startswith("formal_vectors")])
                 self.assertEqual([], [c for c in self.calls() if c.startswith("quint test")])
         result = self.check("--only", "local", "toy.fence", FAKE_LOCAL="refuse-ok")
@@ -240,7 +270,7 @@ class CheckTest(unittest.TestCase):
         (Path(self.tmp.name) / "runner").mkdir()
         result = self.check("--only", "S1", "toy.fence", RUNNER_TEMP="runner")
         self.assertEqual(0, result.returncode, result.stdout + result.stderr)
-        [edges] = [c.split() for c in self.calls() if c.startswith("formal_vectors")]
+        [edges] = [c.split() for c in self.calls() if c.startswith("formal_vectors quint-edges")]
         self.assertTrue(edges[-1].startswith(self.tmp.name + "/runner/bizkit-sameness."), edges)
 
     def test_a_link_with_no_shard_is_a_tool_error(self):
@@ -277,7 +307,7 @@ class CheckTest(unittest.TestCase):
         self.assertEqual(1, result.returncode, result.stderr)
         self.assertIn("FAIL local-shape: shape.py rejects toy_spec: var xs: List[str] is not a Set", result.stdout)
         self.assertNotIn("FAIL local:", result.stdout)
-        self.assertEqual([], [c for c in self.calls() if c.startswith("formal_vectors")])
+        self.assertEqual([["list"]], [c.split()[1:] for c in self.calls() if c.startswith("formal_vectors")])
         self.registry(method="sampled", reason="the spec is a list")
         self.assertEqual(0, self.check("--only", "local", "toy.fence").returncode)
 
@@ -292,7 +322,7 @@ class CheckTest(unittest.TestCase):
                 self.assertEqual((2, ""), (result.returncode, result.stdout), result.stderr)
                 self.assertIn(f"TOOL ERROR: local: sameness method {method} is not implemented yet: "
                               "formal_vectors has no quint-reach", result.stderr)
-                self.assertEqual([], self.calls())
+                self.assertEqual(["formal_vectors list"], self.calls())
 
     def test_a_replay_that_disagrees_refutes_s2_and_one_that_crashes_is_a_tool_error(self):
         failed = self.check("--only", "S2", "toy.fence", FAKE_REPLAY="fail")
@@ -316,12 +346,81 @@ class CheckTest(unittest.TestCase):
                   for c in self.calls() if c.startswith("quint verify")]
         self.assertEqual([["--main=toy", "--invariant=w", "--max-steps=3", "toy.qnt"],
                           ["--main=toy_control", "--invariant=obligation", "--max-steps=3", "toy.qnt"]], verify)
-        self.assertEqual([["certify", "toy.fence", "w"], ["certify", "toy.fence", "control"]],
-                         [c.split()[1:4] for c in self.calls() if c.startswith("formal_vectors")])
+        self.assertEqual([["certify", "toy.fence", "w", "Toy.w"], ["certify", "toy.fence", "control", "Toy.c"]],
+                         [c.split()[1:4] + c.split()[5:] for c in self.calls() if c.startswith("formal_vectors certify")])
         self.assertEqual(["histories certify: trace s3_w guarded", "histories certify: trace s3_control control"],
                          [c for c in self.calls() if c.startswith("histories")])
         self.assertEqual(["Cert_w.lean", "Cert_control.lean"],
                          [Path(c.split()[-1]).name for c in self.calls() if c.startswith("lake env lean")])
+
+    def test_a_registered_theorem_that_states_another_proposition_refutes_s3(self):
+        """The certificate pins the registered witness or control theorem to the proposition it
+        certifies: a weakened statement, which RegistryPins checks only for existence, is a
+        type mismatch on that theorem. A mismatch on any other term is the certificate's own."""
+        result = self.check("--only", "S3", "toy.fence", FAKE_CERT="mismatch")
+        self.assertEqual(1, result.returncode, result.stderr)
+        self.assertEqual(["FAIL S3: Toy.w does not state the proposition the w certificate proves",
+                          "FAIL S3: Toy.c does not state the proposition the control certificate proves"],
+                         result.stdout.splitlines())
+        other = self.check("--only", "S3", "toy.fence", FAKE_CERT="mismatch-other")
+        self.assertEqual((2, ""), (other.returncode, other.stdout))
+        self.assertIn("TOOL ERROR: S3: lake env lean", other.stderr)
+
+    def test_s3_needs_the_registered_theorem_of_each_certificate(self):
+        for names, message in (({"witnesses": {}}, "toy.fence registers no Lean theorem for its witness w"),
+                               ({}, "toy.fence certifies its control but names no control module or Lean control "
+                                    "theorem")):
+            with self.subTest(message):
+                self.registry(lean_names=names)
+                result = self.check("--only", "S3", "toy.fence")
+                self.assertEqual((2, ""), (result.returncode, result.stdout))
+                self.assertIn(f"TOOL ERROR: S3: {message}", result.stderr)
+
+    def test_local_checks_the_initial_states_in_apalache(self):
+        """(E1) is exhaustive in Apalache: no initial state of Quint's is outside Lean's
+        (`initIsLean` holds), and each of Lean's is one of Quint's (its `initNot<j>` is violated)."""
+        result = self.check("--only", "local", "toy.fence")
+        self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+        self.assertEqual([["--main=local_init", "--max-steps=0", "--invariant=initIsLean", "local_init.qnt"],
+                          ["--main=local_init", "--max-steps=0", "--invariant=initNot0", "local_init.qnt"]],
+                         [c.split()[2:] for c in self.calls() if c.startswith("quint verify")])
+        for outcomes, message in (("initIsLean:violation,initNot0:violation",
+                                   "FAIL local: init: an initial state of local_init violates initIsLean"),
+                                  ("initIsLean:ok,initNot0:ok",
+                                   "FAIL local: init: no initial state of local_init violates initNot0")):
+            with self.subTest(outcomes):
+                refuted = self.check("--only", "local", "toy.fence", FAKE_INIT_VERIFY=outcomes)
+                self.assertEqual((1, message + "\n"), (refuted.returncode, refuted.stdout), refuted.stderr)
+        crashed = self.check("--only", "local", "toy.fence", FAKE_INIT_VERIFY="initIsLean:ok,initNot0:crash")
+        self.assertEqual((2, ""), (crashed.returncode, crashed.stdout))
+        self.assertIn("TOOL ERROR: local: quint verify local_init initNot0", crashed.stderr)
+        self.assertEqual(0, self.check("--only", "local", "toy.fence", FAKE_INIT="none").returncode,
+                         "a spec may leave its initial states to the runs")
+
+    def test_a_malformed_init_line_is_a_tool_error(self):
+        for line in ("verify {d}/local_init.qnt local_init initIsLean maybe", "verify relative.qnt local_init inv ok",
+                     "verify {d}/local_init.qnt local_init"):
+            with self.subTest(line):
+                fake = Path(self.tmp.name) / "fake_fv"
+                fake.write_text(FAKE_VECTORS.replace(
+                    'print("verify", init, "local_init", "initIsLean", "ok")',
+                    f'print({line!r}.format(d=sys.argv[3]))'))
+                fake.chmod(0o755)
+                result = self.check("--only", "local", "toy.fence", FORMAL_VECTORS=str(fake))
+                self.assertEqual(2, result.returncode, result.stdout)
+                self.assertIn("printed the line", result.stderr)
+
+    def test_formal_vectors_must_list_the_registered_model_of_the_obligation(self):
+        """A7: sameness.model names the codec formal_vectors uses for the obligation, which reads
+        the registered Quint file and spec."""
+        for listed in ("toy.fence U toy toy_spec", "toy.fence T other toy_spec", "toy.fence T toy other_spec",
+                       "other.fence T toy toy_spec", ""):
+            with self.subTest(listed):
+                result = self.check("--only", "S1", "toy.fence", FAKE_LIST=listed)
+                self.assertEqual((2, ""), (result.returncode, result.stdout))
+                self.assertIn("TOOL ERROR: formal_vectors list has no line 'toy.fence T toy toy_spec'", result.stderr)
+                self.assertEqual([["list"]], [c.split()[1:] for c in self.calls()[-1:]])
+        self.assertEqual(0, self.check("--only", "S1", "toy.fence", FAKE_LIST="a.b X a a;toy.fence T toy toy_spec").returncode)
 
     def test_a_witness_apalache_cannot_violate_refutes_s3(self):
         result = self.check("--only", "S3", "toy.fence", FAKE_VERIFY="ok")

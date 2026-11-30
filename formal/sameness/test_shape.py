@@ -41,16 +41,28 @@ class PilotTest(unittest.TestCase):
                            "guarded": [form(exists="binds", binds="keep", deactivated="add", revoked="keep")],
                            "control": [form(exists="binds", binds="keep", deactivated="add", revoked="keep")]},
         }, result["actions"])
-        self.assertEqual((["binds", "deactivated", "revoked"], 44, []),
-                         (result["vars"], result["instances"], result["rejected"]))
+        self.assertEqual((["binds", "deactivated", "revoked"], ["deactivated", "revoked"], 44, []),
+                         (result["vars"], result["unread"], result["instances"], result["rejected"]))
         self.assertEqual({"name": "obligation", "width": 2, "clauses": [["binds", "binds"]]}, result["invariant"])
+        places = [("core", "role"), ("core", "grant"), ("dispatcher:t1:x1", "dispatcher:t1:x1"),
+                  ("dispatcher:t2:x2", "dispatcher:t2:x2"), ("route:c1", "route:c1"), ("route:c2", "route:c2"),
+                  ("operator", "operator:c1"), ("operator", "operator:c2")]
+        chapters, keys = ['"a"', '"b"'], ['"k1"', '"k2"']
+        slots = ['"route:c1"', '"route:c2"', '"operator:c1"', '"operator:c2"']
+        self.assertEqual(sorted([["bind", c, k, f'"{h}"', f'"{s}"'] for c in chapters for k in keys for h, s in places]
+                                + [["revokeRole", c, k] for c in chapters for k in keys]
+                                + [["deactivate", c, s] for c in chapters for s in slots]),
+                         sorted(result["alphabet"]))
+        self.assertEqual(44, len(result["alphabet"]))
 
-    def test_restaurant_key_fence_spec_classifies_all_but_its_ghost_revocation(self):
-        """HEAD's revokeRole adds to the ghost `revoked` a set computed from roleKeys, which is
-        no `{x ∈ X | keep x} ∪ constants` update: the classifier must reject it, not guess.
-        A grant's unused key id is a ∀ over grants in both modes, outside the fence (PF1)."""
+    def test_restaurant_key_fence_spec_classifies_with_its_ghost_revocation(self):
+        """revokeRole adds to `revoked` a set computed from roleKeys, which is no `{x ∈ X | keep x}
+        ∪ constants` update; no guard and not the invariant reads `revoked`, so it is a ghost: no
+        component's step depends on it. A grant's unused key id is a ∀ over grants in both modes,
+        outside the fence (PF1)."""
         result = shape.classify((OBLIGATIONS / "restaurant_core.qnt").read_text(), "restaurant_key_fence_spec")
         same = {"roleKeys": "keep", "revoked": "keep"}
+        revoke = form(exists="roleKeys", grants="keep", roleKeys="filter", revoked="ghost")
         self.assertEqual({
             "grant": {"instances": 96, "fence_conjuncts": 3,
                       "guarded": [form(["grants", "roleKeys"], grants="add", **same)],
@@ -58,12 +70,18 @@ class PilotTest(unittest.TestCase):
             "declareRole": {"instances": 12, "fence_conjuncts": 1,
                             "guarded": [form(["grants", "roleKeys"], grants="keep", roleKeys="add", revoked="keep")],
                             "control": [form(["roleKeys"], grants="keep", roleKeys="add", revoked="keep")]},
-            "revokeRole": {"instances": 4, "fence_conjuncts": 0, "guarded": [], "control": []},
+            "revokeRole": {"instances": 4, "fence_conjuncts": 0, "guarded": [revoke], "control": [revoke]},
         }, result["actions"])
-        self.assertEqual([("revokeRole", mode, "revoked' is not {x ∈ revoked | keep x} ∪ constants")
-                          for mode in ("guarded", "control")], reasons(result))
+        self.assertEqual(([], ["revoked"]), (reasons(result), result["unread"]))
         self.assertEqual({"name": "obligation", "width": 2, "clauses": [["grants", "grants"], ["grants", "roleKeys"]]},
                          result["invariant"])
+        chapters, merchants, ids, keys = ['"a"', '"b"'], ['"m1"', '"m2"'], ['"i1"', '"i2"'], ['"k1"', '"k2"', '"k3"']
+        tenants, slots = ['"t1"', '"t2"'], ['"governance"', '"steward"']
+        self.assertEqual(sorted([["grant", c, m, i, k, d, t] for c in chapters for m in merchants for i in ids
+                                 for k in keys for d in ("true", "false") for t in tenants]
+                                + [["declareRole", c, s, k] for c in chapters for s in slots for k in keys]
+                                + [["revokeRole", c, s] for c in chapters for s in slots]),
+                         sorted(result["alphabet"]))
 
 
 SETS = """module m {
@@ -247,6 +265,76 @@ class RejectTest(unittest.TestCase):
                                "temporal")):
             with self.subTest(message), self.assertRaisesRegex(shape.QuintError, message):
                 classify(text)
+
+
+class GhostTest(unittest.TestCase):
+    """A var no guard and not the invariant reads is `unread`: no component's step depends on
+    it, so `local` may leave it to Lean as a ghost, and its update may be any expression the
+    classifier reads (`ghost`). A var a guard or the invariant reads keeps the grammar."""
+
+    GHOST = SETS.replace("  var ys: Set[str]\n", "  var ys: Set[str]\n  var zs: Set[int]\n").replace(
+        "ys' = Set() }", "ys' = Set(), zs' = Set() }")
+
+    def ghost(self, guard="true", invariant="xs.forall(x => x > 0)", update="zs.union(xs.map(x => x + 1))"):
+        text = self.GHOST % (f"  action a0 = all {{ {guard}, xs' = xs.union(Set(1)), ys' = ys, zs' = {update} }}\n"
+                             "  action step = a0")
+        return classify(text.replace("val obligation = xs.forall(x => x > 0)", f"val obligation = {invariant}"))
+
+    def test_an_unread_var_takes_any_update_as_a_ghost(self):
+        result = self.ghost()
+        self.assertEqual(([], ["ys", "zs"]), (reasons(result), result["unread"]))
+        self.assertEqual([form(xs="add", ys="keep", zs="ghost")], result["actions"]["a0"]["guarded"])
+        self.assertEqual([form(xs="add", ys="keep", zs="keep")], self.ghost(update="zs")["actions"]["a0"]["guarded"])
+
+    def test_a_var_a_guard_or_the_invariant_reads_keeps_the_grammar(self):
+        for name, fields in {"a guard": {"guard": "zs.forall(z => z > 0)"},
+                             "a guard of the fence": {"guard": "not(GUARDED) or zs.forall(z => z > 0)"},
+                             "a guard of the control only": {"guard": "GUARDED or zs.forall(z => z > 0)"},
+                             "the invariant": {"invariant": "xs.forall(x => x > 0) and zs.forall(z => z > 0)"}}.items():
+            with self.subTest(name):
+                result = self.ghost(**fields)
+                self.assertEqual(["ys"], result["unread"])
+                self.assertIn(("a0", "guarded", "zs' is not {x ∈ zs | keep x} ∪ constants"), reasons(result))
+
+    def test_a_ghost_update_that_can_disable_its_action_is_rejected(self):
+        """`oneOf` of an empty set disables the action: a ghost's update may not decide whether
+        a component steps. Only operators that always yield a value keep the instance's guard."""
+        for update in ("zs.union(Set(xs.oneOf()))", "xs.powerset().oneOf()"):
+            with self.subTest(update):
+                self.assertEqual([("a0", mode, "zs' is not {x ∈ zs | keep x} ∪ constants, and a ghost's update "
+                                   "uses only operators that always yield a value") for mode in ("guarded", "control")],
+                                 reasons(self.ghost(update=update)))
+
+    def test_a_ghost_update_with_a_partial_operator_is_rejected(self):
+        """`/` and `%` fail on a zero divisor, `^` on a negative or 0^0 power: a ghost's update
+        divides only by a nonzero constant and raises only to a positive constant."""
+        rejected = [("a0", mode, "zs' is not {x ∈ zs | keep x} ∪ constants, and a ghost's update uses only "
+                     "operators that always yield a value") for mode in ("guarded", "control")]
+        for update in ("zs.union(Set(10 / xs.size()))", "zs.union(Set(xs.size() % 0))",
+                       "zs.union(xs.map(x => 10 / x))", "zs.union(xs.map(x => x % (x - 1)))",
+                       "zs.union(xs.map(x => 2 ^ x))", "zs.union(Set(xs.size() ^ 0))"):
+            with self.subTest(update):
+                self.assertEqual(rejected, reasons(self.ghost(update=update)))
+        for update in ("zs.union(xs.map(x => x / 2))", "zs.union(Set(xs.size() % 3))",
+                       "zs.union(xs.map(x => x ^ 2))", "zs.union(xs.map(x => x / (1 + 1)))"):
+            with self.subTest(update):
+                result = self.ghost(update=update)
+                self.assertEqual([], reasons(result))
+                self.assertEqual([form(xs="add", ys="keep", zs="ghost")], result["actions"]["a0"]["guarded"])
+
+    def test_an_unreadable_invariant_leaves_no_var_unread(self):
+        result = self.ghost(invariant="zs.size() > 0 or xs.exists(x => x > 0)")
+        self.assertIn("rejected", result["invariant"])
+        self.assertEqual([], result["unread"])
+
+    def test_the_alphabet_lists_each_instance_with_its_arguments_as_quint_literals(self):
+        text = SETS % (
+            "  action put(n: int, on: bool, s: str, p: (int, str)): bool = all { xs' = xs.union(Set(n)), ys' = ys }\n"
+            '  action step = nondet n = 1.to(2).oneOf()\n    nondet on = Set(true, false).oneOf()\n'
+            '    put(n, on, "a", (n, "b"))')
+        self.assertEqual([["put", "1", "false", '"a"', '(1, "b")'], ["put", "1", "true", '"a"', '(1, "b")'],
+                          ["put", "2", "false", '"a"', '(2, "b")'], ["put", "2", "true", '"a"', '(2, "b")']],
+                         classify(text)["alphabet"])
 
 
 class FormTest(unittest.TestCase):

@@ -91,7 +91,8 @@ variable {C Key H S : Type} [DecidableEq C] [DecidableEq Key] [DecidableEq H] [D
 
 /-- Quint `free(c, k, h)`:
 ```quint
-binds.forall(b => (b.chapter == c and b.key == k) implies b.holder == h)
+def free(c: str, k: str, h: str): bool =
+  binds.forall(b => (b.chapter == c and b.key == k) implies b.holder == h)
 ``` -/
 def Free (σ : State C Key H S) (c : C) (k : Key) (h : H) : Prop :=
   ∀ b ∈ σ.binds, (b.chapter = c ∧ b.key = k) → b.holder = h
@@ -338,7 +339,10 @@ inductive Action (C M I Key T Sl : Type) where
 variable {C M I Key T Sl : Type} [DecidableEq C] [DecidableEq M] [DecidableEq I] [DecidableEq Key]
   [DecidableEq T] [DecidableEq Sl]
 
-/-- Quint `roleKey(c, k)`: `k` is a declared role key of `c`. -/
+/-- Quint `roleKey(c, k)`: `k` is a declared role key of `c`.
+```quint
+def roleKey(c: str, k: str): bool = roleKeys.exists(r => r._1 == c and r._3 == k)
+``` -/
 def RoleKey (σ : State C M I Key T Sl) (c : C) (k : Key) : Prop :=
   ∃ r ∈ σ.roleKeys, r.1 = c ∧ r.2.2 = k
 
