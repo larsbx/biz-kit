@@ -5,7 +5,9 @@
 # conformance in formal/registry.json (`--plan vectors`), the generator (`lake exe
 # <generator…>`) must write the same bytes twice, and the committed vector file must be
 # byte-identical to them: nobody edits a vector to make code pass. Then the kernel check
-# modules build, each proving `checkAll spec vectors = true` by decide +kernel; each such
+# modules build, each proving `checkAll spec vectors = true` by decide +kernel, each module's
+# imports built first and its own build within the sum of the max_kernel_seconds of every
+# link it checks (a budget_override's, else the registry's: `kernel_seconds`); each such
 # theorem (kernel_check.theorem) must rest on no axiom but propext and Quot.sound, the
 # trusted base of checkAll_sound (no native_decide, no sorry, no Classical.choice), and
 # must state `checkAll <spec> (vector_parts% "<file>" 50).flatten = true`, the spec named
@@ -20,8 +22,8 @@
 # With --replay, leanchecker --fresh replays BizKitConformance, which imports every vector
 # library of formal/lean/proof_ci.py (none is a default target, so no CI shard replays
 # one): the environment that holds every such proof. Exit 1 on a stale or
-# nondeterministic file, a failed check, another axiom, another statement or an
-# unrefuted control, 2 on a usage error.
+# nondeterministic file, a failed check, a kernel check over its budget, another axiom,
+# another statement or an unrefuted control, 2 on a usage error.
 #
 # Usage: check.sh --self-test. Builds formal/lean/BizKitVectorsSelfTest, whose
 # kernel check of formal/vectors/toy.vec must pass, whole and in `vector_parts%`
@@ -68,7 +70,28 @@ if [[ ${1:-} != --self-test ]]; then
     modules+=("${row[kernel_module]}")
     controls+=("$ob ${row[vectors]} ${row[kernel_module]} ${row[kernel_theorem]}")
   done
-  lake build $(printf '%s\n' "${modules[@]}" | sort -u)
+  for module in $(printf '%s\n' "${modules[@]}" | sort -u); do
+    budget=0 links=""
+    while read -r line; do  # every link the module checks, requested or not
+      unset row
+      declare -A row=()
+      for field in $line; do row[${field%%=*}]=${field#*=}; done
+      [[ ${row[kernel_module]} == "$module" ]] || continue
+      budget=$(( budget + row[kernel_seconds] ))
+      links+="${links:+, }${row[ob]} ${row[kernel_seconds]} s"
+    done <<<"$plan"
+    lake build "+$module:deps"
+    # The kernel check's own build, timed: a bound only on an unbuilt module (the vectors job keeps no .lake).
+    start=${EPOCHREALTIME//[!0-9]/}
+    lake build "$module"
+    took=$(( ${EPOCHREALTIME//[!0-9]/} - start ))
+    report="$module: the kernel check took $(( took / 1000000 )).$(( took % 1000000 / 100000 )) s"
+    if (( took > budget * 1000000 )); then
+      echo "$report, over its budget of $budget s ($links)" >&2
+      exit 1
+    fi
+    echo "$report, within its budget of $budget s ($links)"
+  done
   for control in "${controls[@]}"; do
     read -r ob vectors module theorem <<<"$control"
     mkdir -p "$scratch/controls/$ob"

@@ -1,7 +1,8 @@
 """check.sh's obligation mode and sync_reader.sh, against a fake lake: both fail closed.
 
 The fake lake prints FAKE_GEN for `lake exe …` (FAKE_GEN_AGAIN on every second call, when set),
-exits FAKE_BUILD for `lake build …`, and for `lake env lean <control>.lean` copies the control and
+exits FAKE_BUILD for `lake build …` (after FAKE_BUILD_SECONDS for a module's own build,
+FAKE_DEPS_SECONDS for its `+<module>:deps`), and for `lake env lean <control>.lean` copies the control and
 its .vec file into FAKE_SEEN and proves it (exit 0) unless FAKE_UNREFUTED names it (`pin` too, the
 kernel theorem's statement pin), or proves it with a warning (exit 0) if FAKE_WARNED names it; for
 `axioms.lean` it prints FAKE_AXIOMS (default: the kernel check depends on propext). It logs every call
@@ -18,7 +19,7 @@ from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parents[2]
 FAKE_LAKE = r"""#!/usr/bin/env python3
-import os, shutil, sys
+import os, shutil, sys, time
 from pathlib import Path
 log = Path(os.environ["FAKE_LOG"])
 log.open("a").write(f"{Path.cwd().name}: lake {' '.join(sys.argv[1:])}\n")
@@ -37,6 +38,8 @@ if sys.argv[1:3] == ["env", "lean"]:
         sys.exit(1)
     elif control.stem in os.environ.get("FAKE_WARNED", "").split(","):
         print(f"{control}:4:0: warning: declaration uses 'sorry'")
+if sys.argv[1] == "build":
+    time.sleep(float(os.environ.get("FAKE_DEPS_SECONDS" if sys.argv[2].startswith("+") else "FAKE_BUILD_SECONDS", "0")))
 sys.exit(int(os.environ.get("FAKE_BUILD", "0")) if sys.argv[1] == "build" else 0)
 """
 VECTORS = """# biz-kit.vectors.v2 obligation=b.fence spec=B.spec
@@ -88,7 +91,7 @@ class Fixture(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
-    def registry(self, kernels, kind="vectors"):
+    def registry(self, kernels, kind="vectors", kernel_seconds=60, overrides=None):
         lib = {}
         exec(compile((ROOT / "scripts/formal_registry.py").read_text(), "formal_registry", "exec"), lib)
         conformance = {"kind": kind, "boundary": False, "surface": ["B.Fence.check/2"],
@@ -96,14 +99,16 @@ class Fixture(unittest.TestCase):
                        "min": {"vectors": 1, "steps": 1, "probe_states": 1, "verdict_classes": ["ok"]}}
 
         def obligation(ob, module):
+            budget = (overrides or {}).get(ob)
             c = {**conformance, "vectors": "apps/b/test/fixtures/formal/fence.vec",
-                 "generator": ["formal_vectors", "gen", ob], "kernel_check": {"module": module, "theorem": "B.holds"}}
+                 "generator": ["formal_vectors", "gen", ob], "kernel_check": {"module": module, "theorem": "B.holds"},
+                 **({"budget_override": {"reason": "slow", "max_kernel_seconds": budget}} if budget else {})}
             return {"app": "b", "catalog_role": "additional", "statement": "b", "level": "modeled",
                     "model_fit": "abstracted", "vacuous_conjuncts": [], "not_established": ["refinement"],
                     "conformance": c if kind == "vectors" else {**conformance, "static_checks": [
                         {"kind": "xref_absence", "spec": "x"}]}}
         registry = {"schema": lib["SCHEMA"], "meaning": lib["MEANING"], "refinement_claimed": False,
-                    "budgets": dict(lib["DEFAULT_BUDGETS"]), "uncovered": [],
+                    "budgets": {**lib["DEFAULT_BUDGETS"], "max_kernel_seconds": kernel_seconds}, "uncovered": [],
                     "obligations": {ob: obligation(ob, m) for ob, m in kernels.items()}}
         (self.root / "formal/registry.json").write_text(json.dumps(registry))
 
@@ -120,8 +125,9 @@ class CheckTest(Fixture):
         result = self.sh("check.sh", "b.fence", "b.other")
         self.assertEqual(0, result.returncode, result.stderr)
         gen = ["lean: lake exe formal_vectors gen b.fence"] * 2 + ["lean: lake exe formal_vectors gen b.other"] * 2
-        self.assertEqual(gen + ["lean: lake build BFenceCheck"], self.calls()[:5])
-        controls = [c.split() for c in self.calls()[5:]]
+        self.assertEqual(gen + ["lean: lake build +BFenceCheck:deps", "lean: lake build BFenceCheck"],
+                         self.calls()[:6], "the kernel check's imports are built before it, which is timed")
+        controls = [c.split() for c in self.calls()[6:]]
         self.assertEqual([["lean:", "lake", "env", "lean"]] * 10, [c[:-1] for c in controls])
         self.assertEqual(sorted([f"{name}.lean" for name in (*CONTROLS, "axioms", "pin")] * 2),
                          sorted(Path(c[-1]).name for c in controls))
@@ -129,6 +135,23 @@ class CheckTest(Fixture):
         self.assertEqual(0, self.sh("check.sh", "--replay", "b.fence").returncode)
         self.assertEqual(["lean: lake build BizKitConformance", "lean: lake env leanchecker --fresh --verbose BizKitConformance"],
                          self.calls()[-2:], "leanchecker replays a built root")
+
+    def test_each_kernel_module_builds_within_the_budgets_of_the_links_it_checks(self):
+        """A link's max_kernel_seconds is its budget_override's, else the registry's: a kernel module's
+        build, its imports built first, may take the sum over every link it checks, requested or not,
+        and over no link another module checks."""
+        kernels = {"b.fence": "BFenceCheck", "b.other": "BFenceCheck", "b.third": "BThirdCheck"}
+        self.registry(kernels, kernel_seconds=1)
+        over = self.sh("check.sh", "b.fence", FAKE_BUILD_SECONDS="2.5")
+        self.assertEqual(1, over.returncode)
+        self.assertRegex(over.stderr, r"BFenceCheck: the kernel check took 2\.\d s, over its budget of 2 s "
+                                      r"\(b\.fence 1 s, b\.other 1 s\)")
+        self.assertFalse((self.seen / "axioms.lean").exists(), "nothing runs after an exceeded budget")
+        self.registry(kernels, kernel_seconds=1, overrides={"b.other": 3})
+        within = self.sh("check.sh", "b.fence", FAKE_BUILD_SECONDS="2.5", FAKE_DEPS_SECONDS="2")
+        self.assertEqual(0, within.returncode, within.stderr)
+        self.assertRegex(within.stdout, r"BFenceCheck: the kernel check took 2\.\d s, within its budget of 4 s "
+                                        r"\(b\.fence 1 s, b\.other 3 s\)", "its imports' build is not timed")
 
     def test_two_regenerations_must_be_byte_identical(self):
         again = Path(self.tmp.name) / "again.vec"

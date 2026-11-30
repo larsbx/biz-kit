@@ -116,7 +116,12 @@ inventory.
 `check.sh [--replay] <obligation id>...` requires each obligation's generator to
 write the same bytes twice and its committed file to be byte-identical to them,
 then builds the kernel check modules, whose theorems may rest on `propext` and
-`Quot.sound` only, as `checkAll_sound` does: no `Classical.choice`. Each such
+`Quot.sound` only, as `checkAll_sound` does: no `Classical.choice`. Each module is
+built after its imports, within the sum of the `max_kernel_seconds` of every
+link it checks (a link's `budget_override`, else the registry's budget):
+`BizKitKeyFenceCheck` checks both key fences within 150 s + 60 s. The budget
+binds an unbuilt module, as in the `vectors` job, which keeps no `.lake`: a
+module already built takes no time. Each such
 theorem must state `checkAll <spec> (vector_parts% "<file>" 50).flatten = true`,
 `<spec>` named by the file's first line: a pin compiled against its module, so
 the theorem covers every vector of the committed file under the header's spec.

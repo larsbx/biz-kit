@@ -6,30 +6,121 @@ on:
       - "formal/**"
       - "proof_bank/**"
       - "apps/*/mix.exs"
+      - "apps/*/lib/**"
+      - "apps/*/test/formal/**"
+      - "apps/*/test/fixtures/formal/**"
       - "apps/scf_core/**"
       - "scripts/formal_registry*.py"
       - "scripts/tests/test_formal_registry*.py"
       - "scripts/tests/fixtures/formal_coverage_v1.json"
+      - "scripts/quint-evaluator.sh"
+      - "scripts/tests/test_quint_evaluator.py"
+      - "tools/ci_impact_selector.py"
+      - "tools/ci_workflow_inventory.py"
+      - "tools/merchant_pilot/formal/install_apalache.sh"
       - ".github/workflows/formal-coverage.yml"
       - ".github/workflows/lean-proof-shards.yml"
+      - ".github/workflows/proof-bank-dispatch-pilot.yml"
   push:
     branches: [main]
     paths:
       - "formal/**"
       - "proof_bank/**"
       - "apps/*/mix.exs"
+      - "apps/*/lib/**"
+      - "apps/*/test/formal/**"
+      - "apps/*/test/fixtures/formal/**"
       - "apps/scf_core/**"
       - "scripts/formal_registry*.py"
       - "scripts/tests/test_formal_registry*.py"
       - "scripts/tests/fixtures/formal_coverage_v1.json"
+      - "scripts/quint-evaluator.sh"
+      - "scripts/tests/test_quint_evaluator.py"
+      - "tools/ci_impact_selector.py"
+      - "tools/ci_workflow_inventory.py"
+      - "tools/merchant_pilot/formal/install_apalache.sh"
       - ".github/workflows/formal-coverage.yml"
       - ".github/workflows/lean-proof-shards.yml"
+      - ".github/workflows/proof-bank-dispatch-pilot.yml"
   workflow_dispatch:
+    inputs:
+      scope:
+        description: "affected or all obligations"
+        required: false
+        type: choice
+        default: affected
+        options: [affected, all]
+  schedule:
+    - cron: "23 2 * * *"
+    - cron: "41 4 * * 0"
 
 permissions:
   contents: read
 
+# A scheduled run never queues behind or ahead of a push to main, which deploys. Each push to main has a
+# group of its own: a pending run that a newer push cancelled would leave its change unplanned, as the
+# newer run plans only the change since the push before it.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || (github.event_name == 'push' && github.sha) || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
+  # Which obligations the change affects (scripts/formal_registry_audit.py --affected), and so
+  # which jobs run on which: on a pull request since its base, on a push since the commit before
+  # it, on a dispatch with `scope: affected` since the default branch (on it, nothing). The nightly
+  # run checks every obligation and mutates those changed in the last day, the weekly run and
+  # `scope: all` everything.
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      obligations: ${{ steps.plan.outputs.obligations }}
+      quint: ${{ steps.plan.outputs.quint }}
+      lean: ${{ steps.plan.outputs.lean }}
+      sameness: ${{ steps.plan.outputs.sameness }}
+      sameness_obligations: ${{ steps.plan.outputs.sameness_obligations }}
+      vectors: ${{ steps.plan.outputs.vectors }}
+      vectors_obligations: ${{ steps.plan.outputs.vectors_obligations }}
+      conformance: ${{ steps.plan.outputs.conformance }}
+      conformance_obligations: ${{ steps.plan.outputs.conformance_obligations }}
+      mutation: ${{ steps.plan.outputs.mutation }}
+      mutation_matrix: ${{ steps.plan.outputs.mutation_matrix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Require exact source revision
+        env:
+          EXPECTED_SOURCE: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          echo "source revision $EXPECTED_SOURCE"
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SOURCE"
+      - name: Plan the affected obligations' jobs
+        id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          SCHEDULE: ${{ github.event.schedule }}
+          SCOPE: ${{ inputs.scope }}
+          BASE_REF: ${{ github.base_ref }}
+          BEFORE: ${{ github.event.before }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          case "$EVENT:$SCOPE" in
+            pull_request:*) base="origin/$BASE_REF" ;;
+            push:*) base=$BEFORE ;;
+            schedule:* | workflow_dispatch:all) base=all ;;
+            workflow_dispatch:*) base="origin/$DEFAULT_BRANCH" ;;
+            *) echo "no plan for the event $EVENT" >&2; exit 1 ;;
+          esac
+          mutation=$base
+          if [[ $EVENT == schedule && $SCHEDULE != "41 4 * * 0" ]]; then
+            mutation=$(git rev-list -1 --before="24 hours ago" HEAD)
+          fi
+          python3 -I scripts/formal_registry_audit.py --affected "$base" --mutation-base "$mutation" \
+            --github-output "$GITHUB_OUTPUT"
+
   # formal/registry.json: every catalog app is covered or listed uncovered,
   # each obligation's stated level equals the level its evidence supports, and
   # no evidence shrinks against the base branch (a v1 base is converted in
@@ -38,12 +129,21 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
+          persist-credentials: false
+      - name: Require exact source revision
+        env:
+          EXPECTED_SOURCE: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          echo "source revision $EXPECTED_SOURCE"
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SOURCE"
       - name: Registry tests
         run: python3 -I -m unittest discover -s scripts/tests -p 'test_formal_registry*.py' -v
+      - name: Quint evaluator installer (every download error retried, a failed one leaving no evaluator)
+        run: python3 -I -m unittest discover -s scripts/tests -p 'test_quint_evaluator.py' -v
       - name: Sameness tools, mutation runner and vector drivers (shape classifier, ITF codec, probe modules)
         run: |
           python3 -I -m unittest discover -s formal/sameness -v
@@ -53,13 +153,22 @@ jobs:
         run: python3 -I scripts/formal_registry_audit.py --base-ref "origin/${{ github.base_ref || 'main' }}"
 
   quint-obligations:
+    needs: plan
+    if: needs.plan.outputs.quint == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      - uses: actions/setup-node@v4
+          persist-credentials: false
+      - name: Require exact source revision
+        env:
+          EXPECTED_SOURCE: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          echo "source revision $EXPECTED_SOURCE"
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SOURCE"
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "22"
       - name: Install version-pinned Quint
@@ -70,13 +179,15 @@ jobs:
         run: bash formal/check_coverage.sh
 
   lean-shards:
+    needs: plan
+    if: needs.plan.outputs.lean == 'true'
     uses: ./.github/workflows/lean-proof-shards.yml
     with:
       source: ${{ github.event.pull_request.head.sha || github.sha }}
 
   lean-obligations:
-    needs: lean-shards
-    if: ${{ always() }}
+    needs: [plan, lean-shards]
+    if: ${{ always() && needs.plan.outputs.lean == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
@@ -84,12 +195,13 @@ jobs:
         env:
           RESULT: ${{ needs.lean-shards.result }}
         run: test "$RESULT" = success
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
+          persist-credentials: false
       - name: Restore archive cache (always checksum verified before extraction)
-        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
         with:
           path: ${{ runner.temp }}/bizkit-lean-archives
           key: lean-archive-linux-x64-${{ hashFiles('formal/lean/install-toolchain.sh', 'formal/lean/lean-toolchain') }}
@@ -102,13 +214,15 @@ jobs:
       - name: Require exact source revision
         env:
           EXPECTED_SOURCE: ${{ github.event.pull_request.head.sha || github.sha }}
-        run: test "$(git rev-parse HEAD)" = "$EXPECTED_SOURCE"
+        run: |
+          echo "source revision $EXPECTED_SOURCE"
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SOURCE"
       - name: Registry pins (each pinned statement and registered name, the axioms)
         run: |
           python3 -I scripts/formal_registry_audit.py --base-ref "origin/${{ github.base_ref || 'main' }}" \
             --emit-pins "$RUNNER_TEMP/RegistryPins.lean"
           cd formal/lean && lake build && lake env lean -DwarningAsError=true "$RUNNER_TEMP/RegistryPins.lean"
-      - uses: erlef/setup-beam@v1
+      - uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1.24.1
         with:
           otp-version: "27.3.4"
           elixir-version: "1.19.0"
@@ -118,3 +232,244 @@ jobs:
         run: elixir formal/vectors/formal_vectors_test.exs
       - name: Mutation runner on code mutants through a real mix compile and mix test
         run: BIZKIT_REQUIRE_MIX=1 python3 -I -m unittest discover -s formal/mutants -k MixTest -v
+
+  # Lean ≡ Quint at Quint's instance for each affected obligation (formal/sameness/check.sh).
+  sameness:
+    needs: plan
+    if: needs.plan.outputs.sameness == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Require exact source revision
+        env:
+          EXPECTED_SOURCE: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          echo "source revision $EXPECTED_SOURCE"
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SOURCE"
+      - name: Restore archive cache (always checksum verified before extraction)
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ${{ runner.temp }}/bizkit-lean-archives
+          key: lean-archive-linux-x64-${{ hashFiles('formal/lean/install-toolchain.sh', 'formal/lean/lean-toolchain') }}
+      - name: Install checksum-pinned Lean
+        env:
+          BIZKIT_LEAN_ARCHIVE_CACHE: ${{ runner.temp }}/bizkit-lean-archives
+        run: |
+          bash formal/lean/install-toolchain.sh "$RUNNER_TEMP/bizkit-lean"
+          echo "$RUNNER_TEMP/bizkit-lean/bin" >> "$GITHUB_PATH"
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "22"
+      - name: Install version-pinned Quint, its evaluator and digest-verified Apalache on the runner's Temurin 17
+        run: |
+          npm install --prefix "$RUNNER_TEMP/quint" --ignore-scripts --no-audit --no-fund @informalsystems/quint@0.32.0
+          bash tools/merchant_pilot/formal/install_apalache.sh "$RUNNER_TEMP/quint-home"
+          QUINT_HOME="$RUNNER_TEMP/quint-home" bash scripts/quint-evaluator.sh "$RUNNER_TEMP/quint/node_modules/.bin/quint"
+          test -x "$JAVA_HOME_17_X64/bin/java"
+          echo "$RUNNER_TEMP/quint/node_modules/.bin" >> "$GITHUB_PATH"
+          echo "$JAVA_HOME_17_X64/bin" >> "$GITHUB_PATH"
+          echo "QUINT_HOME=$RUNNER_TEMP/quint-home" >> "$GITHUB_ENV"
+          echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
+      - name: Lean ≡ Quint (local exhaustive at Quint's instance, classifier-trusted; S1-S3 sampled; not a refinement proof)
+        env:
+          OBLIGATIONS: ${{ needs.plan.outputs.sameness_obligations }}
+        run: bash formal/sameness/check.sh $OBLIGATIONS
+
+  # Each affected link's committed vectors: what the generator writes, kernel-checked within the
+  # links' max_kernel_seconds, every corrupted copy refuted (formal/vectors/check.sh).
+  vectors:
+    needs: plan
+    if: needs.plan.outputs.vectors == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Require exact source revision
+        env:
+          EXPECTED_SOURCE: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          echo "source revision $EXPECTED_SOURCE"
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SOURCE"
+      - name: Restore archive cache (always checksum verified before extraction)
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ${{ runner.temp }}/bizkit-lean-archives
+          key: lean-archive-linux-x64-${{ hashFiles('formal/lean/install-toolchain.sh', 'formal/lean/lean-toolchain') }}
+      - name: Install checksum-pinned Lean
+        env:
+          BIZKIT_LEAN_ARCHIVE_CACHE: ${{ runner.temp }}/bizkit-lean-archives
+        run: |
+          bash formal/lean/install-toolchain.sh "$RUNNER_TEMP/bizkit-lean"
+          echo "$RUNNER_TEMP/bizkit-lean/bin" >> "$GITHUB_PATH"
+      - name: The vector library refutes each corruption of a toy file
+        run: bash formal/vectors/check.sh --self-test
+      - name: Fresh vectors, kernel-checked within budget, corrupted copies refuted (finite vectors; not a refinement proof)
+        env:
+          OBLIGATIONS: ${{ needs.plan.outputs.vectors_obligations }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          replay=()  # off pull requests, leanchecker --fresh replays BizKitConformance, every vector library
+          [[ $EVENT == pull_request ]] || replay=(--replay)
+          bash formal/vectors/check.sh "${replay[@]}" $OBLIGATIONS
+
+  # Each affected link's test replays its committed vectors through the code and writes a
+  # receipt, which must meet the registry's minimums at the literal head.
+  conformance:
+    needs: plan
+    if: needs.plan.outputs.conformance == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports: [5432:5432]
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      MIX_ENV: test
+      BIZKIT_BUNDLED_TEST_LOCALE: "true"
+      EVENTSTORE_USERNAME: postgres
+      EVENTSTORE_PASSWORD: postgres
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Require exact source revision
+        env:
+          EXPECTED_SOURCE: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          echo "source revision $EXPECTED_SOURCE"
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SOURCE"
+      - uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1.24.1
+        with:
+          otp-version: "27.3.4"
+          elixir-version: "1.19.0"
+      - run: mix deps.get --check-locked
+      - name: Replay each link's vectors through its code, writing receipts (finite vectors; not a refinement proof)
+        env:
+          OBLIGATIONS: ${{ needs.plan.outputs.conformance_obligations }}
+        run: |
+          receipts="$RUNNER_TEMP/formal-receipts"
+          mkdir -p "$receipts"
+          plan=$(python3 -I scripts/formal_registry_audit.py --plan conformance)
+          for ob in $OBLIGATIONS; do
+            unset row
+            declare -A row=()
+            for field in $(awk -v ob="ob=$ob" '$1 == ob' <<<"$plan"); do row[${field%%=*}]=${field#*=}; done
+            app="apps/${row[app]:?$ob has no conformance link}"
+            (cd "$app" && BIZKIT_FORMAL=1 BIZKIT_FORMAL_RECEIPTS="$receipts" mix test "${row[test]#"$app/"}" \
+              --warnings-as-errors)
+          done
+      # The plan's vector links, among its conformance links; check_receipts refuses an empty list.
+      - name: Receipts at the literal head meet the registry's minimums
+        if: needs.plan.outputs.vectors == 'true'
+        env:
+          EXPECTED_SOURCE: ${{ github.event.pull_request.head.sha || github.sha }}
+          VECTOR_LINKS: ${{ needs.plan.outputs.vectors_obligations }}
+        run: |
+          python3 -I scripts/formal_registry_audit.py --check-receipts "$RUNNER_TEMP/formal-receipts" \
+            --head "$EXPECTED_SOURCE" --obligations "${VECTOR_LINKS// /,}"
+
+  # Each mutant of the affected obligations, in one shard per toolchain its builds need, judged by
+  # its recorded link (formal/mutants/run.py); the outcomes are an artifact, never committed. A shard
+  # installs only the toolchains the plan flags for its builds and links (run.py toolchains), and
+  # starts Postgres, which the conformance test uses, only with the BEAM: an empty image starts none.
+  mutation:
+    name: mutation (${{ matrix.shard }})
+    needs: plan
+    if: needs.plan.outputs.mutation == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.mutation_matrix) }}
+    services:
+      postgres:
+        image: ${{ matrix.beam && 'postgres:16' || '' }}
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports: [5432:5432]
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      BIZKIT_BUNDLED_TEST_LOCALE: "true"
+      EVENTSTORE_USERNAME: postgres
+      EVENTSTORE_PASSWORD: postgres
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Require exact source revision
+        env:
+          EXPECTED_SOURCE: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          echo "source revision $EXPECTED_SOURCE"
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SOURCE"
+      - name: Restore archive cache (always checksum verified before extraction)
+        if: matrix.lean
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ${{ runner.temp }}/bizkit-lean-archives
+          key: lean-archive-linux-x64-${{ hashFiles('formal/lean/install-toolchain.sh', 'formal/lean/lean-toolchain') }}
+      - name: Install checksum-pinned Lean
+        if: matrix.lean
+        env:
+          BIZKIT_LEAN_ARCHIVE_CACHE: ${{ runner.temp }}/bizkit-lean-archives
+        run: |
+          bash formal/lean/install-toolchain.sh "$RUNNER_TEMP/bizkit-lean"
+          echo "$RUNNER_TEMP/bizkit-lean/bin" >> "$GITHUB_PATH"
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        if: matrix.quint
+        with:
+          node-version: "22"
+      - name: Install version-pinned Quint, its evaluator and digest-verified Apalache on the runner's Temurin 17
+        if: matrix.quint
+        run: |
+          npm install --prefix "$RUNNER_TEMP/quint" --ignore-scripts --no-audit --no-fund @informalsystems/quint@0.32.0
+          bash tools/merchant_pilot/formal/install_apalache.sh "$RUNNER_TEMP/quint-home"
+          QUINT_HOME="$RUNNER_TEMP/quint-home" bash scripts/quint-evaluator.sh "$RUNNER_TEMP/quint/node_modules/.bin/quint"
+          test -x "$JAVA_HOME_17_X64/bin/java"
+          echo "$RUNNER_TEMP/quint/node_modules/.bin" >> "$GITHUB_PATH"
+          echo "$JAVA_HOME_17_X64/bin" >> "$GITHUB_PATH"
+          echo "QUINT_HOME=$RUNNER_TEMP/quint-home" >> "$GITHUB_ENV"
+          echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
+      - uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1.24.1
+        if: matrix.beam
+        with:
+          otp-version: "27.3.4"
+          elixir-version: "1.19.0"
+      - run: mix deps.get --check-locked
+        if: matrix.beam
+      - name: Mutants of ${{ matrix.obligation }} (${{ matrix.kinds }}), each killed by its recorded link or classified
+        env:
+          OBLIGATION: ${{ matrix.obligation }}
+          KINDS: ${{ matrix.kinds }}
+        run: |
+          python3 -I formal/mutants/run.py --obligations "$OBLIGATION" --kinds "$KINDS" \
+            --out "$RUNNER_TEMP/mutants.jsonl"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: mutants-${{ matrix.shard }}
+          path: ${{ runner.temp }}/mutants.jsonl
+          if-no-files-found: warn
+          retention-days: 30

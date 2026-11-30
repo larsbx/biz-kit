@@ -4,11 +4,12 @@
 formal/mutants/<obligation>.json (formal_layer §2.1 MutantFile) lists mutants of code,
 adapters, Quint and Lean models, each with the link expected to kill it, or the reason it
 survives (`equivalent`, `model_gap`). The runner works in a git worktree of HEAD under
-$RUNNER_TEMP, so the checkout is never touched; code and adapter mutants build there against
-a copy of the checkout's deps/ (run `mix deps.get` first). It first runs each link it needs
-on the unmutated tree, which must pass. Then, per mutant, it applies the replacement, builds,
-runs the links, restores the target and compares. Each write of a target gets an mtime in a
-later whole second than its last: mix sees a change only by size or by such an mtime.
+$RUNNER_TEMP, so the checkout is never touched; mix builds code and adapter mutants, and runs
+the conformance test, there against a copy of the checkout's deps/ (run `mix deps.get` first).
+It first runs each link it needs on the unmutated tree, which must pass. Then, per mutant, it
+applies the replacement, builds, runs the links, restores the target and compares. Each write
+of a target gets an mtime in a later whole second than its last: mix sees a change only by
+size or by such an mtime.
 
   * killed_by L: L must refute the mutant (others may too); a survivor is a mismatch;
   * equivalent, model_gap: every link of the mutant's kind must pass; a kill is a mismatch.
@@ -62,7 +63,17 @@ NO_BASELINE = {"quint_control"}
 MIX_KINDS = ("code", "adapter")
 MIX_PATHS = ("MIX_BUILD_PATH", "MIX_BUILD_ROOT", "MIX_DEPS_PATH")
 TREE_TOOLS = {"conformance": MIX_PATHS, **{link: ("FORMAL_VECTORS",) for link in SAMENESS}}
-assert set(GROUP) == set(lib.KILLERS)
+# The toolchain each build and link runs on (Tools), which CI installs per shard: mix for code and adapter
+# builds and the conformance test, lake for Lean builds and the kernel check, quint for Quint builds and
+# quint verify (Apalache); the sameness links' check.sh builds formal_vectors with lake and runs quint
+# test, run (its Rust evaluator) and verify. CI starts Postgres, which the conformance test uses, with mix.
+# The audit's mutation shards group the kinds by BUILD_TOOLCHAIN, in its order.
+TOOLCHAINS = ("beam", "lean", "quint")
+BUILD_TOOLCHAIN = {**dict.fromkeys(MIX_KINDS, "beam"), "quint": "quint", "conjunct": "quint", "lean": "lean"}
+LINK_TOOLCHAINS = {"conformance": frozenset({"beam"}), "kernel": frozenset({"lean"}),
+                   **dict.fromkeys(("quint_verify", "quint_control"), frozenset({"quint"})),
+                   **dict.fromkeys(SAMENESS, frozenset({"lean", "quint"}))}
+assert set(GROUP) == set(lib.KILLERS) and set(GROUP.values()) == set(LINK_TOOLCHAINS)
 
 
 class RunnerError(Exception):
@@ -341,6 +352,12 @@ def groups(m):
     return list(KIND_GROUPS[m["kind"]])
 
 
+def toolchains(mutants):
+    """The toolchains that building `mutants` and running the links that judge them need."""
+    return {BUILD_TOOLCHAIN[m["kind"]] for m in mutants} | {
+        toolchain for m in mutants for group in groups(m) for toolchain in LINK_TOOLCHAINS[group]}
+
+
 def judged(m, status, by=(), message=""):
     [(expected, detail)] = m["expect"].items()
     if status == "error":
@@ -394,14 +411,16 @@ def mutate(m, ob, o, tree, tools, baseline):
 
 def run_mutants(root, ob, o, mutants, tools, kinds=None, scratch=None):
     """The outcome of each selected mutant of `mutants` (a schema-valid MutantFile of `ob`).
-    A worktree has no deps/ (git ignores it): code and adapter mutants build against a copy of
-    the checkout's, which must match its mix.lock, and the worktree's own _build."""
+    A worktree has no deps/ (git ignores it): mix, which builds code and adapter mutants and runs
+    the conformance test (toolchains' beam), uses a copy of the checkout's, which must match its
+    mix.lock, and the worktree's own _build."""
     if git(root, "status", "--porcelain", "--untracked-files=no"):
         raise RunnerError(f"{root} has uncommitted changes to tracked files; mutants run on HEAD")
     selected = [m for m in mutants["mutants"] if not kinds or m["kind"] in kinds]
-    mix = any(m["kind"] in MIX_KINDS for m in selected)
+    mix = "beam" in toolchains(selected)
     if mix and not (root / "deps").is_dir():
-        raise RunnerError(f"{root} has no deps/: run `mix deps.get` there before code or adapter mutants")
+        raise RunnerError(f"{root} has no deps/: run `mix deps.get` there before mutants that mix builds or "
+                          "the conformance test judges")
     base = Path(tempfile.mkdtemp(prefix="bizkit-mutants-", dir=scratch or os.environ.get("RUNNER_TEMP")))
     tree = base / "tree"
     (base / "work").mkdir()

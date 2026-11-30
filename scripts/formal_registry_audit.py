@@ -42,6 +42,12 @@ def shape():
     return load("shape", Path(__file__).resolve().parents[1] / "formal/sameness/shape.py")
 
 
+@cache
+def runner():
+    """The mutation runner, loaded once a plan flags its shards' toolchains."""
+    return load("run", Path(__file__).resolve().parents[1] / "formal/mutants/run.py")
+
+
 class Snapshot(NamedTuple):
     """A registry and its parsed mutant files, {obligation id: file}."""
     registry: dict
@@ -739,6 +745,192 @@ def check_receipts(root, registry, directory, head, obligations=None):
                        for ob in sorted(set(found) - set(expected))]
 
 
+# --affected and --plan mutants (§2.4 A14): what the CI jobs of formal-coverage.yml run.
+
+IMPACT = Path(__file__).resolve().parents[1] / "tools/ci_impact_selector.py"
+# Files every obligation's links read: the registry, the drivers and tools, the Lean project's
+# configuration and toolchain, the workflow. A document is none.
+HARNESS = re.compile(r"formal/(?:registry\.json|sameness/.+|vectors/.+|mutants/run\.py|"
+                     r"lean/(?:lakefile\.toml|lake-manifest\.json|lean-toolchain|install-toolchain\.sh))|"
+                     r"scripts/formal_registry\w*\.py|scripts/quint-evaluator\.sh|tools/ci_impact_selector\.py|"
+                     r"tools/merchant_pilot/formal/install_apalache\.sh|\.github/workflows/formal-coverage\.yml")
+# An app's files the workflow's path filters run on (A13): its mix.exs, its code, and its formal tests and
+# fixtures (group 2), which an app that needs it does not read. Its other files reach its links through
+# the app's own lane, which replays the vectors, and through the nightly run, which plans every link.
+APP_FILES = re.compile(r"apps/([^/]+)/(?:mix\.exs|lib/.+|(test/(?:formal|fixtures/formal)/.+))")
+# App code, which no Quint model reads and the Lean job only through LEAN_FIXTURES (its fixture checks,
+# formal/lean/check_*_fixtures.sh); it also replays scf_core's runtime observations.
+APP_CODE = re.compile(r"apps/(?!scf_core/)[^/]+/(?:lib|test)/.+")
+LEAN_FIXTURES = ("apps/coop_substrate/test/fixtures/commercial_lineage.tsv",
+                 "apps/inventory_core/test/fixtures/proof_bank_locations.tsv.gz")
+QUINT_FROM = re.compile(r'\bfrom\s+"([^"]+)"')
+
+
+def harness(path):
+    return HARNESS.fullmatch(path) is not None and not path.endswith(".md")
+
+
+def app_code(path):
+    return APP_CODE.fullmatch(path) is not None and path not in LEAN_FIXTURES
+
+
+def mutant_files(root, registry):
+    """{ob: its parsed mutant file} of each obligation that names one. ValueError on a file that is
+    unreadable or fails its schema: a plan must not skip its mutants."""
+    files = {}
+    for ob, o in sorted(registry["obligations"].items()):
+        path = o.get("conformance", {}).get("mutants")
+        if path:
+            try:
+                mutants = lib.parse((root / path).read_text(encoding="utf-8"))
+            except (OSError, ValueError) as error:
+                raise ValueError(f"{ob}: unreadable mutant file {path}: {error}") from None
+            invalid = lib.MUTANT_FILE(mutants, path)
+            if invalid:
+                raise ValueError("\n".join(invalid))
+            files[ob] = mutants
+    return files
+
+
+def mutant_groups():
+    """A shard's kinds per toolchain their builds need (formal/mutants/run.py BUILD_TOOLCHAIN), groups and
+    kinds in its order: code and adapter, Quint and conjunct, Lean."""
+    build = runner().BUILD_TOOLCHAIN
+    return [tuple(k for k in build if build[k] == toolchain) for toolchain in dict.fromkeys(build.values())]
+
+
+def mutant_shards(ob, mutants):
+    """The mutation job's matrix entries for an obligation's mutants: one per group of mutant_groups it
+    uses, with a flag per toolchain, true iff the group's builds and links run on it (run.py toolchains),
+    which the job installs."""
+    run = runner()
+    groups = ((group, [m for m in mutants["mutants"] if m["kind"] in group]) for group in mutant_groups())
+    return [{"obligation": ob, "kinds": ",".join(group), "shard": "-".join((ob, *group)),
+             **{toolchain: toolchain in run.toolchains(selected) for toolchain in run.TOOLCHAINS}}
+            for group, selected in groups if selected]
+
+
+def mutants_plan(root, registry):
+    return [{"ob": s["obligation"], "kinds": s["kinds"], "shard": s["shard"],
+             "mutants": registry["obligations"][ob]["conformance"]["mutants"]}
+            for ob, mutants in mutant_files(root, registry).items() for s in mutant_shards(ob, mutants)]
+
+
+def closure(start, step):
+    """The items of `start` and, transitively, of `step(item)`."""
+    found, todo = set(), list(start)
+    while todo:
+        item = todo.pop()
+        if item not in found:
+            found.add(item)
+            todo += step(item)
+    return found
+
+
+def quint_closure(root, file):
+    """A Quint file and the files its `import … from "<path>"` name, transitively."""
+    def imported(path):
+        code = re.sub(r"//[^\n]*|/\*.*?\*/", " ", text_of(root / path), flags=re.S)
+        names = (posixpath.join(posixpath.dirname(path), n if n.endswith(".qnt") else n + ".qnt")
+                 for n in QUINT_FROM.findall(code))
+        return [p for p in map(posixpath.normpath, names) if (root / p).is_file()]
+    return closure([file], imported)
+
+
+def lean_closure(root, modules):
+    """The files of formal/lean that `modules` are, and that they import, transitively."""
+    path = lambda module: f"{LEAN_DIR}/{module}.lean"
+    return closure([path(m) for m in modules if (root / path(m)).is_file()],
+                   lambda p: [path(m) for m in lean_imports(text_of(root / p)) if (root / path(m)).is_file()])
+
+
+def formal_files(root, o, mutants):
+    """The files an obligation's links read outside its app: its Quint file and what it imports; its
+    Lean modules, the formal_vectors executable's root for a sameness or vector link and the conformance
+    root (which imports every kernel check module, A8) for a vector link, with what they import; its
+    test, vectors and mutant file; its mutants' targets."""
+    q, c, lean = o.get("quint"), o.get("conformance", {}), o.get("lean", {})
+    vectors = c.get("kind") == "vectors"
+    modules = [*lean.get("modules", []), *(sorted(proof_ci()["EXE_ROOTS"]) if vectors or "sameness" in o else []),
+               *([CONFORMANCE_ROOT] if vectors else [])]
+    return ((quint_closure(root, q["file"]) if q else set()) | lean_closure(root, modules) | set(named_paths(o))
+            | ({m["target"] for m in mutants["mutants"]} if mutants else set()))
+
+
+def referenced_paths(root, registry):
+    """The registry, the catalog it is checked against, and every file its obligations' links read
+    outside their apps (A13): with the harness, what the workflow's path filters must cover."""
+    files = mutant_files(root, registry)
+    return {lib.REGISTRY, lib.CATALOG, *(path for ob, o in registry["obligations"].items()
+                                         for path in formal_files(root, o, files.get(ob)))}
+
+
+def umbrella_needs(root):
+    """({app: every app it needs in the umbrella, transitively}, by tools/ci_impact_selector.py's
+    umbrella_graph, or None and the warning why not)."""
+    try:
+        graph = load("ci_impact_selector", IMPACT).umbrella_graph(root)
+    except (OSError, ValueError) as error:  # its EvidenceError is a ValueError
+        return None, f"umbrella graph unavailable ({error}): a change to any app's APP_FILES affects every obligation"
+    return {app: closure(graph[app], graph.__getitem__) for app in graph}, None
+
+
+def affected_plan(root, registry, changed, mutation_changed):
+    """The CI jobs' share of a schema-valid registry's obligations (§2.4 A14). A change affects an
+    obligation if it touches a file the obligation's links read (formal_files), one of its app's APP_FILES,
+    one of those of an app its app needs (but their tests) or the harness; `changed` None affects every
+    obligation. The Quint and Lean jobs run on any change but app code, as on every change that triggered
+    the workflow before it was planned. The mutation shards are those of the obligations `mutation_changed`
+    affects."""
+    obligations, files = registry["obligations"], mutant_files(root, registry)
+    needs, warning = umbrella_needs(root)
+    read = {ob: formal_files(root, o, files.get(ob)) for ob, o in obligations.items()}
+
+    def app_reads(app, path):
+        file = APP_FILES.fullmatch(path)
+        return file is not None and (needs is None or file[1] == app
+                                     or (file[1] in needs.get(app, ()) and not file[2]))
+
+    def affected(paths):
+        return sorted(ob for ob, o in obligations.items() if paths is None or any(
+            path in read[ob] or harness(path) or app_reads(o["app"], path) for path in paths))
+
+    chosen = affected(changed)
+    links = lambda has: [ob for ob in chosen if has(obligations[ob])]
+    builds = changed is None or any(not app_code(path) for path in changed)
+    return {"obligations": chosen, "quint": builds, "lean": builds,
+            "sameness": links(lambda o: "sameness" in o),
+            "vectors": links(lambda o: o.get("conformance", {}).get("kind") == "vectors"),
+            "conformance": links(lambda o: "conformance" in o),
+            "mutation": [s for ob in affected(mutation_changed) if ob in files for s in mutant_shards(ob, files[ob])],
+            "warnings": [warning] if warning else []}
+
+
+def changed_since(root, ref):
+    """The paths changed from the merge base of `ref` and HEAD to HEAD, a rename as both of its paths;
+    None for `all`. ValueError if `ref` names no commit or shares no history with HEAD."""
+    if ref == "all":
+        return None
+    git = lambda *a: subprocess.run(["git", "-C", str(root), *a], capture_output=True, text=True, encoding="utf-8")
+    if not ref or git("rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}").returncode:
+        raise ValueError(f"cannot resolve {ref!r}")
+    diff = git("diff", "--name-only", "--no-renames", "-z", f"{ref}...HEAD")
+    if diff.returncode:
+        raise ValueError(f"cannot diff {ref}...HEAD: {diff.stderr.strip()}")
+    return sorted(set(filter(None, diff.stdout.split("\0"))))
+
+
+def github_outputs(plan):
+    """The plan as the plan job's outputs: the affected obligations, a flag per job, the obligations
+    each link job runs (space-separated) and the mutation matrix."""
+    flag = lambda value: str(bool(value)).lower()
+    links = {key: value for job in ("sameness", "vectors", "conformance")
+             for key, value in {job: flag(plan[job]), f"{job}_obligations": " ".join(plan[job])}.items()}
+    return {"obligations": " ".join(plan["obligations"]), "quint": flag(plan["quint"]), "lean": flag(plan["lean"]),
+            **links, "mutation": flag(plan["mutation"]),
+            "mutation_matrix": json.dumps({"include": plan["mutation"]}, separators=(",", ":"))}
+
+
 # Ratchet (§2.5).
 
 @total_ordering
@@ -1076,11 +1268,14 @@ def main():
     parser.add_argument("--base-ref", help="git ref whose registry (or v1 coverage, converted in memory) "
                                            "no evidence may fall below")
     output = parser.add_mutually_exclusive_group()
-    output.add_argument("--plan", choices=["quint", "sameness", "vectors"],
+    output.add_argument("--plan", choices=["quint", "sameness", "vectors", "conformance", "mutants"],
                         help="quint: one line per Quint check (file main control invariant witness max_steps "
-                             "witness_max_steps run_samples run_steps); sameness, vectors: one line of key=value "
-                             "fields per obligation that has the block (formal/sameness/check.sh, "
-                             "formal/vectors/check.sh)")
+                             "witness_max_steps run_samples run_steps); sameness, vectors, conformance: one line "
+                             "of key=value fields per obligation that has the link (formal/sameness/check.sh, "
+                             "formal/vectors/check.sh, the conformance job); mutants: one per mutation shard")
+    output.add_argument("--affected", metavar="REF",
+                        help="the obligations a change since the merge base of REF and HEAD affects (`all`: "
+                             "every obligation), and each CI job's share of them, as JSON")
     output.add_argument("--emit-pins", metavar="FILE",
                         help="write RegistryPins.lean (A12) to FILE, for `lake env lean FILE` in formal/lean; "
                              "with --base-ref, a strengthened statement's bridge is pinned against the base")
@@ -1089,10 +1284,15 @@ def main():
                              "and the registry; one per link of --obligations (default: every vector link)")
     parser.add_argument("--head", metavar="SHA", help="the commit the receipts must have been written at")
     parser.add_argument("--obligations", type=lambda ids: ids.split(","), help="ID[,ID...]: the expected receipts")
+    parser.add_argument("--mutation-base", metavar="REF", help="the mutation shards' REF for --affected (default: its own)")
+    parser.add_argument("--github-output", metavar="FILE", help="append --affected's plan to FILE as job outputs")
     args = parser.parse_args()
-    for flag, given in (("--head", args.head), ("--obligations", args.obligations)):
-        if given and not args.check_receipts:
-            parser.error(f"{flag} needs --check-receipts")
+    for flag, given, needed, present in (("--head", args.head, "--check-receipts", args.check_receipts),
+                                         ("--obligations", args.obligations, "--check-receipts", args.check_receipts),
+                                         ("--mutation-base", args.mutation_base, "--affected", args.affected),
+                                         ("--github-output", args.github_output, "--affected", args.affected)):
+        if given is not None and present is None:
+            parser.error(f"{flag} needs {needed}")
     if args.check_receipts and not args.head:
         parser.error("--check-receipts needs --head")
     root = Path(args.root).resolve()
@@ -1108,15 +1308,37 @@ def main():
         print(json.dumps({"head": args.head, "receipts": args.obligations or vector_links(registry),
                           "problems": problems}, indent=2))
         return 1 if problems else 0
-    if args.plan:
+    if args.plan or args.affected is not None:
         problems = lib.schema_problems(registry)
         if problems:  # a plan from a malformed registry could silently skip checks
             sys.exit("\n".join(problems))
+    if args.affected is not None:
+        try:
+            changed = changed_since(root, args.affected)
+            mutation = (changed if args.mutation_base in (None, args.affected)
+                        else changed_since(root, args.mutation_base))
+            plan = affected_plan(root, registry, changed, mutation)
+        except ValueError as error:
+            sys.exit(str(error))
+        for warning in plan["warnings"]:
+            print(warning, file=sys.stderr)
+        print(json.dumps({"base": args.affected, "mutation_base": args.mutation_base or args.affected,
+                          "changed": changed, **plan}, indent=2))
+        if args.github_output:
+            with open(args.github_output, "a", encoding="utf-8") as out:
+                out.write("".join(f"{key}={value}\n" for key, value in github_outputs(plan).items()))
+        return 0
+    if args.plan:
         if args.plan == "quint":
             for row in lib.quint_plan(registry):
                 print(*row)
             return 0
-        rows = (lib.sameness_plan if args.plan == "sameness" else lib.vectors_plan)(registry)
+        plans = {"sameness": lib.sameness_plan, "vectors": lib.vectors_plan, "conformance": lib.conformance_plan,
+                 "mutants": partial(mutants_plan, root)}
+        try:
+            rows = plans[args.plan](registry)
+        except ValueError as error:
+            sys.exit(str(error))
         spaced = [f"{row['ob']}: {k} {v!r} holds whitespace" for row in rows for k, v in row.items()
                   if re.search(r"\s", str(v))]
         if spaced:  # a key=value line cannot carry it

@@ -1,13 +1,18 @@
 """Registry v2: the ported v1 audit tests, then schema, scoping, levels and ratchet."""
 import hashlib
 import json
+import os
+import re
 import subprocess
 import sys
+import time
 import unittest
 from copy import deepcopy
 from importlib.util import module_from_spec, spec_from_file_location
+from itertools import takewhile
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest import mock
 
 source = Path(__file__).resolve().parents[1] / "formal_registry_audit.py"
 spec = spec_from_file_location("formal_registry_audit", source)
@@ -328,7 +333,7 @@ class AuditTest(Fixture):
         self.assertEqual([{
             "ob": "b.full", "app": "b", "vectors": "apps/b/test/fixtures/formal/b.vec",
             "test": "apps/b/test/formal/b_vectors_test.exs", "kernel_module": "BizKitKeyFenceCheck",
-            "kernel_theorem": "Good.vectors_hold", "generator": "formal_vectors,gen,b.full"}],
+            "kernel_theorem": "Good.vectors_hold", "generator": "formal_vectors,gen,b.full", "kernel_seconds": 60}],
             lib.vectors_plan(full))
         deep = self.edit("b.full", lambda o: (o["quint"].update(guard_const="FENCED", witness_max_steps=9),
                                               o["quint"].pop("control"),
@@ -1785,12 +1790,27 @@ class CliTest(Fixture):
         vectors = self.run_audit("--plan", "vectors")
         self.assertEqual((0, "ob=b.full app=b vectors=apps/b/test/fixtures/formal/b.vec "
                              "test=apps/b/test/formal/b_vectors_test.exs kernel_module=BizKitKeyFenceCheck "
-                             "kernel_theorem=Good.vectors_hold generator=formal_vectors,gen,b.full\n"),
+                             "kernel_theorem=Good.vectors_hold generator=formal_vectors,gen,b.full kernel_seconds=60\n"),
                          (vectors.returncode, vectors.stdout))
+        override = {**CONFORMANCE, "budget_override": {"reason": "pilot", "max_kernel_seconds": 150}}
+        self.assertTrue(self.run_audit("--plan", "vectors", full={**FULL, "conformance": override}).stdout.endswith(
+            " kernel_seconds=150\n"), "a budget_override's max_kernel_seconds, else the registry's")
         spaced = self.run_audit("--plan", "vectors", full={**FULL, "conformance": {
             **CONFORMANCE, "vectors": "apps/b/test/fixtures/formal/b c.vec"}})
         self.assertEqual((1, ""), (spaced.returncode, spaced.stdout))
         self.assertIn("b.full: vectors 'apps/b/test/fixtures/formal/b c.vec' holds whitespace", spaced.stderr)
+
+    def test_plan_conformance_and_mutants_print_one_line_per_link_and_shard(self):
+        conformance = self.run_audit("--plan", "conformance")
+        self.assertEqual((0, "ob=b.full app=b kind=vectors test=apps/b/test/formal/b_vectors_test.exs\n"),
+                         (conformance.returncode, conformance.stdout))
+        mutants = self.run_audit("--plan", "mutants")
+        self.assertEqual((0, "ob=b.full kinds=code,adapter shard=b.full-code-adapter "
+                             "mutants=formal/mutants/b.full.json\n"), (mutants.returncode, mutants.stdout))
+        self.write("formal/mutants/b.full.json", json.dumps({**MUTANTS, "guards": "free"}))
+        invalid = self.run_audit("--plan", "mutants")
+        self.assertEqual((1, ""), (invalid.returncode, invalid.stdout))
+        self.assertIn("formal/mutants/b.full.json.guards: expected an array", invalid.stderr)
 
     def test_plan_refuses_a_registry_that_fails_its_schema(self):
         self.write(lib.REGISTRY, json.dumps({**self.registry, "obligations": {
@@ -1883,6 +1903,580 @@ class CliTest(Fixture):
                 report = json.loads(result.stdout)
                 self.assertEqual((1, "off", [f"invalid ratchet base HEAD:{lib.COVERAGE}: {expected}"]),
                                  (result.returncode, report["ratchet"]["mode"], report["problems"]))
+
+
+def mix_project(app, *deps):
+    """An umbrella app's mix.exs as tools/ci_impact_selector.py's umbrella_graph reads it."""
+    umbrella = ", ".join(f"{{:{dep}, in_umbrella: true}}" for dep in deps)
+    return f"defmodule {app.title()}.MixProject do\n  def project, do: [app: :{app}, deps: [{umbrella}]]\nend\n"
+
+
+B_PLAN = {"obligations": ["b.full", "b.m"], "quint": False, "lean": False, "sameness": ["b.full"],
+          "vectors": ["b.full"], "conformance": ["b.full"],
+          "mutation": [{"obligation": "b.full", "kinds": "code,adapter", "shard": "b.full-code-adapter",
+                        "beam": True, "lean": False, "quint": False}],
+          "warnings": []}
+EVERY = ["a.good", "b.full", "b.m"]
+
+
+class AffectedTest(Fixture):
+    """--affected (§2.4 A14): the obligations a change affects, each job's share of them and the
+    mutation shards. App code runs no Quint or Lean job; any other change runs both, as every change
+    that triggered the workflow did before the plan."""
+
+    def setUp(self):
+        super().setUp()
+        self.registry = self.with_ob("b.full", deepcopy(FULL))
+        for app, deps in {"a": [], "b": ["coop"], "coop": ["base"], "base": [], "z": ["b"]}.items():
+            self.write(f"apps/{app}/mix.exs", mix_project(app, *deps))
+        self.write("formal/lean/BizKitGood.lean", "import BizKitGoodBase\n" + LEAN)
+        self.write("formal/lean/BizKitGoodBase.lean", "theorem base : True := trivial\n")
+        self.write("formal/quint/m.qnt", QUINT + 'module m_lib {\n  import helpers.* from "./lib/helpers"\n}\n')
+        self.write("formal/quint/lib/helpers.qnt", "module helpers {\n  val one = 1\n}\n")
+        self.write("formal/mutants/b.full.json", json.dumps({**MUTANTS, "mutants": [
+            *MUTANTS["mutants"], {**mutant("K6", "code", "rule", {"killed_by": "VC_T"}), "target": "apps/q/lib/q.ex"}]}))
+
+    def plan(self, *changed, mutation=None):
+        return module.affected_plan(self.root, self.registry, list(changed),
+                                    list(changed if mutation is None else mutation))
+
+    def test_an_apps_code_affects_its_obligations_and_runs_no_quint_or_lean_job(self):
+        for path in ("apps/b/lib/b.ex", "apps/b/test/formal/b_test.exs", "apps/b/test/fixtures/formal/b.vec"):
+            with self.subTest(path=path):
+                self.assertEqual(B_PLAN, self.plan(path))
+        self.assertEqual({**B_PLAN, "quint": True, "lean": True}, self.plan("apps/b/mix.exs"))
+        self.assertEqual({**B_PLAN, "obligations": EVERY, "quint": True, "lean": True},
+                         self.plan("apps/b/lib/b.ex", "formal/vectors/check.sh"), "app code and the harness")
+
+    def test_app_code_with_any_other_change_runs_the_quint_and_lean_jobs(self):
+        """Every change that ran them before the plan still does, app code beside it or not."""
+        plan = self.plan("apps/b/lib/b.ex", "formal/quint/single.qnt")
+        self.assertEqual((B_PLAN["obligations"], True, True), (plan["obligations"], plan["quint"], plan["lean"]))
+
+    def test_the_lean_jobs_app_fixtures_are_not_app_code(self):
+        """The Lean job's fixture checks read them (formal/lean/check_*_fixtures.sh)."""
+        for path in module.LEAN_FIXTURES:
+            with self.subTest(path=path):
+                plan = self.plan(path, "apps/b/lib/b.ex")
+                self.assertEqual((B_PLAN["obligations"], True, True),
+                                 (plan["obligations"], plan["quint"], plan["lean"]))
+
+    def test_an_app_affects_its_obligations_only_through_the_files_the_workflow_runs_on(self):
+        """Its mix.exs, lib, formal tests and formal fixtures (A13 holds the path filters to them): its
+        other tests, test support, priv and the rest reach its links through the app's own lane and the
+        nightly run."""
+        for path in ("apps/b/test/other_test.exs", "apps/b/test/support/case.ex", "apps/b/test/test_helper.exs",
+                     "apps/b/test/fixtures/b.tsv", "apps/b/priv/repo/x.exs", "apps/b/native/n/lib.rs",
+                     "apps/b/README.md", "apps/base/priv/repo/x.exs"):
+            with self.subTest(path=path):
+                self.assertEqual([], self.plan(path)["obligations"])
+
+    def test_a_dependencys_code_affects_its_dependents_obligations_not_its_tests(self):
+        for path in ("apps/coop/lib/coop/gate.ex", "apps/base/lib/base.ex", "apps/base/mix.exs"):
+            with self.subTest(path=path):
+                self.assertEqual(B_PLAN["obligations"], self.plan(path)["obligations"],
+                                 "b needs coop, which needs base")
+        for path in ("apps/coop/test/gate_test.exs", "apps/coop/test/formal/c_test.exs", "apps/z/lib/z.ex",
+                     "apps/zz/lib/zz.ex"):
+            with self.subTest(path=path):
+                self.assertEqual({**B_PLAN, **dict.fromkeys(("obligations", "sameness", "vectors", "conformance",
+                                                             "mutation"), [])}, self.plan(path))
+
+    def test_an_obligations_files_and_what_they_import_affect_it(self):
+        """Its Quint file and the files it imports; its Lean modules, kernel check module, the formal_vectors
+        exe for a sameness or vector link and the conformance root for a vector link, with what they
+        import; its test, vectors, mutant file and mutant targets. A formal file no link reads affects none."""
+        cases = {"formal/quint/m.qnt": ["b.full", "b.m"], "formal/quint/lib/helpers.qnt": ["b.full", "b.m"],
+                 "formal/lean/BizKitGood.lean": ["a.good", "b.full"],
+                 "formal/lean/BizKitGoodBase.lean": ["a.good", "b.full"],
+                 "formal/lean/BizKitKeyFenceCheck.lean": ["b.full"], "formal/lean/FormalVectorsMain.lean": ["b.full"],
+                 "formal/lean/BizKitVectorsSelfTest.lean": ["b.full"], "formal/mutants/b.full.json": ["b.full"],
+                 "formal/quint/single.qnt": [], "formal/lean/check.sh": [], "formal/README.md": [],
+                 "formal/vectors/README.md": [], "proof_bank/characterizations/v1/catalog.json": []}
+        for path, obligations in cases.items():
+            with self.subTest(path=path):
+                plan = self.plan(path)
+                self.assertEqual((obligations, True, True), (plan["obligations"], plan["quint"], plan["lean"]))
+        self.assertEqual(["b.full"], self.plan("apps/q/lib/q.ex")["obligations"], "a mutant's target")
+
+    def test_each_link_reads_its_own_roots_and_runs_its_own_jobs(self):
+        """FormalVectorsMain serves a sameness link and a vector link, each with or without the other, the
+        conformance root only a vector link. A static conformance link runs the conformance job, not the
+        vectors job; a vector link without sameness runs both."""
+        static = {k: v for k, v in CONFORMANCE.items() if k not in lib.VECTOR_FIELDS} | {
+            "kind": "static", "static_checks": [{"kind": "xref_absence", "spec": "x"}],
+            "mutants": "formal/mutants/b.static.json"}
+        self.write(static["mutants"], json.dumps({**MUTANTS, "obligation": "b.static"}))
+        same = obligation(level="agreed", quint=QUINT_BLOCK, lean=DUAL_LEAN, sameness=SAMENESS)
+        vec = {k: v for k, v in deepcopy(FULL).items() if k != "sameness"}
+        self.registry = {**self.registry, "obligations": {**self.registry["obligations"], "b.same": same,
+                                                          "b.static": {**same, "conformance": static}, "b.vec": vec}}
+        linked = ["b.full", "b.same", "b.static"]
+        self.assertEqual([*linked, "b.vec"], self.plan("formal/lean/FormalVectorsMain.lean")["obligations"])
+        self.assertEqual(["b.full", "b.vec"], self.plan("formal/lean/BizKitVectorsSelfTest.lean")["obligations"])
+        plan = self.plan("apps/b/lib/b.ex")
+        self.assertEqual((["b.full", "b.m", "b.same", "b.static", "b.vec"], linked, ["b.full", "b.vec"],
+                          ["b.full", "b.static", "b.vec"]),
+                         (plan["obligations"], plan["sameness"], plan["vectors"], plan["conformance"]))
+
+    def test_the_shared_harness_affects_every_obligation(self):
+        for path in ("formal/registry.json", "formal/vectors/check.sh", "formal/vectors/formal_vectors.ex",
+                     "formal/sameness/shape.py", "formal/mutants/run.py", "formal/lean/lakefile.toml",
+                     "formal/lean/lake-manifest.json", "formal/lean/lean-toolchain",
+                     "formal/lean/install-toolchain.sh", "scripts/formal_registry.py",
+                     "scripts/formal_registry_audit.py", "scripts/quint-evaluator.sh", "tools/ci_impact_selector.py",
+                     "tools/merchant_pilot/formal/install_apalache.sh", ".github/workflows/formal-coverage.yml"):
+            with self.subTest(path=path):
+                self.assertEqual(EVERY, self.plan(path)["obligations"])
+
+    def test_scf_cores_code_runs_the_quint_and_lean_jobs(self):
+        """The Lean job replays SCF runtime observations from apps/scf_core."""
+        plan = self.plan("apps/scf_core/lib/scf_core/ledger.ex")
+        self.assertEqual(([], True, True), (plan["obligations"], plan["quint"], plan["lean"]))
+
+    def test_all_selects_everything_and_mutation_follows_its_own_change(self):
+        everything = module.affected_plan(self.root, self.registry, None, None)
+        self.assertEqual({**B_PLAN, "obligations": EVERY, "quint": True, "lean": True}, everything)
+        nightly = module.affected_plan(self.root, self.registry, None, ["apps/zz/lib/zz.ex"])
+        self.assertEqual({**everything, "mutation": []}, nightly)
+
+    def test_mutants_run_in_shards_of_the_toolchains_they_need(self):
+        kinds = ["lean", "conjunct", "adapter", "quint", "code"]
+        file = {**MUTANTS, "mutants": [mutant(f"M{i}", k, "x", {"killed_by": "VC_T"}) for i, k in enumerate(kinds)]}
+        self.assertEqual([("code,adapter", "b.full-code-adapter"), ("quint,conjunct", "b.full-quint-conjunct"),
+                          ("lean", "b.full-lean")],
+                         [(s["kinds"], s["shard"]) for s in module.mutant_shards("b.full", file)])
+        self.assertEqual(["quint,conjunct"],
+                         [s["kinds"] for s in module.mutant_shards("b.full", {**file, "mutants": file["mutants"][1:2]})])
+
+    def test_the_runners_build_toolchains_alone_group_the_kinds(self):
+        """formal/mutants/run.py's BUILD_TOOLCHAIN: a kind another toolchain builds moves to its shard."""
+        kinds = ["code", "adapter", "quint", "conjunct", "lean"]
+        file = {**MUTANTS, "mutants": [mutant(f"M{i}", k, "x", {"killed_by": "kernel"}) for i, k in enumerate(kinds)]}
+        with mock.patch.dict(module.runner().BUILD_TOOLCHAIN, conjunct="lean"):
+            self.assertEqual([("code,adapter", "b.full-code-adapter"), ("quint", "b.full-quint"),
+                              ("conjunct,lean", "b.full-conjunct-lean")],
+                             [(s["kinds"], s["shard"]) for s in module.mutant_shards("b.full", file)])
+
+    def test_each_shard_flags_the_toolchains_its_mutants_builds_and_links_run_on(self):
+        """The mutation job installs only those (formal/mutants/run.py toolchains): mix for code and adapter
+        builds and the conformance test, Lean for Lean builds and the kernel check, Quint for Quint builds
+        and quint verify, and both for the sameness links."""
+        file = {**MUTANTS, "mutants": [mutant("E1", "code", "x", {"killed_by": "VC_T"}),
+                                       mutant("A1", "adapter", "x", {"killed_by": "SEC"}),
+                                       mutant("N1", "conjunct", "x", {"killed_by": "quint_verify"}),
+                                       mutant("L1", "lean", "x", {"killed_by": "kernel"})]}
+        flags = lambda shards: [(s["kinds"], s["beam"], s["lean"], s["quint"]) for s in shards]
+        self.assertEqual([("code,adapter", True, False, False), ("quint,conjunct", False, False, True),
+                          ("lean", False, True, False)], flags(module.mutant_shards("b.full", file)))
+        file["mutants"] += [mutant("Q1", "quint", "x", {"killed_by": "local"}),
+                            mutant("L2", "lean", "x", {"equivalent": "x"})]
+        self.assertEqual([("code,adapter", True, False, False), ("quint,conjunct", False, True, True),
+                          ("lean", False, True, True)], flags(module.mutant_shards("b.full", file)))
+
+    def test_the_key_fences_code_shards_install_beam_alone(self):
+        """Their Quint, conjunct and Lean mutants are judged by sameness links, which run Lean and Quint."""
+        registry = lib.parse((ROOT / lib.REGISTRY).read_text(encoding="utf-8"))
+        shards = [{k: s[k] for k in ("shard", "beam", "lean", "quint")}
+                  for ob, file in module.mutant_files(ROOT, registry).items() for s in module.mutant_shards(ob, file)]
+        self.assertEqual([{"shard": f"{ob}-{kinds}", "beam": beam, "lean": not beam, "quint": not beam}
+                          for ob in ("coop_substrate.key_fence", "restaurant_core.key_fence")
+                          for kinds, beam in (("code-adapter", True), ("quint-conjunct", False), ("lean", False))],
+                         shards)
+
+    def test_without_the_umbrella_graph_any_app_path_affects_every_obligation(self):
+        self.write("apps/b/mix.exs", 'defmodule B.MixProject do\n  def project, do: [app: :b, deps: '
+                                     '[{:coop, path: "../coop", in_umbrella: true}]]\nend\n')
+        plan = self.plan("apps/zz/lib/zz.ex")
+        self.assertEqual((EVERY, False, False), (plan["obligations"], plan["quint"], plan["lean"]))
+        self.assertEqual([], self.plan("apps/zz/test/zz_test.exs")["obligations"])
+        self.assertEqual(1, len(plan["warnings"]), plan["warnings"])
+        self.assertIn("unrecognized in_umbrella dependency syntax", plan["warnings"][0])
+
+    def cli(self, *args):
+        return subprocess.run([sys.executable, "-I", str(source), "--root", str(self.root), *args],
+                              capture_output=True, text=True)
+
+    def git(self, *args):
+        subprocess.run(["git", "-C", str(self.root), "-c", "user.email=t@t", "-c", "user.name=t", *args],
+                       check=True, capture_output=True)
+
+    def test_the_cli_plans_the_change_since_the_merge_base_into_github_outputs(self):
+        """Both sides of a rename count, and a change on the base after the merge base does not."""
+        self.write(lib.REGISTRY, json.dumps(self.registry))
+        self.git("init", "-q")
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "base")
+        self.git("branch", "upstream")
+        (self.root / "apps/zz/lib").mkdir(parents=True)
+        self.git("mv", "apps/b/lib/b.ex", "apps/zz/lib/b.ex")
+        self.git("commit", "-q", "-m", "move b")
+        self.git("checkout", "-q", "upstream")
+        self.write("formal/vectors/check.sh", "# changed on the base\n")
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "harness")
+        self.git("checkout", "-q", "-")
+        out = self.root / "github_output"
+        out.write_text("earlier=1\n")
+        result = self.cli("--affected", "upstream", "--github-output", str(out))
+        self.assertEqual((0, ""), (result.returncode, result.stderr))
+        report = json.loads(result.stdout)
+        self.assertEqual((["apps/b/lib/b.ex", "apps/zz/lib/b.ex"], B_PLAN["obligations"]),
+                         (report["changed"], report["obligations"]))
+        self.assertEqual("earlier=1\nobligations=b.full b.m\nquint=false\nlean=false\n"
+                         "sameness=true\nsameness_obligations=b.full\nvectors=true\nvectors_obligations=b.full\n"
+                         "conformance=true\nconformance_obligations=b.full\nmutation=true\n"
+                         'mutation_matrix={"include":[{"obligation":"b.full","kinds":"code,adapter",'
+                         '"shard":"b.full-code-adapter","beam":true,"lean":false,"quint":false}]}\n', out.read_text())
+        out.write_text("")
+        everything = json.loads(self.cli("--affected", "all", "--mutation-base", "HEAD", "--github-output",
+                                         str(out)).stdout)
+        self.assertEqual((None, EVERY, []), (everything["changed"], everything["obligations"], everything["mutation"]))
+        self.assertIn("\nmutation=false\nmutation_matrix={\"include\":[]}\n", out.read_text())
+
+    def test_the_cli_fails_closed_on_an_unresolvable_base_and_needs_affected(self):
+        self.write(lib.REGISTRY, json.dumps(self.registry))
+        self.git("init", "-q")
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "base")
+        out = self.root / "github_output"
+        for args in (["--affected", "refs/nope"], ["--affected", "HEAD", "--mutation-base", ""], ["--affected", ""],
+                     ["--affected", "", "--mutation-base", "HEAD"]):
+            with self.subTest(args=args):
+                result = self.cli(*args, "--github-output", str(out))
+                self.assertEqual((1, "", False), (result.returncode, result.stdout, out.exists()))
+                self.assertIn("cannot resolve", result.stderr)
+        for flag in ("--mutation-base", "--github-output"):
+            with self.subTest(flag=flag):
+                result = self.cli(flag, "x")
+                self.assertEqual(2, result.returncode)
+                self.assertIn(f"{flag} needs --affected", result.stderr)
+
+
+ROOT = source.parents[1]
+WORKFLOW = ".github/workflows/formal-coverage.yml"
+_inventory = spec_from_file_location("ci_workflow_inventory", ROOT / "tools/ci_workflow_inventory.py")
+inventory = module_from_spec(_inventory)
+_inventory.loader.exec_module(inventory)
+
+
+def filter_matches(pattern, path):
+    """A GitHub Actions path filter as the workflow writes them: `**` matches any characters, `*` any
+    but `/`; the filters use no other special character."""
+    if set("?+[]!") & set(pattern):
+        raise ValueError(f"unsupported path filter {pattern}")
+    tokens = re.findall(r"\*\*|\*|[^*]+", pattern)
+    return re.fullmatch("".join({"**": ".*", "*": "[^/]*"}.get(t, re.escape(t)) for t in tokens), path) is not None
+
+
+def trigger_paths(text, event):
+    """The `paths` entries of an event of the workflow's `on:` block, in order."""
+    lines = text.split("\n")
+    block = list(takewhile(lambda line: line.startswith("    ") or not line, lines[lines.index(f"  {event}:") + 1:]))
+    entries = block[block.index("    paths:") + 1:]
+    return [line.removeprefix("      - ").strip('"') for line in takewhile(lambda l: l.startswith("      - "), entries)]
+
+
+def workflow_jobs(text):
+    """{job: its text} of a workflow's jobs."""
+    parts = re.split(r"^  ([\w-]+):\n", text.split("\njobs:\n", 1)[1], flags=re.M)
+    return dict(zip(parts[1::2], parts[2::2]))
+
+
+def steps(job):
+    """A job's steps as the workflow writes them: {key: value} per `      - ` item, `env` and `with` as
+    {name: value}, a `run: |` block as its text."""
+    found = []
+    for item in re.split(r"(?m)^      - ", job.split("\n    steps:\n", 1)[1])[1:]:
+        step, key, block = {}, None, False
+        for line in ("        " + item).split("\n"):
+            if field := re.fullmatch(r"        ([\w-]+):(?: (.*))?", line):
+                key, block = field[1], field[2] == "|"
+                step[key] = {} if field[2] is None else "" if block else field[2]
+            elif block and (line.startswith("          ") or not line):
+                step[key] += line[10:] + "\n"
+            elif isinstance(step.get(key), dict) and (entry := re.fullmatch(r"          ([\w-]+): (.*)", line)):
+                step[key][entry[1]] = entry[2]
+        found.append(step)
+    return found
+
+
+def resolve(text, expressions):
+    """`text` with each `${{ <expression> }}` replaced by its value in `expressions` (KeyError on any other)."""
+    return re.sub(r"\$\{\{ (.+?) \}\}", lambda m: expressions[m[1]], text)
+
+
+def run_step(step, cwd, expressions, **env):
+    """A step's `run` as GitHub runs it (bash -eo pipefail) in `cwd`, which holds GITHUB_OUTPUT and is
+    RUNNER_TEMP, its env and script resolved against `expressions`."""
+    return subprocess.run(["bash", "-eo", "pipefail", "-c", resolve(step["run"], expressions)], cwd=cwd,
+                          capture_output=True, text=True,
+                          env={"PATH": os.environ["PATH"], "GITHUB_OUTPUT": f"{cwd}/out", "RUNNER_TEMP": str(cwd),
+                               **{k: resolve(v, expressions) for k, v in step.get("env", {}).items()}, **env})
+
+
+def fake(path, text):
+    """An executable file at `path`."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text)
+    path.chmod(0o755)
+
+
+class WorkflowTest(unittest.TestCase):
+    """A13: formal-coverage.yml runs on a change to any file an obligation's links read, its path
+    filters as tools/ci_workflow_inventory.py parses them, and every job keeps the repo's CI rules (§3.6).
+    The dispatch pilot's formal job has time for the Lean check the registry's modules grow, and each
+    mutation shard for its mutants."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.text = (ROOT / WORKFLOW).read_text(encoding="utf-8")
+
+    def jobs(self):
+        return workflow_jobs(self.text)
+
+    def step(self, job, name):
+        """The one step of `job` whose id is `name` or whose name starts with it."""
+        [found] = [s for s in steps(self.jobs()[job]) if name in (s.get("id"), s.get("name", "")[:len(name)])]
+        return found
+
+    def test_the_path_filters_cover_every_path_the_registry_references(self):
+        """Every file the registry's links read, the harness and every tracked file --affected counts as
+        its app's (APP_FILES): each change the plan would act on runs the workflow."""
+        record = inventory.inspect_workflow(ROOT / WORKFLOW)
+        self.assertEqual("parsed", record["status"], record.get("reason"))
+        self.assertEqual(["pull_request", "push", "schedule", "workflow_dispatch"], record["events"])
+        patterns = trigger_paths(self.text, "pull_request")
+        self.assertEqual(sorted(set(patterns)), record["pr_path_patterns"])
+        self.assertEqual(patterns, trigger_paths(self.text, "push"))
+        registry = lib.parse((ROOT / lib.REGISTRY).read_text(encoding="utf-8"))
+        tracked = subprocess.run(["git", "-C", str(ROOT), "ls-files"], check=True, capture_output=True,
+                                 text=True).stdout.splitlines()
+        paths = module.referenced_paths(ROOT, registry) | {p for p in tracked if module.harness(p)
+                                                           or module.APP_FILES.fullmatch(p)}
+        self.assertLessEqual({"apps/coop_substrate/test/fixtures/formal/key_fence.vec", "formal/mutants/run.py",
+                              "apps/dispatch_core/lib/dispatch_core/admission.ex", "formal/lean/BizKitVectorFile.lean",
+                              "tools/ci_impact_selector.py", "apps/order_core/mix.exs",
+                              "apps/restaurant_core/test/formal/formal_vectors.ex"}, paths)
+        self.assertEqual([], sorted(p for p in paths if not any(filter_matches(f, p) for f in patterns)))
+
+    def test_the_filters_cover_each_script_test_the_workflow_runs(self):
+        """A change to the registry's tests or the Quint evaluator installer's runs them."""
+        tests = re.findall(r"discover -s (scripts/tests) -p '([^']+)'", self.text)
+        self.assertEqual([("scripts/tests", "test_formal_registry*.py"), ("scripts/tests", "test_quint_evaluator.py")],
+                         tests)
+        self.assertEqual([], [f"{d}/{p}" for d, p in tests if f"{d}/{p}" not in trigger_paths(self.text, "pull_request")])
+
+    def test_the_pilots_formal_job_and_each_mutation_shard_have_time_for_their_checks(self):
+        """proof-bank-dispatch-pilot.yml's `formal` job runs formal/lean/check.sh, every module the
+        registry's links add included (about 39 minutes on CI), then formal/quint/check.sh (about 9). A
+        change to it runs this test: the path filters name it. A mutation shard builds and judges each of
+        its mutants: restaurant_core.key_fence's Quint and conjunct shard took 37.3 and 42.9 minutes on CI,
+        and a nightly or weekly run that times out on main holds back its head's deploy (formal/README.md)."""
+        pilot = ".github/workflows/proof-bank-dispatch-pilot.yml"
+        formal = workflow_jobs((ROOT / pilot).read_text(encoding="utf-8"))["formal"]
+        self.assertLess(formal.index("run: bash formal/lean/check.sh"), formal.index("run: bash formal/quint/check.sh"))
+        for workflow, job in ((pilot, "formal"), (WORKFLOW, "mutation")):
+            with self.subTest(workflow=workflow, job=job):
+                text = workflow_jobs((ROOT / workflow).read_text(encoding="utf-8"))[job]
+                self.assertGreaterEqual(int(re.search(r"(?m)^    timeout-minutes: (\d+)$", text)[1]), 75)
+        self.assertIn(pilot, trigger_paths(self.text, "pull_request"))
+
+    def test_the_lean_jobs_app_fixtures_are_those_its_scripts_read(self):
+        """--affected runs the Quint and Lean jobs on a change to them (LEAN_FIXTURES): every app file a
+        formal/lean script names, but scf_core's, whose every change runs both."""
+        named = {path for script in (ROOT / "formal/lean").glob("*.sh")
+                 for path in re.findall(r"\.\./\.\./(apps/[^\s\"']+)", script.read_text(encoding="utf-8"))}
+        self.assertEqual(sorted(p for p in named if not p.startswith("apps/scf_core/")), sorted(module.LEAN_FIXTURES))
+
+    def test_filters_match_as_github_does(self):
+        for pattern, path, matches in [
+                ("formal/**", "formal/quint/obligations/coop_substrate.qnt", True),
+                ("apps/*/lib/**", "apps/coop_substrate/lib/coop_substrate/key_fence.ex", True),
+                ("apps/*/lib/**", "apps/coop_substrate/test/formal/key_fence_vectors_test.exs", False),
+                ("apps/*/test/formal/**", "apps/coop_substrate/test/support/data_case.ex", False),
+                ("apps/*/mix.exs", "apps/coop_substrate/deps/x/mix.exs", False),
+                ("scripts/formal_registry*.py", "scripts/formal_registry_audit.py", True),
+                ("scripts/formal_registry*.py", "scripts/formal_registry/x.py", False)]:
+            with self.subTest(pattern=pattern, path=path):
+                self.assertEqual(matches, filter_matches(pattern, path))
+
+    def test_the_plan_step_takes_each_events_base(self):
+        """A pull request's change since its target branch, a push's since the previous head; a scheduled
+        run every obligation, the nightly one mutating what changed in the last day; a dispatch its scope.
+        Any other event has no plan."""
+        plan = self.step("plan", "plan")
+        unset = dict.fromkeys(("github.event_name", "github.event.schedule", "inputs.scope", "github.base_ref",
+                               "github.event.before", "github.event.repository.default_branch"), "")
+        with TemporaryDirectory() as tmp:
+            fake(Path(tmp) / "scripts/formal_registry_audit.py", "import sys\nprint(*sys.argv[1:])\n")
+            git = ["git", "-C", tmp, "-c", "user.email=t@t", "-c", "user.name=t"]
+            subprocess.run([*git, "init", "-q"], check=True)
+            # A 24-hour window takes the 36-hour-old commit, a 48-hour one the 72-hour-old and a 12-hour one
+            # or HEAD~1 the 18-hour-old.
+            for days in (3, 1.5, 0.75, 0):
+                stamp = f"@{int(time.time() - days * 86400)} +0000"
+                subprocess.run([*git, "commit", "-q", "--allow-empty", "-m", str(days)], check=True,
+                               env={**os.environ, "GIT_AUTHOR_DATE": stamp, "GIT_COMMITTER_DATE": stamp})
+            day_old = subprocess.run([*git, "rev-parse", "HEAD~2"], check=True, capture_output=True,
+                                     text=True).stdout.strip()
+            for event, bases in [
+                    ({"github.event_name": "pull_request", "github.base_ref": "main"}, ("origin/main", "origin/main")),
+                    ({"github.event_name": "push", "github.event.before": "abc"}, ("abc", "abc")),
+                    ({"github.event_name": "schedule", "github.event.schedule": "41 4 * * 0"}, ("all", "all")),
+                    ({"github.event_name": "schedule", "github.event.schedule": "23 2 * * *"}, ("all", day_old)),
+                    ({"github.event_name": "workflow_dispatch", "inputs.scope": "all"}, ("all", "all")),
+                    ({"github.event_name": "workflow_dispatch", "inputs.scope": "affected",
+                      "github.event.repository.default_branch": "main"}, ("origin/main", "origin/main")),
+                    ({"github.event_name": "merge_group"}, None)]:
+                with self.subTest(event=event):
+                    run = run_step(plan, tmp, {**unset, **event})
+                    printed = bases and "--affected {} --mutation-base {} --github-output {}/out\n".format(*bases, tmp)
+                    self.assertEqual((1, "") if bases is None else (0, printed), (run.returncode, run.stdout),
+                                     run.stderr)
+
+    def test_every_job_follows_the_repo_ci_rules(self):
+        """ubuntu-24.04 with a timeout; each action pinned to a full SHA with its version; the literal head
+        checked out without persisted credentials, its SHA logged and verified. A pull request's newer run
+        cancels its older one; each push to main has a group of its own, as a newer push would cancel its
+        pending run, whose change no later run plans."""
+        self.assertIn("\npermissions:\n  contents: read\n", self.text)
+        self.assertIn("\nconcurrency:\n  group: ${{ github.workflow }}-${{ github.event_name }}-${{ "
+                      "github.event.pull_request.number || (github.event_name == 'push' && github.sha) "
+                      "|| github.ref }}\n  cancel-in-progress: ${{ github.event_name == 'pull_request' }}\n", self.text)
+        for job, text in self.jobs().items():
+            if "    uses: ./.github/workflows/" in text:
+                continue  # a reusable workflow, which keeps these rules itself
+            with self.subTest(job=job):
+                self.assertRegex(text, r"(?m)^    runs-on: ubuntu-24\.04\n(?:.*\n)*    timeout-minutes: \d+$")
+                for uses in re.findall(r"uses: (.*)", text):
+                    self.assertRegex(uses, r"^[\w-]+/[\w-]+@[0-9a-f]{40} # v\d+\.\d+\.\d+$")
+                [checkout] = text.split("uses: actions/checkout@")[1:]
+                step = checkout.split("\n      - ")[0]
+                self.assertIn("ref: ${{ github.event.pull_request.head.sha || github.sha }}", step)
+                self.assertIn("persist-credentials: false", step)
+                self.assertIn('echo "source revision $EXPECTED_SOURCE"\n'
+                              '          test "$(git rev-parse HEAD)" = "$EXPECTED_SOURCE"\n', text)
+
+    def test_each_job_runs_its_link_on_the_planned_obligations(self):
+        """Each job's condition, then the commands it must run, in order."""
+        expected = {
+            "plan": ("", ["fetch-depth: 0", "--affected", '--github-output "$GITHUB_OUTPUT"']),
+            "ratchet": ("", ["-p 'test_formal_registry*.py'", "-p 'test_quint_evaluator.py'", "--base-ref"]),
+            "quint-obligations": ("needs.plan.outputs.quint == 'true'", ["bash formal/check_coverage.sh --self-test",
+                                                                          "bash formal/check_coverage.sh\n"]),
+            "lean-shards": ("needs.plan.outputs.lean == 'true'", ["uses: ./.github/workflows/lean-proof-shards.yml"]),
+            "lean-obligations": ("${{ always() && needs.plan.outputs.lean == 'true' }}", [
+                "needs: [plan, lean-shards]", "RESULT: ${{ needs.lean-shards.result }}", 'test "$RESULT" = success',
+                "--emit-pins", "lake env lean -DwarningAsError=true"]),
+            "sameness": ("needs.plan.outputs.sameness == 'true'", [
+                "install_apalache.sh", "OBLIGATIONS: ${{ needs.plan.outputs.sameness_obligations }}",
+                "bash formal/sameness/check.sh $OBLIGATIONS"]),
+            "vectors": ("needs.plan.outputs.vectors == 'true'", [
+                "bash formal/vectors/check.sh --self-test", "OBLIGATIONS: ${{ needs.plan.outputs.vectors_obligations }}",
+                "[[ $EVENT == pull_request ]] || replay=(--replay)", 'bash formal/vectors/check.sh "${replay[@]}" $OBLIGATIONS']),
+            "conformance": ("needs.plan.outputs.conformance == 'true'", [
+                "image: postgres:16", "mix deps.get --check-locked",
+                "OBLIGATIONS: ${{ needs.plan.outputs.conformance_obligations }}", "--plan conformance",
+                'BIZKIT_FORMAL=1 BIZKIT_FORMAL_RECEIPTS="$receipts" mix test', "--check-receipts",
+                '--head "$EXPECTED_SOURCE"']),
+            "mutation": ("needs.plan.outputs.mutation == 'true'", [
+                "name: mutation (${{ matrix.shard }})", "matrix: ${{ fromJSON(needs.plan.outputs.mutation_matrix) }}",
+                "image: ${{ matrix.beam && 'postgres:16' || '' }}",
+                "install_apalache.sh", "mix deps.get --check-locked", 'formal/mutants/run.py --obligations "$OBLIGATION"',
+                '--kinds "$KINDS"', "if: always()", "mutants-${{ matrix.shard }}"])}
+        jobs = self.jobs()
+        self.assertEqual(sorted(expected), sorted(jobs))
+        for job, (condition, commands) in expected.items():
+            with self.subTest(job=job):
+                text = jobs[job]
+                self.assertEqual([f"if: {condition}"] if condition else [],
+                                 re.findall(r"^    (if: .*)$", text, re.M))
+                positions = [text.find(command) for command in commands]
+                self.assertNotIn(-1, positions, [c for c, p in zip(commands, positions) if p < 0])
+                self.assertEqual(sorted(positions), positions)
+                if job != "plan" and job != "ratchet" and job != "lean-obligations":
+                    self.assertIn("needs: plan\n", text)
+
+    def test_each_link_step_passes_the_planned_obligations_to_its_tool(self):
+        """The sameness, vectors and mutation steps run as GitHub runs them, each against a fake of its
+        tool that prints its arguments: the plan's obligations, --replay off pull requests, a shard's
+        obligation and kinds, its outcomes where the artifact upload reads them."""
+        planned = {"needs.plan.outputs.sameness_obligations": "b.x c.y",
+                   "needs.plan.outputs.vectors_obligations": "b.x c.y",
+                   "matrix.obligation": "b.x", "matrix.kinds": "quint,conjunct"}
+        cases = [("sameness", "Lean ≡ Quint", "formal/sameness/check.sh", "pull_request", "b.x c.y"),
+                 *(("vectors", "Fresh vectors", "formal/vectors/check.sh", event, args) for event, args in (
+                     ("pull_request", "b.x c.y"), ("push", "--replay b.x c.y"), ("schedule", "--replay b.x c.y"),
+                     ("workflow_dispatch", "--replay b.x c.y"))),
+                 ("mutation", "Mutants of", "formal/mutants/run.py", "push",
+                  "--obligations b.x --kinds quint,conjunct --out {tmp}/mutants.jsonl")]
+        for job, name, tool, event, args in cases:
+            with self.subTest(job=job, event=event), TemporaryDirectory() as tmp:
+                fake(Path(tmp) / tool, "import sys\nprint(*sys.argv[1:])\n" if tool.endswith(".py") else 'echo "$*"\n')
+                run = run_step(self.step(job, name), tmp, {**planned, "github.event_name": event})
+                self.assertEqual((0, args.format(tmp=tmp) + "\n"), (run.returncode, run.stdout), run.stderr)
+        [upload] = [s for s in steps(self.jobs()["mutation"])
+                    if s.get("uses", "").startswith("actions/upload-artifact@")]
+        self.assertEqual(("always()", "/t/mutants.jsonl"),
+                         (upload["if"], resolve(upload["with"]["path"], {"runner.temp": "/t"})))
+
+    def test_a_mutation_shard_installs_each_toolchain_only_on_its_flag(self):
+        """The plan flags the toolchains a shard's builds and links run on (run.py TOOLCHAINS): Lean's
+        cache and install, Node and Quint with its evaluator and Apalache, the BEAM and the locked deps."""
+        gates = [("actions/checkout@", None), ("Require exact source revision", None),
+                 ("Restore archive cache", "matrix.lean"), ("Install checksum-pinned Lean", "matrix.lean"),
+                 ("actions/setup-node@", "matrix.quint"), ("Install version-pinned Quint", "matrix.quint"),
+                 ("erlef/setup-beam@", "matrix.beam"), ("mix deps.get --check-locked", "matrix.beam"),
+                 ("Mutants of", None), ("actions/upload-artifact@", "always()")]
+        found = [(s.get("name") or s.get("uses") or s["run"], s.get("if")) for s in steps(self.jobs()["mutation"])]
+        self.assertEqual(gates, [(label[:len(prefix)], gate) for (label, gate), (prefix, _) in zip(found, gates)])
+        self.assertEqual(len(gates), len(found))
+        self.assertEqual({f"matrix.{tool}" for tool in module.runner().TOOLCHAINS},
+                         {gate for _, gate in gates if gate and gate.startswith("matrix.")})
+
+    def test_a_mutation_shard_starts_postgres_only_on_the_conformance_tests_flag(self):
+        """The conformance job's service, its image empty, which starts none, unless the shard's mutants are
+        judged by the conformance test (run.py LINK_TOOLCHAINS)."""
+        [toolchain] = module.runner().LINK_TOOLCHAINS["conformance"]
+        services = {job: text.split("\n    services:\n", 1)[1].split("\n    env:\n", 1)[0]
+                    for job, text in self.jobs().items() if job in ("conformance", "mutation")}
+        self.assertEqual(services["conformance"].replace(
+            "image: postgres:16", f"image: ${{{{ matrix.{toolchain} && 'postgres:16' || '' }}}}"), services["mutation"])
+
+    def test_the_conformance_job_replays_each_link_and_checks_the_vector_links_receipts(self):
+        """Each planned link's test runs in its app with receipts on (a fake mix logs it); then, on the
+        plan's vectors flag, the receipts of the vector links it names are checked at the literal head."""
+        links = ["coop_substrate.key_fence", "restaurant_core.key_fence"]
+        plan = subprocess.run([sys.executable, "-I", str(source), "--plan", "conformance"], cwd=ROOT, check=True,
+                              capture_output=True, text=True).stdout
+        replay, receipts = (self.step("conformance", name) for name in ("Replay each link", "Receipts at the literal"))
+        self.assertEqual("needs.plan.outputs.vectors == 'true'", receipts["if"])
+        with TemporaryDirectory() as tmp:
+            root, log = Path(tmp), Path(tmp) / "mix.log"
+            fake(root / "bin/mix", 'echo "${PWD#$ROOT/} $* $BIZKIT_FORMAL $BIZKIT_FORMAL_RECEIPTS" >>"$MIX_LOG"\n'
+                                   'exit "${MIX_STATUS:-0}"\n')
+            for ob in links:
+                (root / "apps" / ob.split(".")[0]).mkdir(parents=True)
+            env = {"PATH": f"{root}/bin:{os.environ['PATH']}", "ROOT": tmp, "MIX_LOG": str(log)}
+            fake(root / "scripts/formal_registry_audit.py",
+                 f"import sys\nassert sys.argv[1:] == ['--plan', 'conformance']\nprint({plan!r}, end='')\n")
+            run = run_step(replay, tmp, {"needs.plan.outputs.conformance_obligations": " ".join(links)}, **env)
+            self.assertEqual(0, run.returncode, run.stderr)
+            self.assertEqual([f"apps/{ob.split('.')[0]} test test/formal/key_fence_vectors_test.exs "
+                              f"--warnings-as-errors 1 {tmp}/formal-receipts" for ob in links],
+                             log.read_text().splitlines())
+            for obligations, status, error in ((links[0], "1", ""), ("a.none", "0", "a.none has no conformance link")):
+                with self.subTest(obligations=obligations, status=status):
+                    run = run_step(replay, tmp, {"needs.plan.outputs.conformance_obligations": obligations},
+                                   **env, MIX_STATUS=status)
+                    self.assertNotEqual(0, run.returncode)
+                    self.assertIn(error, run.stderr)
+            fake(root / "scripts/formal_registry_audit.py", "import sys\nprint(*sys.argv[1:])\n")
+            run = run_step(receipts, tmp, {"needs.plan.outputs.vectors_obligations": " ".join(links),
+                                           "github.event.pull_request.head.sha || github.sha": "abc"})
+            printed = f"--check-receipts {tmp}/formal-receipts --head abc --obligations {','.join(links)}\n"
+            self.assertEqual((0, printed), (run.returncode, run.stdout), run.stderr)
 
 
 if __name__ == "__main__":

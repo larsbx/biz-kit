@@ -304,6 +304,23 @@ class RunnerTest(Fixture):
         quint = mutant("Q1", kind="quint", expect={"equivalent": "x"})
         self.assertEqual("survived", self.run_mutants([quint], Fake())[0]["status"])
 
+    def test_a_mutant_of_any_kind_the_conformance_test_judges_runs_against_a_copy_of_the_checkouts_deps(self):
+        """The conformance test is `mix test` in the worktree, whatever the mutant's kind (run.py toolchains)."""
+        seen = []
+
+        class Deps(Fake):
+            def link(self, group, ob, o, tree, mutant):
+                seen.append((group, mutant, (tree / DEP).is_file()))
+                return super().link(group, ob, o, tree, mutant)
+
+        lean = mutant("L1", kind="lean", target=LEAN, anchor=":= n + 1", replacement=":= n + 2",
+                      expect={"killed_by": "VC_T"})
+        self.run_mutants([lean], Deps())
+        self.assertEqual([("conformance", None, True), ("conformance", "L1", True)], seen)
+        shutil.rmtree(self.repo / "deps")
+        with self.assertRaisesRegex(run.RunnerError, "mix deps.get"):
+            self.run_mutants([lean], Fake())
+
 
 class ToolsTest(unittest.TestCase):
     def test_mix_runs_in_the_worktree_app_with_the_worktrees_own_deps_and_build(self):
@@ -373,6 +390,47 @@ class ToolsTest(unittest.TestCase):
                 "module": "BizKitKeyFenceCheck", "theorem": f"BizKitKeyFence.Conformance.{theorem}"}}}, tree, "L1")
                 for theorem in ("coop_vectors_hold", "restaurant_vectors_hold")}
         self.assertEqual({"coop_vectors_hold": set(), "restaurant_vectors_hold": {"kernel"}}, outcome)
+
+    def test_mutants_need_the_toolchains_of_their_builds_and_of_the_links_that_judge_them(self):
+        """What the CI mutation job installs for a shard: each mutant's build, and the link its
+        expectation names or, if it names none, every link of its kind."""
+        cases = [([mutant("E1"), mutant("A1", kind="adapter", expect={"killed_by": "SEC"})], {"beam"}),
+                 ([mutant("L1", kind="lean", expect={"killed_by": "kernel"})], {"lean"}),
+                 ([mutant("N1", kind="conjunct", expect={"killed_by": "quint_verify"}, guard=0),
+                   mutant("N2", kind="conjunct", expect={"equivalent": "redundant invariant conjunct"})], {"quint"}),
+                 ([mutant("Q1", kind="quint", expect={"killed_by": "local"})], {"lean", "quint"}),
+                 ([mutant("Q2", kind="quint", expect={"equivalent": "x"})], {"lean", "quint"}),
+                 ([mutant("L2", kind="lean", expect={"model_gap": "x"})], {"lean", "quint"}),
+                 ([mutant("L3", kind="lean", expect={"killed_by": "VC_T"})], {"beam", "lean"}),
+                 ([mutant("E2", expect={"killed_by": "S1"})], {"beam", "lean", "quint"}), ([], set())]
+        for mutants, toolchains in cases:
+            with self.subTest(mutants=[m["id"] for m in mutants]):
+                self.assertEqual(toolchains, run.toolchains(mutants))
+
+    def test_each_build_and_link_runs_on_its_listed_toolchain(self):
+        """mix for code and adapter builds and the conformance test, lake for Lean builds and the
+        kernel check, quint for Quint builds and quint verify; the sameness links' check.sh builds
+        formal_vectors with lake and runs quint."""
+        calls, tree, programs = [], Path("/w/tree"), {"mix": "beam", "lake": "lean", "/q/quint": "quint"}
+        q = {"file": "formal/quint/b.qnt", "main": "b", "control": "b_control", "invariant": "obligation", "max_steps": 3}
+        o = {"app": "b", "quint": q, "conformance": {"test": "apps/b/test/formal/b_test.exs",
+                                                     "kernel_check": {"module": "BizKitBCheck", "theorem": "B.holds"}}}
+        with mock.patch.dict(os.environ, {"QUINT": "/q/quint"}):
+            tools = run.Tools(60)
+        tools.sh = lambda cmd, cwd, env=None: calls.append(cmd[0]) or (0, "[ok] No violation found (1s).\n")
+        for kind, toolchain in run.BUILD_TOOLCHAIN.items():
+            self.assertIsNone(tools.build(kind, "b.full", o, tree, "formal/lean/BizKitB.lean"))
+            self.assertEqual((kind, toolchain), (kind, programs[calls.pop()]))
+        for link in ("conformance", "kernel", "quint_verify", "quint_control"):
+            self.assertEqual(set(), tools.link(link, "b.full", o, tree, "M1"))
+            self.assertEqual((link, {programs[calls.pop()]}), (link, run.LINK_TOOLCHAINS[link]))
+        check = (ROOT / "formal/sameness/check.sh").read_text(encoding="utf-8")
+        self.assertIn("lake build formal_vectors", check)
+        self.assertIn('"$QUINT" run --backend=rust', check)
+        self.assertEqual({link: {"lean", "quint"} for link in run.SAMENESS},
+                         {link: run.LINK_TOOLCHAINS[link] for link in run.SAMENESS})
+        self.assertEqual(set(run.GROUP.values()), set(run.LINK_TOOLCHAINS))
+        self.assertEqual(set(run.TOOLCHAINS), set(programs.values()))
 
 
 MIX_REQUIRED = os.environ.get("BIZKIT_REQUIRE_MIX") == "1"

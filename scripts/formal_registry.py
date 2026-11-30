@@ -442,9 +442,18 @@ def sameness_plan(registry):
 
 def vectors_plan(registry):
     """One row per obligation with vector conformance: what formal/vectors/check.sh and
-    sync_reader.sh read."""
+    sync_reader.sh read. kernel_seconds is the link's max_kernel_seconds, its budget_override's
+    else the registry's: a kernel module's build may take the sum over the links it checks."""
     return [{"ob": ob, "app": o["app"], "vectors": c["vectors"], "test": c["test"],
              "kernel_module": c["kernel_check"]["module"], "kernel_theorem": c["kernel_check"]["theorem"],
-             "generator": ",".join(c["generator"])}
+             "generator": ",".join(c["generator"]),
+             "kernel_seconds": c.get("budget_override", {}).get("max_kernel_seconds",
+                                                                registry["budgets"]["max_kernel_seconds"])}
             for ob, o in sorted(registry["obligations"].items())
             for c in [o.get("conformance")] if c and c["kind"] == "vectors"]
+
+
+def conformance_plan(registry):
+    """One row per obligation with a conformance link: the test the conformance job runs in its app."""
+    return [{"ob": ob, "app": o["app"], "kind": o["conformance"]["kind"], "test": o["conformance"]["test"]}
+            for ob, o in sorted(registry["obligations"].items()) if "conformance" in o]

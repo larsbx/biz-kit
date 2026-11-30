@@ -198,6 +198,52 @@ python3 -I scripts/formal_registry_audit.py --check-receipts /tmp/receipts --hea
 python3 -I formal/mutants/run.py --obligations coop_substrate.key_fence,restaurant_core.key_fence --kinds code,adapter
 ```
 
+`.github/workflows/formal-coverage.yml` runs these. Its `plan` job
+(`formal_registry_audit.py --affected <base>`) names the obligations a change
+affects: each whose links read a changed file (its Quint file and what that
+imports; its Lean modules, the `formal_vectors` root for a sameness or vector
+link and the conformance root for a vector link, with what they import; its
+test, vectors and mutant file; its mutants' targets), each whose app, or an app
+it needs, changed a file the path filters run on (its `mix.exs`, `lib/`, and
+its own `test/formal/` and `test/fixtures/formal/`), and every obligation on a
+change to the shared harness (the registry, the drivers and tools, the Lean
+project's configuration, the workflow). An app's other files (other tests, test
+support, `priv/`, native code) neither run the workflow nor affect its
+obligations: the app's own lane replays the vectors, without receipts, and the
+nightly run checks every link. The base is the merge base with the target
+branch on a pull request and the previous head on a push, each push to main in
+a concurrency group of its own, so that no newer push cancels its pending run;
+a dispatch with scope `affected` plans the change since the default branch,
+nothing on the default branch itself. The nightly run checks every obligation
+and mutates those changed in the last day, the weekly run (or a dispatch with
+scope `all`) everything. The Quint and Lean jobs run on any change but app
+code, which the two app test fixtures the Lean job's fixture checks read are
+not. `sameness`, `vectors`, `conformance` and `mutation` each run on the
+affected obligations that have the link: `vectors` adds `--replay` off pull
+requests, `conformance` checks the receipts of the affected vector links at the
+literal head, and `mutation` runs one shard per toolchain its mutants' builds
+need (code and adapter, Quint and conjunct, Lean mutants), each installing only
+the toolchains its builds and links run on (`run.py`'s `toolchains`: mix for
+code and adapter builds and the conformance test, Lean for Lean builds and the
+kernel check, Quint for Quint and conjunct builds and `quint verify`, Lean and
+Quint for the sameness links) and starting Postgres, which the conformance test
+uses, only with mix. A test requires the workflow's path filters to cover every
+file the registry's links read, the harness and those app files. Another holds
+the `formal` job of `proof-bank-dispatch-pilot.yml`, which runs the full Lean
+and Quint checks, and each mutation shard of this workflow to 75 minutes or
+more, and the filters to cover that workflow.
+
+Scheduled runs can delay or block a deploy, though the design wants a failing
+nightly run not to block one: `deploy/adder-ws-cd/bin/biz-kit-cd-gate` keeps
+the latest run of each workflow on the head of `main`, whatever its event, so
+a nightly or weekly run of this workflow there counts in place of any push
+run. While it runs, a head not yet deployed waits for it; if it fails, that
+head is not deployed until a later run of this workflow on it passes or `main`
+moves on. A deployed head is unaffected. The gate runs on adder-ws
+(`deploy/adder-ws-cd/` holds the installed copy) and F1 does not change it; it
+already counts the nightly runs of the CI impact and location workflows the
+same way.
+
 The audit is static. It checks that the named artifacts exist and are wired
 and, against the base branch, that no evidence shrinks; a v1 base is converted
 in memory. `check_coverage.sh` runs the Quint obligations: typecheck,
