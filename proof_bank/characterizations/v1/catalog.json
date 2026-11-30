@@ -971,7 +971,7 @@
       "proof_status": "not_proven",
       "runtime_conformance": "not_established",
       "evidence_git_blobs": {
-        "apps/task_core/lib/task_core/admission.ex": "77646f692247e70eebdfff341275c7e33c3b6c78",
+        "apps/task_core/lib/task_core/admission.ex": "ece588da40824385e3e1fed89188c677423448e4",
         "apps/task_core/lib/task_core/agent_runs.ex": "e2cea02be4c1e7f2d28e829d1eb09c85e7b45844",
         "apps/task_core/test/agent_runs_test.exs": "74e16f5dc07bac66e82a9a72a6452560c09a7f19"
       }
@@ -1362,6 +1362,17 @@
       "registered": [],
       "refreshed_paths": [
         "apps/restaurant_core/lib/restaurant_core/admission.ex"
+      ],
+      "renamed": {},
+      "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"
+    },
+    {
+      "at_sha": "91b5539cf02fed4b768511a7c077f4f2503dd17f",
+      "date": "2026-11-30",
+      "decision": "owner: register and refresh; re-characterize at the next milestone",
+      "registered": [],
+      "refreshed_paths": [
+        "apps/task_core/lib/task_core/admission.ex"
       ],
       "renamed": {},
       "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"

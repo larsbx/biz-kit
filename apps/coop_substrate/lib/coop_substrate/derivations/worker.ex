@@ -14,7 +14,7 @@ defmodule CoopSubstrate.Derivations.Worker do
 
   alias CoopSubstrate.{Derivations, Log}
   alias CoopSubstrate.Harness.Artifacts
-  alias CoopSubstrate.Protocol.Envelope
+  alias CoopSubstrate.Harness.Ops
 
   @unavailable "input artifact unavailable or altered"
 
@@ -32,7 +32,13 @@ defmodule CoopSubstrate.Derivations.Worker do
 
   defp record(%{permit_id: id, payload: p}, chapter, signer, server) do
     with {:ok, decision} <- decide(p),
-         {:ok, env} <- envelope(chapter, signer, Map.put(decision, "permit_id", id)),
+         {:ok, env} <-
+           Ops.sign(
+             [signer],
+             chapter,
+             "DerivationOutcomeRecordedV1",
+             Map.put(decision, "permit_id", id)
+           ),
          {:ok, _} <- Log.append(env, server),
          do: :recorded,
          else: (_ -> :skipped)
@@ -64,18 +70,5 @@ defmodule CoopSubstrate.Derivations.Worker do
          do:
            {:ok,
             %{"outcome" => "succeeded", "evidence_digest" => Base.encode16(digest, case: :lower)}}
-  end
-
-  defp envelope(chapter, signer, payload) do
-    with {:ok, env} <-
-           Envelope.new(%{
-             event_id: CoopSubstrate.ULID.generate(),
-             chapter_id: chapter,
-             type: "DerivationOutcomeRecordedV1",
-             payload: payload,
-             signers: [Map.take(signer, [:role, :pubkey, :key_id])],
-             timestamp_ms: System.system_time(:millisecond)
-           }),
-         do: Envelope.sign(env, signer.key_id, signer.seed)
   end
 end

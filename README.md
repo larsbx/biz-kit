@@ -202,7 +202,7 @@ The remaining steps are the owner's:
 | --- | --- | --- |
 | M0 inventory | Script ready ([`sprucegoose-mama-readonly.sql`](scripts/sprucegoose-mama-readonly.sql)) | Owner runs it on Mama and records the output |
 | M1 target | Waiting on the host | Owner names the S1 host; deployment files follow |
-| M2 import rehearsal | Blocked on M0 and M1 | Import a frozen Mama dump on the target and compare counts |
+| M2 import rehearsal | `mix coop.legacy_import`: tasks with attested state, and hierarchy (decision S2a) | Assign project owners, import a frozen Mama dump on the target, compare with M0 and the parity report |
 | M3 consumers | `mix coop.task` and its focused tasks, with tests | Confirm nothing an operator needs is CLI-only |
 | M4 worker | `verify_artifact` on the ledger (`CoopSubstrate.Derivations`) | Schedule the worker on the M1 host; Mama's open permits arrive with M2 |
 | M5 switch | Archive, preflight and fence commands ready | Owner: stop writes, archive, fence Mama's database |

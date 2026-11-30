@@ -30,6 +30,7 @@ retiring SpruceGoose means moving Mama's live authority, not deleting an app.
 | S1 | **Target: another host**, named by the owner | Biz-kit's `orchestration` release (ledger and task host) runs there durably, not on `adder-ws` |
 | S2 | **Import Mama's data into the ledger** | A governance-signed import with stable IDs and provenance (`SpruceGoose.Ledger` import receipts and grandfathered baselines), checked against a frozen dump. Original rows and `certified_events` bytes are kept as inert audit data. No old signature is fabricated |
 | S3 | **Move the derivation worker to the shared worker** | `verify_artifact` re-hosted on biz-kit's durable-intent worker with receipts; then Oban goes |
+| S2a | **Attest legacy task state; import tasks and hierarchy only** (owner, 2026-11-30) | Each task's baseline gets one governance `TaskLegacyStateAttestedV1` carrying its legacy state, description and placement, marked as carried over, never as approvals. Projects, roadmaps and workflows are recorded as inert structure (`TaskLegacyHierarchyRecordedV1`). Todos, predecessors, derivation permits, actors and grants are not imported: they stay in the archive, and parity lists them as known differences |
 | S4 | **Replace the CLI with biz-kit's mix tasks and the task host** | Operators use the signed `mix coop.*` tasks and the task host's web view and API; the `sprucegoose` CLI and its SSH bridge retire |
 
 ## Handover steps
@@ -60,6 +61,25 @@ command. M6 retains and rechecks this evidence; it is not the first archive.
   per-writer orders after a verified archive. The task host's native sessions
   and schema migrations remain writable; a recorded digest alone does not
   authorize installation.
+- **M2's import.** `mix coop.legacy_import --database-url URL --chapter C
+  --tenant T --out REPORT.json` reads a restored dump in one repeatable-read,
+  read-only transaction (each row as JSON text, so the deployed schema's exact
+  columns don't matter) and appends, per project that already has an eligible
+  owner, its hierarchy, then each task's baseline and attestation together.
+  The stable `tsk-…` ID is the task ID, the row UUID is `legacy_row_id`, and
+  the SHA-256 of the row's JSON is its `source_digest`. Ownerless projects are
+  refused (assign owners first with `mix coop.owner.backfill`). A re-run
+  appends nothing; a row changed since its import is reported
+  `changed_since_import`, not overwritten, so M5's delta is a reviewed
+  decision. An attested task gets its legacy Definition of Done as criteria
+  with nothing submitted or reviewed, so no later command can crash the
+  appender on it (a totality test sends every task command at an imported task
+  in every state). Checked against SpruceGoose's own migrated schema. The
+  report's counts are compared with M0's; `mix coop.legacy_parity` (PR #467)
+  compares field by field.
+  Rehearse into a disposable ledger. The real import runs once, at M5, from
+  the final dump taken after writes stop, so `changed_since_import` should
+  then be empty.
 - **M4's worker.** `CoopSubstrate.Derivations` admits SpruceGoose's
   `verify_artifact` on the ledger: governance admits a
   `DerivationPermitAdmittedV1` once per permit ID; a governance-declared
