@@ -16,6 +16,9 @@ ALLOW = 'propext,Classical.choice,Quot.sound'
 MAX_MODULES = 4
 FIXTURES = ('dispatch-spatial', 'lineage-fixtures', 'inventory-fixtures')
 SCHEMA = 'bizkit-lean-shard/v2'
+# Lean sources that are no proof library: fixtures and their checks.
+HELPERS = {'CheckCommercialSourceFence.lean', 'CheckDispatchSpatial.lean',
+           'CommercialLineageFixtures.lean', 'InventoryFixtures.lean', 'UIFieldFixtures.lean'}
 
 
 def digest(path):
@@ -35,15 +38,16 @@ def inventory(root=ROOT):
             'unsupported library name')
     require(len(targets) == len(set(targets)) and len(libs) == len(set(libs)),
             'duplicate target/library')
+    # A shard replays and audits the module a library names, so a library is that one module.
+    require(not any(key in lib for lib in config['lean_lib'] for key in ('roots', 'globs')),
+            'a library that sets roots or globs is not the one module it names')
     lean_sources = [p for p in root.rglob('*.lean') if '.lake' not in p.relative_to(root).parts]
     require(all(p.parent == root for p in lean_sources), 'nested Lean sources need explicit inventory policy')
     sources = [p for p in lean_sources if p.name.startswith('BizKit')]
     require(bool(targets) and set(targets) == set(libs) == {p.stem for p in sources},
             'Lake targets, libraries and proof sources must agree exactly')
     # Reject newly added Lean roots that evade the BizKit naming convention.
-    helpers = {'CheckCommercialSourceFence.lean', 'CheckDispatchSpatial.lean',
-               'CommercialLineageFixtures.lean', 'InventoryFixtures.lean', 'UIFieldFixtures.lean'}
-    require({p.name for p in root.glob('*.lean')} == {p.name for p in sources} | helpers,
+    require({p.name for p in root.glob('*.lean')} == {p.name for p in sources} | HELPERS,
             'unclassified or missing Lean source; review proof/fixture policy')
     return sorted(targets)
 

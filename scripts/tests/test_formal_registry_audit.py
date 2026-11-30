@@ -1,0 +1,1040 @@
+"""Registry v2: the ported v1 audit tests, then schema, scoping, levels and ratchet."""
+import hashlib
+import json
+import subprocess
+import sys
+import unittest
+from copy import deepcopy
+from importlib.util import module_from_spec, spec_from_file_location
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+source = Path(__file__).resolve().parents[1] / "formal_registry_audit.py"
+spec = spec_from_file_location("formal_registry_audit", source)
+module = module_from_spec(spec)
+spec.loader.exec_module(module)
+lib = module.lib
+ci = module.proof_ci()
+
+
+def sha(text):
+    return hashlib.sha256(text.encode()).hexdigest()
+
+
+RECORDS = {"a": "A keeps its books", "b": "B keeps its keys apart", "c": "C is not modelled"}
+LEAN = """namespace Good
+theorem good_safe : True := trivial
+theorem bridge_safe : True := trivial
+theorem witness_reachable : True := trivial
+theorem control_violates : True := trivial
+def step_shape : Nat := 0
+theorem obligation_local : True := trivial
+theorem stronger : True := trivial
+end Good
+"""
+QUINT = """// A brace in a comment must not end the module: {
+module m_spec {
+  const GUARDED: bool
+  var x: int
+  action init = x' = 0
+  action step = all {
+    val y = x
+    x' = y
+  }
+  action deep = all {
+    any {
+      val z = x
+      all { x' = z }
+    }
+  }
+  pure def twice(a: int): int =
+    val sum = a + a
+    sum
+  val label = "}"
+  val obligation = x >= 0
+  val obligationWitness = x != 0
+  val otherWitness = x != 1
+  // val lineCommentWitness = x != 2
+  /* retired:
+  val blockCommentWitness = x != 3 */
+}
+module m { import m_spec(GUARDED = true).* }
+module m_control { import m_spec(GUARDED = false).* }
+module m_retired {
+  // import m_spec(GUARDED = true).*
+}
+module m_qualified { import m_spec(GUARDED = true) as S }
+module other {
+  val elsewhere = x == 2
+}
+"""
+# Unindented: only the braces tell the val two blocks deep from a declaration.
+SINGLE = ("module single {\nvar n: int\nval safe = n >= 0\nval launchWitness = n == 0\n"
+          "action step = all {\nany {\nval deep = n\nall { n' = deep }\n}\n}\n}\n")
+BOUNDARY = ["CoopSubstrate.Protocol.Validity.check/2",
+            "CoopSubstrate.Projections.AdmissionGate.handle_event/2"]
+FILES = {
+    # A Lean project formal/lean/proof_ci.py's inventory accepts: one proof module, and the helpers.
+    "formal/lean/BizKitGood.lean": LEAN,
+    "formal/lean/lakefile.toml": 'defaultTargets = ["BizKitGood"]\n\n[[lean_lib]]\nname = "BizKitGood"\n',
+    **{f"formal/lean/{helper}": "" for helper in sorted(ci["HELPERS"])},
+    "formal/quint/m.qnt": QUINT,
+    "formal/quint/single.qnt": SINGLE,
+    "apps/b/lib/b.ex": "defmodule B do\n  def rule_one, do: :one\n  def rule_two, do: :two\nend\n",
+    "apps/b/test/formal/b_vectors_test.exs": "# gamma_one alpha_one rho_one rho_two\n",
+    "apps/b/test/fixtures/formal/b.vec": "# biz-kit.vectors.v2 obligation=b.full\n",
+}
+
+QUINT_BLOCK = {"file": "formal/quint/m.qnt", "spec": "m_spec", "main": "m", "control": "m_control",
+               "invariant": "obligation", "witnesses": ["obligationWitness"], "max_steps": 6}
+LEAN_BLOCK = {"modules": ["BizKitGood"], "model_theorem": {"name": "Good.good_safe", "statement": "True"},
+              "witnesses": {}}
+DUAL_LEAN = {**LEAN_BLOCK, "bridge_theorem": {"name": "Good.bridge_safe", "statement": "True ∧ True"},
+             "witnesses": {"obligationWitness": "Good.witness_reachable"},
+             "control": "Good.control_violates",
+             "locality": {"step": "Good.step_shape", "obligation": "Good.obligation_local"}}
+SAMENESS = {"method": "local", "instance": "I0", "model": "M",
+            "quotes": [{"lean": "Good.step_shape", "quint": "step"}], "edges": {"max": 10},
+            "itf": {"seed": 1, "traces": 10, "steps": 5, "control_traces": 2},
+            "predicates": ["obligation", "obligationWitness"], "certificates": ["witnesses", "control"]}
+CONFORMANCE = {"kind": "vectors", "boundary": True, "surface": [*BOUNDARY, "B.check/2"],
+               "test": "apps/b/test/formal/b_vectors_test.exs",
+               "vectors": "apps/b/test/fixtures/formal/b.vec",
+               "generator": ["formal_vectors", "gen", "b.full"],
+               "kernel_check": {"module": "GoodCheck", "theorem": "Good.vectors_hold"},
+               "instances": ["I0", "I1"], "frame_types": ["noted"], "types_reviewed_sha256": "0" * 64,
+               "min": {"vectors": 10, "steps": 50, "probe_states": 4,
+                       "verdict_classes": ["ok", "fence holder_key_reuse"]},
+               "mutants": "formal/mutants/b.full.json"}
+
+
+def mutant(id, kind, anchor, expect, **extra):
+    target = "apps/b/lib/b.ex" if kind == "code" else "apps/b/test/formal/b_vectors_test.exs"
+    return {"id": id, "kind": kind, "target": target, "anchor": anchor, "replacement": "nil",
+            "expect": expect, **extra}
+
+
+MUTANTS = {"obligation": "b.full", "guards": [{"model": "quint", "conjunct": "free"}],
+           "mutants": [mutant("E1", "code", "rule_one", {"killed_by": "VC_T"}, guard=0),
+                       mutant("E2", "code", "rule_two", {"equivalent": "rule two is never reached"}),
+                       mutant("A1", "adapter", "gamma_one", {"killed_by": "SEC"}),
+                       mutant("A2", "adapter", "alpha_one", {"killed_by": "ST"}),
+                       mutant("A3", "adapter", "rho_one", {"killed_by": "VC_T"})]}
+
+
+def obligation(app="b", first=False, level="modeled", **blocks):
+    o = {"app": app, "catalog_role": "first_formal_obligation" if first else "additional",
+         "statement": f"{app} obligation", "level": level, "model_fit": "abstracted",
+         "vacuous_conjuncts": [], "not_established": ["refinement for all histories"], **blocks}
+    return {**o, "catalog_obligation_sha256": sha(RECORDS[app])} if first else o
+
+
+def registry(**obligations):
+    return {"schema": lib.SCHEMA, "meaning": lib.MEANING, "refinement_claimed": False,
+            "budgets": dict(lib.DEFAULT_BUDGETS), "obligations": obligations, "uncovered": ["c"]}
+
+
+BASIC = {"a.good": obligation("a", first=True, lean=LEAN_BLOCK),
+         "b.m": obligation("b", first=True, quint=QUINT_BLOCK)}
+FULL = obligation(level="boundary", quint=QUINT_BLOCK, lean=DUAL_LEAN, sameness=SAMENESS,
+                  conformance=CONFORMANCE)
+# FULL with method reachable or depth: formal_vectors has no quint-reach, their family, before F2.
+REFUSED_METHOD = "b.full: sameness method {} is not implemented yet: formal_vectors has no quint-reach"
+
+
+class Fixture(unittest.TestCase):
+    def setUp(self):
+        self.dir = TemporaryDirectory()
+        self.root = Path(self.dir.name)
+        for path, text in FILES.items():
+            self.write(path, text)
+        self.write("formal/mutants/b.full.json", json.dumps(MUTANTS))
+        self.registry = registry(**deepcopy(BASIC))
+
+    def tearDown(self):
+        self.dir.cleanup()
+
+    def write(self, path, text):
+        (self.root / path).parent.mkdir(parents=True, exist_ok=True)
+        (self.root / path).write_text(text)
+
+    def audit(self, reg=None, base=None):
+        return module.audit(self.root, reg or self.registry, RECORDS, base)
+
+    def problems(self, reg=None, base=None):
+        return str(self.audit(reg, base).problems)
+
+    def with_ob(self, ob, o):
+        return {**self.registry, "obligations": {**self.registry["obligations"], ob: o}}
+
+    def edit(self, ob, change, reg=None):
+        reg = deepcopy(reg or self.registry)
+        change(reg["obligations"][ob])
+        return reg
+
+
+class AuditTest(Fixture):
+    """The nine v1 AuditTest cases on v2 fields."""
+
+    def test_consistent_registry_passes(self):
+        report = self.audit()
+        self.assertEqual(([], []), (report.problems, report.warnings))
+        self.assertEqual({"a", "b"}, report.covered)
+        self.assertEqual({"a.good": "modeled", "b.m": "modeled"}, report.levels)
+
+    def test_every_catalog_app_is_accounted_for_exactly_once(self):
+        self.assertIn("unaccounted: ['c']", self.problems({**self.registry, "uncovered": []}))
+        both = {**self.registry, "uncovered": ["a", "c"]}
+        self.assertIn("both covered and uncovered: ['a']", self.problems(both))
+        extra = {**self.registry, "uncovered": ["c", "zz"]}
+        self.assertIn("not in the catalog: ['zz']", self.problems(extra))
+
+    def test_lean_theorem_must_exist_in_a_module_of_the_proof_inventory(self):
+        missing = self.edit("a.good", lambda o: o["lean"]["model_theorem"].update(name="Good.absent"))
+        self.assertIn("a.good: Lean name Good.absent not declared in formal/lean/BizKitGood.lean",
+                      self.problems(missing))
+        self.write("formal/lean/lakefile.toml", 'defaultTargets = []\n[[lean_lib]]\nname = "BizKitGood"\n')
+        self.assertEqual(["a.good: invalid Lean proof inventory: Lake targets, libraries and proof sources "
+                          "must agree exactly"], self.audit().problems)
+        gone = self.edit("a.good", lambda o: o["lean"].update(modules=["Gone"]))
+        self.assertIn("a.good: missing Lean module Gone", self.problems(gone))
+
+    def test_quint_invariant_and_witness_must_be_declared(self):
+        absent = self.edit("b.m", lambda o: o["quint"].update(invariant="absent"))
+        self.assertIn("b.m: val absent not declared in module m_spec of formal/quint/m.qnt",
+                      self.problems(absent))
+        none = self.edit("b.m", lambda o: o["quint"].update(witnesses=[]))
+        self.assertIn("b.m.quint.witnesses: expected a non-empty array", self.problems(none))
+        for file in ("../m.qnt", "formal/../m.qnt", str(self.root / "formal/quint/m.qnt"), ".qnt"):
+            with self.subTest(file=file):
+                unsafe = self.edit("b.m", lambda o: o["quint"].update(file=file))
+                self.assertIn("b.m.quint.file: expected a relative .qnt path", self.problems(unsafe))
+        gone = self.edit("b.m", lambda o: o["quint"].update(file="formal/quint/gone.qnt"))
+        self.assertIn("b.m: missing file formal/quint/gone.qnt", self.problems(gone))
+
+    def test_obligation_needs_an_artifact(self):
+        empty = self.edit("a.good", lambda o: o.pop("lean"))
+        self.assertIn("a.good: an obligation needs a quint or lean block", self.problems(empty))
+
+    def test_ratchet_uncovered_may_only_shrink(self):
+        base = {**self.registry, "obligations": {"a.good": self.registry["obligations"]["a.good"]},
+                "uncovered": ["b", "c"]}
+        self.assertEqual([], self.audit(base=module.Snapshot(base, {})).problems)
+        regressed = {**base, "uncovered": ["a", "c"], "obligations": {"b.m": BASIC["b.m"]}}
+        problems = self.problems(regressed, base=module.Snapshot(self.registry, {}))
+        self.assertIn("ratchet R1: newly uncovered ['a']", problems)
+        self.assertIn("ratchet R1: no longer covered ['a']", problems)
+
+    def test_quint_main_and_control_modules_must_exist(self):
+        bad = self.edit("b.m", lambda o: o["quint"].update(main="nope", control="gone"))
+        problems = self.problems(bad)
+        self.assertIn("b.m: module nope not declared in formal/quint/m.qnt", problems)
+        self.assertIn("b.m: module gone not declared in formal/quint/m.qnt", problems)
+        swapped = self.edit("b.m", lambda o: o["quint"].update(main="m_control", control="m"))
+        problems = self.problems(swapped)
+        self.assertIn("b.m: module m_control does not import m_spec(GUARDED = true).*", problems)
+        self.assertIn("b.m: module m does not import m_spec(GUARDED = false).*", problems)
+        for main in ("m_retired", "m_qualified"):  # a commented import; a qualified one brings no names
+            with self.subTest(main=main):
+                unimported = self.edit("b.m", lambda o: o["quint"].update(main=main))
+                self.assertIn(f"b.m: module {main} does not import m_spec(GUARDED = true).*",
+                              self.problems(unimported))
+        single = {"file": "formal/quint/single.qnt", "spec": "single", "main": "single",
+                  "invariant": "safe", "witnesses": ["launchWitness"], "max_steps": 6}
+        self.assertEqual([], self.audit(self.edit("b.m", lambda o: o.update(quint=single))).problems)
+
+    def test_obligation_models_require_a_negative_control(self):
+        self.write("formal/quint/obligations/m.qnt", QUINT)
+        moved = self.edit("b.m", lambda o: o["quint"].update(file="formal/quint/obligations/m.qnt"))
+        self.assertEqual([], self.audit(moved).problems)
+        moved["obligations"]["b.m"]["quint"].pop("control")
+        self.assertIn("b.m: an obligation model needs a negative control module", self.problems(moved))
+
+    def test_quint_plan_lists_each_check_once(self):
+        twice = self.with_ob("b.twin", obligation(quint=QUINT_BLOCK))
+        self.assertEqual([("formal/quint/m.qnt", "m", "m_control", "obligation", "obligationWitness",
+                           6, 6, 3000, 25)], lib.quint_plan(twice))
+        deeper = self.edit("b.m", lambda o: o["quint"].update(max_steps=8))
+        self.assertEqual([("formal/quint/m.qnt", "m", "m_control", "obligation", "obligationWitness",
+                           8, 8, 3000, 25)], lib.quint_plan(deeper))
+        wide = self.edit("b.m", lambda o: o["quint"].update(
+            witnesses=["obligationWitness", "otherWitness"], witness_max_steps=9,
+            run={"samples": 10, "steps": 4}))
+        wide["obligations"]["b.m"]["quint"].pop("control")
+        self.assertEqual([("formal/quint/m.qnt", "m", "-", "obligation", w, 6, 9, 10, 4)
+                          for w in ("obligationWitness", "otherWitness")], lib.quint_plan(wide))
+
+
+class RegistryJsonTest(unittest.TestCase):
+    """The two v1 CoverageJsonTest cases."""
+    quint = {**QUINT_BLOCK, "file": "formal/quint/obligations/scf_core.qnt", "spec": "scf_core_spec",
+             "main": "scf_core", "control": "scf_core_control"}
+    lean = {**LEAN_BLOCK, "modules": ["BizKitScf"],
+            "model_theorem": {"name": "BizKitScf.obligation", "statement": "True"}}
+
+    def test_text_merge_duplicate_obligation_fails_audit_and_quint_plan(self):
+        # The #387/#442 merge hazard: one id twice, each with a valid artifact.
+        # Ordinary JSON parsing keeps the last and silently loses Quint.
+        text = ('{"schema": "' + lib.SCHEMA + '", "obligations": {"scf_core.ledger": '
+                + json.dumps(obligation("scf_core", quint=self.quint)) + ', "scf_core.ledger": '
+                + json.dumps(obligation("scf_core", lean=self.lean)) + '}, "uncovered": []}')
+        self.assertNotIn("quint", json.loads(text)["obligations"]["scf_core.ledger"])
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "formal").mkdir()
+            (root / lib.REGISTRY).write_text(text)
+            for args in ([], ["--plan", "quint"]):
+                with self.subTest(args=args):
+                    result = subprocess.run(
+                        [sys.executable, "-I", str(source), "--root", str(root), *args],
+                        capture_output=True, text=True)
+                    self.assertEqual(2, result.returncode)
+                    self.assertIn("duplicate JSON key: scf_core.ledger", result.stderr)
+                    self.assertEqual("", result.stdout)
+
+    def test_split_scf_obligations_preserve_quint_execution(self):
+        reg = lib.parse(json.dumps(registry(**{"scf_core.ledger_quint": obligation("scf_core", quint=self.quint),
+                                               "scf_core.ledger_lean": obligation("scf_core", lean=self.lean)})))
+        self.assertEqual(self.lean, reg["obligations"]["scf_core.ledger_lean"]["lean"])
+        self.assertEqual([(self.quint["file"], "scf_core", "scf_core_control", "obligation",
+                           "obligationWitness", 6, 6, 3000, 25)], lib.quint_plan(reg))
+
+
+class SchemaTest(Fixture):
+    def test_empty_or_missing_invariant_and_empty_main_are_rejected(self):
+        for change, expected in [
+                (lambda q: q.pop("invariant"), "b.m.quint: missing key invariant"),
+                (lambda q: q.update(invariant=""), "b.m.quint.invariant: expected an identifier"),
+                (lambda q: q.update(main=""), "b.m.quint.main: expected an identifier")]:
+            with self.subTest(expected=expected):
+                self.assertIn(expected, self.problems(self.edit("b.m", lambda o: change(o["quint"]))))
+
+    def test_non_integer_steps_are_rejected(self):
+        for steps in ("x", True, 0, 2.5):
+            with self.subTest(steps=steps):
+                bad = self.edit("b.m", lambda o: o["quint"].update(max_steps=steps))
+                self.assertIn("b.m.quint.max_steps: expected an integer >= 1", self.problems(bad))
+
+    def test_unknown_keys_are_rejected_at_every_depth(self):
+        self.assertIn("registry: unknown key extra", self.problems({**self.registry, "extra": 1}))
+        deep = self.edit("b.m", lambda o: o["quint"].update(bogus="x"))
+        self.assertIn("b.m.quint: unknown key bogus", self.problems(deep))
+        full = self.with_ob("b.full", deepcopy(FULL))
+        full["obligations"]["b.full"]["conformance"]["min"]["bogus"] = 1
+        self.assertIn("b.full.conformance.min: unknown key bogus", self.problems(full))
+
+    def test_fixed_header_is_exact(self):
+        for key, value in [("schema", "biz-kit.formal-coverage.v1"), ("meaning", "proof"),
+                           ("refinement_claimed", True), ("refinement_claimed", 0)]:
+            with self.subTest(key=key, value=value):
+                self.assertIn(f"registry.{key}: expected", self.problems({**self.registry, key: value}))
+
+    def test_empty_text_and_repeated_items_are_rejected(self):
+        for change, expected in [
+                (lambda o: o.update(statement=""), "b.m.statement: expected a non-empty string"),
+                (lambda o: o.update(not_established=[""]), "b.m.not_established[0]: expected a non-empty string"),
+                (lambda o: o["quint"]["witnesses"].append("obligationWitness"),
+                 'b.m.quint.witnesses: duplicate item "obligationWitness"')]:
+            with self.subTest(expected=expected):
+                self.assertIn(expected, self.problems(self.edit("b.m", change)))
+
+    def test_duplicate_key_at_depth_three_is_rejected(self):
+        text = '{"obligations": {"b.m": {"quint": {"main": "m", "main": "n"}}}}'
+        with self.assertRaisesRegex(ValueError, "duplicate JSON key: main"):
+            lib.parse(text)
+
+    def test_catalog_hash_must_match(self):
+        bad = self.edit("b.m", lambda o: o.update(catalog_obligation_sha256=sha("something else")))
+        self.assertIn("b.m: catalog_obligation_sha256 does not match the catalog's "
+                      "first_formal_obligation of b", self.problems(bad))
+        for digest in (sha(RECORDS["b"]).upper(), sha(RECORDS["b"]) + "0"):
+            with self.subTest(digest=digest):
+                malformed = self.edit("b.m", lambda o: o.update(catalog_obligation_sha256=digest))
+                self.assertIn("b.m.catalog_obligation_sha256: expected a sha256 hex digest",
+                              self.problems(malformed))
+        extra = self.with_ob("b.x", {**obligation(quint=QUINT_BLOCK), "catalog_obligation_sha256": sha("x")})
+        self.assertIn("b.x: catalog_obligation_sha256 belongs only to a first_formal_obligation entry",
+                      self.problems(extra))
+        bare = self.edit("b.m", lambda o: o.pop("catalog_obligation_sha256"))
+        self.assertIn("b.m: a first_formal_obligation entry needs catalog_obligation_sha256",
+                      self.problems(bare))
+
+    def test_each_app_has_exactly_one_first_formal_obligation(self):
+        second = self.with_ob("b.again", obligation("b", first=True, quint=QUINT_BLOCK))
+        self.assertIn("b: 2 first_formal_obligation entries ['b.again', 'b.m']", self.problems(second))
+        none = self.edit("b.m", lambda o: (o.update(catalog_role="additional"),
+                                           o.pop("catalog_obligation_sha256")))
+        self.assertIn("b: 0 first_formal_obligation entries []", self.problems(none))
+
+    def test_ids_name_their_app(self):
+        for ob in ("B.M", "b.M", "b.m.x"):  # <app>.<name>, name ~ [a-z0-9_]+
+            with self.subTest(ob=ob):
+                self.assertIn(f"{ob}: expected an obligation id <app>.<name>",
+                              self.problems(self.with_ob(ob, obligation(quint=QUINT_BLOCK))))
+        self.assertIn("a.m: app b does not match the id",
+                      self.problems(self.with_ob("a.m", obligation(quint=QUINT_BLOCK))))
+
+    def test_witness_declared_in_another_module_or_locally_is_rejected(self):
+        for witness, where in [("elsewhere", "another module"), ("y", "an action body"),
+                               ("z", "a block two deep"), ("sum", "a def body without braces"),
+                               ("lineCommentWitness", "a line comment"),
+                               ("blockCommentWitness", "a block comment")]:
+            with self.subTest(where=where):
+                bad = self.edit("b.m", lambda o: o["quint"]["witnesses"].append(witness))
+                self.assertIn(f"b.m: val {witness} not declared in module m_spec of formal/quint/m.qnt",
+                              self.problems(bad))
+        single = {"file": "formal/quint/single.qnt", "spec": "single", "main": "single",
+                  "invariant": "safe", "witnesses": ["launchWitness", "deep"], "max_steps": 6}
+        self.assertIn("b.m: val deep not declared in module single of formal/quint/single.qnt",
+                      self.problems(self.edit("b.m", lambda o: o.update(quint=single))))
+        labelled = self.edit("b.m", lambda o: o["quint"]["witnesses"].append("label"))
+        self.assertEqual([], self.audit(labelled).problems)  # a brace in a string ends no module
+
+    def test_the_guard_constant_names_the_flag_main_and_control_set(self):
+        self.write("formal/quint/pinned.qnt", "module s {\n  const PIN: bool\n  var p: int\n"
+                                              "  val safe = p >= 0\n  val pinWitness = p == 0\n}\n"
+                                              "module s_main { import s(PIN = true).* }\n"
+                                              "module s_control { import s(PIN = false).* }\n")
+        pinned = {"file": "formal/quint/pinned.qnt", "spec": "s", "main": "s_main", "control": "s_control",
+                  "invariant": "safe", "witnesses": ["pinWitness"], "max_steps": 6}
+        guarded = self.edit("b.m", lambda o: o.update(quint={**pinned, "guard_const": "PIN"}))
+        self.assertEqual([], self.audit(guarded).problems)
+        problems = self.problems(self.edit("b.m", lambda o: o.update(quint=pinned)))
+        self.assertIn("b.m: module s_main does not import s(GUARDED = true).*", problems)
+        self.assertIn("b.m: module s_control does not import s(GUARDED = false).*", problems)
+
+    def test_lean_names_only_the_quint_artifacts_and_method_it_mirrors(self):
+        def full(change):
+            o = deepcopy(FULL)
+            change(o)
+            return self.with_ob("b.full", o)
+        for reg, expected in [
+                (full(lambda o: o["lean"]["witnesses"].update(otherWitness="Good.witness_reachable")),
+                 "b.full: lean.witnesses names otherWitness, which is not a Quint witness"),
+                (self.edit("a.good", lambda o: o["lean"]["witnesses"].update(w="Good.witness_reachable")),
+                 "a.good: lean.witnesses names w, which is not a Quint witness"),
+                (full(lambda o: o["quint"].pop("control")), "b.full: lean.control needs quint.control"),
+                (full(lambda o: o["sameness"].update(method="depth", depth=6, max_states=10)),
+                 "b.full: lean.locality belongs only to sameness method local"),
+                (full(lambda o: (o.update(level="dual"), o.pop("sameness"), o.pop("conformance"))),
+                 "b.full: lean.locality belongs only to sameness method local")]:
+            with self.subTest(expected=expected):
+                self.assertIn(expected, self.problems(reg))
+
+    def test_a_module_is_replayed_and_audited_only_through_the_proof_inventory(self):
+        # The CI shards replay and axiom-audit proof_ci's inventory, the lake default targets: a
+        # helper source is none of them.
+        helper = min(ci["HELPERS"]).removesuffix(".lean")
+        self.write(f"formal/lean/{helper}.lean", LEAN)
+        self.assertEqual([f"a.good: module {helper} is not in the Lean proof inventory"],
+                         module.lean_problems(self.root, "a.good", {**LEAN_BLOCK, "modules": [helper]}))
+        # proof_ci fails closed on the whole project, as the shards' plan does.
+        for source in ("BizKitMissing.lean", "Other.lean", "lakefile.toml"):
+            with self.subTest(source=source):
+                path = self.root / "formal/lean" / source
+                kept = path.read_text() if path.is_file() else None
+                path.unlink() if kept is not None else path.touch()
+                [problem] = module.lean_problems(self.root, "a.good", LEAN_BLOCK)
+                self.assertTrue(problem.startswith("a.good: invalid Lean proof inventory: "), problem)
+                path.write_text(kept) if kept is not None else path.unlink()
+        self.assertEqual([], module.lean_problems(self.root, "a.good", LEAN_BLOCK))
+
+    def test_superseded_by_names_another_obligation(self):
+        for target in ("b.gone", "b.m"):
+            with self.subTest(target=target):
+                bad = self.edit("b.m", lambda o: o.update(superseded_by=target))
+                self.assertIn(f"b.m: superseded_by names no other obligation {target}", self.problems(bad))
+
+
+class LevelTest(Fixture):
+    def level(self, change=lambda o: None, mutants=MUTANTS):
+        """The computed level of FULL after change, which must leave it and its mutant file schema-valid."""
+        o = deepcopy(FULL)
+        change(o)
+        self.assertEqual([], lib.OBLIGATION(o, "b.full") + (lib.MUTANT_FILE(mutants, "b.full") if mutants else []))
+        return lib.level(o, mutants)
+
+    def test_each_level_needs_the_evidence_of_its_rung(self):
+        conformance = lambda o: o["conformance"]
+        static = {k: v for k, v in CONFORMANCE.items() if k not in lib.VECTOR_FIELDS} | {
+            "kind": "static", "static_checks": [{"kind": "xref_absence", "spec": "x"}]}
+        depth = lambda **fields: lambda o: (o["sameness"].update(method="depth", depth=6, **fields),
+                                            o["lean"].pop("locality"))
+        cases = [
+            (lambda o: None, "boundary"),
+            (lambda o: (conformance(o).update(surface=["B.check/2", BOUNDARY[0]], boundary=False)), "conformant"),
+            (lambda o: o.pop("conformance"), "agreed"),
+            (lambda o: o.update(conformance=static), "agreed"),
+            (lambda o: o["sameness"]["predicates"].remove("obligationWitness"), "dual"),
+            (lambda o: o["sameness"]["predicates"].remove("obligation"), "dual"),
+            (lambda o: o["sameness"]["certificates"].remove("control"), "dual"),
+            (lambda o: o["sameness"]["certificates"].remove("witnesses"), "dual"),
+            (lambda o: o["lean"].pop("locality"), "dual"),
+            (depth(), "dual"),
+            (depth(max_states=100), "boundary"),
+            (lambda o: (o.pop("sameness"), o["lean"].pop("locality")), "dual"),
+            (lambda o: o["lean"]["witnesses"].clear(), "modeled"),
+            (lambda o: (o["quint"]["witnesses"].append("otherWitness"),  # a Quint witness without a Lean twin
+                        o["sameness"]["predicates"].append("otherWitness")), "modeled"),
+            (lambda o: o["lean"].pop("control"), "modeled"),
+            (lambda o: o.pop("lean"), "modeled"),
+            (lambda o: (o.pop("quint"), o.pop("sameness"), o.update(lean=deepcopy(LEAN_BLOCK))), "modeled"),
+            (lambda o: (o.pop("quint"), o.pop("lean")), None),
+        ]
+        for change, expected in cases:
+            with self.subTest(expected=expected):
+                self.assertEqual(expected, self.level(change))
+
+    def test_conformant_needs_killed_mutants_and_a_reviewed_type_inventory(self):
+        def mutants(change):
+            m = deepcopy(MUTANTS)
+            change(m)
+            return m
+        survivor = {"equivalent": "renamed only"}
+        vacuous = lambda by: lambda o: o.update(vacuous_conjuncts=[
+            {"model": "quint", "conjunct": "once", "mutant": "E2", "enforced_by": by}])
+        for name, m, change in [
+                ("adapter kill missing", mutants(lambda m: m["mutants"][4].update(expect=survivor)), None),
+                ("guard without a killed code mutant", mutants(lambda m: m["guards"].append(
+                    {"model": "lean", "conjunct": "once"})), None),
+                ("guard killed only through a conjunct mutant", mutants(lambda m: (
+                    m["mutants"][0].pop("guard"),
+                    m["mutants"].append(mutant("N1", "conjunct", "rho_two", {"killed_by": "quint_verify"},
+                                               guard=0)))), None),
+                ("no mutant file", None, None),
+                ("types not reviewed", MUTANTS, lambda o: o["conformance"].pop("types_reviewed_sha256")),
+                ("vacuous conjunct not enforced", MUTANTS, vacuous("E2")),
+                ("vacuous conjunct enforced by an adapter mutant", MUTANTS, vacuous("A1")),
+                ("vacuous conjunct enforced by an adapter mutant VC_T kills", MUTANTS, vacuous("A3")),
+                ("vacuous conjunct enforced by a code mutant another check kills",
+                 mutants(lambda m: m["mutants"][0].update(expect={"killed_by": "ST"})), vacuous("E1"))]:
+            with self.subTest(name=name):
+                self.assertEqual("agreed", self.level(change or (lambda o: None), m))
+        self.assertEqual("boundary", self.level(vacuous("E1")))
+
+    def test_over_claiming_fails_and_under_claiming_warns(self):
+        over = self.edit("b.m", lambda o: o.update(level="dual"))
+        self.assertIn("b.m: level dual over-claims; the evidence supports modeled", self.problems(over))
+        under = self.with_ob("b.full", {**deepcopy(FULL), "level": "dual"})
+        report = self.audit(under)
+        self.assertEqual([], report.problems)
+        self.assertIn("b.full: level dual under-claims; the evidence supports boundary; raise it",
+                      report.warnings)
+        self.assertEqual("boundary", self.audit(self.with_ob("b.full", deepcopy(FULL))).levels["b.full"])
+
+    def test_loose_caps_the_level_at_agreed(self):
+        self.assertEqual("agreed", self.level(lambda o: o.update(model_fit="loose")))
+        loose = self.with_ob("b.full", {**deepcopy(FULL), "model_fit": "loose"})
+        self.assertIn("b.full: level boundary over-claims; the evidence supports agreed", self.problems(loose))
+
+    def test_by_construction_requires_static_conformance(self):
+        vectors = self.with_ob("b.full", {**deepcopy(FULL), "model_fit": "by_construction", "level": "agreed"})
+        self.assertIn("b.full: model_fit by_construction requires static conformance", self.problems(vectors))
+        static = deepcopy(vectors)
+        conformance = static["obligations"]["b.full"]["conformance"]
+        for key in ("vectors", "generator", "kernel_check"):
+            conformance.pop(key)
+        conformance.update(kind="static", static_checks=[{"kind": "xref_absence", "spec": "no writes"}])
+        report = self.audit(static)
+        self.assertEqual([], report.problems)
+        self.assertEqual("agreed (static conformance)", report.levels["b.full"])
+        self.assertEqual("agreed", self.level(lambda o: o.update(model_fit="by_construction")))
+
+    def test_conformance_fields_follow_its_kind(self):
+        static = self.with_ob("b.full", {**deepcopy(FULL), "level": "agreed"})
+        static["obligations"]["b.full"]["conformance"]["kind"] = "static"
+        problems = self.problems(static)
+        self.assertIn("b.full.conformance: static conformance needs static_checks", problems)
+        self.assertIn("b.full.conformance: static conformance takes no vectors", problems)
+        vectors = self.with_ob("b.full", deepcopy(FULL))
+        vectors["obligations"]["b.full"]["conformance"].pop("kernel_check")
+        self.assertIn("b.full.conformance: vector conformance needs kernel_check", self.problems(vectors))
+        flag = self.with_ob("b.full", deepcopy(FULL))
+        flag["obligations"]["b.full"]["conformance"]["boundary"] = False
+        self.assertIn("b.full.conformance: boundary is false but the surface names a registered boundary",
+                      self.problems(flag))
+
+    def test_sameness_fields_follow_its_method(self):
+        bad = self.with_ob("b.full", deepcopy(FULL))
+        bad["obligations"]["b.full"]["sameness"].update(depth=3, reason="slow")
+        problems = self.problems(bad)
+        self.assertIn("b.full.sameness: depth belongs only to method depth", problems)
+        self.assertIn("b.full.sameness: reason belongs only to method sampled", problems)
+        sampled = self.with_ob("b.full", deepcopy(FULL))
+        sampled["obligations"]["b.full"]["sameness"]["method"] = "sampled"
+        self.assertIn("b.full.sameness: method sampled needs reason", self.problems(sampled))
+        depth = self.with_ob("b.full", deepcopy(FULL))
+        depth["obligations"]["b.full"]["sameness"]["method"] = "depth"
+        self.assertIn("b.full.sameness: method depth needs depth", self.problems(depth))
+        other = self.with_ob("b.full", deepcopy(FULL))
+        other["obligations"]["b.full"]["sameness"]["instance"] = "I1"  # Quint has one instance, its constants
+        self.assertIn('b.full.sameness.instance: expected "I0"', self.problems(other))
+
+    def test_a_method_formal_vectors_has_no_family_for_is_refused(self):
+        """reachable and depth are schema-valid, levelled and ranked (R5), but formal_vectors has no
+        quint-reach, their family: the audit refuses them until F2 adds it, at any stated level (an
+        under-claim only warns) and on a superseded obligation too."""
+        for method, fields in (("reachable", {"max_states": 10}), ("depth", {"depth": 6, "max_states": 10})):
+            change = lambda o: (o["sameness"].update(method=method, **fields), o["lean"].pop("locality"))
+            self.assertEqual("boundary", self.level(change))
+            for stated in ({}, {"level": "modeled"}, {"superseded_by": "b.m"}):
+                with self.subTest(method=method, **stated):
+                    full = self.edit("b.full", lambda o: (change(o), o.update(stated)),
+                                     self.with_ob("b.full", deepcopy(FULL)))
+                    self.assertEqual([REFUSED_METHOD.format(method)], self.audit(full).problems)
+
+    def test_every_other_method_is_accepted(self):
+        """The refusal holds reachable and depth alone: every other method, local and sampled, is no
+        problem at the level it supports, at any stated level and on a superseded obligation too."""
+        accepted = {"local": lambda o: None,
+                    "sampled": lambda o: (o["sameness"].update(method="sampled", reason="the state space is too large"),
+                                          o["lean"].pop("locality"))}
+        self.assertEqual(sorted(lib.METHOD_RANK), sorted([*accepted, "reachable", "depth"]))
+        for method, change in accepted.items():
+            self.assertEqual("boundary", self.level(change))
+            for stated in ({}, {"level": "modeled"}, {"superseded_by": "b.m"}):
+                with self.subTest(method=method, **stated):
+                    full = self.edit("b.full", lambda o: (change(o), o.update(stated)),
+                                     self.with_ob("b.full", deepcopy(FULL)))
+                    self.assertEqual([], self.audit(full).problems)
+
+    def test_mutant_files_fail_closed(self):
+        full = self.with_ob("b.full", deepcopy(FULL))
+        self.assertEqual([], self.audit(full).problems)
+        anchored = "b.full: mutant E1 anchor occurs {} times in apps/b/lib/b.ex"
+        for change, expected in [
+                (lambda m: m["mutants"][0].update(anchor="do:"), anchored.format(2)),
+                (lambda m: m["mutants"][0].update(anchor="absent"), anchored.format(0)),
+                (lambda m: m["mutants"][0].update(target="../b.ex"),
+                 "b.full.mutants[0].target: expected a relative path"),
+                (lambda m: m["mutants"][0].update(guard=1), "b.full: mutant E1 guard 1 is not an index into guards"),
+                (lambda m: m["mutants"][2].update(guard=0), "b.full: mutant A1 guard 0 is not an index into guards"),
+                (lambda m: m["mutants"][1].update(expect={"model_gap": "not listed"}),
+                 "b.full: mutant E2 model_gap quotes no not_established item"),
+                (lambda m: m["mutants"][1].update(id="E1"), "b.full: mutant id E1 occurs twice"),
+                (lambda m: m.update(obligation="b.m"), "b.full: mutant file formal/mutants/b.full.json is for b.m"),
+                (lambda m: m["mutants"][1].update(expect={"killed_by": "VC_T", "equivalent": "x"}),
+                 "b.full.mutants[1].expect: expected exactly one of"),
+        ]:
+            with self.subTest(expected=expected):
+                m = deepcopy(MUTANTS)
+                change(m)
+                self.write("formal/mutants/b.full.json", json.dumps(m))
+                self.assertIn(expected, self.problems(full))
+        quoted = deepcopy(MUTANTS)
+        quoted["mutants"][1]["expect"] = {"model_gap": "the model omits it: refinement for all histories"}
+        quoted["mutants"].append(mutant("N1", "conjunct", "rho_two", {"killed_by": "quint_verify"}, guard=0))
+        self.write("formal/mutants/b.full.json", json.dumps(quoted))
+        self.assertEqual([], self.audit(full).problems)
+        self.write("formal/mutants/b.full.json", '{"obligation": "b.full", "obligation": "b.m"}')
+        self.assertIn("b.full: unreadable mutant file formal/mutants/b.full.json: duplicate JSON key: obligation",
+                      self.problems(full))
+        (self.root / "formal/mutants/b.full.json").unlink()
+        self.assertIn("b.full: missing file formal/mutants/b.full.json", self.problems(full))
+
+    def test_vacuous_conjuncts_name_mutants_of_the_file(self):
+        bad = self.with_ob("b.full", {**deepcopy(FULL), "vacuous_conjuncts": [
+            {"model": "quint", "conjunct": "once", "mutant": "N-once", "enforced_by": "E1"}]})
+        self.assertIn("b.full: vacuous conjunct once names unknown mutant N-once", self.problems(bad))
+
+
+class RatchetTest(Fixture):
+    def setUp(self):
+        super().setUp()
+        self.base = self.with_ob("b.full", deepcopy(FULL))
+        self.registry = deepcopy(self.base)
+
+    def ratchet(self, change=lambda o: None, mutants=None):
+        head = self.edit("b.full", change)
+        if mutants:
+            self.write("formal/mutants/b.full.json", json.dumps(mutants))
+        return self.audit(head, base=module.Snapshot(self.base, {"b.full": MUTANTS}))
+
+    def assertRatchet(self, expected, change=lambda o: None, mutants=None):
+        self.assertIn(expected, str(self.ratchet(change, mutants).problems))
+
+    def test_unchanged_head_passes(self):
+        self.assertEqual([], self.ratchet().problems)
+
+    def test_a_schema_invalid_head_reports_its_schema_problem_not_a_traceback(self):
+        self.assertEqual(["b.full: missing key level"], self.ratchet(lambda o: o.pop("level")).problems)
+
+    def test_dropping_a_witness_fails(self):
+        self.base["obligations"]["b.full"]["quint"]["witnesses"].append("otherWitness")
+        self.assertRatchet("ratchet R4: b.full quint.witnesses lost ['otherWitness']")
+
+    def test_lowering_quint_bounds_fails(self):
+        self.assertRatchet("ratchet R4: b.full quint.max_steps fell from 6 to 4",
+                           lambda o: o["quint"].update(max_steps=4, witness_max_steps=6))
+        self.assertRatchet("ratchet R4: b.full quint.witness_max_steps fell from 6 to 4",
+                           lambda o: o["quint"].update(witness_max_steps=4))
+        self.assertRatchet("ratchet R4: b.full quint.run.samples fell from 3000 to 100",
+                           lambda o: o["quint"].update(run={"samples": 100, "steps": 25}))
+        self.assertRatchet("ratchet R4: b.full quint.run.steps fell from 25 to 5",
+                           lambda o: o["quint"].update(run={"samples": 3000, "steps": 5}))
+        self.assertRatchet("ratchet R4: b.full quint.control fell from True to False",
+                           lambda o: (o["quint"].pop("control"), o["lean"].pop("control")))
+
+    def test_downgrading_the_sameness_method_fails(self):
+        """The method rank sampled < depth < reachable = local (§2.5 R5). An equal rank adds no
+        problem: the audit's refusal of reachable and depth (before F2) is the only one."""
+        method = lambda **fields: lambda o: (o["sameness"].update(fields), o["lean"].pop("locality"))
+        depth = lambda k: method(method="depth", depth=k, max_states=10)
+        sampled = method(method="sampled", reason="the state space is too large")
+        self.assertRatchet("ratchet R5: b.full sameness.method fell from local to depth 6", depth(6))
+        self.assertRatchet("ratchet R5: b.full sameness.method fell from local to sampled", sampled)
+        self.assertEqual([REFUSED_METHOD.format("reachable")],
+                         self.ratchet(method(method="reachable", max_states=10)).problems)
+        self.assertRatchet("ratchet R5: b.full sameness.quotes lost [('Good.step_shape', 'step')]",
+                           lambda o: o["sameness"].update(quotes=[{"lean": "Good.step_shape", "quint": "init"}]))
+        self.base["obligations"]["b.full"]["sameness"].update(method="depth", depth=6, max_states=10)
+        self.base["obligations"]["b.full"]["lean"].pop("locality")
+        self.assertEqual([], self.ratchet().problems)
+        self.assertRatchet("ratchet R5: b.full sameness.method fell from depth 6 to depth 4", depth(4))
+        self.assertRatchet("ratchet R5: b.full sameness.method fell from depth 6 to sampled", sampled)
+
+    def test_shrinking_sameness_evidence_fails(self):
+        self.assertRatchet("ratchet R5: b.full sameness.itf.traces fell from 10 to 5",
+                           lambda o: o["sameness"]["itf"].update(traces=5))
+        self.assertRatchet("ratchet R5: b.full sameness.edges.max fell from 10 to 9",
+                           lambda o: o["sameness"]["edges"].update(max=9))
+        self.base["obligations"]["b.full"]["sameness"]["predicates"].append("otherWitness")
+        self.assertRatchet("ratchet R5: b.full sameness.predicates lost ['otherWitness']")
+
+    def test_lowering_conformance_minimums_fails(self):
+        self.assertRatchet("ratchet R6: b.full conformance.min.vectors fell from 10 to 9",
+                           lambda o: o["conformance"]["min"].update(vectors=9))
+        self.assertRatchet("ratchet R6: b.full conformance.min.steps fell from 50 to 49",
+                           lambda o: o["conformance"]["min"].update(steps=49))
+        self.assertRatchet("ratchet R6: b.full conformance.min.probe_states fell from 4 to 3",
+                           lambda o: o["conformance"]["min"].update(probe_states=3))
+        self.assertRatchet("ratchet R6: b.full conformance.min.verdict_classes lost ['ok']",
+                           lambda o: o["conformance"]["min"]["verdict_classes"].remove("ok"))
+        self.assertRatchet("ratchet R6: b.full conformance.boundary fell from True to False",
+                           lambda o: o["conformance"].update(boundary=False, surface=["B.check/2"]))
+
+    def test_shrinking_the_conformance_scope_fails(self):
+        self.assertRatchet("ratchet R6: b.full conformance.surface lost ['B.check/2']",
+                           lambda o: o["conformance"].update(surface=BOUNDARY))
+        self.assertRatchet("ratchet R6: b.full conformance.frame_types lost ['noted']",
+                           lambda o: o["conformance"].update(frame_types=[]))
+        self.assertRatchet("ratchet R6: b.full conformance.instances lost ['I1']",
+                           lambda o: o["conformance"].update(instances=["I0"]))
+
+    def test_removing_or_reviving_a_killed_mutant_fails(self):
+        dropped = deepcopy(MUTANTS)
+        dropped["mutants"].pop(0)
+        dropped["guards"] = []
+        self.assertRatchet("ratchet R7: b.full mutants lost ['E1']", mutants=dropped)
+        survived = deepcopy(MUTANTS)
+        survived["mutants"][2]["expect"] = {"equivalent": "now harmless"}
+        self.assertRatchet("ratchet R7: b.full mutants.killed lost ['A1']", mutants=survived)
+        relinked = deepcopy(MUTANTS)
+        relinked["mutants"][2]["expect"] = {"killed_by": "VC_T"}
+        self.assertEqual([], self.ratchet(mutants=relinked).problems)
+
+    def test_lowering_the_level_or_removing_an_obligation_fails(self):
+        self.assertRatchet("ratchet R3: b.full level fell from boundary to dual",
+                           lambda o: (o.update(level="dual"), o.pop("sameness"), o.pop("conformance"),
+                                      o["lean"].pop("locality")))
+        head = deepcopy(self.base)
+        head["obligations"].pop("b.full")
+        self.assertIn("ratchet R2: obligation b.full removed",
+                      str(self.audit(head, base=module.Snapshot(self.base, {"b.full": MUTANTS})).problems))
+
+    def test_a_superseded_obligation_may_go_once_its_successor_carries_its_evidence(self):
+        self.base["obligations"]["b.full"]["superseded_by"] = "b.next"
+        head = deepcopy(self.base)
+        head["obligations"]["b.next"] = head["obligations"].pop("b.full")
+        head["obligations"]["b.next"].pop("superseded_by")
+        head["obligations"]["b.next"]["conformance"]["mutants"] = "formal/mutants/b.next.json"
+        self.write("formal/mutants/b.next.json", json.dumps({**MUTANTS, "obligation": "b.next"}))
+        base = module.Snapshot(self.base, {"b.full": MUTANTS})
+        self.assertEqual([], self.audit(head, base=base).problems)
+        head["obligations"]["b.next"]["quint"]["max_steps"] = 4
+        self.assertIn("ratchet R2: obligation b.full removed; its successor b.next does not carry its "
+                      "level and evidence", str(self.audit(head, base=base).problems))
+
+    def test_shrinking_not_established_needs_stronger_evidence(self):
+        self.base["obligations"]["b.full"]["not_established"].append("histories beyond I1")
+        self.assertRatchet("ratchet R9: b.full not_established lost ['histories beyond I1'] "
+                           "without stronger level or evidence")
+        self.assertEqual([], self.ratchet(lambda o: o["conformance"]["instances"].append("I2")).problems)
+
+    def test_changing_a_pinned_statement_needs_strengthens_or_restated(self):
+        changed = lambda o: o["lean"]["model_theorem"].update(statement="True ∨ False")
+        self.assertRatchet("ratchet R8: b.full lean.model_theorem.statement changed without "
+                           "strengthens or restated", changed)
+        strengthened = lambda o: (changed(o), o["lean"].update(
+            strengthens={"old_sha256": sha("True"), "bridge": "Good.stronger"}))
+        self.assertEqual([], self.ratchet(strengthened).problems)
+        weakly = lambda o: (changed(o), o["lean"].update(
+            strengthens={"old_sha256": sha("False"), "bridge": "Good.stronger"}))
+        self.assertRatchet("ratchet R8: b.full lean.model_theorem.statement changed without "
+                           "strengthens or restated", weakly)
+        stale = lambda o: (changed(o), o.update(restated={"from_sha256": sha("False"), "reason": "typo"}))
+        self.assertRatchet("ratchet R8: b.full lean.model_theorem.statement changed", stale)
+        restated = lambda o: (changed(o), o.update(restated={"from_sha256": sha("True"), "reason": "rename"}))
+        report = self.ratchet(restated)
+        self.assertEqual([], report.problems)
+        self.assertEqual(["RESTATED b.full lean.model_theorem.statement: rename"], report.restated)
+        self.assertRatchet("ratchet R8: b.full lean.bridge_theorem.statement changed",
+                           lambda o: o["lean"].pop("bridge_theorem"))
+
+
+class BaseRefTest(unittest.TestCase):
+    """The four v1 BaseRefTest cases, now above `__main__`, and v1 bases migrated in memory."""
+
+    def setUp(self):
+        self.dir = TemporaryDirectory()
+        self.root = Path(self.dir.name)
+        self.git("init", "-q")
+        self.commit("bootstrap", "--allow-empty")
+
+    def tearDown(self):
+        self.dir.cleanup()
+
+    def git(self, *args):
+        return subprocess.run(["git", "-C", str(self.root), *args], check=True, capture_output=True, text=True)
+
+    def commit(self, message, *args):
+        self.git("add", "-A")
+        self.git("-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", *args, "-m", message)
+
+    def write(self, path, text):
+        (self.root / path).parent.mkdir(parents=True, exist_ok=True)
+        (self.root / path).write_text(text)
+
+    def load(self, ref="HEAD"):
+        return module.load_base(self.root, ref, lambda v1: lib.migrate_v1(v1, RECORDS))
+
+    def test_invalid_ref_fails_closed(self):
+        base, problem = self.load("refs/does-not-exist")
+        self.assertIsNone(base)
+        self.assertIn("cannot resolve ratchet base refs/does-not-exist", problem)
+
+    def test_existing_commit_without_registry_or_coverage_is_bootstrap(self):
+        self.assertEqual((None, None), self.load())
+
+    def test_existing_registry_is_loaded_and_bad_json_fails(self):
+        reg = registry(**{"b.full": FULL})
+        self.write(lib.REGISTRY, json.dumps(reg))
+        self.commit("registry without its mutant file")  # no mutant evidence to ratchet, not a problem
+        self.assertEqual((module.Snapshot(reg, {}, False), None), self.load())
+        self.write("formal/mutants/b.full.json", json.dumps(MUTANTS))
+        self.commit("registry")
+        self.assertEqual((module.Snapshot(reg, {"b.full": MUTANTS}, False), None), self.load())
+        self.write(lib.REGISTRY, "{not json")
+        self.commit("bad")
+        base, problem = self.load()
+        self.assertIsNone(base)
+        self.assertIn(f"unreadable ratchet base HEAD:{lib.REGISTRY}", problem)
+
+    def test_a_base_with_both_files_is_its_registry(self):
+        reg = registry(**{"b.full": FULL})
+        self.write(lib.REGISTRY, json.dumps(reg))
+        self.write(lib.COVERAGE, json.dumps({"covered": {}, "uncovered": ["a", "b", "c"]}))
+        self.commit("registry beside the retired v1 file")
+        self.assertEqual((module.Snapshot(reg, {}, False), None), self.load())
+
+    def test_duplicate_base_key_fails_closed(self):
+        self.write(lib.REGISTRY, '{"obligations": {"scf_core.ledger": {"quint": {}}, '
+                                 '"scf_core.ledger": {"lean": {}}}, "uncovered": []}')
+        self.commit("ambiguous")
+        base, problem = self.load()
+        self.assertIsNone(base)
+        self.assertIn("unreadable ratchet base", problem)
+        self.assertIn("duplicate JSON key: scf_core.ledger", problem)
+
+    def test_bad_base_mutant_file_fails_closed(self):
+        self.write(lib.REGISTRY, json.dumps(registry(**{"b.full": FULL})))
+        self.write("formal/mutants/b.full.json", '{"obligation": 1, "obligation": 2}')
+        self.commit("mutants")
+        base, problem = self.load()
+        self.assertIsNone(base)
+        self.assertIn("unreadable ratchet base HEAD:formal/mutants/b.full.json: duplicate JSON key", problem)
+
+    def test_schema_invalid_base_registry_or_mutant_file_fails_closed(self):
+        self.write(lib.REGISTRY, "null")  # present, so not the bootstrap case
+        self.commit("null registry")
+        self.assertEqual((None, f"invalid ratchet base HEAD:{lib.REGISTRY}: registry: expected an object"),
+                         self.load())
+        partial_quint = {"app": "b", "quint": {"file": "formal/quint/m.qnt"}}
+        self.write(lib.REGISTRY, json.dumps(registry(**{"b.m": partial_quint})))
+        self.commit("invalid registry")
+        base, problem = self.load()
+        self.assertIsNone(base)
+        self.assertIn(f"invalid ratchet base HEAD:{lib.REGISTRY}: b.m: missing key", problem)
+        self.assertIn("b.m: missing key level", problem)
+        self.assertNotIn("migrate", problem)
+        self.write(lib.REGISTRY, json.dumps(registry(**{"b.full": FULL})))
+        self.write("formal/mutants/b.full.json", json.dumps({**MUTANTS, "mutants": []}))
+        self.commit("invalid mutants")
+        base, problem = self.load()
+        self.assertIsNone(base)
+        self.assertIn("invalid ratchet base HEAD:formal/mutants/b.full.json: "
+                      "b.full.mutants: expected a non-empty array", problem)
+
+    def test_v1_base_is_migrated_in_memory_so_the_ratchet_is_enforced(self):
+        entry = {"quint": "formal/quint/m.qnt", "main": "m", "control": "m_control",
+                 "invariant": "obligation", "max_steps": 6}
+        v1 = {"schema": "biz-kit.formal-coverage.v1", "covered": {
+            "a": [{"lean": "Good", "theorem": "good_safe", "note": "A's ledger stays balanced."}],
+            "b": [{**entry, "witness": "obligationWitness", "note": "B keeps keys apart."},
+                  {**entry, "witness": "otherWitness", "note": "B may rotate."}]},
+            "uncovered": ["c"]}
+        self.write(lib.COVERAGE, json.dumps(v1))
+        self.commit("v1")
+        base, problem = self.load()
+        self.assertIsNone(problem)
+        self.assertTrue(base.migrated)
+        migrated = base.registry["obligations"]
+        self.assertEqual(["a.good_safe", "b.m"], sorted(migrated))
+        self.assertEqual({"file": "formal/quint/m.qnt", "spec": "m_spec", "main": "m", "control": "m_control",
+                          "invariant": "obligation", "witnesses": ["obligationWitness", "otherWitness"],
+                          "max_steps": 6}, migrated["b.m"]["quint"])
+        self.assertEqual(("first_formal_obligation", sha(RECORDS["b"]), "B keeps keys apart.", "modeled"),
+                         tuple(migrated["b.m"][k] for k in
+                               ("catalog_role", "catalog_obligation_sha256", "statement", "level")))
+        self.assertEqual({"modules": ["Good"], "model_theorem": {"name": "Good.good_safe"}, "witnesses": {}},
+                         migrated["a.good_safe"]["lean"])
+        self.assertEqual(["c"], base.registry["uncovered"])
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            for path, text in FILES.items():
+                (root / path).parent.mkdir(parents=True, exist_ok=True)
+                (root / path).write_text(text)
+            head = registry(**{"a.good_safe": obligation("a", first=True, lean=LEAN_BLOCK),
+                               "b.m": obligation("b", first=True, quint=QUINT_BLOCK)})
+            self.assertIn("ratchet R4: b.m quint.witnesses lost ['otherWitness']",
+                          str(module.audit(root, head, RECORDS, base).problems))
+
+    def test_v1_base_whose_migration_fails_the_v2_quint_schema_fails_closed(self):
+        # v1 accepts these holes (U2); the ratchet would compare a string with an integer.
+        entry = {"quint": "formal/quint/m.qnt", "main": "m", "invariant": "obligation",
+                 "witness": "obligationWitness", "max_steps": 6}
+        for hole, expected in [({"max_steps": "x"}, "b.m.quint.max_steps: expected an integer >= 1"),
+                               ({"invariant": ""}, "b.m.quint.invariant: expected an identifier")]:
+            with self.subTest(hole=hole):
+                v1 = {"covered": {"b": [{**entry, **hole}]}, "uncovered": ["a", "c"]}
+                self.write(lib.COVERAGE, json.dumps(v1))
+                self.commit(f"v1 hole {hole}")
+                base, problem = self.load()
+                self.assertIsNone(base)
+                self.assertEqual(f"invalid ratchet base HEAD:{lib.COVERAGE}: {expected}", problem)
+
+    def test_v1_base_without_the_v1_shape_fails_closed(self):
+        """A problem, never a traceback; a null document is present, so not the bootstrap case."""
+        b = lambda entry: {"covered": {"b": [entry]}, "uncovered": []}
+        quint = {"quint": "formal/quint/m.qnt", "main": "m", "invariant": "obligation"}
+        for v1, expected in [({"covered": [], "uncovered": []}, "coverage.covered: expected an object"),
+                             (b(["x"]), "coverage.covered.b[0]: expected an object"),
+                             (b({"lean": "Good", "theorem": 5}), "coverage.covered.b[0].theorem: expected a string"),
+                             (b(quint), "coverage.covered.b[0]: missing key witness"),
+                             ({"covered": {}, "uncovered": "abc"}, "coverage.uncovered: expected an array"),
+                             (None, "coverage: expected an object")]:
+            with self.subTest(v1=v1):
+                self.write(lib.COVERAGE, json.dumps(v1))
+                self.commit(f"v1 {v1}")
+                self.assertEqual((None, f"invalid ratchet base HEAD:{lib.COVERAGE}: {expected}"), self.load())
+
+    def test_unmigratable_v1_base_fails_closed(self):
+        entry = {"quint": "formal/quint/m.qnt", "main": "m", "invariant": "obligation", "witness": "w"}
+        self.write(lib.COVERAGE, json.dumps({"covered": {"b": [entry, {**entry, "invariant": "other"}]},
+                                             "uncovered": []}))
+        self.commit("clash")
+        base, problem = self.load()
+        self.assertIsNone(base)
+        self.assertIn(f"cannot migrate ratchet base HEAD:{lib.COVERAGE}: v1 entries of b.m differ", problem)
+
+    def test_v1_entries_that_cannot_share_an_id_fail_closed(self):
+        entry = {"quint": "formal/quint/m.qnt", "main": "m", "invariant": "obligation",
+                 "witness": "obligationWitness"}
+        for clash in ({**entry, "invariant": "other"}, {**entry, "max_steps": 9}):
+            with self.subTest(clash=clash):
+                with self.assertRaisesRegex(ValueError, "b.m"):
+                    lib.migrate_v1({"covered": {"b": [entry, clash]}, "uncovered": []}, RECORDS)
+
+    def test_a_repeated_v1_entry_adds_its_witness_once(self):
+        entry = {"quint": "formal/quint/m.qnt", "main": "m", "invariant": "obligation", "witness": "w"}
+        migrated = lib.migrate_v1({"covered": {"b": [entry, entry]}, "uncovered": []}, RECORDS)
+        self.assertEqual(["w"], migrated["obligations"]["b.m"]["quint"]["witnesses"])
+
+    def test_only_an_apps_first_v1_entry_is_its_first_formal_obligation(self):
+        quint = {"quint": "formal/quint/m.qnt", "main": "m", "invariant": "obligation", "witness": "w"}
+        v1 = {"covered": {"b": [quint, {"lean": "Good", "theorem": "good_safe"}]}, "uncovered": []}
+        migrated = lib.migrate_v1(v1, RECORDS)["obligations"]
+        self.assertEqual([("first_formal_obligation", sha(RECORDS["b"])), ("additional", None)],
+                         [(migrated[ob]["catalog_role"], migrated[ob].get("catalog_obligation_sha256"))
+                          for ob in ("b.m", "b.good_safe")])
+
+
+class CliTest(Fixture):
+    def run_audit(self, *args, full=FULL):
+        self.write(lib.REGISTRY, json.dumps(self.with_ob("b.full", deepcopy(full))))
+        self.write(lib.CATALOG, json.dumps({"records": [
+            {"id": app, "first_formal_obligation": text} for app, text in RECORDS.items()]}))
+        return subprocess.run([sys.executable, "-I", str(source), "--root", str(self.root), *args],
+                              capture_output=True, text=True)
+
+    def git(self, *args):
+        subprocess.run(["git", "-C", str(self.root), "-c", "user.email=t@t", "-c", "user.name=t", *args],
+                       check=True, capture_output=True)
+
+    def test_audit_reports_levels_and_never_claims_refinement(self):
+        result = self.run_audit()
+        self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+        report = json.loads(result.stdout)
+        self.assertEqual({"a.good": "modeled", "b.m": "modeled", "b.full": "boundary"}, report["levels"])
+        self.assertEqual((False, [], "off"), (report["refinement_claimed"], report["problems"],
+                                               report["ratchet"]["mode"]))
+
+    def test_plan_quint_prints_one_line_per_witness(self):
+        result = self.run_audit("--plan", "quint")
+        self.assertEqual((0, "formal/quint/m.qnt m m_control obligation obligationWitness 6 6 3000 25\n"),
+                         (result.returncode, result.stdout))
+
+    def test_plan_refuses_a_registry_that_fails_its_schema(self):
+        self.write(lib.REGISTRY, json.dumps({**self.registry, "obligations": {
+            "b.m": {**BASIC["b.m"], "quint": {**QUINT_BLOCK, "max_steps": "x"}}}}))
+        result = subprocess.run([sys.executable, "-I", str(source), "--root", str(self.root), "--plan", "quint"],
+                                capture_output=True, text=True)
+        self.assertEqual((1, ""), (result.returncode, result.stdout))
+        self.assertIn("b.m.quint.max_steps: expected an integer >= 1", result.stderr)
+
+    def test_unresolvable_base_fails_closed(self):
+        result = self.run_audit("--base-ref", "refs/does-not-exist")
+        self.assertEqual(1, result.returncode)
+        self.assertIn("cannot resolve ratchet base refs/does-not-exist", result.stdout)
+
+    def test_a_restatement_is_printed_never_silent(self):
+        self.run_audit()
+        self.git("init", "-q")
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "base")
+        restated = deepcopy(FULL)
+        restated["lean"]["model_theorem"]["statement"] = "True ∨ False"
+        restated["restated"] = {"from_sha256": sha("True"), "reason": "rename"}
+        result = self.run_audit("--base-ref", "HEAD", full=restated)
+        notice = "RESTATED b.full lean.model_theorem.statement: rename"
+        self.assertEqual((0, notice + "\n"), (result.returncode, result.stderr))
+        report = json.loads(result.stdout)
+        self.assertEqual(("enforced", [notice]), (report["ratchet"]["mode"], report["restated"]))
+
+    def test_a_v1_base_without_the_v1_shape_is_a_reported_problem(self):
+        self.git("init", "-q")
+        for v1, expected in [({"covered": [], "uncovered": []}, "coverage.covered: expected an object"),
+                             (None, "coverage: expected an object")]:
+            with self.subTest(v1=v1):
+                self.write(lib.COVERAGE, json.dumps(v1))
+                self.git("add", lib.COVERAGE)
+                self.git("commit", "-q", "-m", f"v1 {v1}")
+                result = self.run_audit("--base-ref", "HEAD")
+                self.assertEqual("", result.stderr)
+                report = json.loads(result.stdout)
+                self.assertEqual((1, "off", [f"invalid ratchet base HEAD:{lib.COVERAGE}: {expected}"]),
+                                 (result.returncode, report["ratchet"]["mode"], report["problems"]))
+
+
+if __name__ == "__main__":
+    unittest.main()

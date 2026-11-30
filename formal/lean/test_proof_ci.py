@@ -50,6 +50,16 @@ class ProofCI(unittest.TestCase):
         (self.root / 'nested/BizKitNew.lean').touch()
         with self.assertRaises(ValueError): ci.plan(self.root)
 
+    def test_library_is_the_one_module_it_names(self):
+        # A shard replays and audits the module a library names; roots or globs would build
+        # other modules, a helper's among them, that nothing replays or audits.
+        lakefile = (self.root / 'lakefile.toml').read_text()
+        for key, value in (('roots', '["BizKitTest0", "UIFieldFixtures"]'), ('globs', '["BizKitTest0.*"]')):
+            with self.subTest(key=key):
+                (self.root / 'lakefile.toml').write_text(
+                    lakefile.replace('name = "BizKitTest0"\n', f'name = "BizKitTest0"\n{key} = {value}\n'))
+                with self.assertRaisesRegex(ValueError, 'sets roots or globs'): ci.plan(self.root)
+
     def log_text(self, name, modules):
         if name == 'lean-version.log':
             return 'Lean (version 4.35.0, x86_64, commit abc, Release)\n'
