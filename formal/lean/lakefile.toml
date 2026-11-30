@@ -1,6 +1,6 @@
 name = "BizKitEventProofs"
 version = "0.1.0"
-defaultTargets = ["BizKitLeases", "BizKitBundles", "BizKitDispatch", "BizKitDispatchSpatial", "BizKitEventProofs", "BizKitOutcomeAdmission", "BizKitInventory", "BizKitInventoryLocations", "BizKitCommerce", "BizKitCommercialSetoff", "BizKitCommercialAdmission", "BizKitProcurementContract", "BizKitAgentTask", "BizKitDriverExclusivity", "BizKitDriverExclusivityE3", "BizKitScf", "BizKitCommercialLineage", "BizKitResearchCore", "BizKitUI", "BizKitUIValues", "BizKitUIQuantities", "BizKitUIComposition", "BizKitUIGeneratedAgent", "BizKitUIGeneration", "BizKitCommercialDecision"]
+defaultTargets = ["BizKitLeases", "BizKitBundles", "BizKitDispatch", "BizKitDispatchSpatial", "BizKitEventProofs", "BizKitOutcomeAdmission", "BizKitInventory", "BizKitInventoryLocations", "BizKitCommerce", "BizKitCommercialSetoff", "BizKitCommercialAdmission", "BizKitProcurementContract", "BizKitAgentTask", "BizKitDriverExclusivity", "BizKitDriverExclusivityE3", "BizKitDriverAuthorityTime", "BizKitScf", "BizKitCommercialLineage", "BizKitResearchCore", "BizKitUI", "BizKitUIValues", "BizKitUIQuantities", "BizKitUIComposition", "BizKitUIGeneratedAgent", "BizKitUIGeneration", "BizKitCommercialDecision"]
 
 [[lean_lib]]
 name = "BizKitLeases"
@@ -46,6 +46,9 @@ name = "BizKitDriverExclusivity"
 
 [[lean_lib]]
 name = "BizKitDriverExclusivityE3"
+
+[[lean_lib]]
+name = "BizKitDriverAuthorityTime"
 
 [[lean_lib]]
 name = "BizKitScf"
