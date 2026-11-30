@@ -38,6 +38,7 @@ module m_spec {
   var x: int
   action init = x' = 0
   action step = all {
+    not(GUARDED) or x >= 0,
     val y = x
     x' = y
   }
@@ -666,6 +667,193 @@ class LevelTest(Fixture):
         self.assertIn("b.full: vacuous conjunct once names unknown mutant N-once", self.problems(bad))
 
 
+def guarded(*models):
+    """MUTANTS with guards of these models, each guard with a killed code mutant."""
+    m = deepcopy(MUTANTS)
+    m["guards"] = [{"model": model, "conjunct": f"conjunct {i}"} for i, model in enumerate(models)]
+    killers = [mutant(f"G{i}", "code", "rule_one", {"killed_by": "VC_T"}, guard=i) for i in range(len(models))]
+    m["mutants"] = killers + [x for x in m["mutants"] if x["id"] != "E1"]
+    return m
+
+
+# m_spec's step as two actions: one fence conjunct in first, two in second.
+TWO_ACTIONS = """  action step = any { first, second }
+  action second = all { not(GUARDED) or x <= 9, not(GUARDED) or x != 5, x' = x }
+  action first = all {"""
+
+
+class GuardsTest(Fixture):
+    """A9: a mutant file's guards list every fence conjunct of the Quint spec (shape.py counts them);
+    RegistryPins counts the Lean twin's."""
+
+    def setUp(self):
+        super().setUp()
+        self.registry = self.with_ob("b.full", deepcopy(FULL))
+
+    def guarded(self, *models):
+        """The audit's problems once the guards are of these models, each with its killed code mutant."""
+        self.write("formal/mutants/b.full.json", json.dumps(guarded(*models)))
+        return self.problems()
+
+    def test_quint_guards_number_the_specs_fence_conjuncts(self):
+        self.assertEqual("[]", self.guarded("quint"))
+        self.assertEqual("[]", self.guarded("quint", "lean", "lean"))  # the twin's count is RegistryPins'
+        expected = "b.full: guards list {} Quint conjuncts; shape.py counts 1 fence conjuncts in m_spec"
+        self.assertIn(expected.format(0), self.guarded())
+        self.assertIn(expected.format(2), self.guarded("quint", "quint"))
+        self.assertIn(expected.format(0), self.guarded("lean"))
+
+    def test_the_count_sums_the_fence_conjuncts_of_every_action(self):
+        self.write("formal/quint/m.qnt", QUINT.replace("  action step = all {", TWO_ACTIONS, 1))
+        self.assertEqual("[]", self.guarded("quint", "quint", "quint"))
+        self.assertIn("b.full: guards list 2 Quint conjuncts; shape.py counts 3 fence conjuncts in m_spec",
+                      self.guarded("quint", "quint"))
+
+    def test_the_count_reads_the_registered_guard_constant(self):
+        """A spec guarded by FENCED, registered as its guard_const: its fence conjuncts are counted under
+        FENCED, never under the default constant, which the spec does not declare."""
+        self.write("formal/quint/fenced.qnt", QUINT.replace("GUARDED", "FENCED"))
+        fenced = self.edit("b.full", lambda o: o["quint"].update(file="formal/quint/fenced.qnt", guard_const="FENCED"))
+        counted = lambda: [p for p in self.audit(fenced).problems if "fence conjuncts" in p]  # A9's alone
+        self.write("formal/mutants/b.full.json", json.dumps(guarded("quint")))
+        self.assertEqual([], counted())
+        self.write("formal/mutants/b.full.json", json.dumps(guarded("quint", "quint")))
+        self.assertEqual(["b.full: guards list 2 Quint conjuncts; shape.py counts 1 fence conjuncts in m_spec"],
+                         counted())
+
+    def test_a_spec_shape_py_cannot_read_fails_closed(self):
+        self.write("formal/quint/m.qnt", QUINT.replace("  val label", "  val tilde = ~x\n  val label", 1))
+        self.assertIn("b.full: shape.py cannot count the fence conjuncts of m_spec", self.problems())
+        valueless = QUINT.replace("x >= 0,", "x >= LIMIT,", 1).replace("  var x", "  const LIMIT: int\n  var x", 1)
+        self.write("formal/quint/m.qnt", valueless)  # step reads; its action reads a valueless constant
+        self.assertIn("b.full: shape.py cannot count the fence conjuncts of m_spec", self.problems())
+        self.write("formal/quint/m.qnt", QUINT)
+        stepless = self.edit("b.full", lambda o: o["quint"].update(spec="other"))  # no action step to read
+        self.assertIn("b.full: shape.py cannot count the fence conjuncts of other", self.problems(stepless))
+
+
+# RegistryPins' last command once modules Base and Good are registered: every declaration of each,
+# and an error for each axiom outside the allowlist.
+AXIOM_AUDIT = """
+open Lean Elab Command in
+run_cmd do
+  let env ← getEnv
+  let allowed := [``propext, ``Classical.choice, ``Quot.sound]
+  for m in [`Base, `BizKitGood] do
+    let some i := env.getModuleIdx? m | throwError "RegistryPins: module {m} is not imported"
+    let names := env.header.moduleData[i.toNat]!.constNames
+    for n in names do
+      for a in ← liftCoreM (collectAxioms n) do
+        unless allowed.contains a do throwError "RegistryPins: {n} of {m} depends on axiom {a}"
+    logInfo m!"{m}: {names.size} declarations within propext, Classical.choice, Quot.sound"
+"""
+
+
+class PinsTest(Fixture):
+    """A12: RegistryPins.lean pins each statement, checks each registered name, counts the Lean
+    twin's fence conjuncts, and audits the registered modules' axioms."""
+
+    def setUp(self):
+        super().setUp()
+        self.registry = self.with_ob("b.full", deepcopy(FULL))
+
+    def pins(self, reg=None, base=None):
+        text, problems = module.pins(self.root, reg or self.registry, base)
+        self.assertEqual([], problems)
+        return text
+
+    def test_pins_pin_statements_check_names_and_audit_axioms(self):
+        text = self.pins()
+        self.assertTrue(text.startswith("import Lean\nimport BizKitGood\n"), text)
+        for line in ["-- b.full", 'run_cmd RegistryPins.pin ``Good.good_safe "True"',
+                     'run_cmd RegistryPins.pin ``Good.bridge_safe "True ∧ True"', "#check @Good.witness_reachable",
+                     "#check @Good.control_violates", "#check @Good.step_shape",
+                     "#check @Good.obligation_local", "#guard Good.fenceConjuncts = 1",
+                     "set_option linter.unusedVariables false"]:
+            self.assertIn(line + "\n", text)
+        self.assertEqual(2, text.count('run_cmd RegistryPins.pin ``Good.good_safe "True"\n'))  # a.good, b.full
+        self.assertNotIn(":= @Good.", text)
+        self.assertEqual(1, text.count("\n#guard "))  # a.good has no mutant file
+        self.assertNotIn("#check @Good.good_safe", text)
+
+    def test_the_axiom_audit_covers_every_registered_module_and_refuses_other_axioms(self):
+        text = self.pins(self.edit("b.full", lambda o: o["lean"].update(modules=["BizKitGood", "Base"])))
+        self.assertTrue(text.startswith("import Lean\nimport Base\nimport BizKitGood\n"), text)
+        self.assertTrue(text.endswith(AXIOM_AUDIT), text)
+
+    def test_the_twins_fence_count_is_its_lean_guards_else_the_quint_guards_it_transliterates(self):
+        for models, count in [((), 0), (("quint",), 1), (("quint", "lean", "lean"), 2), (("lean",), 1)]:
+            with self.subTest(models=models):
+                self.write("formal/mutants/b.full.json", json.dumps(guarded(*models)))
+                self.assertIn(f"#guard Good.fenceConjuncts = {count}\n", self.pins())
+        self.write("formal/mutants/b.full.json", json.dumps(MUTANTS))
+        nested = self.edit("b.full", lambda o: o["lean"]["model_theorem"].update(name="Good.K.safe"))
+        self.assertIn("#guard Good.K.fenceConjuncts = 1\n", self.pins(nested))  # the model theorem's namespace
+
+    def test_a_strengthened_statement_pins_its_bridge_against_the_base_statement(self):
+        base = deepcopy(self.registry)
+        head = self.edit("b.full", lambda o: (
+            o["lean"]["model_theorem"].update(statement="True ∨ False"),
+            o["lean"].update(strengthens={"old_sha256": sha("True"), "bridge": "Good.stronger"})))
+        self.assertIn('run_cmd RegistryPins.bridge ``Good.stronger "True ∨ False" "True"\n',
+                      self.pins(head, module.Snapshot(base, {})))
+        for base_statement, old, why in [("True ∨ False", "True", "the base already states it"),
+                                         ("True ∨ False", "True ∨ False", "it names the unchanged statement"),
+                                         ("False", "True", "no base statement has the hash (R8 reports it)")]:
+            with self.subTest(why=why):
+                stated = self.edit("b.full", lambda o: o["lean"]["model_theorem"].update(statement=base_statement),
+                                   base)
+                named = self.edit("b.full", lambda o: o["lean"]["strengthens"].update(old_sha256=sha(old)), head)
+                text = self.pins(named, module.Snapshot(stated, {}))
+                self.assertIn("#check @Good.stronger\n", text)
+                self.assertNotIn("RegistryPins.bridge ``Good.stronger", text)
+        self.assertEqual(["b.full: lean.strengthens needs --base-ref, which holds the statement it strengthens"],
+                         module.pins(self.root, head)[1])
+
+    def test_statements_reach_lean_only_as_string_literals(self):
+        """Pasted into `example : <statement> := @<name>`, "True := trivial --" proves True and comments
+        out the pin. RegistryPins elaborates each statement from a string literal instead, as exactly
+        one term with no hole left, and checks it against the constant's type."""
+        for statement, literal in [("True := trivial --", '"True := trivial --"'),
+                                   ('a "b" \\ c\nd\te\x01\U000e0001', '"a \\"b\\" \\\\ c\\nd\\te\\u0001\U000e0001"')]:
+            with self.subTest(statement=statement):
+                text = self.pins(self.edit("b.full", lambda o: o["lean"]["model_theorem"].update(statement=statement)))
+                self.assertIn(f"run_cmd RegistryPins.pin ``Good.good_safe {literal}\n", text)
+                self.assertNotIn("True := trivial", text.replace(literal, ""))
+        for line in ["  let stx ← match Parser.runParserCategory (← getEnv) `term text with",
+                     "    | .ok stx => pure (stx.rewriteBottomUp (·.setInfo .none))",
+                     "  if type.hasMVar || type.hasSorry then",
+                     "  let type := (← getConstInfo name).type\n"
+                     "  unless ← isDefEq (← RegistryPins.stated statement) type do",
+                     "  let type := (← getConstInfo name).type\n"
+                     "  unless ← isDefEq (← mkArrow (← RegistryPins.stated new) (← RegistryPins.stated old)) "
+                     "type do"]:
+            self.assertIn(line + "\n", self.pins())
+
+    def test_pin_and_bridge_refuse_a_statement_other_than_the_constants_type(self):
+        """A `pin` or `bridge` that compared the statement with itself, not with the constant's type,
+        would pass every pin. Controls compiled with the pins fail the compile (#guard_msgs) unless each
+        refuses a wrong statement of True.intro with exactly its error."""
+        for control in ['/-- error: RegistryPins: True.intro states True, not the pinned False -/\n#guard_msgs in\n'
+                        'run_cmd RegistryPins.pin ``True.intro "False"\n',
+                        '/-- error: RegistryPins: True.intro states True, not (True) → (True) -/\n#guard_msgs in\n'
+                        'run_cmd RegistryPins.bridge ``True.intro "True" "True"\n']:
+            self.assertIn(control, self.pins())
+
+    def test_ci_compiles_the_pins_with_warnings_as_errors(self):
+        """A `sorry` is only a warning: the Lean job's compile of RegistryPins must make it an error."""
+        workflow = (source.parents[1] / ".github/workflows/formal-coverage.yml").read_text(encoding="utf-8")
+        compiles = [line for line in workflow.splitlines() if "lake env lean" in line and "RegistryPins.lean" in line]
+        self.assertEqual(1, len(compiles), compiles)
+        self.assertIn("lake env lean -DwarningAsError=true ", compiles[0])
+
+    def test_unreadable_mutant_files_are_problems(self):
+        self.write("formal/mutants/b.full.json", '{"obligation": "b.full", "obligation": "b.m"}')
+        _, problems = module.pins(self.root, self.registry)
+        self.assertIn("b.full: unreadable mutant file formal/mutants/b.full.json: duplicate JSON key: obligation",
+                      problems)
+
+
 class RatchetTest(Fixture):
     def setUp(self):
         super().setUp()
@@ -1046,6 +1234,26 @@ class CliTest(Fixture):
                                 capture_output=True, text=True)
         self.assertEqual((1, ""), (result.returncode, result.stdout))
         self.assertIn("b.m.quint.max_steps: expected an integer >= 1", result.stderr)
+
+    def test_emit_pins_writes_registry_pins(self):
+        out = self.root / "RegistryPins.lean"
+        result = self.run_audit("--emit-pins", str(out))
+        self.assertEqual((0, ""), (result.returncode, result.stderr))
+        self.assertIn('run_cmd RegistryPins.pin ``Good.bridge_safe "True ∧ True"\n', out.read_text(encoding="utf-8"))
+
+    def test_emit_pins_refuses_an_unresolvable_base(self):
+        out = self.root / "RegistryPins.lean"
+        result = self.run_audit("--base-ref", "refs/does-not-exist", "--emit-pins", str(out))
+        self.assertEqual(1, result.returncode)
+        self.assertIn("cannot resolve ratchet base refs/does-not-exist", result.stderr)
+        self.assertFalse(out.exists())
+
+    def test_emit_pins_refuses_a_registry_that_fails_its_schema(self):
+        out = self.root / "RegistryPins.lean"
+        result = self.run_audit("--emit-pins", str(out), full={**FULL, "level": "best"})
+        self.assertEqual(1, result.returncode)
+        self.assertIn("b.full.level: expected one of", result.stderr)
+        self.assertFalse(out.exists())
 
     def test_unresolvable_base_fails_closed(self):
         result = self.run_audit("--base-ref", "refs/does-not-exist")

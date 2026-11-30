@@ -167,14 +167,21 @@ Quint model, an unbounded Lean theorem, or both. It replaced
 `formal/coverage.json`: `scripts/formal_registry_migrate.py` converted the last
 v1 file (kept as `scripts/tests/fixtures/formal_coverage_v1.json`) into 36
 obligations, and its tests show that no Quint check or Lean theorem was lost.
-Each obligation's `level` must equal the level its evidence supports. Every
-obligation is at `modeled`: a model states and checks the obligation. Its
-`not_established` lists what it leaves open, and `refinement_claimed` is false:
-no entry claims that the Elixir implementation refines its model.
+Each obligation's `level` must equal the level its evidence supports. The two
+key fences, `coop_substrate.key_fence` and `restaurant_core.key_fence`, are at
+`dual`: their Quint models have Lean twins in `formal/lean/BizKitKeyFence.lean`
+(`K`, `R`, and `P`, the append gate the code implements), proved for every
+reachable state, with a Lean witness for every Quint witness and a Lean
+control. Every other obligation is at `modeled`: a model states and checks the
+obligation. Its `not_established` lists what it leaves open, and
+`refinement_claimed` is false: no entry claims that the Elixir implementation
+refines its model.
 
 ```sh
 python3 -I -m unittest discover -s scripts/tests -p 'test_formal_registry*.py' -v
 python3 -I scripts/formal_registry_audit.py --base-ref origin/main
+python3 -I scripts/formal_registry_audit.py --emit-pins /tmp/RegistryPins.lean
+(cd formal/lean && lake env lean -DwarningAsError=true /tmp/RegistryPins.lean)
 bash formal/check_coverage.sh
 ```
 
@@ -184,7 +191,18 @@ in memory. `check_coverage.sh` runs the Quint obligations: typecheck,
 simulation, bounded Apalache verification, a negative control that must
 violate the invariant, and every witness, which simulation and Apalache
 (within `witness_max_steps`) must both reach. These checks are bounded and at
-one instance. `formal/lean/check.sh` checks the Lean modules.
+one instance. `formal/lean/check.sh` checks the Lean modules. `RegistryPins.lean`,
+which the audit generates, fails to compile unless each model and bridge
+theorem has exactly its pinned statement, every other registered name (`also`,
+the witnesses, the control) exists, and every declaration of a registered
+module uses only `propext`, `Classical.choice` and `Quot.sound`. A statement
+reaches Lean only as a string literal: it must parse as exactly one term and
+elaborate, with no hole (`_`, `sorry`) left, to the theorem's type. Compiled
+with `-DwarningAsError=true`, the file also fails on any warning. The witness
+and control theorems are checked for existence only, not for their statements.
+Once an obligation's conformance block names its mutant file, RegistryPins also
+checks that the Lean twin's `fenceConjuncts` equals the guards the file lists;
+no conformance block names one yet.
 
 ## Index convention and refinement boundary
 

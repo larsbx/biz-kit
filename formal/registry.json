@@ -261,7 +261,7 @@
       "app": "coop_substrate",
       "catalog_role": "additional",
       "statement": "A key bound by a role declaration, a restaurant grant, a dispatcher grant, an active procurement route or an active procurement operator grant is bound by no other of these holders in its chapter: role keys and restaurant grants, each dispatcher grant, each cooperative's procurement route, and the procurement operators, who may share one key across cooperatives (CoopSubstrate.KeyFence.check/2).",
-      "level": "modeled",
+      "level": "dual",
       "model_fit": "abstracted",
       "quint": {
         "file": "formal/quint/obligations/coop_substrate.qnt",
@@ -277,6 +277,35 @@
           "revocationWitness"
         ],
         "max_steps": 6
+      },
+      "lean": {
+        "modules": [
+          "BizKitSetModel",
+          "BizKitKeyFence"
+        ],
+        "model_theorem": {
+          "name": "BizKitKeyFence.K.reachable_obligation",
+          "statement": "∀ {C Key H S : Type} [inst : DecidableEq C] [inst_1 : DecidableEq Key] [inst_2 : DecidableEq H] [inst_3 : DecidableEq S] (role : S) {σ : BizKitKeyFence.K.State C Key H S}, BizKitKeyFence.K.Reachable true role σ → BizKitKeyFence.K.Obligation σ"
+        },
+        "bridge_theorem": {
+          "name": "BizKitKeyFence.P.reachable_key_fence",
+          "statement": "∀ {C Key M I T Sl X Pc O : Type} [inst : DecidableEq C] [inst_1 : DecidableEq Key] [inst_2 : DecidableEq M] [inst_3 : DecidableEq I] [inst_4 : DecidableEq T] [inst_5 : DecidableEq Sl] [inst_6 : DecidableEq X] [inst_7 : DecidableEq Pc] [DecidableEq O] [inst_9 : Inhabited T] {σ : BizKitKeyFence.P.State C Key M I T Sl X Pc O}, BizKitKeyFence.P.Reachable true σ → BizKitKeyFence.K.Obligation σ.k"
+        },
+        "also": [
+          "BizKitKeyFence.P.reachable_proj",
+          "BizKitKeyFence.P.ok_iff",
+          "BizKitKeyFence.P.refused_stutters",
+          "BizKitKeyFence.P.frame_stutters",
+          "BizKitKeyFence.K.step_fence"
+        ],
+        "witnesses": {
+          "obligationWitness": "BizKitKeyFence.Instances.k_operator_share_reachable",
+          "remediationWitness": "BizKitKeyFence.Instances.k_remediation_reachable",
+          "crossChapterWitness": "BizKitKeyFence.Instances.k_cross_chapter_reachable",
+          "rotationWitness": "BizKitKeyFence.Instances.k_rotation_reachable",
+          "revocationWitness": "BizKitKeyFence.Instances.k_revocation_reachable"
+        },
+        "control": "BizKitKeyFence.Instances.k_control_violates"
       },
       "vacuous_conjuncts": [],
       "not_established": [
@@ -676,7 +705,7 @@
       "app": "restaurant_core",
       "catalog_role": "additional",
       "statement": "A new grant or role key keeps a chapter's keys apart: no grant holds a declared role key, a Dispatch key is none of the chapter's device keys and serves one tenant, and a merchant grants each key once, revoked or not (RestaurantCore.Admission.key_conflicts/2, role_key_conflicts/3 via CoopSubstrate.KeyFence).",
-      "level": "modeled",
+      "level": "dual",
       "model_fit": "abstracted",
       "quint": {
         "file": "formal/quint/obligations/restaurant_core.qnt",
@@ -690,10 +719,37 @@
         ],
         "max_steps": 6
       },
+      "lean": {
+        "modules": [
+          "BizKitSetModel",
+          "BizKitKeyFence"
+        ],
+        "model_theorem": {
+          "name": "BizKitKeyFence.R.reachable_obligation",
+          "statement": "∀ {C M I Key T Sl : Type} [inst : DecidableEq C] [inst_1 : DecidableEq M] [inst_2 : DecidableEq I] [inst_3 : DecidableEq Key] [inst_4 : DecidableEq T] [inst_5 : DecidableEq Sl] {σ : BizKitKeyFence.R.State C M I Key T Sl}, BizKitKeyFence.R.Reachable true σ → BizKitKeyFence.R.Obligation σ"
+        },
+        "bridge_theorem": {
+          "name": "BizKitKeyFence.P.reachable_restaurant_key_fence",
+          "statement": "∀ {C Key M I T Sl X Pc O : Type} [inst : DecidableEq C] [inst_1 : DecidableEq Key] [inst_2 : DecidableEq M] [inst_3 : DecidableEq I] [inst_4 : DecidableEq T] [inst_5 : DecidableEq Sl] [inst_6 : DecidableEq X] [inst_7 : DecidableEq Pc] [DecidableEq O] [inst_9 : Inhabited T] {σ : BizKitKeyFence.P.State C Key M I T Sl X Pc O}, BizKitKeyFence.P.Reachable true σ → BizKitKeyFence.R.Obligation σ.r"
+        },
+        "also": [
+          "BizKitKeyFence.P.reachable_proj",
+          "BizKitKeyFence.P.rrule_declare",
+          "BizKitKeyFence.P.rrule_device",
+          "BizKitKeyFence.P.rrule_dispatch",
+          "BizKitKeyFence.P.refused_stutters",
+          "BizKitKeyFence.R.step_fence",
+          "BizKitKeyFence.Instances.r_control_violates_each"
+        ],
+        "witnesses": {
+          "obligationWitness": "BizKitKeyFence.Instances.r_dispatch_share_reachable",
+          "revocationWitness": "BizKitKeyFence.Instances.r_revocation_reachable"
+        },
+        "control": "BizKitKeyFence.Instances.r_control_violates"
+      },
       "vacuous_conjuncts": [],
       "not_established": [
         "refinement: the model states and checks the obligation; no artifact links the Elixir implementation to the model",
-        "grants carry no key id, so admit/3's duplicate key-id refusal is not modelled and grants of one key at one merchant are one set element",
         "revokeRole has no last-governance-key refusal; grant revocation is not an action"
       ]
     },
