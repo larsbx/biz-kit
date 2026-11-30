@@ -4,17 +4,25 @@ defmodule ScfHost.Router do
   alias CoopSubstrate.{Scf, ULID}
   alias ScfHost.{Auth, Commands, HTML, Pieces, Reports}
 
-  plug(:match)
-  plug(:dispatch)
+  plug :match
+  plug :dispatch
 
-  get("/healthz", do: send_resp(conn, 200, "scf-host\n"))
+  get "/healthz", do: send_resp(conn, 200, "scf-host\n")
 
-  get("/login", do: page(conn, "Connexion", HTML.login(), "—"))
+  get "/login", do: page(conn, :title_login, HTML.login(conn.assigns.locale), "—")
 
   post "/login" do
+    l = conn.assigns.locale
+    # Sign-in renews the session; an explicitly chosen language carries over.
+    chosen = get_session(conn, "lang")
+
     case Auth.login(conn, conn.body_params["token"]) do
-      {:ok, conn} -> redirect(conn, "/journal")
-      _ -> page(conn, "Connexion refusée", HTML.login(:invalid_credentials), "—", 401)
+      {:ok, conn} ->
+        conn = if chosen, do: put_session(conn, "lang", chosen), else: conn
+        redirect(conn, "/journal")
+
+      _ ->
+        page(conn, :title_login_refused, HTML.login(l, :invalid_credentials), "—", 401)
     end
   end
 
@@ -23,22 +31,25 @@ defmodule ScfHost.Router do
     conn |> configure_session(drop: true) |> redirect("/login")
   end
 
-  get("/", do: redirect(conn, "/journal"))
+  get "/", do: redirect(conn, "/journal")
 
   get "/journal" do
     protected(conn, fn conn, _ctx, book ->
-      page(
-        conn,
-        "Journal",
-        HTML.journal(Reports.journal(book), ULID.generate(), book.open_year),
-        book.entity_id
-      )
+      body =
+        HTML.journal(conn.assigns.locale, Reports.journal(book), ULID.generate(), book.open_year)
+
+      page(conn, :title_journal, body, book.entity_id)
     end)
   end
 
   get "/ecriture" do
     protected(conn, fn conn, _ctx, book ->
-      page(conn, "Nouvelle écriture", HTML.entry_form(ULID.generate()), book.entity_id)
+      page(
+        conn,
+        :title_entry,
+        HTML.entry_form(conn.assigns.locale, ULID.generate()),
+        book.entity_id
+      )
     end)
   end
 
@@ -49,11 +60,11 @@ defmodule ScfHost.Router do
           redirect(conn, "/journal")
 
         {:error, reason} ->
-          body =
-            HTML.error(reason) <>
-              HTML.entry_form(conn.body_params["command_id"] || ULID.generate(), conn.body_params)
-
-          page(conn, "Nouvelle écriture", body, book.entity_id, 422)
+          l = conn.assigns.locale
+          id = conn.body_params["command_id"]
+          id = if is_binary(id), do: id, else: ULID.generate()
+          body = HTML.error(l, reason) <> HTML.entry_form(l, id, conn.body_params)
+          page(conn, :title_entry, body, book.entity_id, 422)
       end
     end)
   end
@@ -68,53 +79,45 @@ defmodule ScfHost.Router do
 
   get "/balance" do
     protected(conn, fn conn, _ctx, book ->
-      page(
-        conn,
-        "Balance générale",
-        HTML.balance(Reports.statements(book, conn.query_params)),
-        book.entity_id
-      )
+      body = HTML.balance(conn.assigns.locale, Reports.statements(book, conn.query_params))
+      page(conn, :title_balance, body, book.entity_id)
     end)
   end
 
   get "/etats" do
     protected(conn, fn conn, _ctx, book ->
-      body =
-        HTML.statements(
-          Reports.statements(book, conn.query_params),
-          ULID.generate(),
-          book.open_year
-        )
-
-      page(conn, "États financiers", body, book.entity_id)
+      statements = Reports.statements(book, conn.query_params)
+      body = HTML.statements(conn.assigns.locale, statements, ULID.generate(), book.open_year)
+      page(conn, :title_statements, body, book.entity_id)
     end)
   end
 
-  post("/cloture", do: command(conn, Map.put(conn.body_params, "kind", "close"), "/etats"))
+  post "/cloture", do: command(conn, Map.put(conn.body_params, "kind", "close"), "/etats")
 
   get "/pieces/:hex" do
     protected(conn, fn conn, _ctx, book ->
       case Pieces.fetch(book, hex) do
         {:ok, id, bytes} -> Pieces.respond(conn, id, bytes)
-        :error -> send_resp(conn, 404, "Pièce introuvable")
+        :error -> send_resp(conn, 404, ScfHost.I18n.t(conn.assigns.locale, :piece_not_found))
       end
     end)
   end
 
   get "/tva" do
     protected(conn, fn conn, _ctx, book ->
-      params =
-        Map.put_new(
-          conn.query_params,
-          "mois",
-          Calendar.strftime(Reports.local_today(Scf.clock_ms()), "%Y-%m")
-        )
+      month = Calendar.strftime(Reports.local_today(Scf.clock_ms()), "%Y-%m")
+      params = Map.put_new(conn.query_params, "mois", month)
 
-      page(conn, "TVA (G50)", HTML.tva(Reports.statements(book, params)), book.entity_id)
+      page(
+        conn,
+        :title_tva,
+        HTML.tva(conn.assigns.locale, Reports.statements(book, params)),
+        book.entity_id
+      )
     end)
   end
 
-  match(_, do: send_resp(conn, 404, "Introuvable"))
+  match _, do: send_resp(conn, 404, "Not found")
 
   defp command(conn, params, back) do
     protected(conn, fn conn, ctx, book ->
@@ -125,8 +128,8 @@ defmodule ScfHost.Router do
         {:error, reason} ->
           page(
             conn,
-            "Opération refusée",
-            HTML.error(reason) <> "<p><a href=\"#{back}\">Retour</a></p>",
+            :title_refused,
+            HTML.refused(conn.assigns.locale, reason, back),
             book.entity_id,
             422
           )
@@ -156,11 +159,10 @@ defmodule ScfHost.Router do
     end
   end
 
-  defp page(conn, title, body, entity, status \\ 200),
-    do:
-      conn
-      |> put_resp_content_type("text/html")
-      |> send_resp(status, HTML.page(title, body, entity))
+  defp page(conn, title_key, body, entity, status \\ 200) do
+    html = HTML.page(conn.assigns.locale, title_key, body, entity, conn.request_path)
+    conn |> put_resp_content_type("text/html") |> send_resp(status, html)
+  end
 
   defp redirect(conn, path), do: conn |> put_resp_header("location", path) |> send_resp(303, "")
 end
@@ -273,9 +275,27 @@ defmodule ScfHost.Web do
   plug(:fetch_session)
   plug(:fetch_query_params)
   plug(Plug.CSRFProtection)
+  plug(:locale)
   plug(ScfHost.Router)
 
   def api(conn, _), do: ScfHost.API.call(fetch_query_params(conn))
+  # French, Arabic or English: ?lang (remembered), session, Accept-Language.
+  def locale(conn, _) do
+    query = conn.query_params["lang"]
+
+    l =
+      ScfHost.I18n.negotiate(
+        query,
+        get_session(conn, "lang"),
+        conn |> get_req_header("accept-language") |> List.first()
+      )
+
+    conn =
+      if ScfHost.I18n.parse(query), do: put_session(conn, "lang", Atom.to_string(l)), else: conn
+
+    assign(conn, :locale, l)
+  end
+
   def secret(conn, _), do: %{conn | secret_key_base: ScfHost.Auth.settings().secret_key_base}
 
   def headers(conn, _) do

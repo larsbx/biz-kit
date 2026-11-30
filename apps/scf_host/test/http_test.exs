@@ -167,7 +167,7 @@ defmodule ScfHost.HTTPTest do
     assert journal.resp_body =~ "1 000 000,00 DA"
     assert journal.resp_body =~ "&lt;script&gt;"
     refute journal.resp_body =~ "<script>alert"
-    assert length(Regex.scan(~r/Contrepasser l'écriture/, journal.resp_body)) == 1
+    assert length(Regex.scan(~r/Contrepasser l&#39;écriture/, journal.resp_body)) == 1
 
     # The pièce stays on this machine and opens from the journal.
     hex = Base.encode16(:crypto.hash(:sha256, "statuts signés"), case: :lower)
@@ -330,5 +330,72 @@ defmodule ScfHost.HTTPTest do
     }
 
     assert %{status: 422} = request(:post, "/ecriture", nested, form)
+  end
+
+  test "Arabic console: right-to-left, Western digits, kept across sign-in" do
+    form = request(:get, "/login", %{"lang" => "ar"})
+    assert form.resp_body =~ ~s(<html lang="ar" dir="rtl">)
+    assert form.resp_body =~ "تسجيل الدخول"
+
+    session = request(:post, "/login", %{"token" => @token, "_csrf_token" => csrf(form)}, form)
+    assert session.status == 303
+
+    entry = request(:get, "/ecriture", %{}, session)
+
+    params = %{
+      "_csrf_token" => csrf(entry),
+      "command_id" => field(entry, "command_id"),
+      "journal" => "OD",
+      "date" => "2026-03-05",
+      "label" => "رأس المال",
+      "piece" => "statuts",
+      "document" => upload("statuts signés"),
+      "lines" => %{
+        "0" => %{"account" => "512", "debit" => "1 000 000,00", "credit" => ""},
+        "1" => %{"account" => "101", "debit" => "", "credit" => "1 000 000,00"}
+      }
+    }
+
+    assert %{status: 303} = request(:post, "/ecriture", params, entry)
+    journal = request(:get, "/journal", %{}, session)
+    assert journal.resp_body =~ ~s(dir="rtl")
+    # Digit groups sit in a left-to-right isolate, or RTL reorders them.
+    assert journal.resp_body =~ ~s(<bdi dir="ltr">1 000 000,00</bdi> د.ج)
+    assert journal.resp_body =~ "05/03/2026"
+    refute journal.resp_body =~ ~r/[\x{0660}-\x{0669}\x{06F0}-\x{06F9}]/u
+
+    # Switching language is a link away, and sticks.
+    assert journal.resp_body =~ ~s(href="/journal?lang=fr")
+    assert request(:get, "/journal", %{"lang" => "en"}, session).resp_body =~ "DZD 1,000,000.00"
+  end
+
+  test "the browser's language is the default; English amounts are accepted as typed" do
+    en = [{"accept-language", "en-GB,en;q=0.9"}]
+    form = request(:get, "/login", %{}, nil, en)
+    assert form.resp_body =~ ~s(<html lang="en" dir="ltr">)
+    assert form.resp_body =~ "Sign in"
+
+    session =
+      request(:post, "/login", %{"token" => @token, "_csrf_token" => csrf(form)}, form, en)
+
+    entry = request(:get, "/ecriture", %{}, session, en)
+    assert entry.resp_body =~ "Save entry"
+
+    params = %{
+      "_csrf_token" => csrf(entry),
+      "command_id" => field(entry, "command_id"),
+      "journal" => "OD",
+      "date" => "2026-03-05",
+      "label" => "Capital",
+      "piece" => "statuts",
+      "document" => upload("statuts signés"),
+      "lines" => %{
+        "0" => %{"account" => "512", "debit" => "1,000,000.00", "credit" => ""},
+        "1" => %{"account" => "101", "debit" => "", "credit" => "1,000,000.00"}
+      }
+    }
+
+    assert %{status: 303} = request(:post, "/ecriture", params, entry, en)
+    assert request(:get, "/balance", %{}, session, en).resp_body =~ "DZD 1,000,000.00"
   end
 end

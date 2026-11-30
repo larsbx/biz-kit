@@ -40,7 +40,7 @@ Shared apps developed in this umbrella:
 | `inventory_core` | `apps/inventory_core` | Pure scoped stock, reservations, transfers and deterministic replay (no live writer) |
 | `order_core` | `apps/order_core` | Money-free order core: merchant-neutral lifecycle and placement (idempotency, one order per cart) |
 | `scf_core` | `apps/scf_core` | Pure Algerian accounting under the Système Comptable Financier: chart, ledger, TVA/G50, bilan and compte de résultat |
-| `scf_host` | `apps/scf_host` | The SCF accountant's French console and JSON API; every écriture is a signed Log event (release `scf`) |
+| `scf_host` | `apps/scf_host` | The SCF accountant's console (French, Arabic, English) and JSON API; every écriture is a signed Log event (release `scf`) |
 | `restaurant_host` | `apps/restaurant_host` | The rebuilt eatsbot's host: cash-only LiveView storefront and kitchen board over the signed Log |
 | `restaurant_core` | `apps/restaurant_core` | Money-free restaurant layer: kitchen stages, signed-event admission and the pinned legacy order fixtures |
 | `fulfillment_core` | `apps/fulfillment_core` | Cross-domain transport handoff protocol with Eatsbot/Dispatch adapters |
@@ -68,7 +68,8 @@ repository; its reviewed Markdown snapshot is included as reference content.
 ## Quickstart: local accounting (SCF)
 
 Algerian accounting under the Système Comptable Financier, on your own
-machine: a French console and a JSON API over the signed ledger. Books
+machine: a console in French, Arabic (right-to-left) or English, and a JSON
+API, over the signed ledger. Books
 (`EVENTSTORE_*`) and pièces justificatives (`SCF_DATA_DIR`) stay local; see
 [the SCF host decision](docs/architecture/2026-11-16-scf-host.md#local-first).
 It needs the [toolchain](#toolchain) and a local PostgreSQL 16.
@@ -93,7 +94,8 @@ set -a; . "$SCF_DATA_DIR/scf.env"; set +a
 _build/prod/rel/scf/bin/scf start      # or `daemon`; `stop` to stop
 ```
 
-Open <http://localhost:4090/login> and sign in with the **console token**
+Open <http://localhost:4090/login> (add `?lang=ar` or `?lang=en`; otherwise
+the browser's language, then French) and sign in with the **console token**
 that `setup` printed. It is shown once, and only its digest is stored. If you
 lose it, stop the server, run
 `_build/prod/rel/scf/bin/scf eval 'ScfHost.ReleaseTasks.rotate_tokens()'` for
