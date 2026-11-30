@@ -2,15 +2,30 @@
 # Conformance-vector checks (formal/vectors/README.md).
 #
 # Usage: check.sh [--replay] <obligation id>... For each obligation with vector
-# conformance in formal/registry.json (`--plan vectors`), the committed vector file must
-# be byte-identical to what its generator writes now (`lake exe <generator…>`): nobody
-# edits a vector to make code pass. Then the kernel check modules build, each proving
-# `checkAll spec vectors = true` by decide +kernel. With --replay, leanchecker --fresh
-# replays BizKitConformance, the environment that holds every such proof. Exit 1 on a stale
-# file or a failed check, 2 on a usage error.
+# conformance in formal/registry.json (`--plan vectors`), the generator (`lake exe
+# <generator…>`) must write the same bytes twice, and the committed vector file must be
+# byte-identical to them: nobody edits a vector to make code pass. Then the kernel check
+# modules build, each proving `checkAll spec vectors = true` by decide +kernel; each such
+# theorem (kernel_check.theorem) must rest on no axiom but propext and Quot.sound, the
+# trusted base of checkAll_sound (no native_decide, no sorry, no Classical.choice), and
+# must state `checkAll <spec> (vector_parts% "<file>" 50).flatten = true`, the spec named
+# by the file's header and every vector of the committed file, in the parts of 50 vectors
+# the kernel modules check (a pin compiled against the module; with other parts the two
+# sides would not unfold to one literal). The kernel must refute three copies of each
+# committed file: its first fenced verdict flipped to another class of its header, its
+# first delta line dropped, its last `end` cut. Each control proves `checkAll <spec>
+# <copy> = false` by decide +kernel, the spec named by the file's header, against the
+# module that checks the file; a control that fails to prove it (accepted, or stuck)
+# fails the check.
+# With --replay, leanchecker --fresh replays BizKitConformance, which imports every vector
+# library of formal/lean/proof_ci.py (none is a default target, so no CI shard replays
+# one): the environment that holds every such proof. Exit 1 on a stale or
+# nondeterministic file, a failed check, another axiom, another statement or an
+# unrefuted control, 2 on a usage error.
 #
 # Usage: check.sh --self-test. Builds formal/lean/BizKitVectorsSelfTest, whose
-# kernel check of formal/vectors/toy.vec must pass, then checks copies of the
+# kernel check of formal/vectors/toy.vec must pass, whole and in `vector_parts%`
+# parts that it proves are the file's lines, then checks copies of the
 # toy file through the same theorem: the unchanged copy, and the toy's vectors
 # repeated over three `vector_lines%` chunks, must pass; each copy that
 # corrupts one record must be refuted, the elaborator evaluating `checkAll` on
@@ -32,7 +47,7 @@ if [[ ${1:-} != --self-test ]]; then
   scratch=$(mktemp -d "${RUNNER_TEMP:-/tmp}/bizkit-vectors.XXXXXX")
   trap 'rm -rf "$scratch"' EXIT
   cd "$here/../lean"
-  modules=()
+  modules=() controls=()
   for ob in "$@"; do
     line=$(awk -v ob="ob=$ob" '$1 == ob' <<<"$plan")
     [[ -n $line ]] || { echo "$ob has no vector conformance in formal/registry.json" >&2; exit 2; }
@@ -41,14 +56,101 @@ if [[ ${1:-} != --self-test ]]; then
     for field in $line; do row[${field%%=*}]=${field#*=}; done
     IFS=, read -ra generator <<<"${row[generator]}"
     lake exe "${generator[@]}" >"$scratch/$ob.vec"
+    lake exe "${generator[@]}" >"$scratch/$ob.again.vec"
+    if ! cmp -s "$scratch/$ob.vec" "$scratch/$ob.again.vec"; then
+      echo "$ob: ${generator[*]} writes other bytes on a second run" >&2
+      exit 1
+    fi
     if ! cmp -s "$scratch/$ob.vec" "$here/../../${row[vectors]}"; then
       echo "$ob: ${row[vectors]} is not what ${generator[*]} writes; regenerate it, never edit it" >&2
       exit 1
     fi
     modules+=("${row[kernel_module]}")
+    controls+=("$ob ${row[vectors]} ${row[kernel_module]} ${row[kernel_theorem]}")
   done
   lake build $(printf '%s\n' "${modules[@]}" | sort -u)
-  (( replay )) && lake env leanchecker --fresh --verbose BizKitConformance
+  for control in "${controls[@]}"; do
+    read -r ob vectors module theorem <<<"$control"
+    mkdir -p "$scratch/controls/$ob"
+    python3 -I -B - "$ob" "$here/../../$vectors" "$vectors" "$module" "$scratch/controls/$ob" "$theorem" <<'PY'
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+ob, path, name, module, out, theorem = sys.argv[1], Path(sys.argv[2]), sys.argv[3], sys.argv[4], Path(sys.argv[5]), sys.argv[6]
+ALLOWED = ("propext", "Quot.sound")
+PART = 50  # vectors per kernel check: vector_parts% in each *Check module
+
+
+def lean(source):
+    """`lake env lean` on a file of source: its exit status and output."""
+    result = subprocess.run(["lake", "env", "lean", str(source)], text=True, stdout=subprocess.PIPE,
+                            stderr=subprocess.STDOUT)
+    return result.returncode, result.stdout
+
+
+axioms = out / "axioms.lean"
+axioms.write_text(f"import {module}\n#print axioms {theorem}\n", encoding="utf-8")
+status, printed = lean(axioms)
+used = re.fullmatch(rf"'{re.escape(theorem)}' (?:does not depend on any axioms|depends on axioms: \[(.*)\])\s*",
+                    printed)
+if status or not used or set(filter(None, (used[1] or "").split(", "))) - set(ALLOWED):
+    raise SystemExit(f"{ob}: {theorem} rests on axioms outside {', '.join(ALLOWED)} (exit {status}):\n{printed[-2000:]}")
+text = path.read_text(encoding="utf-8")
+lines = text.splitlines(keepends=True)
+first = lines[0].split() if lines else []
+spec = next((t.removeprefix("spec=") for t in first if t.startswith("spec=")), None)
+classes = [line.split()[2:] for line in lines if line.startswith("code ")]
+if not spec or len(classes) < 2:
+    raise SystemExit(f"{ob}: {name} names no spec on its first line, or fewer than two verdict classes")
+pin = out / "pin.lean"
+pin.write_text(f"import {module}\n\nexample : BizKitVectors.checkAll {spec} "
+               f'(vector_parts% "{os.path.relpath(path, out)}" {PART}).flatten = true := {theorem}\n', encoding="utf-8")
+status, printed = lean(pin)
+if status or printed.strip():
+    raise SystemExit(f"{ob}: {theorem} does not state `checkAll {spec}` of every vector of {name} "
+                     f"(exit {status}):\n{printed[-2000:]}")
+print(f"{ob}: {theorem} states `checkAll {spec}` of every vector of {name}")
+
+
+def flipped():
+    """The first `step` line of a guarded vector, its verdict replaced by the header's first other class."""
+    guarded = False
+    for i, line in enumerate(lines):
+        guarded = line.split()[2] == "guarded" if line.startswith("vector ") else guarded
+        if guarded and line.startswith("step "):
+            event, verdict = line.rstrip("\n").split(" => ")
+            other = next(c for c in classes if c != verdict.split())
+            return "".join(lines[:i] + [f"{event} => {' '.join(other)}\n"] + lines[i + 1:])
+    raise SystemExit(f"{ob}: {name} has no fenced step")
+
+
+def dropped():
+    """The first `+` or `-` line deleted."""
+    i = next((i for i, line in enumerate(lines) if line.startswith(("+ ", "- "))), None)
+    if i is None:
+        raise SystemExit(f"{ob}: {name} has no delta line")
+    return "".join(lines[:i] + lines[i + 1:])
+
+
+for control, corrupt in (("flipped", flipped), ("dropped", dropped), ("truncated", lambda: text[:text.rindex("end\n")])):
+    (out / f"{control}.vec").write_text(corrupt(), encoding="utf-8")
+    source = out / f"{control}.lean"
+    source.write_text(f"import {module}\n\ntheorem refuted : BizKitVectors.checkAll {spec} "
+                      f'(vector_lines% "{control}.vec") = false := by decide +kernel\n', encoding="utf-8")
+    status, printed = lean(source)
+    if status or printed.strip():
+        raise SystemExit(f"{ob}: the kernel does not refute the {control} copy of {name} "
+                         f"(exit {status}):\n{printed[-2000:]}")
+    print(f"{ob}: the kernel refutes the {control} copy of {name}")
+PY
+  done
+  if (( replay )); then
+    lake build BizKitConformance
+    lake env leanchecker --fresh --verbose BizKitConformance
+  fi
   exit 0
 fi
 [[ $# -eq 1 ]] || usage

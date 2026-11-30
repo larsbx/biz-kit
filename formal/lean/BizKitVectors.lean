@@ -284,6 +284,172 @@ theorem checkAll_sound (spec : VectorSpec) (ls : Lines) (h : checkAll spec ls = 
     rw [hhead] at hls
     exact ⟨hcodes, _, vs, hls.symm, hvs, h.1, fun v hv => checkVector_sound spec v (h.2 v hv)⟩
 
+/-! ## A file in parts
+
+The kernel keeps the results it reduces for as long as it checks one declaration, so a whole
+file's `decide +kernel` holds them all (13.5 GB for the coop key fence's, measured). A file
+split into parts of whole vectors is checked one declaration per part (`checkPart`), and
+`checkAll_of_parts` gives `checkAll` of the whole. -/
+
+/-- Whole vectors, at least one, each a run of `spec`: a part of a file after its header. -/
+def checkPart (spec : VectorSpec) (part : Lines) : Bool :=
+  match parse part with
+  | some vs => !vs.isEmpty && vs.all spec.checkVector
+  | none => false
+
+/-- Each part checks: `checkPart spec p = true ∧ … ∧ True`, a conjunct per part. -/
+def PartsHold (spec : VectorSpec) : List Lines → Prop
+  | [] => True
+  | p :: ps => checkPart spec p = true ∧ PartsHold spec ps
+
+/-- The lines, the header and then runs of `n` vectors, each run closed by its last `end` line:
+the parts `vector_parts%` checks. -/
+def parts (n : Nat) (ls : Lines) : List Lines :=
+  ls.takeWhile (·.head? != some "vector") :: groups (ls.dropWhile (·.head? != some "vector")) [] 0
+where
+  groups : Lines → Lines → Nat → List Lines
+    | [], acc, _ => if acc.isEmpty then [] else [acc.reverse]
+    | l :: ls, acc, k =>
+      if l == ["end"] && k + 1 == n then (l :: acc).reverse :: groups ls [] 0
+      else groups ls (l :: acc) (if l == ["end"] then k + 1 else k)
+
+theorem flatten_groups (n : Nat) :
+    ∀ (ls acc : Lines) (k : Nat), (parts.groups n ls acc k).flatten = acc.reverse ++ ls
+  | [], acc, _ => by cases acc <;> simp [parts.groups]
+  | l :: ls, acc, k => by
+    unfold parts.groups
+    split <;> simp [flatten_groups n ls]
+
+/-- The parts are the lines. -/
+theorem flatten_parts (n : Nat) (ls : Lines) : (parts n ls).flatten = ls := by
+  simp [parts, flatten_groups]
+
+theorem blocks_append {a acc ba} (b : Lines) (h : blocks a acc = some ba) :
+    blocks (a ++ b) acc = (blocks b []).map (ba ++ ·) := by
+  induction a generalizing acc ba with
+  | nil =>
+    cases acc with
+    | nil => simp [blocks] at h; subst h; simp
+    | cons x xs => simp [blocks] at h
+  | cons l a ih =>
+    by_cases he : l = ["end"]
+    · subst he
+      simp only [blocks, List.cons_append] at h ⊢
+      cases hb : blocks a [] with
+      | none => simp [hb] at h
+      | some ba' =>
+        simp [hb] at h; subst h
+        rw [ih hb]; cases blocks b [] <;> simp
+    · have step : ∀ t, blocks (l :: t) acc = blocks t (l :: acc) := by
+        intro t; rw [blocks.eq_def]; split <;> simp_all
+      rw [step] at h; rw [List.cons_append, step]; exact ih h
+
+theorem parse_append {a b va vb} (ha : parse a = some va) (hb : parse b = some vb) :
+    parse (a ++ b) = some (va ++ vb) := by
+  unfold parse at *
+  cases hx : blocks a [] with
+  | none => simp [hx] at ha
+  | some ba =>
+    cases hy : blocks b [] with
+    | none => simp [hy] at hb
+    | some bb =>
+      simp only [hx, hy, Option.bind_some] at ha hb
+      rw [blocks_append b hx, hy]
+      simp [List.mapM_append, ha, hb]
+
+theorem partsHold_parse (spec : VectorSpec) :
+    ∀ {ps : List Lines}, PartsHold spec ps →
+      ∃ vs, parse ps.flatten = some vs ∧ (ps ≠ [] → vs ≠ []) ∧ ∀ v ∈ vs, spec.checkVector v = true
+  | [], _ => ⟨[], rfl, by simp, by simp⟩
+  | p :: ps, ⟨hp, hq⟩ => by
+    obtain ⟨ws, hws, _, hw⟩ := partsHold_parse spec hq
+    unfold checkPart at hp
+    split at hp
+    case h_2 => cases hp
+    case h_1 vs hvs =>
+      simp only [Bool.and_eq_true, Bool.not_eq_true', List.isEmpty_eq_false_iff, List.all_eq_true] at hp
+      refine ⟨vs ++ ws, ?_, by simp [hp.1], ?_⟩
+      · rw [List.flatten_cons]; exact parse_append hvs hws
+      · intro v hv
+        rcases List.mem_append.1 hv with h | h
+        · exact hp.2 v h
+        · exact hw v h
+
+/-- A file in parts, the header first and then whole vectors, passes `checkAll` when its codes are
+distinct, its first part is the header, some part follows, and each such part checks. It rests on
+`propext` and `Quot.sound`, as `checkAll_sound` does: `beq_iff_eq`, not `beq_self_eq_true`, whose
+`ReflBEq String` instance rests on `Classical.choice` (formal/vectors/check.sh audits this). -/
+theorem checkAll_of_parts (spec : VectorSpec) (ps : List Lines)
+    (hh : (decide (spec.classes.map spec.code).Nodup && ps.head? == some spec.header && !ps.tail.isEmpty) = true)
+    (hp : PartsHold spec ps.tail) : checkAll spec ps.flatten = true := by
+  cases ps with
+  | nil => simp at hh
+  | cons h ps =>
+    simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq, List.head?_cons, Option.some.injEq,
+      List.tail_cons, Bool.not_eq_true', List.isEmpty_eq_false_iff] at hh hp
+    obtain ⟨⟨hn, rfl⟩, hps⟩ := hh
+    obtain ⟨vs, hvs, hne, hall⟩ := partsHold_parse spec hp
+    rw [checkAll, decide_eq_true hn, List.flatten_cons, List.take_left' rfl, List.drop_left' rfl, hvs]
+    simp only [Bool.true_and, beq_iff_eq, Bool.and_eq_true, true_and, Bool.not_eq_true',
+      List.isEmpty_eq_false_iff, List.all_eq_true]
+    exact ⟨hne hps, hall⟩
+
+/-! ## Writing and tracing (compiled)
+
+The generator's half of the format, and how the sameness links read a committed file. Both are
+compiled code that `checkAll` never references; what they write or read is what the kernel
+checks. -/
+
+/-- A history to write: a vector's id, mode, initial state and instance, and each step's
+`(fenced, event tokens, probed)`. -/
+structure History where
+  id : String
+  guarded : Bool
+  init : String
+  inst : String
+  steps : List (Bool × List String × Bool)
+
+def line (toks : List String) : String := " ".intercalate toks
+
+/-- The lines, sorted: a set of lines is written in one order. -/
+def sortedLines (ls : Lines) : List String := (ls.map line).mergeSort fun a b => decide (a ≤ b)
+
+/-- The header's lines. -/
+def VectorSpec.headerLines (spec : VectorSpec) : List String := spec.header.map line
+
+/-- The lines of the vector `spec` computes for `h`: each step's record, its delta and probe, then
+the `inv` line and the final state; and the verdict tokens of its fenced steps. -/
+def VectorSpec.write (spec : VectorSpec) (h : History) : Except String (List String × Lines) := do
+  let some σ₀ := spec.init h.init h.inst | throw s!"vector {h.id}: no initial state {h.init} at {h.inst}"
+  let (σ, body, fenced) ← h.steps.foldlM (init := (σ₀, ([] : List String), ([] : Lines)))
+    fun (σ, body, fenced) (judged, toks, probed) => do
+      let some e := spec.decode h.inst toks | throw s!"vector {h.id}: `{line toks}` is no event of {h.inst}"
+      let (v, σ') := spec.step (h.guarded && judged) σ e
+      let probe ← if !probed then pure [] else
+        match (spec.alphabet h.inst).mapM fun a => (spec.decode h.inst a).map fun b => spec.code (spec.step true σ' b).1 with
+        | some codes => pure [line ("probe" :: codes)]
+        | none => throw s!"vector {h.id}: the alphabet of {h.inst} does not decode"
+      let record := line ((if judged then "step" else "pre") :: toks ++ "=>" :: spec.encode v)
+      pure (σ', body ++ record :: (sortedLines (diff (spec.render σ') (spec.render σ))).map ("+ " ++ ·) ++
+          (sortedLines (diff (spec.render σ) (spec.render σ'))).map ("- " ++ ·) ++ probe,
+        if h.guarded && judged then fenced ++ [spec.encode v] else fenced)
+  let head := line ["vector", h.id, if h.guarded then "guarded" else "control", h.init, h.inst]
+  return (head :: body ++ line ("inv" :: (spec.inv σ).map boolTok) :: sortedLines (spec.render σ) ++ ["end"],
+    fenced)
+
+/-- Each step of each vector of a tokenized file, as `spec` replays it: whether the fence judged
+it, the state before it and its event. The file must start with `spec.header`. -/
+def VectorSpec.trace (spec : VectorSpec) (ls : Lines) : Except String (List (Bool × spec.State × spec.Event)) := do
+  unless ls.take spec.header.length == spec.header do throw "the file does not start with the spec's header"
+  let some vs := parse (ls.drop spec.header.length) | throw "the file's vectors do not parse"
+  vs.foldlM (init := []) fun out v => do
+    let (some g, some σ₀) := (mode v.mode, spec.init v.init v.inst)
+      | throw s!"vector {v.id}: no mode {v.mode} or initial state {v.init} at {v.inst}"
+    let (_, out) ← v.steps.foldlM (init := (σ₀, out)) fun (σ, out) s => do
+      let some e := spec.decode v.inst s.event | throw s!"vector {v.id}: `{line s.event}` is no event of {v.inst}"
+      pure ((spec.step (g && s.fenced) σ e).2, out ++ [(g && s.fenced, σ, e)])
+    pure out
+
 /-! ## Sameness codecs
 
 `formal_vectors` compares a Lean twin with its Quint model at Quint's instance ι₀ (formal_layer
@@ -326,6 +492,9 @@ structure SamenessSpec where
   elements across the components (§1.8): the `local` families, their ghosts empty. -/
   family : Bool → Action → List State
   pairs : List State
+  /-- S1's edges: the mode, state and action of each step of a committed vector file whose
+  projection is an action of the twin, `none` for a stutter. -/
+  vectorEdges : Lines → Except String (List (Bool × State × Action))
   /-- A state from its `<var> <token>…` lines; an action from its Quint name and nondet picks. -/
   decodeState : List (List String) → Except String State
   decodeAction : String → List String → Except String Action

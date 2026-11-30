@@ -5,7 +5,7 @@
   "budgets": {
     "max_vectors": 400,
     "max_kernel_seconds": 60,
-    "max_quint_edges": 2000,
+    "max_quint_edges": 6000,
     "max_probe_states": 64,
     "max_family_runs": 24000
   },
@@ -281,7 +281,9 @@
       "lean": {
         "modules": [
           "BizKitSetModel",
-          "BizKitKeyFence"
+          "BizKitVectors",
+          "BizKitKeyFence",
+          "BizKitKeyFenceVectors"
         ],
         "model_theorem": {
           "name": "BizKitKeyFence.K.reachable_obligation",
@@ -296,7 +298,8 @@
           "BizKitKeyFence.P.ok_iff",
           "BizKitKeyFence.P.refused_stutters",
           "BizKitKeyFence.P.frame_stutters",
-          "BizKitKeyFence.K.step_fence"
+          "BizKitKeyFence.K.step_fence",
+          "BizKitVectors.checkAll_sound"
         ],
         "witnesses": {
           "obligationWitness": "BizKitKeyFence.Instances.k_operator_share_reachable",
@@ -362,7 +365,7 @@
           }
         ],
         "edges": {
-          "max": 2000
+          "max": 6000
         },
         "itf": {
           "seed": 1,
@@ -382,6 +385,62 @@
           "witnesses",
           "control"
         ]
+      },
+      "conformance": {
+        "kind": "vectors",
+        "boundary": true,
+        "surface": [
+          "CoopSubstrate.Procurement.live_check/2",
+          "CoopSubstrate.Protocol.Validity.check/2",
+          "CoopSubstrate.Projections.AdmissionGate.handle_event/2",
+          "CoopSubstrate.KeyFence.conflicts/2"
+        ],
+        "test": "apps/coop_substrate/test/formal/key_fence_vectors_test.exs",
+        "vectors": "apps/coop_substrate/test/fixtures/formal/key_fence.vec",
+        "generator": [
+          "formal_vectors",
+          "gen",
+          "coop_substrate.key_fence"
+        ],
+        "kernel_check": {
+          "module": "BizKitKeyFenceCheck",
+          "theorem": "BizKitKeyFence.Conformance.coop_vectors_hold"
+        },
+        "instances": [
+          "I0",
+          "I1"
+        ],
+        "ghosts": [
+          "fresh",
+          "deactivated",
+          "revoked roles",
+          "inv"
+        ],
+        "min": {
+          "vectors": 1100,
+          "steps": 7000,
+          "probe_states": 64,
+          "verdict_classes": [
+            "ok",
+            "fence holder_key_reuse",
+            "fence device_dispatch_key_reuse",
+            "fence device_role_key_reuse",
+            "fence dispatch_role_key_reuse",
+            "fence dispatch_cross_tenant_key_reuse",
+            "fence merchant_key_reuse",
+            "domain role_key_already_declared",
+            "domain unknown_role_key",
+            "domain dispatcher_key_already_granted",
+            "domain restaurant_device_not_active",
+            "domain grant_key_id_used"
+          ]
+        },
+        "budget_override": {
+          "reason": "pilot: two instances and the full verdict-class inventory; measures the default budget",
+          "max_vectors": 1300,
+          "max_kernel_seconds": 150
+        },
+        "mutants": "formal/mutants/coop_substrate.key_fence.json"
       },
       "vacuous_conjuncts": [],
       "not_established": [
@@ -799,7 +858,9 @@
       "lean": {
         "modules": [
           "BizKitSetModel",
-          "BizKitKeyFence"
+          "BizKitVectors",
+          "BizKitKeyFence",
+          "BizKitKeyFenceVectors"
         ],
         "model_theorem": {
           "name": "BizKitKeyFence.R.reachable_obligation",
@@ -816,7 +877,8 @@
           "BizKitKeyFence.P.rrule_dispatch",
           "BizKitKeyFence.P.refused_stutters",
           "BizKitKeyFence.R.step_fence",
-          "BizKitKeyFence.Instances.r_control_violates_each"
+          "BizKitKeyFence.Instances.r_control_violates_each",
+          "BizKitVectors.checkAll_sound"
         ],
         "witnesses": {
           "obligationWitness": "BizKitKeyFence.Instances.r_dispatch_share_reachable",
@@ -863,7 +925,7 @@
           }
         ],
         "edges": {
-          "max": 2000
+          "max": 3000
         },
         "itf": {
           "seed": 1,
@@ -880,6 +942,50 @@
           "witnesses",
           "control"
         ]
+      },
+      "conformance": {
+        "kind": "vectors",
+        "boundary": false,
+        "surface": [
+          "RestaurantCore.Admission.check/2",
+          "RestaurantCore.Admission.role_key_conflicts/3",
+          "RestaurantCore.Admission.fold/2"
+        ],
+        "test": "apps/restaurant_core/test/formal/key_fence_vectors_test.exs",
+        "vectors": "apps/restaurant_core/test/fixtures/formal/key_fence.vec",
+        "generator": [
+          "formal_vectors",
+          "gen",
+          "restaurant_core.key_fence"
+        ],
+        "kernel_check": {
+          "module": "BizKitKeyFenceCheck",
+          "theorem": "BizKitKeyFence.Conformance.restaurant_vectors_hold"
+        },
+        "instances": [
+          "I0",
+          "I1"
+        ],
+        "ghosts": [
+          "revoked roles",
+          "inv"
+        ],
+        "min": {
+          "vectors": 300,
+          "steps": 2500,
+          "probe_states": 32,
+          "verdict_classes": [
+            "ok",
+            "fence device_dispatch_key_reuse",
+            "fence device_role_key_reuse",
+            "fence dispatch_role_key_reuse",
+            "fence dispatch_cross_tenant_key_reuse",
+            "fence merchant_key_reuse",
+            "domain grant_key_id_used",
+            "domain restaurant_device_not_active"
+          ]
+        },
+        "mutants": "formal/mutants/restaurant_core.key_fence.json"
       },
       "vacuous_conjuncts": [],
       "not_established": [

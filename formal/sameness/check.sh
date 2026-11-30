@@ -13,7 +13,9 @@
 #          classifier-trusted); method reachable or depth: a tool error, as formal_vectors
 #          has no quint-reach, their family, before formal_layer F2 (the audit refuses both
 #          methods); method sampled: nothing.
-#   S1     Lean → Quint: the edges of seeded Lean walks of the twin, both modes (sampled).
+#   S1     Lean → Quint: every distinct edge the projections of the obligation's committed
+#          vectors traverse, each in the mode its step was judged in; without vector
+#          conformance, the edges of seeded Lean walks of the twin, both modes (sampled).
 #   S2     Quint → Lean: seeded `quint run --mbt` walks of the probe modules (probe_module.py),
 #          guarded and control, as itf.py histories that Lean replays in one call, each trace
 #          in its own mode: every registered predicate must be seen true and false, and the
@@ -30,7 +32,7 @@
 # of the obligation's Quint file, imported by its stem:
 #   list prints `<ob> <model> <Quint file stem> <spec>` per obligation it has a codec for;
 #   quint-local <ob> <dir>, quint-sma <ob> <dir> and
-#   quint-edges <ob> <dir> write Quint shards into <dir> and print one line per shard,
+#   quint-edges <ob> <dir> [<vectors>] write Quint shards into <dir> and print one line per shard,
 #   `<file> <module> <runs>`, every run named r<digits>, and may print lines
 #   `verify <file> <module> <invariant> ok|violation`: Apalache's verdict expected of the
 #   invariant on the module's initial states (quint-local's E1). quint-local and quint-sma read
@@ -229,6 +231,15 @@ walks() {
     "$probed states probed, the deepest at step $deepest" >&2
 }
 
+edges() {
+  local vectors=()
+  if [[ ${row[vectors]} != - ]]; then
+    [[ -f $root/${row[vectors]} ]] || tool_error "S1: no vector file ${row[vectors]}"
+    vectors=("$root/${row[vectors]}")
+  fi
+  emit S1 quint-edges "$ob" "$dir" "${vectors[@]}" && runs S1 "${row[edges]}"
+}
+
 certificates() {
   local targets=() target name module invariant mode theorem cert out
   [[ ,${row[certificates]}, == *,witnesses,* ]] &&
@@ -283,7 +294,7 @@ for ob in "$@"; do
     manifests=() verifies=()
     case $link in
       local) family ;;
-      S1) emit S1 quint-edges "$ob" "$dir" && runs S1 "${row[edges]}" ;;
+      S1) edges ;;
       S2) walks ;;
       S3) certificates ;;
     esac

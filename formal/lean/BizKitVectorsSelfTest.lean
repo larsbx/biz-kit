@@ -7,7 +7,8 @@ import BizKitVectorFile
 Not a default target. `formal/vectors/check.sh --self-test` builds it, then requires the
 kernel to refute every corrupted copy of `formal/vectors/toy.vec`, and the toy checked
 against `sharedCodesSpec`. `flatten_chunks` shows that the chunking in `vector_lines%` loses
-no line.
+no line, and `toy_parts` that `vector_parts%` loses none: the toy in parts of three vectors is
+its lines, the header and then two parts, and `check_parts` proves it as `vector_lines%` does.
 
 The toy fence: keys `k1 k2`, holders `h1 h2`, a state is a set of bindings. Fenced,
 `claim k h` is refused while another holder binds `k`; unfenced, it always binds.
@@ -79,6 +80,14 @@ def sharedCodesSpec : BizKitVectors.VectorSpec := { toySpec with code := fun _ =
 noncomputable def toyVectors : BizKitVectors.Lines := vector_lines% "../vectors/toy.vec"
 
 theorem toy_vectors_hold : BizKitVectors.checkAll toySpec toyVectors = true := by decide +kernel
+
+noncomputable def toyParts : List BizKitVectors.Lines := vector_parts% "../vectors/toy.vec" 3
+
+/-- The parts are the file's lines: the header, the first three vectors, the fourth. -/
+theorem toy_parts : toyParts.flatten = toyVectors ∧ toyParts.length = 3 := by decide +kernel
+
+theorem toy_parts_hold : BizKitVectors.checkAll toySpec toyParts.flatten = true :=
+  BizKitVectors.checkAll_of_parts toySpec toyParts (by decide +kernel) (by check_parts)
 
 /-- The chunks `vector_lines%` emits flatten back to the file's lines, whatever the chunk size. -/
 theorem flatten_chunks (n : Nat) (l : List α) : (BizKitVectorFile.chunks n l).flatten = l := by

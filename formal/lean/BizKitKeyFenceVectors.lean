@@ -2,20 +2,436 @@ import BizKitKeyFence
 import BizKitVectors
 
 /-!
-# BizKitKeyFenceVectors — the key fence's codecs
+# BizKitKeyFenceVectors — the key fence's vector specs, generator and codecs
 
-`K` and `R` at Quint's instance ι₀, as `formal_vectors` compares them with `key_fence_spec` and
-`restaurant_key_fence_spec` (formal_layer §1.7–1.8): the instance's constants, action alphabets
-and initial states, the Quint literals of their states and actions, their `local` families, how
-a history's tokens read back into them, and the propositions S3 certifies. Both twins forget
-Quint's ghost `revoked`, which no guard and not the invariant reads (`toSt`).
+* `Conformance`: `P` at the conformance instances ι₀ and ι₁ as the two links' `VectorSpec`s,
+  `coopSpec` (every event kind of `P`) and `restaurantSpec` (the events
+  RestaurantCore judges), and the deterministic generator of their committed files
+  (`formal_vectors gen`, formal_layer §4.1). BizKitKeyFenceCheck proves by `decide +kernel` that
+  each committed file is a run of `P`; its `example`s, and RegistryPins from the registry, pin
+  the `inv` tokens to the two Quint obligations, which `P.reachable_key_fence` and
+  `P.reachable_restaurant_key_fence` prove.
+* `Codec`: `K` and `R` at Quint's instance ι₀, as `formal_vectors` compares them with
+  `key_fence_spec` and `restaurant_key_fence_spec` (formal_layer §1.7–1.8): the instance's
+  constants, action alphabets and initial states, the Quint literals of their states and
+  actions, their `local` families, how a history's tokens read back into them, the edges a
+  committed vector file's projections traverse (S1), and the propositions S3 certifies. Both
+  twins forget Quint's ghost `revoked`, which no guard and not the invariant reads (`toSt`).
 
 The `#guard`s check what the `local` argument needs of the instance: every element an action
 instance adds, and every element of an initial state, lies within the universes the families
 range over, so `BizKitSetModel.determined` covers every state Quint or Lean can reach from ι₀.
 The `example`s pin, at ι₀, the statements of the registered `lean.locality` theorems that the
-families and the pairs rest on: RegistryPins checks those theorems' names only.
+families and the pairs rest on: RegistryPins checks those theorems' names only. `#guard`s check
+that S1 runs each edge of a committed file in its step's mode, from the whole state before it.
 -/
+
+namespace BizKitKeyFence.Conformance
+
+open BizKitVectors
+
+/-! ## P at ι₀ and ι₁
+
+The kernel compares string literals cheaply and builds strings slowly, so every token the specs
+return is a literal: a holder or slot with an atom is two tokens (`route c1`), never one built
+from both. -/
+
+abbrev PS := P.State String String String String String String String String String
+abbrev PE := P.Event String String String String String String String String String
+
+/-- An instance of `P`'s atoms, each its own token. A dispatcher names the (tenant, key id) whose
+`DispatchDispatcherGrantedV1` the adapter builds for it. -/
+structure Inst where
+  name : String
+  chapters : List String
+  keys : List String
+  merchants : List String
+  keyIds : List String
+  tenants : List String
+  slots : List String
+  dispatchers : List (String × String × String)
+  coops : List String
+  operators : List String
+
+/-- ι₀: Quint's constants, with a third key. -/
+def i0 : Inst :=
+  ⟨"I0", ["a", "b"], ["k1", "k2", "k3"], ["m1", "m2"], ["i1", "i2"], ["t1", "t2"], ["governance", "steward"],
+   [("x1", "t1", "x1"), ("x2", "t2", "x2")], ["c1", "c2"], ["o1"]⟩
+
+/-- ι₁: ι₀ with a fourth key, a second key id of tenant t1's dispatchers and a second operator id,
+which the code tells apart from ι₀'s and `P` does not. -/
+def i1 : Inst :=
+  { i0 with name := "I1", keys := i0.keys ++ ["k4"], dispatchers := i0.dispatchers ++ [("x3", "t1", "x3")],
+            operators := ["o1", "o2"] }
+
+def inst? (name : String) : Option Inst := [i0, i1].find? (·.name == name)
+
+def Inst.xs (i : Inst) : List String := i.dispatchers.map (·.1)
+
+def onOff (b : Bool) : String := if b then "on" else "off"
+
+def onOff? : String → Option Bool
+  | "on" => some true
+  | "off" => some false
+  | _ => none
+
+/-- The frame event types, by index: two envelope types the fence does not read. -/
+def frames : List String := ["0", "1"]
+
+def frame? : String → Option Nat
+  | "0" => some 0
+  | "1" => some 1
+  | _ => none
+
+def eventToks : PE → List String
+  | .declare c s k => ["declare", c, s, k]
+  | .revokeRole c s => ["revoke_role", c, s]
+  | .device c m i k => ["device", c, m, i, k]
+  | .dispatch c m i k t => ["dispatch", c, m, i, k, t]
+  | .revokeGrant c m i => ["revoke_grant", c, m, i]
+  | .dispatcher c k x => ["dispatcher", c, k, x]
+  | .route c p k a => ["route", c, p, k, onOff a]
+  | .operator c p o k a => ["operator", c, p, o, k, onOff a]
+  | .frame f => ["frame", frames.getD f "?"]
+
+/-- The event an instance's tokens name; every atom must be the instance's. -/
+def decode (i : Inst) : List String → Option PE
+  | ["declare", c, s, k] =>
+    if i.chapters.contains c && i.slots.contains s && i.keys.contains k then some (.declare c s k) else none
+  | ["revoke_role", c, s] => if i.chapters.contains c && i.slots.contains s then some (.revokeRole c s) else none
+  | ["device", c, m, n, k] =>
+    if i.chapters.contains c && i.merchants.contains m && i.keyIds.contains n && i.keys.contains k then
+      some (.device c m n k) else none
+  | ["dispatch", c, m, n, k, t] =>
+    if i.chapters.contains c && i.merchants.contains m && i.keyIds.contains n && i.keys.contains k &&
+      i.tenants.contains t then some (.dispatch c m n k t) else none
+  | ["revoke_grant", c, m, n] =>
+    if i.chapters.contains c && i.merchants.contains m && i.keyIds.contains n then some (.revokeGrant c m n)
+    else none
+  | ["dispatcher", c, k, x] =>
+    if i.chapters.contains c && i.keys.contains k && i.xs.contains x then some (.dispatcher c k x) else none
+  | ["route", c, p, k, a] =>
+    (onOff? a).bind fun b =>
+      if i.chapters.contains c && i.coops.contains p && i.keys.contains k then some (.route c p k b) else none
+  | ["operator", c, p, o, k, a] =>
+    (onOff? a).bind fun b =>
+      if i.chapters.contains c && i.coops.contains p && i.operators.contains o && i.keys.contains k then
+        some (.operator c p o k b) else none
+  | ["frame", f] => (frame? f).map .frame
+  | _ => none
+
+/-- The instance's events but the frames, in canonical order: the coop link's probe alphabet. -/
+def events (i : Inst) : List PE :=
+  (i.chapters.flatMap fun c => i.slots.flatMap fun s => i.keys.map (.declare c s ·)) ++
+    (i.chapters.flatMap fun c => i.slots.map (.revokeRole c ·)) ++
+    (i.chapters.flatMap fun c => i.merchants.flatMap fun m => i.keyIds.flatMap fun n => i.keys.map (.device c m n ·)) ++
+    (i.chapters.flatMap fun c => i.merchants.flatMap fun m => i.keyIds.flatMap fun n => i.keys.flatMap fun k =>
+      i.tenants.map (.dispatch c m n k ·)) ++
+    (i.chapters.flatMap fun c => i.merchants.flatMap fun m => i.keyIds.map (.revokeGrant c m ·)) ++
+    (i.chapters.flatMap fun c => i.keys.flatMap fun k => i.xs.map (.dispatcher c k ·)) ++
+    (i.chapters.flatMap fun c => i.coops.flatMap fun p => i.keys.flatMap fun k => [true, false].map (.route c p k ·)) ++
+    (i.chapters.flatMap fun c => i.coops.flatMap fun p => i.operators.flatMap fun o => i.keys.flatMap fun k =>
+      [true, false].map (.operator c p o k ·))
+
+def frameEvents : List PE := [.frame 0, .frame 1]
+
+/-- An event RestaurantCore judges: `Admission.check/2` a grant or its revocation,
+`role_key_conflicts/3` a role declaration; a role revocation only changes its environment. -/
+def restaurantEvent : PE → Bool
+  | .declare .. | .revokeRole .. | .device .. | .dispatch .. | .revokeGrant .. => true
+  | _ => false
+
+/-- An event `Admission.check/2` judges in every state: the restaurant link's probe alphabet. -/
+def grantEvent : PE → Bool
+  | .device .. | .dispatch .. | .revokeGrant .. => true
+  | _ => false
+
+def ruleTok : P.Rule → String
+  | .deviceDispatch => "device_dispatch_key_reuse"
+  | .deviceRole => "device_role_key_reuse"
+  | .dispatchRole => "dispatch_role_key_reuse"
+  | .dispatchCrossTenant => "dispatch_cross_tenant_key_reuse"
+  | .merchantReuse => "merchant_key_reuse"
+  | .holderReuse => "holder_key_reuse"
+
+/-- The code's refusal atoms, but `admit/3`'s duplicate key id, which shares its atom with
+`merchant_key_reuse`'s refusal. -/
+def domainTok : P.Domain → String
+  | .roleKeyAlreadyDeclared => "role_key_already_declared"
+  | .unknownRoleKey => "unknown_role_key"
+  | .dispatcherKeyAlreadyGranted => "dispatcher_key_already_granted"
+  | .deviceNotActive => "restaurant_device_not_active"
+  | .grantKeyIdUsed => "grant_key_id_used"
+
+def encode : P.Verdict → List String
+  | .ok => ["ok"]
+  | .frame => ["frame"]
+  | .domain d => ["domain", domainTok d]
+  | .fence r => ["fence", ruleTok r]
+
+def classes : List P.Verdict :=
+  [.ok, .fence .holderReuse, .fence .deviceDispatch, .fence .deviceRole, .fence .dispatchRole,
+   .fence .dispatchCrossTenant, .fence .merchantReuse, .domain .roleKeyAlreadyDeclared, .domain .unknownRoleKey,
+   .domain .dispatcherKeyAlreadyGranted, .domain .deviceNotActive, .domain .grantKeyIdUsed, .frame]
+
+def code : P.Verdict → String
+  | .ok => "o"
+  | .frame => "f"
+  | .fence .holderReuse => "h"
+  | .fence .deviceDispatch => "d"
+  | .fence .deviceRole => "e"
+  | .fence .dispatchRole => "p"
+  | .fence .dispatchCrossTenant => "t"
+  | .fence .merchantReuse => "m"
+  | .domain .roleKeyAlreadyDeclared => "R"
+  | .domain .unknownRoleKey => "U"
+  | .domain .dispatcherKeyAlreadyGranted => "X"
+  | .domain .deviceNotActive => "N"
+  | .domain .grantKeyIdUsed => "I"
+
+def holderToks : P.Holder String String → List String
+  | .core => ["core"]
+  | .dispatcher x => ["dispatcher", x]
+  | .route p => ["route", p]
+  | .operator => ["operator"]
+
+def slotToks : P.Slot String String → List String
+  | .role => ["role"]
+  | .grant => ["grant"]
+  | .dispatcher x => ["dispatcher", x]
+  | .route p => ["route", p]
+  | .operator p => ["operator", p]
+
+/-- `K`'s lines: `k <chapter> <key> <holder> <slot> fresh|seed`, the ghosts `d <chapter> <slot>`
+(deactivated) and `kx <chapter> <key>` (revoked role keys). -/
+def renderK (σ : PS) : Lines :=
+  σ.k.binds.map (fun b => "k" :: b.chapter :: b.key :: holderToks b.holder ++ slotToks b.slot ++
+      [if b.fresh then "fresh" else "seed"]) ++
+    σ.k.deactivated.map (fun (c, s) => "d" :: c :: slotToks s) ++
+    σ.k.revoked.map fun (c, k) => ["kx", c, k]
+
+/-- `R`'s lines and the revoked grants: `r grant <chapter> <merchant> <key id> <key> device|dispatch
+<tenant>|-`, `r role <chapter> <slot> <key>`, the ghost `rx <chapter> <key>` (revoked role keys)
+and `x revoked <chapter> <merchant> <key id>`. -/
+def renderR (σ : PS) : Lines :=
+  σ.r.grants.map (fun g => ["r", "grant", g.chapter, g.merchant, g.keyId, g.key,
+      if g.dispatch then "dispatch" else "device", g.tenant.getD "-"]) ++
+    σ.r.roleKeys.map (fun (c, s, k) => ["r", "role", c, s, k]) ++
+    σ.r.revoked.map (fun (c, k) => ["rx", c, k]) ++
+    σ.revoked.map fun (c, m, n) => ["x", "revoked", c, m, n]
+
+/-- Quint `PRE_FENCE` in `P`'s holders: chapter a's k1 is route c1's and an operator's of c1. -/
+def preFence : List (K.Bind String String (P.Holder String String) (P.Slot String String)) :=
+  [⟨"a", "k1", .route "c1", .route "c1", false⟩, ⟨"a", "k1", .operator, .operator "c1", false⟩]
+
+def plain : PS := ⟨⟨[], [], []⟩, ⟨[], [], []⟩, []⟩
+def seeded : PS := { plain with k := ⟨preFence, [], []⟩ }
+
+example : P.Init plain := ⟨by decide, by decide, rfl⟩
+example : P.Init seeded := ⟨by decide, by decide, rfl⟩
+
+/-- The coop link: `P` on every event `Procurement.live_check` and `Validity.check` judge, from
+both initial states, probed on every event but the frames. -/
+def coopSpec : VectorSpec where
+  State := PS
+  Event := PE
+  Verdict := P.Verdict
+  instances := ["I0", "I1"]
+  init
+    | "plain", _ => some plain
+    | "seeded", _ => some seeded
+    | _, _ => none
+  step := P.pstep
+  decode i toks := (inst? i).bind (decode · toks)
+  encode := encode
+  classes := classes
+  code := code
+  render σ := renderK σ ++ renderR σ
+  inv σ := [decide (K.Obligation σ.k), decide (R.Obligation σ.r)]
+  alphabet i := ((inst? i).map fun i => (events i).map eventToks).getD []
+
+/-- The restaurant link: `P` on the events RestaurantCore judges, from no history, probed on the
+grant events; the state is `R`'s and the revoked grants. -/
+def restaurantSpec : VectorSpec where
+  State := PS
+  Event := PE
+  Verdict := P.Verdict
+  instances := ["I0", "I1"]
+  init
+    | "plain", _ => some plain
+    | _, _ => none
+  step := P.pstep
+  decode i toks := ((inst? i).bind (decode · toks)).filter restaurantEvent
+  encode := encode
+  classes := classes
+  code := code
+  render := renderR
+  inv σ := [decide (K.Obligation σ.k), decide (R.Obligation σ.r)]
+  alphabet i := ((inst? i).map fun i => ((events i).filter grantEvent).map eventToks).getD []
+
+-- The `inv` tokens are the two Quint obligations, which `P.reachable_key_fence` and
+-- `P.reachable_restaurant_key_fence` prove of every state the fenced gate reaches. RegistryPins
+-- states the same of each spec its file's header names, from the registry's bridge theorems (A12).
+example : ∀ σ : PS, coopSpec.inv σ = [decide (K.Obligation σ.k), decide (R.Obligation σ.r)] := fun _ => rfl
+example : ∀ σ : PS, restaurantSpec.inv σ = [decide (K.Obligation σ.k), decide (R.Obligation σ.r)] := fun _ => rfl
+
+#guard (events i0).length == 156 && (events i1).length == 244
+#guard [i0, i1].all fun i => (events i ++ frameEvents).all fun e => decode i (eventToks e) == some e
+
+/-! ## The generator (compiled; `formal_vectors gen`)
+
+Deterministic: `mkStdGen 1` draws every walk. The vectors are `P`'s, whatever the walks: the
+kernel checks each committed token against `P.pstep`. -/
+
+/-- `n` events, each drawn from those `choices` offers at the state the walk has reached in mode
+`g`. -/
+def walk (choices : PS → List PE) (g : Bool) : Nat → PS → StdGen → List PE × StdGen
+  | 0, _, gen => ([], gen)
+  | n + 1, σ, gen =>
+    let cs := choices σ
+    let (j, gen) := randNat gen 0 (cs.length - 1)
+    match cs[j]? with
+    | some e => let (es, gen) := walk choices g n (P.pstep g σ e).2 gen; (e :: es, gen)
+    | none => ([], gen)
+
+def after (g : Bool) (σ : PS) (es : List PE) : PS := es.foldl (fun σ e => (P.pstep g σ e).2) σ
+
+/-- Claims the code tells apart by an atom of ι₁ and `P` does not, or the converse: one chapter's
+two operator ids on one key, or two key ids of one tenant's dispatchers on one key. -/
+def twins (i : Inst) : List (PE × PE) :=
+  i.chapters.flatMap fun c => i.keys.flatMap fun k =>
+    (i.operators.flatMap fun o => i.operators.flatMap fun o' => i.coops.flatMap fun p => i.coops.filterMap fun p' =>
+      if o != o' then some (.operator c p o k true, .operator c p' o' k true) else none) ++
+    (i.dispatchers.flatMap fun (x, t, _) => i.dispatchers.filterMap fun (x', t', _) =>
+      if x != x' && t == t' then some (.dispatcher c k x, .dispatcher c k x') else none)
+
+/-- A part of a link's file: `count` walks of `len` events at `inst`, from the link's initial states
+in turn, after `pre` unfenced events. `probes` walks, every `count / probes`-th, each probe the
+state after one of their steps, in turn; with `twins`, two of a walk's steps are a pair of
+`twins inst`, in order. -/
+structure Part where
+  name : String
+  count : Nat
+  guarded : Bool := true
+  inst : Inst := i0
+  pre : Nat := 0
+  len : Nat := 12
+  probes : Nat := 0
+  twins : Bool := false
+
+def Part.plan (p : Part) : String :=
+  s!"{p.name}={p.count}x{if p.pre == 0 then toString p.len else s!"({p.pre}+{p.len})"}" ++
+    (if p.twins then "+twins" else "") ++ (if p.probes == 0 then "" else s!" probes={p.probes}")
+
+def initState : String → PS
+  | "seeded" => seeded
+  | _ => plain
+
+/-- The walk's events with a random pair of `twins i` at two random steps, in order. -/
+def paired (i : Inst) (es : List PE) (gen : StdGen) : List PE × StdGen :=
+  let pairs := twins i
+  let (j, gen) := randNat gen 0 (pairs.length - 1)
+  let (a, gen) := randNat gen 0 (es.length - 2)
+  let (b, gen) := randNat gen (a + 1) (es.length - 1)
+  match pairs[j]? with
+  | some (e, e') => ((es.set a e).set b e', gen)
+  | none => (es, gen)
+
+def Part.histories (p : Part) (choices : Inst → PS → List PE) (inits : List String) (first : Nat)
+    (gen : StdGen) : List History × StdGen :=
+  (List.range p.count).foldl (init := ([], gen)) fun (hs, gen) w =>
+    let init := inits.getD (w % inits.length) "plain"
+    let (pre, gen) := walk (choices p.inst) false p.pre (initState init) gen
+    let (es, gen) := walk (choices p.inst) p.guarded p.len (after false (initState init) pre) gen
+    let (es, gen) := if p.twins then paired p.inst es gen else (es, gen)
+    let stride := max 1 (p.count / max 1 p.probes)
+    let probed := if w % stride == 0 && w / stride < p.probes then some (w / stride % p.len) else none
+    let steps := pre.map (fun e => (false, eventToks e, false)) ++
+      es.zipIdx.map fun (e, j) => (true, eventToks e, probed == some j)
+    (hs ++ [⟨s!"v{first + w}", p.guarded, init, p.inst.name, steps⟩], gen)
+
+/-- A link's committed file: its spec, the events its walks draw from, its initial states, its
+parts after the exhaustive depth 1 at ι₀, and the verdict classes some fenced step must take. -/
+structure Link where
+  obligation : String
+  specName : Lean.Name
+  spec : VectorSpec
+  choices : Inst → PS → List PE
+  inits : List String
+  parts : List Part
+  required : List P.Verdict
+
+/-- Every event `choices` offers at an initial state of ι₀, alone, from each initial state, fenced
+and unfenced. -/
+def Link.depth1 (l : Link) : List History :=
+  let hs := [true, false].flatMap fun g => l.inits.flatMap fun init =>
+    (l.choices i0 (initState init)).map fun e => (g, init, e)
+  hs.zipIdx.map fun ((g, init, e), n) => ⟨s!"v{n}", g, init, "I0", [(true, eventToks e, false)]⟩
+
+def Link.histories (l : Link) : List History :=
+  (l.parts.foldl (init := (l.depth1, mkStdGen 1)) fun (hs, gen) p =>
+    let (more, gen) := p.histories l.choices l.inits hs.length gen
+    (hs ++ more, gen)).1
+
+/-- The file `formal_vectors gen` writes; an error names a required verdict class no fenced step
+takes. -/
+def Link.text (l : Link) : Except String String := do
+  let written ← l.histories.mapM l.spec.write
+  let fenced := written.flatMap (·.2)
+  let missing := l.required.filter fun v => !fenced.contains (encode v)
+  unless missing.isEmpty do
+    throw s!"{l.obligation}: no fenced step takes {", ".intercalate (missing.map (line ∘ encode))}"
+  let plan := " ".intercalate (s!"seed=1 depth1={l.depth1.length}" :: l.parts.map Part.plan)
+  return "\n".intercalate ([s!"# biz-kit.vectors.v2 obligation={l.obligation} spec={l.specName}",
+    s!"# generator=formal_vectors gen {l.obligation}",
+    s!"# {plan}; regenerate with `lake exe formal_vectors gen {l.obligation}`, never edit"] ++
+    l.spec.headerLines ++ written.flatMap (·.1)) ++ "\n"
+
+/-- The coop link draws every event and frame. Its ι₁ walks each take a pair of `twins`. -/
+def coop : Link where
+  obligation := "coop_substrate.key_fence"
+  specName := ``coopSpec
+  spec := coopSpec
+  choices i _ := events i ++ frameEvents
+  inits := ["plain", "seeded"]
+  parts := [{ name := "walks", count := 200, probes := 64 }, { name := "control", count := 100, guarded := false },
+            { name := "prefixed", count := 100, pre := 12 }, { name := "i1", count := 150, inst := i1, twins := true }]
+  required := classes.filter (· != .frame)
+
+/-- The restaurant link draws what RestaurantCore judges: a role declaration on a free slot, a
+role revocation of a declared one, grants and their revocations. -/
+def restaurant : Link where
+  obligation := "restaurant_core.key_fence"
+  specName := ``restaurantSpec
+  spec := restaurantSpec
+  choices i σ := (events i).filter fun e => match e with
+    | .declare c s _ => !decide (R.SlotUsed σ.r c s)
+    | .revokeRole c s => decide (R.SlotUsed σ.r c s)
+    | e => restaurantEvent e
+  inits := ["plain"]
+  parts := [{ name := "walks", count := 96, probes := 32 }, { name := "control", count := 40, guarded := false },
+            { name := "prefixed", count := 40, pre := 12 }, { name := "i1", count := 40, inst := i1 }]
+  required := [.ok, .fence .deviceDispatch, .fence .deviceRole, .fence .dispatchRole, .fence .dispatchCrossTenant,
+               .fence .merchantReuse, .domain .grantKeyIdUsed, .domain .deviceNotActive]
+
+/-- The links `formal_vectors gen` writes. -/
+def links : List Link := [coop, restaurant]
+
+-- The generator fails closed: depth 1 alone takes no fence class of the restaurant link, nor the
+-- domain refusal of a reused grant key id.
+#guard ({ restaurant with parts := [] } : Link).text matches .error
+  "restaurant_core.key_fence: no fenced step takes fence device_dispatch_key_reuse, fence device_role_key_reuse, \
+  fence dispatch_role_key_reuse, fence dispatch_cross_tenant_key_reuse, fence merchant_key_reuse, domain grant_key_id_used"
+-- Nor does an unfenced step count: control walks alone, and unfenced prefixes alone, refuse reused
+-- grant key ids, and no fenced step of theirs does.
+#guard [({ name := "control", count := 20, guarded := false } : Part),
+    { name := "prefixed", count := 20, pre := 12, len := 0 }].all fun p =>
+  let l : Link := { restaurant with parts := [p], required := [.domain .grantKeyIdUsed] }
+  l.text matches .error "restaurant_core.key_fence: no fenced step takes domain grant_key_id_used" &&
+    ({ l with required := [] }.text.toOption.any fun (text : String) =>
+      (text.splitOn "\n").any (·.endsWith "=> domain grant_key_id_used"))
+
+end BizKitKeyFence.Conformance
 
 namespace BizKitKeyFence.Codec
 
@@ -159,6 +575,42 @@ def kLeanAction (a : KA) : String :=
   let (name, args) := kCall a
   " ".intercalate (s!"BizKitKeyFence.K.Action.{name}" :: args)
 
+/-- A holder or slot of `P` as Quint names it: a dispatcher by its tenant and key id (the
+instance tables), a route and an operator slot by the cooperative. -/
+def kPlace : P.Slot String String → Except String String
+  | .role => pure "role"
+  | .grant => pure "grant"
+  | .dispatcher x => match Conformance.i1.dispatchers.find? (·.1 == x) with
+    | some (_, t, n) => pure s!"dispatcher:{t}:{n}"
+    | none => throw s!"no instance names the dispatcher {x}"
+  | .route p => pure s!"route:{p}"
+  | .operator p => pure s!"operator:{p}"
+
+def kHolder : P.Holder String String → Except String String
+  | .core => pure "core"
+  | .dispatcher x => kPlace (.dispatcher x)
+  | .route p => kPlace (.route p)
+  | .operator => pure "operator"
+
+/-- `P`'s `K` component as the codec's state. -/
+def kOfP (σ : P.KS String String String String) : Except String KS := do
+  let binds ← σ.binds.mapM fun b => return ⟨b.chapter, b.key, ← kHolder b.holder, ← kPlace b.slot, b.fresh⟩
+  let deactivated ← σ.deactivated.mapM fun (c, s) => return (c, ← kPlace s)
+  return ⟨binds, deactivated, σ.revoked⟩
+
+def kActOfP : K.Action String String (P.Holder String String) (P.Slot String String) → Except String KA
+  | .bind c k h s => return .bind c k (← kHolder h) (← kPlace s)
+  | .revokeRole c k => pure (.revokeRole c k)
+  | .deactivate c s => return .deactivate c (← kPlace s)
+
+/-- S1's `K` edges: each step of the coop link's committed vectors that projects to a `K` action. -/
+def kVectorEdges (ls : Lines) : Except String (List (Bool × KS × KA)) := do
+  let steps ← Conformance.coopSpec.trace ls
+  steps.filterMapM fun ((g, σ, e) : Bool × Conformance.PS × Conformance.PE) =>
+    match P.kproj σ e with
+    | some a => return some (g, ← kOfP σ.k, ← kActOfP a)
+    | none => pure none
+
 /-- `K` at ι₀, the twin of `key_fence_spec` in coop_substrate.qnt. -/
 def coop : SamenessSpec where
   obligation := "coop_substrate.key_fence"
@@ -180,6 +632,7 @@ def coop : SamenessSpec where
   witnesses := kWitnesses
   family g a := (family (K.shape g "role" a) kBinds kDeactivated).map kOf
   pairs := (upToTwo kBinds kDeactivated).map kOf
+  vectorEdges := kVectorEdges
   decodeState := kDecode
   decodeAction := kAction
   imports := ["BizKitKeyFence"]
@@ -293,6 +746,90 @@ def rLeanAction (a : RA) : String :=
   let (name, args) := rCall a
   " ".intercalate (s!"BizKitKeyFence.R.Action.{name}" :: args)
 
+/-- S1's `R` edges: each step of the restaurant link's committed vectors that projects to an `R`
+action; `P`'s `R` component is the codec's state. -/
+def rVectorEdges (ls : Lines) : Except String (List (Bool × RS × RA)) := do
+  let steps ← Conformance.restaurantSpec.trace ls
+  return steps.filterMap fun ((g, σ, e) : Bool × Conformance.PS × Conformance.PE) => (P.rproj e).map (g, σ.r, ·)
+
+/-- The vectors of the edge files, at ι₀, each claim `device <c> m1 <i> <k>`. Two claim k1 in a
+chapter under key id i1, then i2, which the fence refuses (merchant reuse) and the unfenced gate
+takes, then i1 on k2, a key id in use: the guarded vector claims i2 twice, judged with the fence and
+then without it; the control vector judges every claim without it. No claim reuses a holder, so no
+mutant of the unfenced gate's `K` check sees one. The third declares k2 for a slot, revokes the slot,
+a `K` action only while the slot declares k2, and claims k2. -/
+def edgeVectors : List History :=
+  let claim (c i k : String) := ["device", c, "m1", i, k]
+  [⟨"v0", true, "plain", "I0", [(false, claim "a" "i1" "k1", false), (true, claim "a" "i2" "k1", false),
+     (false, claim "a" "i2" "k1", false), (true, claim "a" "i1" "k2", false)]⟩,
+   ⟨"v1", false, "plain", "I0",
+     [(true, claim "b" "i1" "k1", false), (true, claim "b" "i2" "k1", false), (true, claim "b" "i1" "k2", false)]⟩,
+   ⟨"v2", true, "plain", "I0", [(true, ["declare", "a", "governance", "k2"], false),
+     (true, ["revoke_role", "a", "governance"], false), (true, claim "a" "i1" "k2", false)]⟩]
+
+/-- An edge vector of the coop link's events alone, at ι₁: `PRE_FENCE`'s operator slot
+deactivated, then its route slot, then ι₁'s dispatcher x3 (tenant t1's second key id) claiming k3,
+then a role declaration, then dispatcher x2 (tenant t2's) claiming k4 in chapter b, then the role's
+revocation: one prior state holds the operator slot alone, the last four both, the last three x3's
+bind as well, the last two the declaration's, and the last x2's. No other bind holds k4, so no
+pinned state turns on whether `K` reads a key's binds in other chapters (mutant L2). -/
+def slotVector : History :=
+  ⟨"v3", true, "seeded", "I1",
+    [(true, ["operator", "a", "c1", "o1", "k1", "off"], false), (true, ["route", "a", "c1", "k1", "off"], false),
+     (true, ["dispatcher", "a", "k3", "x3"], false), (true, ["declare", "a", "governance", "k2"], false),
+     (true, ["dispatcher", "b", "k4", "x2"], false), (true, ["revoke_role", "a", "governance"], false)]⟩
+
+/-- The file of `spec` holding these vectors. -/
+def edgeFile (spec : VectorSpec) (vectors : List History) : Except String Lines := do
+  let written ← vectors.mapM spec.write
+  tokenize ("\n".intercalate (spec.headerLines ++ written.flatMap (·.1)) ++ "\n")
+
+/-! S1 runs each edge in its step's mode (§1.7) from the state before it, and `trace` steps each in
+that mode, not in the vector's. The #guards pin each edge's mode, whole prior state, ghost included,
+and action: the fence refuses the guarded vector's first i2 claim, and the unfenced gate takes its
+second and the control vector's; the revocation fills `K`'s and `R`'s `revoked`, the deactivations
+`K`'s `deactivated`; the dispatcher's claim binds, and the declaration's prior state holds, x3 as
+Quint names it, holder and slot: `dispatcher:t1:x3`, its tenant and key id; x2's claim binds, and
+the revocation's prior state holds, `dispatcher:t2:x2`, under its own tenant t2, not t1. -/
+#guard
+  let held (c k : String) : KS := ⟨[⟨c, k, "core", "grant", true⟩], [], []⟩
+  let claim (c k : String) : KA := .bind c k "core" "grant"
+  let off : List (String × String) := [("a", "route:c1"), ("a", "operator:c1")]
+  let x3 := "dispatcher:t1:x3"
+  let x2 := "dispatcher:t2:x2"
+  match edgeFile Conformance.coopSpec (edgeVectors ++ [slotVector]) >>= kVectorEdges with
+  | .ok es => es ==
+    [(false, kPlain, claim "a" "k1"), (true, held "a" "k1", claim "a" "k1"), (false, held "a" "k1", claim "a" "k1"),
+     (true, held "a" "k1", claim "a" "k2"), (false, kPlain, claim "b" "k1"), (false, held "b" "k1", claim "b" "k1"),
+     (false, held "b" "k1", claim "b" "k2"), (true, kPlain, .bind "a" "k2" "core" "role"),
+     (true, ⟨[⟨"a", "k2", "core", "role", true⟩], [], []⟩, .revokeRole "a" "k2"),
+     (true, ⟨[], [], [("a", "k2")]⟩, claim "a" "k2"), (true, kSeeded, .deactivate "a" "operator:c1"),
+     (true, { kSeeded with deactivated := [("a", "operator:c1")] }, .deactivate "a" "route:c1"),
+     (true, { kSeeded with deactivated := off }, .bind "a" "k3" x3 x3),
+     (true, ⟨⟨"a", "k3", x3, x3, true⟩ :: kSeeded.binds, off, []⟩, .bind "a" "k2" "core" "role"),
+     (true, ⟨⟨"a", "k2", "core", "role", true⟩ :: ⟨"a", "k3", x3, x3, true⟩ :: kSeeded.binds, off, []⟩,
+      .bind "b" "k4" x2 x2),
+     (true, ⟨⟨"b", "k4", x2, x2, true⟩ :: ⟨"a", "k2", "core", "role", true⟩ :: ⟨"a", "k3", x3, x3, true⟩ :: kSeeded.binds,
+       off, []⟩, .revokeRole "a" "k2")]
+  | .error _ => false
+#guard match edgeFile Conformance.coopSpec (edgeVectors ++ [slotVector]) >>= Conformance.coopSpec.trace with
+  | .ok steps => steps.map (fun ((g, σ, _) : Bool × Conformance.PS × Conformance.PE) => (g, σ.r.grants.length)) ==
+    [(false, 0), (true, 1), (false, 1), (true, 2), (false, 0), (false, 1), (false, 2), (true, 0), (true, 0),
+     (true, 0), (true, 0), (true, 0), (true, 0), (true, 0), (true, 0), (true, 0)]
+  | .error _ => false
+#guard
+  let held (c : String) (ids : List String) : RS := ⟨ids.map (⟨c, "m1", ·, "k1", false, none⟩), [], []⟩
+  let claim (c i k : String) : RA := .grant c "m1" i k false ""
+  match edgeFile Conformance.restaurantSpec edgeVectors >>= rVectorEdges with
+  | .ok es => es ==
+    [(false, rInit, claim "a" "i1" "k1"), (true, held "a" ["i1"], claim "a" "i2" "k1"),
+     (false, held "a" ["i1"], claim "a" "i2" "k1"), (true, held "a" ["i2", "i1"], claim "a" "i1" "k2"),
+     (false, rInit, claim "b" "i1" "k1"), (false, held "b" ["i1"], claim "b" "i2" "k1"),
+     (false, held "b" ["i2", "i1"], claim "b" "i1" "k2"), (true, rInit, .declareRole "a" "governance" "k2"),
+     (true, ⟨[], [("a", "governance", "k2")], []⟩, .revokeRole "a" "governance"),
+     (true, ⟨[], [], [("a", "k2")]⟩, claim "a" "i1" "k2")]
+  | .error _ => false
+
 /-- `R` at ι₀, the twin of `restaurant_key_fence_spec` in restaurant_core.qnt. -/
 def restaurant : SamenessSpec where
   obligation := "restaurant_core.key_fence"
@@ -314,6 +851,7 @@ def restaurant : SamenessSpec where
   witnesses := rWitnesses
   family g a := (family (R.shape g a) rGrants rRoleKeys).map rOf
   pairs := (upToTwo rGrants rRoleKeys).map rOf
+  vectorEdges := rVectorEdges
   decodeState := rDecode
   decodeAction := rAction
   imports := ["BizKitKeyFence"]

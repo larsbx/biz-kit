@@ -82,6 +82,29 @@ SINGLE = ("module single {\nvar n: int\nval safe = n >= 0\nval launchWitness = n
           "action step = all {\nany {\nval deep = n\nall { n' = deep }\n}\n}\n}\n")
 BOUNDARY = ["CoopSubstrate.Protocol.Validity.check/2",
             "CoopSubstrate.Projections.AdmissionGate.handle_event/2"]
+# Two vectors whose fenced steps take both of FULL's verdict classes: v1's `pre` step is unfenced.
+VECTORS = """# biz-kit.vectors.v2 obligation=b.full spec=Good.spec
+# generator=formal_vectors gen b.full
+# regenerate with `lake exe formal_vectors gen b.full`; never edit
+alpha I0 claim k1
+code o ok
+code h fence holder_key_reuse
+vector v0 guarded plain I0
+step claim k1 => ok
++ b k1
+probe h
+inv true
+b k1
+end
+vector v1 guarded plain I0
+pre claim k1 => ok
++ b k1
+step claim k1 => fence holder_key_reuse
+inv false
+b k1
+end
+"""
+READER = "defmodule FormalVectors do\nend\n"
 # A Lean project formal/lean/proof_ci.py's inventory accepts: one proof module, the vector
 # libraries and the helpers.
 VECTOR_LIBS, EXE_ROOTS = sorted(ci["VECTOR_LIBS"]), sorted(ci["EXE_ROOTS"])
@@ -91,11 +114,22 @@ FILES = {
         f'\n[[lean_lib]]\nname = "{m}"\n' for m in ["BizKitGood", *VECTOR_LIBS]) + "".join(
         f'\n[[lean_exe]]\nname = "tool"\nroot = "{r}"\n' for r in EXE_ROOTS),
     **{f"formal/lean/{name}": "" for name in sorted(ci["HELPERS"]) + [f"{m}.lean" for m in VECTOR_LIBS + EXE_ROOTS]},
+    f"formal/lean/{module.CONFORMANCE_ROOT}.lean": "".join(
+        f"import {m}\n" for m in VECTOR_LIBS if m != module.CONFORMANCE_ROOT),
     "formal/quint/m.qnt": QUINT,
     "formal/quint/single.qnt": SINGLE,
-    "apps/b/lib/b.ex": "defmodule B do\n  def rule_one, do: :one\n  def rule_two, do: :two\nend\n",
+    "formal/vectors/formal_vectors.ex": READER,
+    "apps/b/lib/b.ex": ("defmodule B do\n  def rule_one, do: :one\n  def rule_two, do: :two\n\n"
+                        "  def check(%{type: type} = env, {gate, _}) when is_binary(type) do\n    {env, gate}\n"
+                        "  end\nend\n"),
+    "apps/coop/lib/coop/validity.ex": ("defmodule CoopSubstrate.Protocol.Validity do\n"
+                                       "  def check(env, gate, opts \\\\ []) do\n    {env, gate, opts}\n  end\nend\n"),
+    "apps/coop/lib/coop/gate.ex": ("defmodule CoopSubstrate.Projections.AdmissionGate do\n"
+                                   "  def handle_event(\n        env,\n        gate\n      ) do\n"
+                                   "    {env, gate}\n  end\nend\n"),
     "apps/b/test/formal/b_vectors_test.exs": "# gamma_one alpha_one rho_one rho_two\n",
-    "apps/b/test/fixtures/formal/b.vec": "# biz-kit.vectors.v2 obligation=b.full\n",
+    "apps/b/test/formal/formal_vectors.ex": READER,
+    "apps/b/test/fixtures/formal/b.vec": VECTORS,
 }
 
 QUINT_BLOCK = {"file": "formal/quint/m.qnt", "spec": "m_spec", "main": "m", "control": "m_control",
@@ -114,7 +148,7 @@ CONFORMANCE = {"kind": "vectors", "boundary": True, "surface": [*BOUNDARY, "B.ch
                "test": "apps/b/test/formal/b_vectors_test.exs",
                "vectors": "apps/b/test/fixtures/formal/b.vec",
                "generator": ["formal_vectors", "gen", "b.full"],
-               "kernel_check": {"module": "GoodCheck", "theorem": "Good.vectors_hold"},
+               "kernel_check": {"module": "BizKitKeyFenceCheck", "theorem": "Good.vectors_hold"},
                "instances": ["I0", "I1"], "frame_types": ["noted"], "types_reviewed_sha256": "0" * 64,
                "min": {"vectors": 10, "steps": 50, "probe_states": 4,
                        "verdict_classes": ["ok", "fence holder_key_reuse"]},
@@ -285,11 +319,12 @@ class AuditTest(Fixture):
             "witness_max_steps": 6, "method": "local", "depth": "-", "max_states": "-", "model": "M",
             "edges": 10, "family_runs": 12000, "seed": 1, "traces": 10, "steps": 5, "control_traces": 2,
             "predicates": "obligation,obligationWitness", "certificates": "witnesses,control",
-            "lean_witnesses": "obligationWitness:Good.witness_reachable", "lean_control": "Good.control_violates"}],
+            "lean_witnesses": "obligationWitness:Good.witness_reachable", "lean_control": "Good.control_violates",
+            "vectors": "apps/b/test/fixtures/formal/b.vec"}],
             lib.sameness_plan(full))
         self.assertEqual([{
             "ob": "b.full", "app": "b", "vectors": "apps/b/test/fixtures/formal/b.vec",
-            "test": "apps/b/test/formal/b_vectors_test.exs", "kernel_module": "GoodCheck",
+            "test": "apps/b/test/formal/b_vectors_test.exs", "kernel_module": "BizKitKeyFenceCheck",
             "kernel_theorem": "Good.vectors_hold", "generator": "formal_vectors,gen,b.full"}],
             lib.vectors_plan(full))
         deep = self.edit("b.full", lambda o: (o["quint"].update(guard_const="FENCED", witness_max_steps=9),
@@ -302,6 +337,8 @@ class AuditTest(Fixture):
             "guard", "control", "witness_max_steps", "method", "depth", "max_states", "lean_control")))
         static = self.edit("b.full", lambda o: o.update(conformance={**CONFORMANCE, "kind": "static"}), full)
         self.assertEqual(([], []), (lib.sameness_plan(self.registry), lib.vectors_plan(static)))
+        unlinked = self.edit("b.full", lambda o: o.pop("conformance"), full)
+        self.assertEqual(["-", "-"], [row["vectors"] for reg in (static, unlinked) for row in lib.sameness_plan(reg)])
 
 
 class QuotesTest(Fixture):
@@ -369,6 +406,163 @@ class QuotesTest(Fixture):
         self.assertEqual(["b.full: quote Good.step_shape ↔ obligation: no ```quint block in the doc comment of "
                           "Good.step_shape is m_spec's obligation, whitespace aside"],
                          self.quote_problems(self.quoting(("Good.step_shape", "obligation"))))
+
+
+class VectorsTest(Fixture):
+    """A8: a link's committed vector file, kernel check, surface and reader copy, read statically. The
+    vectors job regenerates and kernel-checks the file; the audit reads what it says of itself."""
+
+    def setUp(self):
+        super().setUp()
+        self.registry = self.with_ob("b.full", deepcopy(FULL))
+
+    def vectors(self, text):
+        self.write("apps/b/test/fixtures/formal/b.vec", text)
+        return [p for p in self.audit().problems if p.startswith("b.full: ")]
+
+    def test_the_fixture_link_passes(self):
+        self.assertEqual([], self.audit().problems)
+
+    def test_the_header_names_the_obligation_and_its_generator(self):
+        named = "b.full: apps/b/test/fixtures/formal/b.vec does not start with `# biz-kit.vectors.v2 obligation=b.full`"
+        generated = ("b.full: the second line of apps/b/test/fixtures/formal/b.vec is not "
+                     "`# generator=formal_vectors gen b.full`")
+        for old, new, problem in [("obligation=b.full", "obligation=b.fully", named),
+                                  ("# biz-kit.vectors.v2 ", "# biz-kit.vectors.v1 ", named),
+                                  ("# biz-kit.vectors.v2 obligation=b.full spec=Good.spec\n", "", named),
+                                  ("gen b.full\n", "gen b.other\n", generated),
+                                  ("gen b.full\n", "gen b.full --seed 2\n", generated),
+                                  ("# generator=formal_vectors gen b.full\n", "", generated)]:
+            with self.subTest(new=new):
+                self.assertIn(problem, self.vectors(VECTORS.replace(old, new, 1)))
+        self.assertIn(named, self.vectors(""))
+        gen = self.edit("b.full", lambda o: o["conformance"].update(generator=["formal_vectors", "gen", "b.other"]))
+        self.assertIn(generated.replace("b.full`", "b.other`"), self.problems(gen))
+
+    def test_the_header_names_the_spec_registry_pins_reads(self):
+        nameless = "b.full: the first line of apps/b/test/fixtures/formal/b.vec names no `spec=<Lean name>`"
+        for spec in ("", " spec=", " spec=Good.spec:=sorry", " Good.spec", " spec=Good.spec spec=Good.other"):
+            with self.subTest(spec=spec):
+                self.assertEqual([nameless], self.vectors(VECTORS.replace(" spec=Good.spec", spec, 1)))
+
+    def test_the_file_is_within_its_budgets(self):
+        tight = lambda **budgets: {**self.registry, "budgets": {**self.registry["budgets"], **budgets}}
+        over = "b.full: apps/b/test/fixtures/formal/b.vec holds 2 vectors, over the budget of 1"
+        self.assertIn(over, self.problems(tight(max_vectors=1)))
+        override = lambda **o: self.edit("b.full", lambda ob: ob["conformance"].update(
+            budget_override={"reason": "pilot", **o}), tight(max_vectors=1))
+        self.assertEqual([], self.audit(override(max_vectors=2)).problems)
+        self.assertIn(over, self.problems(override(max_kernel_seconds=90)))  # no vector budget of its own
+        self.assertEqual([], self.audit(tight(max_probe_states=1)).problems)
+        self.write("apps/b/test/fixtures/formal/b.vec", VECTORS.replace(
+            "step claim k1 => fence holder_key_reuse\n", "step claim k1 => fence holder_key_reuse\nprobe h\n"))
+        self.assertIn("b.full: apps/b/test/fixtures/formal/b.vec probes 2 states, over the budget of 1",
+                      self.problems(tight(max_probe_states=1)))
+
+    def test_every_verdict_class_occurs_on_a_fenced_step(self):
+        missing = "b.full: verdict class fence holder_key_reuse occurs on no fenced step of apps/b/test/fixtures/formal/b.vec"
+        for old, new in [("step claim k1 => fence holder_key_reuse", "step claim k1 => ok"),
+                         ("pre claim k1 => ok\n+ b k1\nstep claim k1 => fence holder_key_reuse",
+                          "pre claim k1 => fence holder_key_reuse\nstep claim k1 => ok\n+ b k1"),
+                         ("vector v1 guarded plain I0", "vector v1 control plain I0")]:
+            with self.subTest(new=new):
+                self.assertIn(missing, self.vectors(VECTORS.replace(old, new, 1)))
+        self.assertIn(missing, self.vectors(VECTORS.replace("=> fence holder_key_reuse", "=> fence holder")))
+
+    def test_the_kernel_check_is_a_vector_library_other_than_the_conformance_root(self):
+        # proof_ci's vector libraries stay out of the default targets and the shards: the vectors job
+        # builds them and checks each kernel theorem's axioms.
+        for other in ("BizKitGood", module.CONFORMANCE_ROOT, "BizKitMissingCheck"):
+            with self.subTest(other=other):
+                reg = self.edit("b.full", lambda o: o["conformance"]["kernel_check"].update(module=other))
+                self.assertEqual([f"b.full: kernel check module {other} is not a vector library of "
+                                  f"formal/lean/proof_ci.py other than {module.CONFORMANCE_ROOT}"],
+                                 self.audit(reg).problems)
+
+    def test_the_conformance_root_imports_exactly_the_other_vector_libraries(self):
+        # `check.sh --replay` replays the conformance root fresh, which must import every other vector
+        # library, so that none goes unreplayed. A rule of the Lean project, not of a link: reported
+        # once, with one link or none, with no lean block or no quint block, and with no obligation.
+        conformance_root = f"formal/lean/{module.CONFORMANCE_ROOT}.lean"
+        others = [m for m in VECTOR_LIBS if m != module.CONFORMANCE_ROOT]
+        imports = "".join(f"import {m}\n" for m in others)
+        unreplayed = [f"{conformance_root} does not import exactly the other vector libraries {others}"]
+        unlinked = registry(**deepcopy(BASIC))
+        leanless = {**unlinked, "obligations": {"b.m": unlinked["obligations"]["b.m"]}, "uncovered": ["a", "c"]}
+        quintless = {**unlinked, "obligations": {"a.good": unlinked["obligations"]["a.good"]}, "uncovered": ["b", "c"]}
+        empty = {**unlinked, "obligations": {}, "uncovered": ["a", "b", "c"]}
+        for text in (imports.replace("import BizKitKeyFenceCheck\n", ""),  # the kernel check unreplayed
+                     imports.replace("import BizKitVectorsSelfTest\n", ""),  # another vector library
+                     imports + "import BizKitGood\n",
+                     imports.replace("import BizKitKeyFenceCheck", "-- import BizKitKeyFenceCheck"),
+                     imports.replace("BizKitKeyFenceCheck", "BizKitKeyFenceChecks"),
+                     imports.replace("import BizKitKeyFenceCheck\n", "") + "import BizKitKeyFenceCheck'\n",
+                     imports + "import «BizKitGood»\n",  # Lean imports BizKitGood, escaped
+                     imports + "import all BizKitGood\n",
+                     # Lean nests block comments, and a doc comment, like any other command, ends the
+                     # header: an import after it is not performed (`lean --deps` agrees on each case).
+                     "/-\n" + imports + "-/\n",
+                     "/- disabled /- pending review -/\n" + imports + "-/\n",
+                     "/-! The replay root. -/\n" + imports,
+                     "open Lean\n" + imports):
+            for linked, reg in (("one link", self.registry), ("no link", unlinked), ("no lean", leanless),
+                                ("no quint", quintless), ("no obligation", empty)):
+                with self.subTest(text=text, registry=linked):
+                    self.write(conformance_root, text)
+                    self.assertEqual(unreplayed, self.audit(reg).problems)
+        # Lean's block-comment opener takes the character after `/-`: `/-/-` opens one level. A line
+        # comment, on a line of its own or ending an import, leaves the header going on.
+        for text in ("/- a /- b -/ c -/\n" + imports + "-- the kernel checks\n",
+                     "/-/- one level -/\n" + imports.replace("import ", "import /- inline -/ ", 1)
+                     + "/-!\nimport BizKitGood\n-/\n",
+                     "-- the conformance root\n" + imports,
+                     imports.replace("\nimport ", "\n-- the next library\nimport ", 1),
+                     imports.replace("\n", " -- replayed\n", 1)):
+            with self.subTest(text=text):
+                self.write(conformance_root, text)
+                self.assertEqual([], self.audit().problems)
+        (self.root / conformance_root).unlink()
+        self.assertIn(unreplayed[0], self.audit(unlinked).problems)  # beside proof_ci's missing source
+
+    def test_each_surface_entry_is_a_def_of_its_module(self):
+        unresolved = "b.full: surface {} is no def of its defmodule under apps/*/lib"
+        for entry in ("B.check/1", "B.check/3", "B.rule_three/0", "C.check/2", "CoopSubstrate.Protocol.Validity.check/4",
+                      "CoopSubstrate.Projections.AdmissionGate.handle_event/1", "B.check?/2"):
+            with self.subTest(entry=entry):
+                reg = self.edit("b.full", lambda o: o["conformance"]["surface"].append(entry))
+                self.assertIn(unresolved.format(entry), self.problems(reg))
+        for entry in ("B.rule_one/0", "CoopSubstrate.Protocol.Validity.check/3"):  # a default argument
+            with self.subTest(entry=entry):
+                reg = self.edit("b.full", lambda o: o["conformance"]["surface"].append(entry))
+                self.assertEqual([], self.audit(reg).problems)
+        self.write("apps/b/lib/b.ex", "defmodule B.Other do\n  def check(env, gate), do: {env, gate}\nend\n"
+                                      "# defmodule B do\n#   def check(env, gate)\n" +
+                   FILES["apps/b/lib/b.ex"].replace("def check(", "def checked("))
+        self.assertIn(unresolved.format("B.check/2"), self.problems())
+        self.write("apps/b/test/b_test.exs", FILES["apps/b/lib/b.ex"])  # tests define no surface
+        self.assertIn(unresolved.format("B.check/2"), self.problems())
+
+    def test_the_apps_reader_is_a_copy_of_the_canonical_one(self):
+        copy = "b.full: apps/b/test/formal/formal_vectors.ex is not a copy of formal/vectors/formal_vectors.ex"
+        for edited in (READER + "# edited\n", READER.replace("do", "dO")):
+            with self.subTest(edited=edited):
+                self.write("apps/b/test/formal/formal_vectors.ex", edited)
+                self.assertIn(copy, self.problems())
+        (self.root / "apps/b/test/formal/formal_vectors.ex").unlink()
+        self.assertIn(copy, self.problems())
+        static = self.edit("b.full", lambda o: o.update(level="agreed", conformance={
+            **{k: v for k, v in CONFORMANCE.items() if k not in lib.VECTOR_FIELDS}, "kind": "static",
+            "static_checks": [{"kind": "xref_absence", "spec": "x"}]}))
+        self.assertEqual([], self.audit(static).problems)
+
+    def test_the_committed_links_pass(self):
+        """The real registry's vector links, as the audit of the checkout reads them."""
+        root = source.parents[1]
+        registry = lib.parse((root / lib.REGISTRY).read_text(encoding="utf-8"))
+        linked = [ob for ob, o in registry["obligations"].items() if o.get("conformance", {}).get("kind") == "vectors"]
+        self.assertEqual(["coop_substrate.key_fence", "restaurant_core.key_fence"], sorted(linked))
+        report = module.audit(root, registry, lib.catalog(root))
+        self.assertEqual([], [p for p in report.problems if p.split(":")[0] in linked])
 
 
 class RegistryJsonTest(unittest.TestCase):
@@ -927,6 +1121,46 @@ class PinsTest(Fixture):
         self.assertEqual(1, len(compiles), compiles)
         self.assertIn("lake env lean -DwarningAsError=true ", compiles[0])
 
+    def test_a_vector_specs_inv_is_decide_of_what_its_products_theorems_prove(self):
+        def product(o, name, claim, vectors):
+            o["lean"]["bridge_theorem"] = {"name": f"Good.P.{name}",
+                                           "statement": f"∀ {{σ : Good.P.State}}, Good.P.Reachable σ → {claim}"}
+            o["conformance"]["vectors"] = vectors
+        restaurant = "apps/b/test/fixtures/formal/r.vec"
+        self.write(restaurant, VECTORS.replace("b.full spec=Good.spec", "b.r spec=Good.rSpec", 1))
+        reg = self.edit("b.full", lambda o: product(o, "k_safe", "Good.K.Safe σ.k", CONFORMANCE["vectors"]))
+        reg["obligations"]["b.r"] = deepcopy(reg["obligations"]["b.full"])
+        product(reg["obligations"]["b.r"], "r_safe", "Good.R.Safe σ.r", restaurant)
+        text = self.pins(reg)  # a.good's model theorem is Good's, not Good.P's
+        for spec in ("Good.spec", "Good.rSpec"):
+            self.assertIn(f'run_cmd RegistryPins.inv ``{spec} ["Good.K.Safe σ.k", "Good.R.Safe σ.r"]\n', text)
+        self.assertIn('run_cmd RegistryPins.inv ``Good.spec ["True", "True ∧ True"]\n',
+                      self.pins())  # a.good's model theorem and b.full's bridge, in id order
+        self.assertEqual(1, self.pins().count("run_cmd RegistryPins.inv "))  # a.good has no vectors
+        self.assertIn("  elabCommand (← `(example : ∀ $σ:ident, $(mkIdent (spec ++ `inv)) $σ = [$decides,*] := "
+                      "fun _ => rfl))\n", text)
+
+    def test_inv_claims_reach_lean_only_as_string_literals(self):
+        """Each claim is parsed as exactly one term inside RegistryPins.inv, never pasted between
+        `decide (` and `)`, where a claim's unbalanced bracket or comment could change the pin."""
+        claim = 'Good.K.Safe σ.k), decide (True "x"'
+        reg = self.edit("b.full", lambda o: o["lean"]["bridge_theorem"].update(
+            statement=f"∀ {{σ : Good.P.State}}, Good.P.Reachable σ → {claim}"))
+        self.assertIn('run_cmd RegistryPins.inv ``Good.spec ["True", "Good.K.Safe σ.k), decide (True \\"x\\""]\n',
+                      self.pins(reg))
+        for line in ["def RegistryPins.inv (spec : Name) (claims : List String) : CommandElabM Unit := do",
+                     "    match Parser.runParserCategory (← getEnv) `term claim with",
+                     "    | .ok stx => `(decide ($(⟨stx.rewriteBottomUp (·.setInfo .none)⟩)))",
+                     "  let σ := mkIdent `σ"]:
+            self.assertIn(line + "\n", self.pins(reg))
+
+    def test_a_vector_file_that_names_no_spec_has_no_inv_pin(self):
+        self.write("apps/b/test/fixtures/formal/b.vec", VECTORS.replace(" spec=Good.spec", "", 1))
+        text, problems = module.pins(self.root, self.registry)
+        self.assertEqual(["b.full: the first line of apps/b/test/fixtures/formal/b.vec names no `spec=<Lean name>`"],
+                         problems)
+        self.assertNotIn("RegistryPins.inv ``", text)
+
     def test_unreadable_mutant_files_are_problems(self):
         self.write("formal/mutants/b.full.json", '{"obligation": "b.full", "obligation": "b.m"}')
         _, problems = module.pins(self.root, self.registry)
@@ -1043,8 +1277,11 @@ class RatchetTest(Fixture):
         head = deepcopy(self.base)
         head["obligations"]["b.next"] = head["obligations"].pop("b.full")
         head["obligations"]["b.next"].pop("superseded_by")
-        head["obligations"]["b.next"]["conformance"]["mutants"] = "formal/mutants/b.next.json"
+        head["obligations"]["b.next"]["conformance"].update(
+            mutants="formal/mutants/b.next.json", vectors="apps/b/test/fixtures/formal/b_next.vec",
+            generator=["formal_vectors", "gen", "b.next"])
         self.write("formal/mutants/b.next.json", json.dumps({**MUTANTS, "obligation": "b.next"}))
+        self.write("apps/b/test/fixtures/formal/b_next.vec", VECTORS.replace("b.full", "b.next"))
         base = module.Snapshot(self.base, {"b.full": MUTANTS})
         self.assertEqual([], self.audit(head, base=base).problems)
         head["obligations"]["b.next"]["quint"]["max_steps"] = 4
@@ -1297,10 +1534,11 @@ class CliTest(Fixture):
                              "depth=- max_states=- model=M edges=10 family_runs=12000 seed=1 traces=10 steps=5 "
                              "control_traces=2 predicates=obligation,obligationWitness "
                              "certificates=witnesses,control lean_witnesses=obligationWitness:Good.witness_reachable "
-                             "lean_control=Good.control_violates\n"), (sameness.returncode, sameness.stdout))
+                             "lean_control=Good.control_violates vectors=apps/b/test/fixtures/formal/b.vec\n"),
+                         (sameness.returncode, sameness.stdout))
         vectors = self.run_audit("--plan", "vectors")
         self.assertEqual((0, "ob=b.full app=b vectors=apps/b/test/fixtures/formal/b.vec "
-                             "test=apps/b/test/formal/b_vectors_test.exs kernel_module=GoodCheck "
+                             "test=apps/b/test/formal/b_vectors_test.exs kernel_module=BizKitKeyFenceCheck "
                              "kernel_theorem=Good.vectors_hold generator=formal_vectors,gen,b.full\n"),
                          (vectors.returncode, vectors.stdout))
         spaced = self.run_audit("--plan", "vectors", full={**FULL, "conformance": {

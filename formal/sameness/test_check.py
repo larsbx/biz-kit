@@ -155,7 +155,7 @@ class CheckTest(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
-    def registry(self, budgets=(), lean_names=None, **sameness):
+    def registry(self, budgets=(), lean_names=None, vectors=None, **sameness):
         q = {"file": "formal/quint/toy.qnt", "spec": "toy_spec", "main": "toy", "control": "toy_control",
              "invariant": "obligation", "witnesses": ["w"], "max_steps": 3}
         lean = {"modules": ["Toy"], "model_theorem": {"name": "Toy.safe", "statement": "True"},
@@ -172,6 +172,13 @@ class CheckTest(unittest.TestCase):
         o = {"app": "toy", "catalog_role": "additional", "statement": "toy", "level": "agreed",
              "model_fit": "abstracted", "quint": q, "lean": lean, "sameness": s, "vacuous_conjuncts": [],
              "not_established": ["refinement"]}
+        if vectors:
+            o["conformance"] = {"kind": "vectors", "boundary": False, "surface": ["Toy.check/2"],
+                                "test": "apps/toy/test/formal/toy_vectors_test.exs", "vectors": vectors,
+                                "generator": ["formal_vectors", "gen", "toy.fence"],
+                                "kernel_check": {"module": "ToyCheck", "theorem": "Toy.vectors_hold"},
+                                "min": {"vectors": 1, "steps": 1, "probe_states": 1, "verdict_classes": ["ok"]},
+                                "mutants": "formal/mutants/toy.fence.json"}
         lib = {}
         exec(compile((ROOT / "scripts/formal_registry.py").read_text(), "formal_registry", "exec"), lib)
         registry = {"schema": lib["SCHEMA"], "meaning": lib["MEANING"], "refinement_claimed": False,
@@ -272,6 +279,26 @@ class CheckTest(unittest.TestCase):
         self.assertEqual(0, result.returncode, result.stdout + result.stderr)
         [edges] = [c.split() for c in self.calls() if c.startswith("formal_vectors quint-edges")]
         self.assertTrue(edges[-1].startswith(self.tmp.name + "/runner/bizkit-sameness."), edges)
+
+    def test_s1_takes_the_edges_of_the_committed_vectors_once_the_obligation_has_them(self):
+        """Without a vector link, quint-edges walks the twin; with one, it reads the committed file,
+        whose edges the kernel has certified as the product's."""
+        self.check("--only", "S1", "toy.fence")
+        [walked] = [c.split()[1:] for c in self.calls() if c.startswith("formal_vectors quint-edges")]
+        self.assertEqual(3, len(walked), walked)
+        self.log.unlink()
+        self.registry(vectors="apps/toy/test/fixtures/formal/toy.vec")
+        committed = self.root / "apps/toy/test/fixtures/formal/toy.vec"
+        committed.parent.mkdir(parents=True)
+        committed.write_text("# biz-kit.vectors.v2 obligation=toy.fence\n")
+        result = self.check("--only", "S1", "toy.fence")
+        self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+        [edges] = [c.split()[1:] for c in self.calls() if c.startswith("formal_vectors quint-edges")]
+        self.assertEqual((["quint-edges", "toy.fence"], str(committed)), (edges[:2], edges[3]))
+        committed.unlink()
+        missing = self.check("--only", "S1", "toy.fence")
+        self.assertEqual(2, missing.returncode, missing.stdout)
+        self.assertIn("S1: no vector file apps/toy/test/fixtures/formal/toy.vec", missing.stderr)
 
     def test_a_link_with_no_shard_is_a_tool_error(self):
         """An empty manifest would pass with 0 runs."""

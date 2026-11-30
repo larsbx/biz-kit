@@ -43,6 +43,11 @@ fence, as the code's judge does.
 
 `BizKitVectors.checkAll spec lines` is proved `by decide +kernel`, where
 `lines` is `vector_lines% "<file>"` (`formal/lean/BizKitVectorFile.lean`).
+A large file is checked in parts instead: `vector_parts% "<file>" n` splits it
+into the header and runs of `n` whole vectors (`BizKitVectors.parts`, which
+`flatten_parts` shows are the file's lines), `check_parts` proves `checkPart` of
+each run by its own `decide +kernel`, one kernel check and so one set of kernel
+caches each, and `checkAll_of_parts` gives `checkAll` of the whole file.
 `checkAll_sound` states what that establishes: the file is `spec.header` and
 then at least one vector; the header's codes are distinct; and in each vector
 every verdict, each step's set of `+` and `-` lines, every probe, the `inv`
@@ -96,10 +101,56 @@ with the registry's minimums and reviewed type inventory.
 
 ## Drivers
 
-`check.sh [--replay] <obligation id>...` requires each obligation's committed
-file to be byte-identical to its generator's output, then builds the kernel check
-modules; `--replay` adds `leanchecker --fresh` on `BizKitConformance`.
+`check.sh [--replay] <obligation id>...` requires each obligation's generator to
+write the same bytes twice and its committed file to be byte-identical to them,
+then builds the kernel check modules, whose theorems may rest on `propext` and
+`Quot.sound` only, as `checkAll_sound` does: no `Classical.choice`. Each such
+theorem must state `checkAll <spec> (vector_parts% "<file>" 50).flatten = true`,
+`<spec>` named by the file's first line: a pin compiled against its module, so
+the theorem covers every vector of the committed file under the header's spec.
+Then the kernel must refute three copies of each committed file, its first
+fenced verdict flipped to another class of its header, its first delta line
+dropped, its last `end` cut: each control proves `checkAll <spec> <copy> =
+false` by `decide +kernel`. `--replay` adds `leanchecker --fresh` on
+`BizKitConformance`, which imports every vector library of
+`formal/lean/proof_ci.py`: none is a default target, so no CI shard replays one.
 `test_tools.py` runs this mode and `sync_reader.sh` against a fake `lake`.
+
+## The key fence's files
+
+`formal_vectors gen coop_substrate.key_fence` and `gen restaurant_core.key_fence`
+write `apps/coop_substrate/test/fixtures/formal/key_fence.vec` and
+`apps/restaurant_core/test/fixtures/formal/key_fence.vec`, from
+`BizKitKeyFence.Conformance.coopSpec` and `restaurantSpec`
+(`formal/lean/BizKitKeyFenceVectors.lean`): `P` at ι₀ (`I0`) and ι₁ (`I1`). The
+first line names the obligation and the spec, the second the generator, the
+third the composition, all drawn by `mkStdGen 1`: every event from each initial
+state (`plain`, and for the coop link `seeded`, Quint's `PRE_FENCE`) alone,
+fenced and unfenced; walks of 12 events, every third probed after one of its
+steps; control walks; walks after 12 unfenced events; walks at ι₁, each of the
+coop link's with a pair of claims the code tells apart by an ι₁ atom (two
+operator ids, two key ids of one tenant's dispatchers). The generator fails if a
+required verdict class occurs on no fenced step; a `pre` step or a control
+vector's step does not count.
+
+The coop link replays every event the append gate judges and probes all but the
+frames (`frame 0`, `frame 1`, the frame types by index). The restaurant link
+replays what RestaurantCore judges: role declarations on free slots, role
+revocations of declared ones, grants and grant revocations; it probes the grant
+events, which `Admission.check/2` judges in every state. Event tokens: `declare
+c s k`, `revoke_role c s`, `device c m i k`, `dispatch c m i k t`, `revoke_grant c
+m i`, `dispatcher c k x`, `route c p k on|off`, `operator c p o k on|off`. State
+lines: `k <chapter> <key> <holder> <slot> fresh|seed`, a holder or slot with an
+atom written as two tokens (`route c1`, `dispatcher x1`, `operator c2`), `r grant
+<chapter> <merchant> <key id> <key> device|dispatch <tenant>|-`, `r role <chapter>
+<slot> <key>`, `x revoked <chapter> <merchant> <key id>`; the ghosts `d <chapter>
+<slot>` (deactivated), `kx` and `rx <chapter> <key>` (revoked role keys of `K` and
+`R`), the `fresh|seed` token and `inv`, which an adapter's `pi` drops. The
+restaurant link's state is `R`'s and the revoked grants. The `inv` line is
+`K.Obligation` and `R.Obligation` of the final state.
+`formal/lean/BizKitKeyFenceCheck.lean` checks both files in parts of 50 vectors:
+187 s and 3.5 GB peak for both, against 13.5 GB with one declaration per file
+(measured).
 
 ## Self-test
 
@@ -121,4 +172,6 @@ the instance, a stray or truncated record, a record kind other than `step` and
 must refute a spec whose classes share a code, and the tokenizer must reject a
 double space, a tab, an empty line, carriage returns and a missing final
 newline. `BizKitVectorsSelfTest.flatten_chunks` proves that the chunks flatten
-back to the file's lines.
+back to the file's lines, and `toy_parts` that `vector_parts% "toy.vec" 3` is
+the toy's lines in three parts (the header, three vectors, one), which
+`toy_parts_hold` proves through `check_parts` and `checkAll_of_parts`.

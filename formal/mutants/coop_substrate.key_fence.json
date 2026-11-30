@@ -167,6 +167,86 @@
       "expect": {
         "killed_by": "S3"
       }
+    },
+    {
+      "id": "L1",
+      "kind": "lean",
+      "target": "formal/lean/BizKitKeyFence.lean",
+      "anchor": "firstRule [(decide (∃ h ∈ R.held σ c k, h.dispatch = true), .deviceDispatch),\n               (decide (R.RoleKey σ c k), .deviceRole),",
+      "replacement": "firstRule [(decide (R.RoleKey σ c k), .deviceRole),\n               (decide (∃ h ∈ R.held σ c k, h.dispatch = true), .deviceDispatch),",
+      "expect": {
+        "killed_by": "kernel"
+      }
+    },
+    {
+      "id": "L4",
+      "kind": "lean",
+      "target": "formal/lean/BizKitKeyFence.lean",
+      "anchor": "    | some k => if OtherSlot σ.r c s k then none else some (.revokeRole c k)",
+      "replacement": "    | some k => some (.revokeRole c k)",
+      "expect": {
+        "killed_by": "kernel"
+      }
+    },
+    {
+      "id": "L5",
+      "kind": "lean",
+      "target": "formal/lean/BizKitKeyFence.lean",
+      "anchor": "  | .dispatcher c _ x => if DispatcherGranted σ.k c x then some .dispatcherKeyAlreadyGranted else none",
+      "replacement": "  | .dispatcher c _ x => none",
+      "expect": {
+        "killed_by": "kernel"
+      }
+    },
+    {
+      "id": "L7",
+      "kind": "lean",
+      "target": "formal/lean/BizKitKeyFence.lean",
+      "anchor": "  match domain σ e with\n  | some d => (.domain d, σ)\n  | none =>\n    match (if g then rrule σ.r e else none) with\n    | some r => (.fence r, σ)\n    | none => if g ∧ kRefuses σ e then (.fence .holderReuse, σ) else (.ok, apply g σ e)",
+      "replacement": "  match (if g then rrule σ.r e else none) with\n  | some r => (.fence r, σ)\n  | none =>\n    match domain σ e with\n    | some d => (.domain d, σ)\n    | none => if g ∧ kRefuses σ e then (.fence .holderReuse, σ) else (.ok, apply g σ e)",
+      "expect": {
+        "killed_by": "kernel"
+      }
+    },
+    {
+      "id": "L8",
+      "kind": "lean",
+      "target": "formal/lean/BizKitKeyFence.lean",
+      "anchor": "  if e.isFrame then (.frame, σ) else\n",
+      "replacement": "  if false then (.frame, σ) else\n",
+      "expect": {
+        "killed_by": "kernel"
+      }
+    },
+    {
+      "id": "OWN-L1",
+      "kind": "lean",
+      "target": "formal/lean/BizKitKeyFence.lean",
+      "anchor": "  | .dispatch c _ _ k _ => some (.bind c k .core .grant)",
+      "replacement": "  | .dispatch c _ _ k _ => none",
+      "expect": {
+        "killed_by": "kernel"
+      }
+    },
+    {
+      "id": "OWN-L3",
+      "kind": "lean",
+      "target": "formal/lean/BizKitKeyFence.lean",
+      "anchor": "| none => if g ∧ kRefuses σ e then",
+      "replacement": "| none => if kRefuses σ e then",
+      "expect": {
+        "killed_by": "kernel"
+      }
+    },
+    {
+      "id": "MY-P1",
+      "kind": "lean",
+      "target": "formal/lean/BizKitKeyFence.lean",
+      "anchor": "    if R.IdUsed σ.r c m i ∧ (c, m, i) ∉ σ.revoked then none else some .deviceNotActive",
+      "replacement": "    if R.IdUsed σ.r c m i then none else some .deviceNotActive",
+      "expect": {
+        "killed_by": "kernel"
+      }
     }
   ]
 }

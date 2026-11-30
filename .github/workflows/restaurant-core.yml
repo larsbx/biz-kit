@@ -67,6 +67,8 @@ jobs:
           apps/restaurant_core/test/delivery_coupling_test.exs
           apps/restaurant_core/test/menu_admission_test.exs
           apps/restaurant_core/test/key_separation_test.exs
+          apps/restaurant_core/test/formal/key_fence_vectors_test.exs
+          apps/restaurant_core/test/formal/formal_vectors.ex
           apps/coop_substrate/test/restaurant_admission_test.exs
           apps/coop_substrate/lib/coop_substrate/key_fence.ex
           apps/coop_substrate/test/key_fence_test.exs

@@ -19,8 +19,10 @@ later whole second than its last: mix sees a change only by size or by such an m
   * a runner error, never a kill: an anchor that does not occur exactly once, a mutant
     that does not build, a link that fails without refuting (a crash, a missing tool, a
     timeout), a link that refutes the unmutated tree, a kernel build that fails other than by
-    `decide` refuting its check module's own proposition, and shape.py rejecting a mutated
-    spec (`FAIL local-shape`, no family ran).
+    `decide` refuting its check module's own propositions, and shape.py rejecting a mutated
+    spec (`FAIL local-shape`, no family ran). The kernel link kills only by refuting the
+    obligation's own kernel_check.theorem: a refutation of another theorem of the module (another
+    obligation's) leaves it standing.
 
 A Lean mutant's module is built with its proofs replaced by `sorry`, so the links run and
 a broken proof never counts as a kill (J2 fatal flaw 11); a Lean mutant that changes only
@@ -78,7 +80,7 @@ def tail(out, lines=12):
 # What each link's output says.
 
 TAGS = re.compile(r"\[(VC_T|VC_P|ST|SEC|FR)\] ")
-LOCATED = r"^error: (?:\./)*(?P<file>\S+?\.lean):\d+:\d+: "
+LOCATED = r"^error: (?:\./)*(?P<file>\S+?\.lean):(?P<line>\d+):\d+: "
 ERROR = re.compile(LOCATED, re.M)
 REFUTATION = re.compile(LOCATED + r"Tactic `decide` proved that the proposition\n(?:  .*\n)+is false$", re.M)
 
@@ -93,18 +95,26 @@ def conformance_refutes(status, out):
     return tags
 
 
-def kernel_refutes(module, status, out):
-    """`lake build <module>`: a kill only if every error it reports is `decide` refuting a
-    proposition of the module's own file. The build also elaborates the module's imports,
-    whose proofs are not sorried; a refutation there is a broken proof, not the vectors."""
+def module_file(module):
+    return module.replace(".", "/") + ".lean"
+
+
+def kernel_refutes(module, theorem, source, status, out):
+    """`lake build <module>`, `source` its text: an error unless every error it reports is
+    `decide` refuting a proposition of the module's own file, and a kill iff one of them is in
+    `theorem`. The build also elaborates the module's imports, whose proofs are not sorried; a
+    refutation there is a broken proof, not the vectors. Lean elaborates every declaration of
+    the file, so a theorem with no refutation holds."""
     if status == 0:
         return set()
-    file = module.replace(".", "/") + ".lean"
-    errors = [m["file"] for m in ERROR.finditer(out)]
-    refuted = [m["file"] for m in REFUTATION.finditer(out)]
-    if refuted and refuted == errors and set(errors) == {file}:
-        return {"kernel"}
-    raise LinkError(f"lake build {module} failed without its kernel check refuting the vectors:\n{tail(out)}")
+    errors = [(m["file"], int(m["line"])) for m in ERROR.finditer(out)]
+    refuted = [(m["file"], int(m["line"])) for m in REFUTATION.finditer(out)]
+    if not refuted or refuted != errors or {file for file, _ in errors} != {module_file(module)}:
+        raise LinkError(f"lake build {module} failed without its kernel check refuting the vectors:\n{tail(out)}")
+    lines = theorems(source).get(theorem)
+    if lines is None:
+        raise LinkError(f"{module_file(module)} declares no theorem {theorem}")
+    return {"kernel"} if any(line in lines for _, line in refuted) else set()
 
 
 def verify_refutes(link, status, out):
@@ -127,10 +137,12 @@ def driver_refutes(link, status, out):
     raise LinkError(f"formal/sameness/check.sh --only {link} failed (exit {status}) without refuting:\n{tail(out)}")
 
 
-# Lean modules with their proofs replaced by `sorry`.
+# Lean sources: their commands and theorems, and their proofs replaced by `sorry`.
 
-DECLARATION = re.compile(r"(?:@\[[^\]\n]*\]\s*)*(?:(?:private|protected|noncomputable|nonrec|partial|unsafe)\s+)*"
-                         r"(?:theorem|lemma|example)\b")
+MODIFIERS = r"(?:@\[[^\]\n]*\]\s*)*(?:(?:private|protected|noncomputable|nonrec|partial|unsafe)\s+)*"
+DECLARATION = re.compile(MODIFIERS + r"(?:theorem|lemma|example)\b")
+THEOREM = re.compile(MODIFIERS + r"(?:theorem|lemma)\s+(?P<name>[^\s:({\[⦃]+)")
+SCOPE = re.compile(r"namespace\s+(?P<namespace>\S+)|(?:noncomputable\s+)?section\b|(?P<end>end)\b")
 CHECK = re.compile(r"#(?:guard|eval)\b")
 
 
@@ -187,18 +199,43 @@ def statement_end(code, start, stop):
     return None
 
 
-def sorry_proofs(text):
-    """`text` with every theorem, lemma and example proved by `sorry`, and #guard and #eval
-    commands dropped. A command starts at a non-blank column-0 line outside a comment."""
+def commands(text):
+    """`text` with its comments and strings blanked, and the (start, stop) of each command: a
+    command starts at a non-blank column-0 line outside a comment and ends where the next starts."""
     spans = comments_and_strings(text)
     code = list(text)
     for start, end in spans:
         code[start:end] = [c if c == "\n" else " " for c in text[start:end]]
-    code = "".join(code)
     starts = [p for p in range(len(text)) if (p == 0 or text[p - 1] == "\n") and text[p] not in " \t\n"
               and not any(start < p < end for start, end in spans)]
-    pieces = [text[:starts[0]] if starts else text]
-    for p, stop in zip(starts, starts[1:] + [len(text)]):
+    return "".join(code), list(zip(starts, starts[1:] + [len(text)]))
+
+
+def theorems(text):
+    """Each theorem and lemma of a Lean source by its full name, in its `namespace`s: the range of
+    1-based lines its command spans."""
+    code, spans = commands(text)
+    scopes, found = [], {}
+    for start, stop in spans:
+        scope, declared = SCOPE.match(code, start), THEOREM.match(code, start)
+        if scope and scope["end"]:
+            scopes = scopes[:-1]
+        elif scope:
+            scopes.append(scope["namespace"].split(".") if scope["namespace"] else [])
+        elif declared:
+            name = declared["name"]
+            full = name.removeprefix("_root_.") if name.startswith("_root_.") else \
+                ".".join([*(part for names in scopes for part in names), name])
+            found[full] = range(text.count("\n", 0, start) + 1, text.count("\n", 0, stop - 1) + 2)
+    return found
+
+
+def sorry_proofs(text):
+    """`text` with every theorem, lemma and example proved by `sorry`, and #guard and #eval
+    commands dropped (`commands` delimits them)."""
+    code, spans = commands(text)
+    pieces = [text[:spans[0][0]] if spans else text]
+    for p, stop in spans:
         command = text[p:stop]
         declared = DECLARATION.match(text, p)
         end = statement_end(code, declared.end(), stop) if declared else None
@@ -271,8 +308,10 @@ class Tools:
         if group == "kernel":
             if "kernel_check" not in c:
                 raise LinkError(f"{ob} names no kernel check")
-            module = c["kernel_check"]["module"]
-            return kernel_refutes(module, *self.sh(["lake", "build", module], tree / "formal/lean"))
+            module, theorem = c["kernel_check"]["module"], c["kernel_check"]["theorem"]
+            status, out = self.sh(["lake", "build", module], tree / "formal/lean")
+            source = (tree / "formal/lean" / module_file(module)).read_text(encoding="utf-8") if status else ""
+            return kernel_refutes(module, theorem, source, status, out)
         if group in SAMENESS:
             return driver_refutes(group, *self.sh(["bash", "formal/sameness/check.sh", "--only", group, ob], tree,
                                                   self.env(group)))

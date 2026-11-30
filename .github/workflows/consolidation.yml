@@ -410,6 +410,8 @@ jobs:
           apps/coop_substrate/test/support/legacy_db.ex
           apps/coop_substrate/test/writer_fence_gate_test.exs
           apps/coop_substrate/test/writer_fence_test.exs
+          apps/coop_substrate/test/formal/key_fence_vectors_test.exs
+          apps/coop_substrate/test/formal/formal_vectors.ex
           scripts/retirement_preflight_acceptance.exs
           scripts/tests/retirement_ledger_reader_test.exs
       # Dispatch's unit tier: no PostGIS here, so the integration tier stays

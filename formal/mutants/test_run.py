@@ -45,6 +45,25 @@ theorem stated_with_binders {f : Nat → Nat} (h : ∀ n, f n = n := by intro n;
 
 end Good
 """
+CHECK_TEXT = """/-! theorem not_a_declaration : True := trivial -/
+namespace BizKitKeyFence.Conformance
+noncomputable def coopParts : List Nat := [1]
+set_option maxHeartbeats 0 in
+theorem coop_vectors_hold : coopParts = [1] :=
+  by decide
+noncomputable section
+def restaurantParts : List Nat := [2]
+end
+set_option maxHeartbeats 0 in
+theorem restaurant_vectors_hold :
+    restaurantParts = [2] := by
+  decide
+theorem _root_.root_vectors_hold : True := by decide
+section
+end
+theorem later_vectors_hold : True := by decide
+end BizKitKeyFence.Conformance
+"""
 SORRIED = """/-! A module doc with a theorem word at column 0:
 theorem not_a_declaration : False := sorry
 -/
@@ -325,7 +344,7 @@ class ToolsTest(unittest.TestCase):
         calls, tree = [], Path("/w/tree")
         q = {"file": "formal/quint/b.qnt", "main": "b", "control": "b_control", "invariant": "obligation",
              "max_steps": 3, "witness_max_steps": 7}
-        o = {"app": "b", "quint": q, "conformance": {"kernel_check": {"module": "BizKitBCheck"}}}
+        o = {"app": "b", "quint": q, "conformance": {"kernel_check": {"module": "BizKitBCheck", "theorem": "B.holds"}}}
         with mock.patch.dict(os.environ, {"QUINT": "/q/quint"}):
             tools = run.Tools(60)
         tools.sh = lambda cmd, cwd, env=None: calls.append((cmd, cwd)) or (0, "[ok] No violation found (1s).\n")
@@ -339,6 +358,21 @@ class ToolsTest(unittest.TestCase):
                           (["lake", "build", "BizKitBCheck"], tree / "formal/lean"),
                           (["lake", "build", "BizKitB"], tree / "formal/lean"),
                           (["/q/quint", "typecheck", "/w/tree/formal/quint/b.qnt"], Path("/w/work"))], calls)
+
+
+    def test_the_kernel_link_reads_the_obligations_theorem_in_the_trees_check_module(self):
+        """A failed build is judged against the module's source in the worktree, the mutant's."""
+        refuted = "error: BizKitKeyFenceCheck.lean:12:2: Tactic `decide` proved that the proposition\n  p\nis false\n"
+        with TemporaryDirectory() as tmp:
+            tree = Path(tmp)
+            (tree / "formal/lean").mkdir(parents=True)
+            (tree / "formal/lean/BizKitKeyFenceCheck.lean").write_text(CHECK_TEXT)
+            tools = run.Tools(60)
+            tools.sh = lambda cmd, cwd, env=None: (1, refuted)
+            outcome = {theorem: tools.link("kernel", "b.full", {"app": "b", "conformance": {"kernel_check": {
+                "module": "BizKitKeyFenceCheck", "theorem": f"BizKitKeyFence.Conformance.{theorem}"}}}, tree, "L1")
+                for theorem in ("coop_vectors_hold", "restaurant_vectors_hold")}
+        self.assertEqual({"coop_vectors_hold": set(), "restaurant_vectors_hold": {"kernel"}}, outcome)
 
 
 MIX_REQUIRED = os.environ.get("BIZKIT_REQUIRE_MIX") == "1"
@@ -452,14 +486,15 @@ class OutputTest(unittest.TestCase):
     def test_the_kernel_link_counts_only_a_refutation_in_the_check_module(self):
         """`lake build <module>` also builds the module's imports, whose proofs are not sorried:
         their refutations, and any other error, are no evidence about the vectors (§1.9)."""
-        def refutation(file, prop="checkAll coopSpec coopVectors = true"):
-            return f"error: {file}:5:2: Tactic `decide` proved that the proposition\n  {prop}\nis false\n"
+        def refutation(file, prop="checkAll coopSpec coopVectors = true", line=5):
+            return f"error: {file}:{line}:2: Tactic `decide` proved that the proposition\n  {prop}\nis false\n"
         done = "Some required targets logged failures:\n- BizKitKeyFenceCheck\nerror: build failed\n"
+        coop = ("BizKitKeyFenceCheck", "BizKitKeyFence.Conformance.coop_vectors_hold", CHECK_TEXT)
         for out in (refutation("BizKitKeyFenceCheck.lean") + done, refutation("././BizKitKeyFenceCheck.lean")):
-            self.assertEqual({"kernel"}, run.kernel_refutes("BizKitKeyFenceCheck", 1, out))
-        self.assertEqual({"kernel"},
-                         run.kernel_refutes("Conformance.KeyFence", 1, refutation("Conformance/KeyFence.lean")))
-        self.assertEqual(set(), run.kernel_refutes("BizKitKeyFenceCheck", 0, "Build completed successfully.\n"))
+            self.assertEqual({"kernel"}, run.kernel_refutes(*coop, 1, out))
+        self.assertEqual({"kernel"}, run.kernel_refutes("Conformance.KeyFence", "BizKitKeyFence.Conformance.coop_vectors_hold",
+                                                        CHECK_TEXT, 1, refutation("Conformance/KeyFence.lean")))
+        self.assertEqual(set(), run.kernel_refutes(*coop, 0, "Build completed successfully.\n"))
         unknown = "error: BizKitKeyFenceCheck.lean:9:0: unknown identifier 'BizKitKeyFence.P.pstep'\n"
         check = refutation("BizKitKeyFenceCheck.lean")
         for name, out in {
@@ -472,7 +507,30 @@ class OutputTest(unittest.TestCase):
             "an unlocated refutation": check.replace("BizKitKeyFenceCheck.lean:5:2: ", ""),
         }.items():
             with self.subTest(name), self.assertRaises(run.LinkError):
-                run.kernel_refutes("BizKitKeyFenceCheck", 1, out)
+                run.kernel_refutes(*coop, 1, out)
+
+    def test_the_kernel_link_counts_only_a_refutation_of_the_obligations_own_theorem(self):
+        """A check module may hold several obligations' theorems: refuting another's is not a
+        kill of this one, which still holds; a theorem the module does not declare is an error."""
+        def refutation(line):
+            return f"error: BizKitKeyFenceCheck.lean:{line}:2: Tactic `decide` proved that the proposition\n  p\nis false\n"
+        ns = "BizKitKeyFence.Conformance."
+        kernel = lambda theorem, out: run.kernel_refutes("BizKitKeyFenceCheck", ns + theorem, CHECK_TEXT, 1, out)
+        self.assertEqual({"kernel"}, kernel("coop_vectors_hold", refutation(5)))
+        self.assertEqual(set(), kernel("restaurant_vectors_hold", refutation(5)))
+        self.assertEqual({"kernel"}, kernel("restaurant_vectors_hold", refutation(12)))
+        self.assertEqual(set(), kernel("coop_vectors_hold", refutation(12)))
+        both = refutation(6) + refutation(11)
+        self.assertEqual(({"kernel"}, {"kernel"}), (kernel("coop_vectors_hold", both), kernel("restaurant_vectors_hold", both)))
+        self.assertEqual(set(), kernel("coop_vectors_hold", refutation(14)), "`_root_.` names no namespace")
+        self.assertEqual({"kernel"}, run.kernel_refutes("BizKitKeyFenceCheck", "root_vectors_hold", CHECK_TEXT, 1,
+                                                        refutation(14)))
+        self.assertEqual({"kernel"}, kernel("later_vectors_hold", refutation(17)), "a section's `end` closes the section")
+        for theorem in ("coop_vectors_hold", "BizKitKeyFence.coop_vectors_hold", "BizKitKeyFence.Conformance.coopParts"):
+            with self.subTest(theorem), self.assertRaisesRegex(run.LinkError, f"declares no theorem {theorem}"):
+                run.kernel_refutes("BizKitKeyFenceCheck", theorem, CHECK_TEXT, 1, refutation(5))
+        with self.assertRaisesRegex(run.LinkError, "declares no theorem"):
+            kernel("not_a_declaration", refutation(5))
 
     def test_quint_verify_counts_only_a_violation(self):
         self.assertEqual({"quint_verify"}, run.verify_refutes("quint_verify", 1, "[violation] Found an issue (5s).\n"))

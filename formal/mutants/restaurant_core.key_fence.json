@@ -212,6 +212,36 @@
       "expect": {
         "killed_by": "S3"
       }
+    },
+    {
+      "id": "L1",
+      "kind": "lean",
+      "target": "formal/lean/BizKitKeyFence.lean",
+      "anchor": "firstRule [(decide (∃ h ∈ R.held σ c k, h.dispatch = true), .deviceDispatch),\n               (decide (R.RoleKey σ c k), .deviceRole),",
+      "replacement": "firstRule [(decide (R.RoleKey σ c k), .deviceRole),\n               (decide (∃ h ∈ R.held σ c k, h.dispatch = true), .deviceDispatch),",
+      "expect": {
+        "killed_by": "kernel"
+      }
+    },
+    {
+      "id": "L7",
+      "kind": "lean",
+      "target": "formal/lean/BizKitKeyFence.lean",
+      "anchor": "  match domain σ e with\n  | some d => (.domain d, σ)\n  | none =>\n    match (if g then rrule σ.r e else none) with\n    | some r => (.fence r, σ)\n    | none => if g ∧ kRefuses σ e then (.fence .holderReuse, σ) else (.ok, apply g σ e)",
+      "replacement": "  match (if g then rrule σ.r e else none) with\n  | some r => (.fence r, σ)\n  | none =>\n    match domain σ e with\n    | some d => (.domain d, σ)\n    | none => if g ∧ kRefuses σ e then (.fence .holderReuse, σ) else (.ok, apply g σ e)",
+      "expect": {
+        "killed_by": "kernel"
+      }
+    },
+    {
+      "id": "MY-P1",
+      "kind": "lean",
+      "target": "formal/lean/BizKitKeyFence.lean",
+      "anchor": "    if R.IdUsed σ.r c m i ∧ (c, m, i) ∉ σ.revoked then none else some .deviceNotActive",
+      "replacement": "    if R.IdUsed σ.r c m i then none else some .deviceNotActive",
+      "expect": {
+        "killed_by": "kernel"
+      }
     }
   ]
 }

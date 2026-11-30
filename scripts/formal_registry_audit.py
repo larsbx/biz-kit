@@ -17,6 +17,7 @@ import subprocess
 import sys
 from functools import cache, partial, total_ordering
 from importlib.util import module_from_spec, spec_from_file_location
+from itertools import takewhile
 from pathlib import Path
 from typing import NamedTuple
 
@@ -292,6 +293,159 @@ def lean_problems(root, ob, lean):
                        if sources and not any(lean_declares(s, n) for s in sources.values())]
 
 
+# A8: conformance links, structural. The vectors job regenerates and kernel-checks a vector file;
+# the audit reads what the file says of itself.
+
+def vector_spec(root, ob, c):
+    """(the Lean VectorSpec the committed file's first line names as its fourth word,
+    `spec=<name>`, or None; the problem if it names none)."""
+    words = text_of(root / c["vectors"]).partition("\n")[0].split()
+    spec = words[3].removeprefix("spec=") if len(words) == 4 and words[3].startswith("spec=") else ""
+    return (spec, []) if not lib.qualname(spec, "") else (
+        None, [f"{ob}: the first line of {c['vectors']} names no `spec=<Lean name>`"])
+
+
+def vector_problems(root, ob, c, budgets):
+    """The committed file names the obligation, its spec and its generator, keeps within the
+    budgets, and takes every minimum verdict class on a fenced step: a `step` line of a guarded
+    vector."""
+    path, lines = c["vectors"], text_of(root / c["vectors"]).splitlines()
+    if not (root / path).is_file():
+        return []  # a missing file is reported as such
+    fenced, guarded, vectors, probes = set(), False, 0, 0
+    for line in lines:
+        words = line.split()
+        if words[:1] == ["vector"]:
+            vectors, guarded = vectors + 1, words[2:3] == ["guarded"]
+        probes += words[:1] == ["probe"]
+        if guarded and words[:1] == ["step"] and "=>" in words:
+            fenced.add(" ".join(words[words.index("=>") + 1:]))
+    limit = c.get("budget_override", {}).get("max_vectors", budgets["max_vectors"])
+    generator = "# generator=" + " ".join(c["generator"])
+    return [message for broken, message in [
+        ((lines[0].split() if lines else [])[:3] != ["#", "biz-kit.vectors.v2", f"obligation={ob}"],
+         f"{ob}: {path} does not start with `# biz-kit.vectors.v2 obligation={ob}`"),
+        (lines[1:2] != [generator], f"{ob}: the second line of {path} is not `{generator}`"),
+        (vectors > limit, f"{ob}: {path} holds {vectors} vectors, over the budget of {limit}"),
+        (probes > budgets["max_probe_states"],
+         f"{ob}: {path} probes {probes} states, over the budget of {budgets['max_probe_states']}")] if broken] + [
+        f"{ob}: verdict class {v} occurs on no fenced step of {path}"
+        for v in c["min"]["verdict_classes"] if v not in fenced] + vector_spec(root, ob, c)[1]
+
+
+CONFORMANCE_ROOT = "BizKitConformance"
+READER = "formal/vectors/formal_vectors.ex"
+# As Lean.Parser.whitespace reads them: `--` runs to the end of the line, and a block
+# comment opens with `/-` and the character after it, unless that makes a doc comment
+# (`/--`, `/-!`), which is a token. Block comments nest.
+_LEAN_LEXEME = re.compile(r"\s+|--[^\n]*|/-.?|[\w.'!?]+|\S", re.S)
+
+
+def _lean_tokens(source):
+    """A Lean file's tokens, comments skipped, up to its first doc comment or an
+    unterminated block comment."""
+    pos = 0
+    while pos is not None and (lexeme := _LEAN_LEXEME.match(source, pos)):
+        text, pos = lexeme.group(), lexeme.end()
+        if text in ("/--", "/-!"):
+            return
+        if text.startswith("/-"):
+            pos = _comment_end(source, pos)
+        elif not (text.isspace() or text.startswith("--")):
+            yield text
+
+
+def lean_imports(source):
+    """What a Lean file's header imports: the token after each leading `import`. Any other
+    command ends the header, as it does for Lean, so a commented-out import is none. A form the
+    conformance root does not use fails closed: `prelude` or `public import` ends the header, and
+    `import all` or an escaped name is read as written, which names no module."""
+    tokens = _lean_tokens(source)
+    commands = zip(tokens, tokens)  # one stream, two tokens at a time: (keyword, name)
+    return {name for _, name in takewhile(lambda command: command[0] == "import", commands)}
+
+
+def replayed_vector_libraries():
+    """The vector libraries of formal/lean/proof_ci.py that the conformance root imports."""
+    return sorted(proof_ci()["VECTOR_LIBS"] - {CONFORMANCE_ROOT})
+
+
+def kernel_problems(ob, c):
+    """The kernel check is a vector library of formal/lean/proof_ci.py, so no default target: the vectors
+    job builds it and checks its theorem's axioms, and `check.sh --replay` replays it through
+    BizKitConformance (conformance_root_problems)."""
+    module = c["kernel_check"]["module"]
+    return [] if module in replayed_vector_libraries() else [
+        f"{ob}: kernel check module {module} is not a vector library of {LEAN_DIR}/proof_ci.py other than "
+        f"{CONFORMANCE_ROOT}"]
+
+
+def conformance_root_problems(root):
+    """A project rule: `check.sh --replay` replays BizKitConformance fresh, which imports exactly the
+    other vector libraries, so that none goes unreplayed."""
+    others, path = replayed_vector_libraries(), f"{LEAN_DIR}/{CONFORMANCE_ROOT}.lean"
+    return [] if lean_imports(text_of(root / path)) == set(others) else [
+        f"{path} does not import exactly the other vector libraries {others}"]
+
+
+def arities(body, fun):
+    """The arities each `def <fun>` clause of an Elixir module body takes; default arguments
+    (`\\\\`) widen the range."""
+    for clause in re.finditer(rf"^\s*def\s+{re.escape(fun)}(?![\w?!])", body, re.M):
+        rest = body[clause.end():]
+        if not rest.startswith("("):
+            yield range(0, 1)
+            continue
+        args, depth = [""], 0
+        for char in rest[1:]:
+            depth += (char in "([{") - (char in ")]}")
+            if depth < 0:
+                break
+            if char == "," and depth == 0:
+                args.append("")
+            else:
+                args[-1] += char
+        args = [a for a in args if a.strip()]
+        yield range(len(args) - sum("\\\\" in a for a in args), len(args) + 1)
+
+
+def module_bodies(source, module):
+    """Each `defmodule <module> do` block of an Elixir source, up to the next top-level defmodule."""
+    tops = [m.start() for m in re.finditer(r"^defmodule\s", source, re.M)]
+    for m in re.finditer(rf"^\s*defmodule\s+{re.escape(module)}\s+do\b", source, re.M):
+        yield source[m.end():next((t for t in tops if t > m.start()), len(source))]
+
+
+def surface_problems(root, ob, surface):
+    """Each `<Module>.<fun>/<arity>` is a public def of that arity in a `defmodule <Module>` under
+    apps/*/lib."""
+    sources = [text_of(path) for path in sorted(root.glob("apps/*/lib/**/*.ex"))]
+    problems = []
+    for entry in surface:
+        name, arity = entry.rsplit("/", 1)
+        module, fun = name.rsplit(".", 1)
+        if not any(int(arity) in r for source in sources for body in module_bodies(source, module)
+                   for r in arities(body, fun)):
+            problems.append(f"{ob}: surface {entry} is no def of its defmodule under apps/*/lib")
+    return problems
+
+
+def reader_problems(root, ob, app):
+    """The app's link reads the canonical vector reader's bytes (formal/vectors/sync_reader.sh)."""
+    copy = root / "apps" / app / "test/formal/formal_vectors.ex"
+    same = copy.is_file() and copy.read_bytes() == (root / READER).read_bytes()
+    return [] if same else [f"{ob}: apps/{app}/test/formal/formal_vectors.ex is not a copy of {READER}"]
+
+
+def conformance_problems(root, ob, o, budgets):
+    c = o.get("conformance")
+    if not c:
+        return []
+    vectors = (vector_problems(root, ob, c, budgets) + kernel_problems(ob, c)
+               + reader_problems(root, ob, o["app"])) if c["kind"] == "vectors" else []
+    return vectors + surface_problems(root, ob, c["surface"])
+
+
 # A9: mutant files.
 
 def mutant_file(root, ob, o):
@@ -355,7 +509,7 @@ def named_paths(o):
     return [p for p in (q.get("file"), c.get("test"), c.get("vectors"), c.get("mutants")) if p]
 
 
-def obligation_problems(root, ob, o, obligations, mutants):
+def obligation_problems(root, ob, o, obligations, mutants, budgets):
     q, lean, successor = o.get("quint"), o.get("lean"), o.get("superseded_by")
     method = o.get("sameness", {}).get("method")
     known = {m["id"] for m in mutants["mutants"]} if mutants else set()
@@ -371,6 +525,7 @@ def obligation_problems(root, ob, o, obligations, mutants):
             + [f"{ob}: missing file {p}" for p in named_paths(o) if not (root / p).is_file()]
             + (quint_problems(root, ob, q) if q else []) + (lean_problems(root, ob, lean) if lean else [])
             + (quote_problems(root, ob, o) if q and lean and "sameness" in o else [])
+            + conformance_problems(root, ob, o, budgets)
             + [f"{ob}: vacuous conjunct {v['conjunct']} names unknown mutant {name}"
                for v in o["vacuous_conjuncts"] for name in (v["mutant"], v["enforced_by"]) if name not in known])
 
@@ -416,11 +571,11 @@ def audit(root, registry, records, base=None):
             files[ob], found = mutant_file(root, ob, o)
             computed = lib.level(o, files[ob])
             over, under = claim(ob, o["level"], computed)
-            found += obligation_problems(root, ob, o, registry["obligations"], files[ob]) + over
+            found += obligation_problems(root, ob, o, registry["obligations"], files[ob], registry["budgets"]) + over
             warnings += under
             levels[ob] = lib.label(o, computed)
         problems += found
-    problems += catalog_problems(valid, registry["uncovered"], records)
+    problems += catalog_problems(valid, registry["uncovered"], records) + conformance_root_problems(root)
     complete = base is not None and len(valid) == len(registry["obligations"])
     changes, restated = ratchet(base, registry, files) if complete else ([], [])
     return Report(problems + changes, warnings, restated, levels, frozenset(o["app"] for o in valid.values()))
@@ -547,9 +702,10 @@ AXIOMS = ("propext", "Classical.choice", "Quot.sound")
 PINS_DOC = """/-! RegistryPins: generated by `scripts/formal_registry_audit.py --emit-pins` from
 formal/registry.json; never edit. Compiled with `lake env lean -DwarningAsError=true` from
 formal/lean, it fails unless each `RegistryPins.pin` finds a registered theorem with exactly its
-pinned statement, each `#check` finds a registered name, each `#guard` finds a Lean twin with as
-many fence conjuncts as its mutant file's guards (A9), and every declaration of a registered module
-uses only these axioms: {axioms}. -/
+pinned statement, each `RegistryPins.inv` proves a vector spec's `inv` tokens decide what its
+product's registered theorems prove, each `#check` finds a registered name, each `#guard` finds a
+Lean twin with as many fence conjuncts as its mutant file's guards (A9), and every declaration of a
+registered module uses only these axioms: {axioms}. -/
 """
 # A statement reaches Lean only as a string literal, never pasted into source: one term, which
 # must elaborate with no hole left (`_`, `?x`, `sorry`) to the constant's type, as
@@ -581,6 +737,17 @@ def RegistryPins.bridge (name : Name) (new old : String) : CommandElabM Unit := 
   let type := (← getConstInfo name).type
   unless ← isDefEq (← mkArrow (← RegistryPins.stated new) (← RegistryPins.stated old)) type do
     throwError "RegistryPins: {name} states {type}, not ({new}) → ({old})"
+
+open Lean Elab Command in
+/-- A vector spec's `inv` tokens are `decide` of the claims, each exactly one term over `σ` (its
+positions dropped, as `stated` drops them): `rfl` proves `∀ σ, <spec>.inv σ = [decide (<claim>), …]`. -/
+def RegistryPins.inv (spec : Name) (claims : List String) : CommandElabM Unit := do
+  let decides ← claims.toArray.mapM fun claim => do
+    match Parser.runParserCategory (← getEnv) `term claim with
+    | .ok stx => `(decide ($(⟨stx.rewriteBottomUp (·.setInfo .none)⟩)))
+    | .error e => throwError "RegistryPins: the claim {repr claim} is not one term: {e}"
+  let σ := mkIdent `σ
+  elabCommand (← `(example : ∀ $σ:ident, $(mkIdent (spec ++ `inv)) $σ = [$decides,*] := fun _ => rfl))
 """
 # Controls: a `pin` or `bridge` that compared the statement with itself, not with the constant's type,
 # would pass every pin; #guard_msgs fails the compile unless each refuses True.intro's wrong statement.
@@ -645,12 +812,29 @@ def strengthened(ob, lean, base):
     return pinned or [f"#check @{bridge['bridge']}"], []
 
 
+def proved(lean):
+    """The theorem a lean block registers of its code-shaped product, else of its model."""
+    return lean.get("bridge_theorem", lean["model_theorem"])
+
+
+def inv_pin(spec, o, obligations):
+    """`example : ∀ σ, <spec>.inv σ = [decide (<p>), …] := fun _ => rfl`, built by RegistryPins.inv
+    from string literals (§2.4 A12): a vector link's `inv` tokens decide what the registry proves of
+    its product, each p the conclusion (after the last ` → `) of the `proved` theorem of an obligation
+    whose theorem shares the link's namespace, in id order."""
+    namespace = lambda lean: proved(lean)["name"].rpartition(".")[0]
+    claims = [proved(p["lean"])["statement"].rpartition(" → ")[2] for p in obligations.values()
+              if namespace(p["lean"]) == namespace(o["lean"])]
+    return f"run_cmd RegistryPins.inv ``{spec} [{', '.join(map(lean_string, claims))}]"
+
+
 def pins(root, registry, base=None):
     """(RegistryPins.lean, problems) of a schema-valid registry (A12). Per obligation with a lean block:
-    its model and bridge statements pinned (`RegistryPins.pin`), its other registered
-    names checked, a strengthened statement's bridge pinned against the base, and, once a mutant file
-    is named, `#guard <model namespace>.fenceConjuncts = <fence_guards>`. Then every declaration of
-    the registered modules is audited against AXIOMS. The vector `inv` pin waits for a VectorSpec."""
+    its model and bridge statements pinned (`RegistryPins.pin`), its other registered names checked,
+    a strengthened statement's bridge pinned against the base, its vector spec's `inv` tokens pinned
+    to the propositions they decide (inv_pin), and, once a mutant file is named,
+    `#guard <model namespace>.fenceConjuncts = <fence_guards>`. Then every declaration of the
+    registered modules is audited against AXIOMS."""
     obligations = {ob: o for ob, o in sorted(registry["obligations"].items()) if "lean" in o}
     modules = sorted({m for o in obligations.values() for m in o["lean"]["modules"]})
     lines, problems = ["import Lean", *(f"import {m}" for m in modules), "",
@@ -662,12 +846,15 @@ def pins(root, registry, base=None):
         named = set(t["name"] for t in stated) | {lean.get("strengthens", {}).get("bridge")}
         bridge, unpinned = strengthened(ob, lean, base)
         mutants, unread = mutant_file(root, ob, o)
+        vectors = o.get("conformance", {}).get("kind") == "vectors"
+        spec, nameless = vector_spec(root, ob, o["conformance"]) if vectors else (None, [])
         namespace = lean["model_theorem"]["name"].rpartition(".")[0]
         lines += [f"-- {ob}", *(f"run_cmd RegistryPins.pin ``{t['name']} {lean_string(t['statement'])}"
                                 for t in stated),
                   *(f"#check @{n}" for n in lean_names(lean) if n not in named), *bridge,
+                  *([inv_pin(spec, o, obligations)] if spec else []),
                   *([f"#guard {namespace}.fenceConjuncts = {fence_guards(mutants)}"] if mutants else []), ""]
-        problems += unpinned + (unread if mutants is None else [])
+        problems += unpinned + nameless + (unread if mutants is None else [])
     audit = AXIOM_AUDIT.format(allowed=", ".join(f"``{a}" for a in AXIOMS), axioms=", ".join(AXIOMS),
                                modules=", ".join(f"`{m}" for m in modules))
     return "\n".join(lines) + ("\n" + audit if modules else ""), problems

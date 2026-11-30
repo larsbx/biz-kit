@@ -7,6 +7,8 @@ import BizKitKeyFenceVectors
 §1.7–1.8). Each subcommand takes an obligation `<ob>` with a codec (a `SamenessSpec`):
 
 * `list`: `<ob> <model> <Quint file stem> <spec>` per codec.
+* `gen <ob>`: the obligation's committed vector file (`BizKitKeyFence.Conformance.links`) on stdout,
+  deterministic; exit 1 if a required verdict class occurs on no fenced step.
 * `quint-local <ob> <dir>`: (E2) on 𝔽 of the Lean shape of every action instance, in both
   modes, as `quint test` runs on the components; and (E1) as `verify` lines, Apalache's
   verdicts on the initial states: none is outside Lean's (`initIsLean`), each of Lean's is one
@@ -17,9 +19,10 @@ import BizKitKeyFenceVectors
   Lean's is the runs' to expose.
 * `quint-sma <ob> <dir>`: (E3) on every state of at most two elements across the components,
   50 states chained per run, after the same comparison.
-* `quint-edges <ob> <dir>`: S1, the edges of seeded Lean walks of both modes from each initial
-  state, each run asserting enabledness, the whole successor and the invariant before and
-  after.
+* `quint-edges <ob> <dir> [<vectors>]`: S1, each run asserting enabledness, the whole successor
+  and the invariant before and after: every distinct edge the projections of a committed vector
+  file traverse, in the mode its step was judged in, or without one the edges of seeded Lean
+  walks of both modes from each initial state.
 * `itf-replay <ob>`: S2 on the histories on stdin (formal/sameness/itf.py): every initial
   state is Lean's, every step Lean's successor, every probed predicate Lean's value; every
   registered predicate is seen true and false, the fenced walks keep the invariant, and each of
@@ -328,12 +331,23 @@ def walks (spec : SamenessSpec) (g : Bool) (count : Nat) (gen : StdGen) : List (
 def distinct (l : List String) : List String :=
   (l.mergeSort (fun a b => decide (a ≤ b))).foldr (fun x acc => if acc.head? == some x then acc else x :: acc) []
 
-def quintEdges (spec : SamenessSpec) (dir : System.FilePath) : IO UInt32 := do
-  let (guarded, gen) := walks spec true 80 (mkStdGen 1)
-  let (control, _) := walks spec false 80 gen
+/-- The (mode, state, action) edges S1 runs: a committed file's, or seeded walks'. -/
+def edges (spec : SamenessSpec) : Option System.FilePath → IO (List (Bool × spec.State × spec.Action))
+  | some file => do
+    match tokenize (← IO.FS.readFile file) >>= spec.vectorEdges with
+    | .ok es => return es
+    | .error e => throw (IO.userError s!"{file}: {e}")
+  | none =>
+    let (guarded, gen) := walks spec true 80 (mkStdGen 1)
+    let (control, _) := walks spec false 80 gen
+    return guarded.map (fun (σ, a) => (true, σ, a)) ++ control.map fun (σ, a) => (false, σ, a)
+
+def quintEdges (spec : SamenessSpec) (dir : System.FilePath) (vectors : Option System.FilePath) : IO UInt32 := do
+  let es ← edges spec vectors
+  let runs (g : Bool) := distinct (es.filterMap fun (m, σ, a) => if m == g then some (edgeRun spec g σ a) else none)
   report [] do
-    return (← shards spec dir "quint-edges" "edges_guarded" true (distinct (guarded.map fun (σ, a) => edgeRun spec true σ a))) ++
-      (← shards spec dir "quint-edges" "edges_control" false (distinct (control.map fun (σ, a) => edgeRun spec false σ a)))
+    return (← shards spec dir "quint-edges" "edges_guarded" true (runs true)) ++
+      (← shards spec dir "quint-edges" "edges_control" false (runs false))
 
 /-! ## Histories (`biz-kit.histories.v1`, formal/sameness/itf.py) -/
 
@@ -497,9 +511,17 @@ def codec (ob : String) (k : SamenessSpec → IO UInt32) : IO UInt32 :=
   | some spec => k spec
   | none => throw (IO.userError s!"no codec for {ob}")
 
+/-- The committed vector file of the obligation's link. -/
+def gen (ob : String) : IO UInt32 := do
+  let some link := BizKitKeyFence.Conformance.links.find? (·.obligation == ob)
+    | throw (IO.userError s!"no vector link for {ob}")
+  match link.text with
+  | .ok text => IO.print text; return 0
+  | .error e => IO.eprintln s!"formal_vectors gen: {e}"; return 1
+
 def usage : String :=
-  "usage: formal_vectors list | quint-local|quint-sma|quint-edges <ob> <dir> | itf-replay <ob> | " ++
-    "certify <ob> <witness>|control <dir> <theorem>"
+  "usage: formal_vectors list | gen <ob> | quint-local|quint-sma <ob> <dir> | quint-edges <ob> <dir> [<vectors>] | " ++
+    "itf-replay <ob> | certify <ob> <witness>|control <dir> <theorem>"
 
 def run : List String → IO UInt32
   | ["list"] => do
@@ -507,7 +529,9 @@ def run : List String → IO UInt32
     return 0
   | ["quint-local", ob, dir] => do codec ob (quintLocal · (← IO.FS.realPath dir))
   | ["quint-sma", ob, dir] => do codec ob (quintSma · (← IO.FS.realPath dir))
-  | ["quint-edges", ob, dir] => do codec ob (quintEdges · (← IO.FS.realPath dir))
+  | ["gen", ob] => gen ob
+  | ["quint-edges", ob, dir] => do codec ob (quintEdges · (← IO.FS.realPath dir) none)
+  | ["quint-edges", ob, dir, vectors] => do codec ob (quintEdges · (← IO.FS.realPath dir) (some vectors))
   | ["itf-replay", ob] => codec ob itfReplay
   | ["certify", ob, target, dir, theorem_] => do codec ob (certify · target (← IO.FS.realPath dir) theorem_)
   | _ => do IO.eprintln usage; return 2

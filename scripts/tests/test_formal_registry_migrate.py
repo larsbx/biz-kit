@@ -238,9 +238,10 @@ class AuditBaseTest(unittest.TestCase):
         with TemporaryDirectory() as directory:
             root = Path(directory)
             git = lambda *args: subprocess.run(["git", "-C", str(root), *args], check=True, capture_output=True)
-            model = "formal/quint/obligations/keel.qnt"
-            (root / model).parent.mkdir(parents=True)
-            shutil.copy(ROOT / model, root / model)
+            model, conformance_root = "formal/quint/obligations/keel.qnt", "formal/lean/BizKitConformance.lean"
+            for path in (model, conformance_root):  # the audit's project rule reads the conformance root
+                (root / path).parent.mkdir(parents=True)
+                shutil.copy(ROOT / path, root / path)
             (root / lib.CATALOG).parent.mkdir(parents=True)
             (root / lib.CATALOG).write_text(json.dumps(
                 {"records": [{"id": "keel", "first_formal_obligation": RECORDS["keel"]}]}))

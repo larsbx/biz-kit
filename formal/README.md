@@ -173,7 +173,9 @@ key fences, `coop_substrate.key_fence` and `restaurant_core.key_fence`, are at
 (`K`, `R`, and `P`, the append gate the code implements), proved for every
 reachable state, with a Lean witness for every Quint witness and a Lean
 control, and each twin agrees with its Quint model at Quint's instance (the
-`sameness` block). Every other obligation is at `modeled`: a model states and
+`sameness` block). Each also names its committed conformance vectors (the
+`conformance` block), kernel-checked as runs of `P`, which no Elixir test
+replays yet. Every other obligation is at `modeled`: a model states and
 checks the obligation. Its `not_established` lists what it leaves open, and
 `refinement_claimed` is false: no entry claims that the Elixir implementation
 refines its model.
@@ -185,6 +187,7 @@ python3 -I scripts/formal_registry_audit.py --emit-pins /tmp/RegistryPins.lean
 (cd formal/lean && lake env lean -DwarningAsError=true /tmp/RegistryPins.lean)
 bash formal/check_coverage.sh
 bash formal/sameness/check.sh coop_substrate.key_fence restaurant_core.key_fence
+bash formal/vectors/check.sh coop_substrate.key_fence restaurant_core.key_fence
 python3 -I formal/mutants/run.py --obligations coop_substrate.key_fence,restaurant_core.key_fence --kinds quint,lean
 ```
 
@@ -197,13 +200,15 @@ violate the invariant, and every witness, which simulation and Apalache
 one instance. `formal/lean/check.sh` checks the Lean modules. `RegistryPins.lean`,
 which the audit generates, fails to compile unless each model and bridge
 theorem has exactly its pinned statement, every other registered name (`also`,
-the witnesses, the control) exists, and every declaration of a registered
-module uses only `propext`, `Classical.choice` and `Quot.sound`. A statement
-reaches Lean only as a string literal: it must parse as exactly one term and
-elaborate, with no hole (`_`, `sorry`) left, to the theorem's type. Compiled
-with `-DwarningAsError=true`, the file also fails on any warning. RegistryPins
-checks the witness and control theorems for existence only; S3 below pins their
-statements.
+the witnesses, the control) exists, each vector spec's `inv` tokens are
+`decide` of the conclusions of its product's bridge theorems, and every
+declaration of a registered module uses only `propext`, `Classical.choice` and
+`Quot.sound`. A statement reaches Lean only as a string literal: it must parse
+as exactly one term and elaborate, with no hole (`_`, `sorry`) left, to the
+theorem's type; so must each conclusion an `inv` pin decides parse as one term.
+Compiled with `-DwarningAsError=true`, the file also fails on any warning.
+RegistryPins checks the witness and control theorems for existence only; S3
+below pins their statements.
 
 `formal/sameness/check.sh` compares a Lean twin with its Quint model at Quint's
 instance, the only one it has, through `formal_vectors` (`lake build
@@ -217,16 +222,39 @@ at most two elements, and Apalache on the initial states. The methods
 `check.sh` stops on them with a tool error. The ghost `revoked`, which no guard
 and not the invariant reads (`local` refuses a spec where one does), is
 compared only by S1 to S3, and the witnesses only by S2 and S3. S1
-runs seeded Lean walks in Quint; S2 replays Quint's walks in Lean, every
-successor and predicate value compared; S3 certifies Apalache's shortest trace
-to each witness and to the control's violation as reachable in Lean, by
-`decide`, and pins the registered witness or control theorem to the
-proposition certified. S1 to S3 are sampled.
+runs in Quint every distinct edge the projections of the obligation's
+committed vectors traverse, each from the whole state before its step, ghost
+included, both polarities of the invariant among them; S2 replays Quint's
+walks in Lean, every successor and predicate value compared; S3 certifies
+Apalache's shortest trace to each witness and to the control's violation as
+reachable in Lean, by `decide`, and pins the registered witness or control
+theorem to the proposition certified. S1 to S3 are sampled.
 `formal/mutants/<obligation>.json` lists Quint and Lean mutants, each with the
 link that must kill it; `run.py` checks that it does.
-Once an obligation's conformance block names its mutant file, RegistryPins also
-checks that the Lean twin's `fenceConjuncts` equals the guards the file lists;
-no conformance block names one yet.
+Since each key fence's conformance block names its mutant file, RegistryPins
+also checks that the Lean twin's `fenceConjuncts` equals the guards the file lists.
+
+Each key fence's committed vectors
+(`apps/<app>/test/fixtures/formal/key_fence.vec`, format in
+`formal/vectors/README.md`) are histories of `P` at two instances: ι₀, Quint's
+constants with a third key, and ι₁, which adds atoms the code tells apart and
+`P` does not. `formal_vectors gen <obligation>` writes them, deterministically;
+`formal/vectors/check.sh` requires the committed bytes to be what it writes,
+twice, then proves `checkAll` of each file by `decide +kernel`, one kernel check
+per 50 vectors (`formal/lean/BizKitKeyFenceCheck.lean`, no default target, so no
+CI shard replays it: `--replay` replays `BizKitConformance.lean`, which imports
+every such library), pins each theorem's statement to `checkAll` of the header's
+spec over every vector of the file, and requires the kernel to refute a copy
+with a flipped verdict, one with a dropped delta line and a truncated one. So
+every verdict, state change, probe, `inv` token and final state in the files is
+what `P.pstep` computes, and the `inv` tokens are the two obligations `P` is
+proved to keep. The audit checks that each file names its obligation, spec and
+generator, keeps within the budgets, takes every registered verdict class on a
+fenced step, that every `surface` entry is a def of its module, and that each
+app's copy of the reader is the canonical one; and once, that
+`BizKitConformance.lean` imports exactly the other vector libraries. Each app's
+`test/formal/key_fence_vectors_test.exs` reads its file with that copy; no test
+replays the vectors against the code yet.
 
 ## Index convention and refinement boundary
 

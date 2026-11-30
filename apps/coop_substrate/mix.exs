@@ -12,6 +12,8 @@ defmodule CoopSubstrate.MixProject do
       elixir: "~> 1.19",
       start_permanent: Mix.env() == :prod,
       elixirc_paths: elixirc_paths(Mix.env()),
+      # The conformance vectors' reader, which the formal tests load (formal/vectors/sync_reader.sh).
+      test_ignore_filters: ["test/formal/formal_vectors.ex"],
       aliases: aliases(),
       deps: deps()
     ]
