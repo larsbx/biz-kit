@@ -13,21 +13,43 @@ class ProofCI(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name)
         self.modules = [f'BizKitTest{i}' for i in range(9)]
-        for m in self.modules:
+        self.vectors = sorted(ci.VECTOR_LIBS)  # libraries, no default targets
+        for m in self.modules + self.vectors:
             (self.root / (m + '.lean')).touch()
         for f in ['CheckCommercialSourceFence.lean', 'CheckDispatchSpatial.lean',
                   'CommercialLineageFixtures.lean', 'InventoryFixtures.lean', 'UIFieldFixtures.lean']:
             (self.root / f).touch()
         self.config(self.modules)
 
-    def config(self, targets):
+    def config(self, targets, libs=None):
         (self.root / 'lakefile.toml').write_text('defaultTargets = ' + json.dumps(targets) + '\n' +
-            ''.join(f'[[lean_lib]]\nname = "{m}"\n' for m in self.modules))
+            ''.join(f'[[lean_lib]]\nname = "{m}"\n' for m in libs or self.modules + self.vectors))
 
     def test_partition_complete(self):
         groups = ci.plan(self.root)
         self.assertEqual(sorted(m for group in groups for m in group), sorted(self.modules))
         self.assertTrue(all(0 < len(g) <= ci.MAX_MODULES for g in groups))
+
+    def test_inventory_is_the_default_targets(self):
+        # The vector libraries build outside `lake build`: no shard replays them.
+        self.assertEqual(sorted(self.modules), ci.inventory(self.root))
+
+    def test_libraries_are_the_default_targets_and_the_vector_libraries(self):
+        # (default targets, libraries, sources removed): the vector libraries are exactly VECTOR_LIBS.
+        cases = {'a vector library is a default target': (self.modules + self.vectors[:1], None, []),
+                 'no vector library': (self.modules, self.modules, self.vectors),
+                 'a vector library is missing': (self.modules, self.modules + self.vectors[1:], self.vectors[:1]),
+                 'an unclassified library': (self.modules[:-1], None, [])}
+        for case, (targets, libs, removed) in cases.items():
+            with self.subTest(case=case):
+                self.config(targets, libs)
+                for m in removed:
+                    (self.root / (m + '.lean')).unlink()
+                try:
+                    with self.assertRaises(ValueError): ci.plan(self.root)
+                finally:  # a failing case leaves the next one its sources
+                    for m in removed:
+                        (self.root / (m + '.lean')).touch()
 
     def test_unregistered_module(self):
         (self.root / 'BizKitForgotten.lean').touch()
@@ -51,14 +73,15 @@ class ProofCI(unittest.TestCase):
         with self.assertRaises(ValueError): ci.plan(self.root)
 
     def test_library_is_the_one_module_it_names(self):
-        # A shard replays and audits the module a library names; roots or globs would build
-        # other modules, a helper's among them, that nothing replays or audits.
+        # A shard replays and audits the module a library names, and the vectors job checks a vector
+        # library's; roots or globs would build other modules, a helper's among them, that neither checks.
         lakefile = (self.root / 'lakefile.toml').read_text()
-        for key, value in (('roots', '["BizKitTest0", "UIFieldFixtures"]'), ('globs', '["BizKitTest0.*"]')):
-            with self.subTest(key=key):
-                (self.root / 'lakefile.toml').write_text(
-                    lakefile.replace('name = "BizKitTest0"\n', f'name = "BizKitTest0"\n{key} = {value}\n'))
-                with self.assertRaisesRegex(ValueError, 'sets roots or globs'): ci.plan(self.root)
+        for lib in (self.modules[0], self.vectors[0]):
+            for key, value in (('roots', f'["{lib}", "UIFieldFixtures"]'), ('globs', f'["{lib}.*"]')):
+                with self.subTest(lib=lib, key=key):
+                    (self.root / 'lakefile.toml').write_text(
+                        lakefile.replace(f'name = "{lib}"\n', f'name = "{lib}"\n{key} = {value}\n'))
+                    with self.assertRaisesRegex(ValueError, 'sets roots or globs'): ci.plan(self.root)
 
     def log_text(self, name, modules):
         if name == 'lean-version.log':

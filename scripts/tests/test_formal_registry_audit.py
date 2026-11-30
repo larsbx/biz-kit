@@ -73,11 +73,14 @@ SINGLE = ("module single {\nvar n: int\nval safe = n >= 0\nval launchWitness = n
           "action step = all {\nany {\nval deep = n\nall { n' = deep }\n}\n}\n}\n")
 BOUNDARY = ["CoopSubstrate.Protocol.Validity.check/2",
             "CoopSubstrate.Projections.AdmissionGate.handle_event/2"]
+# A Lean project formal/lean/proof_ci.py's inventory accepts: one proof module, the vector
+# libraries and the helpers.
+VECTOR_LIBS = sorted(ci["VECTOR_LIBS"])
 FILES = {
-    # A Lean project formal/lean/proof_ci.py's inventory accepts: one proof module, and the helpers.
     "formal/lean/BizKitGood.lean": LEAN,
-    "formal/lean/lakefile.toml": 'defaultTargets = ["BizKitGood"]\n\n[[lean_lib]]\nname = "BizKitGood"\n',
-    **{f"formal/lean/{helper}": "" for helper in sorted(ci["HELPERS"])},
+    "formal/lean/lakefile.toml": 'defaultTargets = ["BizKitGood"]\n' + "".join(
+        f'\n[[lean_lib]]\nname = "{m}"\n' for m in ["BizKitGood", *VECTOR_LIBS]),
+    **{f"formal/lean/{name}": "" for name in sorted(ci["HELPERS"]) + [f"{m}.lean" for m in VECTOR_LIBS]},
     "formal/quint/m.qnt": QUINT,
     "formal/quint/single.qnt": SINGLE,
     "apps/b/lib/b.ex": "defmodule B do\n  def rule_one, do: :one\n  def rule_two, do: :two\nend\n",
@@ -423,11 +426,12 @@ class SchemaTest(Fixture):
 
     def test_a_module_is_replayed_and_audited_only_through_the_proof_inventory(self):
         # The CI shards replay and axiom-audit proof_ci's inventory, the lake default targets: a
-        # helper source is none of them.
-        helper = min(ci["HELPERS"]).removesuffix(".lean")
-        self.write(f"formal/lean/{helper}.lean", LEAN)
-        self.assertEqual([f"a.good: module {helper} is not in the Lean proof inventory"],
-                         module.lean_problems(self.root, "a.good", {**LEAN_BLOCK, "modules": [helper]}))
+        # helper source or a vector library is none of them.
+        for other in (min(ci["HELPERS"]).removesuffix(".lean"), VECTOR_LIBS[0]):
+            with self.subTest(other=other):
+                self.write(f"formal/lean/{other}.lean", LEAN)
+                self.assertEqual([f"a.good: module {other} is not in the Lean proof inventory"],
+                                 module.lean_problems(self.root, "a.good", {**LEAN_BLOCK, "modules": [other]}))
         # proof_ci fails closed on the whole project, as the shards' plan does.
         for source in ("BizKitMissing.lean", "Other.lean", "lakefile.toml"):
             with self.subTest(source=source):

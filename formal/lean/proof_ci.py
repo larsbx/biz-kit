@@ -19,6 +19,11 @@ SCHEMA = 'bizkit-lean-shard/v2'
 # Lean sources that are no proof library: fixtures and their checks.
 HELPERS = {'CheckCommercialSourceFence.lean', 'CheckDispatchSpatial.lean',
            'CommercialLineageFixtures.lean', 'InventoryFixtures.lean', 'UIFieldFixtures.lean'}
+# The libraries are the default targets and these, which import Lean or kernel-check vector files and
+# so stay out of `lake build` and the shards. The vectors job (formal/vectors/check.sh) covers them:
+# --self-test builds BizKitVectorsSelfTest, importing BizKitVectorFile, and checks the kernel's
+# verdict on the toy vector file and each corrupted copy.
+VECTOR_LIBS = {'BizKitVectorFile', 'BizKitVectorsSelfTest'}
 
 
 def digest(path):
@@ -44,7 +49,8 @@ def inventory(root=ROOT):
     lean_sources = [p for p in root.rglob('*.lean') if '.lake' not in p.relative_to(root).parts]
     require(all(p.parent == root for p in lean_sources), 'nested Lean sources need explicit inventory policy')
     sources = [p for p in lean_sources if p.name.startswith('BizKit')]
-    require(bool(targets) and set(targets) == set(libs) == {p.stem for p in sources},
+    require(set(targets).isdisjoint(VECTOR_LIBS), 'a vector library is a default target')
+    require(bool(targets) and set(targets) | VECTOR_LIBS == set(libs) == {p.stem for p in sources},
             'Lake targets, libraries and proof sources must agree exactly')
     # Reject newly added Lean roots that evade the BizKit naming convention.
     require({p.name for p in root.glob('*.lean')} == {p.name for p in sources} | HELPERS,

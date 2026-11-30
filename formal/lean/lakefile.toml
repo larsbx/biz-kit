@@ -1,6 +1,6 @@
 name = "BizKitEventProofs"
 version = "0.1.0"
-defaultTargets = ["BizKitLeases", "BizKitBundles", "BizKitDispatch", "BizKitDispatchSpatial", "BizKitEventProofs", "BizKitOutcomeAdmission", "BizKitInventory", "BizKitInventoryLocations", "BizKitCommerce", "BizKitCommercialSetoff", "BizKitCommercialAdmission", "BizKitProcurementContract", "BizKitAgentTask", "BizKitDriverExclusivity", "BizKitDriverExclusivityE3", "BizKitDriverAuthorityTime", "BizKitScf", "BizKitCommercialLineage", "BizKitResearchCore", "BizKitUI", "BizKitUIValues", "BizKitUIQuantities", "BizKitUIComposition", "BizKitUIGeneratedAgent", "BizKitUIGeneration", "BizKitCommercialDecision"]
+defaultTargets = ["BizKitLeases", "BizKitBundles", "BizKitDispatch", "BizKitDispatchSpatial", "BizKitEventProofs", "BizKitOutcomeAdmission", "BizKitInventory", "BizKitInventoryLocations", "BizKitCommerce", "BizKitCommercialSetoff", "BizKitCommercialAdmission", "BizKitProcurementContract", "BizKitAgentTask", "BizKitDriverExclusivity", "BizKitDriverExclusivityE3", "BizKitDriverAuthorityTime", "BizKitScf", "BizKitCommercialLineage", "BizKitResearchCore", "BizKitUI", "BizKitUIValues", "BizKitUIQuantities", "BizKitUIComposition", "BizKitUIGeneratedAgent", "BizKitUIGeneration", "BizKitCommercialDecision", "BizKitSetModel", "BizKitVectors"]
 
 [[lean_lib]]
 name = "BizKitLeases"
@@ -79,3 +79,25 @@ name = "BizKitUIGeneration"
 
 [[lean_lib]]
 name = "BizKitCommercialDecision"
+
+[[lean_lib]]
+name = "BizKitSetModel"
+
+[[lean_lib]]
+name = "BizKitVectors"
+
+# Not default targets, so that importing Lean and kernel-checking vector files stay out of
+# `lake build` and the CI shards: formal/lean/proof_ci.py classifies them as vector libraries,
+# which the vectors job (formal/vectors/check.sh) builds.
+[[lean_lib]]
+name = "BizKitVectorFile"
+
+[[lean_lib]]
+name = "BizKitVectorsSelfTest"
+needs = ["toy_vectors"]
+
+# A module that reads a vector file needs it, so that a change to the file rebuilds the module.
+[[input_file]]
+name = "toy_vectors"
+path = "../vectors/toy.vec"
+text = true
