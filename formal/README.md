@@ -175,11 +175,11 @@ reachable state, with a Lean witness for every Quint witness and a Lean
 control, and each twin agrees with its Quint model at Quint's instance (the
 `sameness` block). Each also names its committed conformance vectors (the
 `conformance` block), kernel-checked as runs of `P`; `coop_substrate.key_fence`'s
-test replays them through the append gate, `restaurant_core.key_fence`'s does
-not yet. Every other obligation is at `modeled`: a model states and
-checks the obligation. Its `not_established` lists what it leaves open, and
-`refinement_claimed` is false: no entry claims that the Elixir implementation
-refines its model.
+test replays them through the append gate, `restaurant_core.key_fence`'s through
+RestaurantCore's own judge and fold. Every other obligation is at `modeled`: a
+model states and checks the obligation. Its `not_established` lists what it
+leaves open, and `refinement_claimed` is false: no entry claims that the Elixir
+implementation refines its model.
 
 ```sh
 python3 -I -m unittest discover -s scripts/tests -p 'test_formal_registry*.py' -v
@@ -192,9 +192,10 @@ bash formal/vectors/check.sh coop_substrate.key_fence restaurant_core.key_fence
 python3 -I formal/mutants/run.py --obligations coop_substrate.key_fence,restaurant_core.key_fence --kinds quint,lean
 mkdir -p /tmp/receipts && (cd apps/coop_substrate && BIZKIT_FORMAL=1 BIZKIT_FORMAL_RECEIPTS=/tmp/receipts \
   mix test test/formal/key_fence_vectors_test.exs)
-python3 -I scripts/formal_registry_audit.py --check-receipts /tmp/receipts --head "$(git rev-parse HEAD)" \
-  --obligations coop_substrate.key_fence
-python3 -I formal/mutants/run.py --obligations coop_substrate.key_fence --kinds code,adapter
+(cd apps/restaurant_core && BIZKIT_FORMAL=1 BIZKIT_FORMAL_RECEIPTS=/tmp/receipts \
+  mix test --no-start test/formal/key_fence_vectors_test.exs)
+python3 -I scripts/formal_registry_audit.py --check-receipts /tmp/receipts --head "$(git rev-parse HEAD)"
+python3 -I formal/mutants/run.py --obligations coop_substrate.key_fence,restaurant_core.key_fence --kinds code,adapter
 ```
 
 The audit is static. It checks that the named artifacts exist and are wired
@@ -285,11 +286,19 @@ strings, charlists and sigils: without it a link supports no level above
 that a replay ran. A call in dead code, such as under `if false`, or in a string
 nested in an interpolation, which A8 does not parse, passes A8, and
 only `--check-receipts` refuses it: no receipt is written.
-`restaurant_core`'s test still only reads its file. The code mutants of
-`formal/mutants/coop_substrate.key_fence.json` each change one rule of the
-fence, its refusal or a domain refusal, the adapter mutants one map of the
-adapter; `run.py --kinds code,adapter` requires the replay to refute each by its
-recorded check.
+
+`apps/restaurant_core/test/formal/key_fence_vectors_test.exs` replays its file
+against RestaurantCore alone, with nothing outside the app and no Postgres:
+`Admission.check/2` judges a grant or its revocation and `Admission.fold/2` folds
+it, `Admission.role_key_conflicts/3` judges a role declaration, and the probed
+states are judged on every grant event. Role keys are the gate's environment:
+the adapter writes the role events into `role_keys` and never compares them, and
+their fold and the role-slot refusals are the coop link's. The adapter admits a
+role revocation, which no RestaurantCore function judges; the vectors revoke
+declared slots only. The code mutants of the two mutant files each change one
+rule of the fence, its refusal or a domain refusal, the adapter mutants one map
+of an adapter; `run.py --kinds code,adapter` requires each replay to refute each
+by its recorded check.
 
 ## Index convention and refinement boundary
 

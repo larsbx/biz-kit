@@ -149,19 +149,23 @@ The coop link replays every event kind of `P` and probes all but the
 frames (`frame 0`, `frame 1`: `RestaurantMenuPublishedV1` and
 `ProcurementBusinessEnrolledV1`, its adapter's and its registry's `frame_types`,
 which fold into the gate and which the fence does not read). The restaurant link
-replays what RestaurantCore judges: role declarations on free slots, role
-revocations of declared ones, grants and grant revocations; it probes the grant
-events, which `Admission.check/2` judges in every state. Event tokens: `declare
-c s k`, `revoke_role c s`, `device c m i k`, `dispatch c m i k t`, `revoke_grant c
-m i`, `dispatcher c k x`, `route c p k on|off`, `operator c p o k on|off`. State
+replays role declarations on free slots, role revocations of declared ones,
+grants and grant revocations; it probes the grant events, which
+`Admission.check/2` judges in every state. Event tokens: `declare c s k`,
+`revoke_role c s`, `device c m i k`, `dispatch c m i k t`, `revoke_grant c m i`,
+`dispatcher c k x`, `route c p k on|off`, `operator c p o k on|off`. State
 lines: `k <chapter> <key> <holder> <slot> fresh|seed`, a holder or slot with an
 atom written as two tokens (`route c1`, `dispatcher x1`, `operator c2`), `r grant
 <chapter> <merchant> <key id> <key> device|dispatch <tenant>|-`, `r role <chapter>
 <slot> <key>`, `x revoked <chapter> <merchant> <key id>`; the ghosts `d <chapter>
 <slot>` (deactivated), `kx` and `rx <chapter> <key>` (revoked role keys of `K` and
 `R`), the `fresh|seed` token and `inv`, which an adapter's `pi` drops. The
-restaurant link's state is `R`'s and the revoked grants. The `inv` line is
-`K.Obligation` and `R.Obligation` of the final state.
+restaurant link's state is `R`'s and the revoked grants. Its adapter judges a
+grant or its revocation by `Admission.check/2` and a role declaration by
+`Admission.role_key_conflicts/3`; role keys are the gate's environment, which
+its `fold` writes from the role events and its `pi` drops (`r role` lines), and
+it admits a role revocation, which no RestaurantCore function judges. The `inv`
+line is `K.Obligation` and `R.Obligation` of the final state.
 `formal/lean/BizKitKeyFenceCheck.lean` checks both files in parts of 50 vectors:
 187 s and 3.5 GB peak for both, against 13.5 GB with one declaration per file
 (measured).

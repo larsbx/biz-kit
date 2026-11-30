@@ -242,6 +242,252 @@
       "expect": {
         "killed_by": "kernel"
       }
+    },
+    {
+      "id": "R1",
+      "kind": "code",
+      "target": "apps/restaurant_core/lib/restaurant_core/admission.ex",
+      "anchor": "    do: :dispatch_cross_tenant_key_reuse\n",
+      "replacement": "    do: nil\n",
+      "expect": {
+        "killed_by": "VC_T"
+      },
+      "guard": 1
+    },
+    {
+      "id": "R2",
+      "kind": "code",
+      "target": "apps/restaurant_core/lib/restaurant_core/admission.ex",
+      "anchor": "  defp once_rule(a, b), do: if(merchant_id(a) == merchant_id(b), do: :merchant_key_reuse)",
+      "replacement": "  defp once_rule(_a, _b), do: nil",
+      "expect": {
+        "killed_by": "VC_T"
+      },
+      "guard": 2
+    },
+    {
+      "id": "R3",
+      "kind": "code",
+      "target": "apps/restaurant_core/lib/restaurant_core/admission.ex",
+      "anchor": "  defp rules(:role, grant), do: [role_rule(grant)]",
+      "replacement": "  defp rules(:role, _grant), do: []",
+      "expect": {
+        "killed_by": "VC_T"
+      },
+      "guard": 3
+    },
+    {
+      "id": "R4",
+      "kind": "code",
+      "target": "apps/restaurant_core/lib/restaurant_core/admission.ex",
+      "anchor": "  defp rules(grant, :role), do: [role_rule(grant)]",
+      "replacement": "  defp rules(_grant, :role), do: []",
+      "expect": {
+        "killed_by": "VC_T"
+      },
+      "guard": 0
+    },
+    {
+      "id": "R5",
+      "kind": "code",
+      "target": "apps/restaurant_core/lib/restaurant_core/admission.ex",
+      "anchor": "      %{actor: :dispatch, tenant: tenant} -> {:dispatch, merchant, tenant}\n",
+      "replacement": "      %{actor: :dispatch, tenant: _tenant} -> {:device, merchant}\n",
+      "expect": {
+        "killed_by": "VC_T"
+      },
+      "guard": 1
+    },
+    {
+      "id": "R6",
+      "kind": "code",
+      "target": "apps/restaurant_core/lib/restaurant_core/admission.ex",
+      "anchor": "  defp apart_rule({:device, _}, {:dispatch, _, _}), do: :device_dispatch_key_reuse",
+      "replacement": "  defp apart_rule({:device, _}, {:dispatch, _, _}), do: nil",
+      "expect": {
+        "killed_by": "VC_T"
+      },
+      "guard": 1
+    },
+    {
+      "id": "R7",
+      "kind": "code",
+      "target": "apps/restaurant_core/lib/restaurant_core/admission.ex",
+      "anchor": "%{pubkey: ^pubkey}} <- gate.restaurant.grants,",
+      "replacement": "%{pubkey: ^pubkey} = grant} <- gate.restaurant.grants,\n          not Map.get(grant, :revoked, false),",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "R8",
+      "kind": "code",
+      "target": "apps/restaurant_core/lib/restaurant_core/admission.ex",
+      "anchor": "for {{^chapter, merchant, key_id}, %{pubkey: ^pubkey}} <- gate.restaurant.grants,",
+      "replacement": "for {{_chapter, merchant, key_id}, %{pubkey: ^pubkey}} <- gate.restaurant.grants,",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "E6",
+      "kind": "code",
+      "target": "apps/restaurant_core/lib/restaurant_core/admission.ex",
+      "anchor": "    :device_dispatch_key_reuse,\n    :device_role_key_reuse,\n",
+      "replacement": "    :device_role_key_reuse,\n    :device_dispatch_key_reuse,\n",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "OWN-sort-held-first",
+      "kind": "code",
+      "target": "apps/restaurant_core/lib/restaurant_core/admission.ex",
+      "anchor": "    |> Enum.sort_by(fn {rule, held} -> {@key_rank[rule], held} end)\n",
+      "replacement": "    |> Enum.sort_by(fn {rule, held} -> {held, @key_rank[rule]} end)\n",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "RV-refusal-merchant",
+      "kind": "code",
+      "target": "apps/restaurant_core/lib/restaurant_core/admission.ex",
+      "anchor": "def refusal(:merchant_key_reuse), do: :restaurant_key_already_granted",
+      "replacement": "def refusal(:merchant_key_reuse), do: :key_not_separate",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "OWN-refusal-keyrules",
+      "kind": "code",
+      "target": "apps/restaurant_core/lib/restaurant_core/admission.ex",
+      "anchor": "def refusal(rule) when rule in @key_rules, do: :key_not_separate",
+      "replacement": "def refusal(rule) when rule in @key_rules, do: :restaurant_key_already_granted",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "RV-revoke-twice",
+      "kind": "code",
+      "target": "apps/restaurant_core/lib/restaurant_core/admission.ex",
+      "anchor": "grant <- state.grants[id],\n         false <- Map.get(grant, :revoked, false) do",
+      "replacement": "grant <- state.grants[id] do",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "A1",
+      "kind": "adapter",
+      "target": "apps/restaurant_core/test/formal/key_fence_vectors_test.exs",
+      "anchor": "    revoked = if Map.get(grant, :revoked, false), do: [[\"x\", \"revoked\", c, m, i]], else: []\n",
+      "replacement": "    revoked = []\n",
+      "expect": {
+        "killed_by": "ST"
+      }
+    },
+    {
+      "id": "A2",
+      "kind": "adapter",
+      "target": "apps/restaurant_core/test/formal/key_fence_vectors_test.exs",
+      "anchor": "        \"device_id\" => \"device-#{m}-#{i}\",\n        \"key_id\" => i,\n",
+      "replacement": "        \"device_id\" => \"device-#{m}-#{i}\",\n        \"key_id\" => \"i1\",\n",
+      "expect": {
+        "killed_by": "SEC"
+      }
+    },
+    {
+      "id": "A3",
+      "kind": "adapter",
+      "target": "apps/restaurant_core/test/formal/key_fence_vectors_test.exs",
+      "anchor": "[\"dispatch\", tenant(grant.tenant)]",
+      "replacement": "[\"dispatch\", %{\"t1\" => \"t2\", \"t2\" => \"t1\"}[tenant(grant.tenant)]]",
+      "expect": {
+        "killed_by": "ST"
+      }
+    },
+    {
+      "id": "A4",
+      "kind": "adapter",
+      "target": "apps/restaurant_core/test/formal/key_fence_vectors_test.exs",
+      "anchor": "  def rho({:error, reason}, _env, _gate) when is_atom(reason),\n    do: [\"domain\", Atom.to_string(reason)]",
+      "replacement": "  def rho({:error, reason}, _env, _gate) when is_atom(reason),\n    do: if(reason == :restaurant_device_not_active, do: [\"fence\", \"merchant_key_reuse\"], else: [\"domain\", Atom.to_string(reason)])",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "A5",
+      "kind": "adapter",
+      "target": "apps/restaurant_core/test/formal/key_fence_vectors_test.exs",
+      "anchor": "    c = chapter_atom(ch)\n",
+      "replacement": "    c = if(ch, do: \"a\")\n",
+      "expect": {
+        "killed_by": "SEC"
+      }
+    },
+    {
+      "id": "A6",
+      "kind": "adapter",
+      "target": "apps/restaurant_core/test/formal/key_fence_vectors_test.exs",
+      "anchor": "      {:error, :restaurant_key_already_granted} -> [\"domain\", \"grant_key_id_used\"]",
+      "replacement": "      {:error, :restaurant_key_already_granted} -> fence(result, env, gate)",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "A7",
+      "kind": "adapter",
+      "target": "apps/restaurant_core/test/formal/key_fence_vectors_test.exs",
+      "anchor": "        \"key_id\" => \"slot-\" <> s,\n        \"pubkey\" => pubkey(ctx, k)",
+      "replacement": "        \"key_id\" => \"slot-\" <> k,\n        \"pubkey\" => pubkey(ctx, k)",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "A8",
+      "kind": "adapter",
+      "target": "apps/restaurant_core/test/formal/key_fence_vectors_test.exs",
+      "anchor": "    merchant_key_reuse: :restaurant_key_already_granted\n",
+      "replacement": "    merchant_key_reuse: :key_not_separate\n",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "OWN-env-revoke",
+      "kind": "adapter",
+      "target": "apps/restaurant_core/test/formal/key_fence_vectors_test.exs",
+      "anchor": "        &Map.delete(&1, p[\"key_id\"])\n",
+      "replacement": "        &Map.delete(&1, p[\"role\"])\n",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "OWN-judge-declare",
+      "kind": "adapter",
+      "target": "apps/restaurant_core/test/formal/key_fence_vectors_test.exs",
+      "anchor": "      [] -> :ok\n      conflicts -> {:error, {:role_key_conflicts, conflicts}}\n",
+      "replacement": "      _conflicts -> :ok\n",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "OWN-rho-declare-last",
+      "kind": "adapter",
+      "target": "apps/restaurant_core/test/formal/key_fence_vectors_test.exs",
+      "anchor": "  def rho({:error, {:role_key_conflicts, [{rule, _held} | _]}}, _env, _gate)\n      when is_map_key(@refusals, rule),\n      do: [\"fence\", Atom.to_string(rule)]\n",
+      "replacement": "  def rho({:error, {:role_key_conflicts, [_ | _] = conflicts}}, _env, _gate),\n    do: [\"fence\", Atom.to_string(conflicts |> List.last() |> elem(0))]\n",
+      "expect": {
+        "killed_by": "VC_T"
+      }
     }
   ]
 }

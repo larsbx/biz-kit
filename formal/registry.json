@@ -1002,7 +1002,9 @@
       },
       "vacuous_conjuncts": [],
       "not_established": [
-        "refinement: the model states and checks the obligation; no artifact links the Elixir implementation to the model",
+        "refinement for histories outside the committed vectors, and for constants beyond instances I0 and I1",
+        "role keys are environment the adapter writes from the role events and never compares: role-slot occupancy and the role_keys fold are linked only in coop_substrate.key_fence (Validity, AdmissionGate), and this link's vectors hold only declarations on free slots, judged by role_key_conflicts/3, and revocations of declared slots, which the adapter admits: no RestaurantCore function judges one",
+        "signatures (governance signs every grant), device actions, RestaurantCore's other event types, and admit/3's refusals other than a used key id and the revocation of no active grant",
         "revokeRole has no last-governance-key refusal; grant revocation is not an action",
         "Lean ≡ Quint beyond Quint's instance ι₀: `local` is exhaustive there relative to the shape classifier (formal/sameness/shape.py); the ghost `revoked`, which no guard and not the invariant reads, is compared only on sampled walks and traces (S1 to S3), and the witnesses only on those of S2 and S3"
       ]
