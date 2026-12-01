@@ -307,6 +307,8 @@ defmodule ScfHost.Web do
 
   plug(:secret)
   plug(:headers)
+  # MCP reads its own body (a base64 pièce exceeds the form parsers' bound).
+  plug(:mcp)
 
   plug(Plug.Parsers,
     parsers: [:urlencoded, {:multipart, length: 9_000_000}, :json],
@@ -334,6 +336,7 @@ defmodule ScfHost.Web do
   plug(:locale)
   plug(ScfHost.Router)
 
+  def mcp(conn, _), do: ScfHost.MCP.call(conn)
   def api(conn, _), do: ScfHost.API.call(fetch_query_params(conn))
   # French, Arabic or English: ?lang (remembered), session, Accept-Language.
   def locale(conn, _) do

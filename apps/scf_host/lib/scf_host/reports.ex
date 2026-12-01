@@ -332,6 +332,10 @@ defmodule ScfHost.Reports do
   def to_json(m) when is_map(m), do: Map.new(m, fn {k, v} -> {to_string(k), to_json(v)} end)
   def to_json([{k, _} | _] = kw) when is_atom(k), do: kw |> Map.new() |> to_json()
   def to_json(l) when is_list(l), do: Enum.map(l, &to_json/1)
+
+  def to_json(a) when is_atom(a) and a not in [nil, true, false],
+    do: Atom.to_string(a)
+
   def to_json(v), do: v
 
   defp sequence("signed-scf-v1:" <> n), do: String.to_integer(n)
