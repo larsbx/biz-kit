@@ -43,9 +43,9 @@ defmodule ScfHost.I18n do
     title_login: %{fr: "Connexion", ar: "تسجيل الدخول", en: "Sign in"},
     title_login_refused: %{fr: "Connexion refusée", ar: "رُفض تسجيل الدخول", en: "Sign-in refused"},
     token_label: %{
-      fr: "Jeton d'accès du comptable",
-      ar: "رمز دخول المحاسب",
-      en: "Accountant's access token"
+      fr: "Code Google Authenticator, ou jeton d'accès du comptable",
+      ar: "رمز التحقق من Google Authenticator، أو رمز دخول المحاسب",
+      en: "Google Authenticator code, or the accountant's access token"
     },
     sign_in: %{fr: "Se connecter", ar: "تسجيل الدخول", en: "Sign in"},
 
@@ -256,9 +256,17 @@ defmodule ScfHost.I18n do
     # -- refusals -------------------------------------------------------------------------
     title_refused: %{fr: "Opération refusée", ar: "رُفضت العملية", en: "Operation refused"},
     err_invalid_credentials: %{
-      fr: "Jeton invalide, ou habilitation du comptable inactive.",
+      fr: "Code ou jeton invalide, ou habilitation du comptable inactive.",
       ar: "رمز غير صالح، أو أن ترخيص المحاسب غير نشط.",
-      en: "Invalid token, or the accountant's grant is inactive."
+      en: "Invalid code or token, or the accountant's grant is inactive."
+    },
+    err_totp_locked: %{
+      fr:
+        "Trop de codes erronés : la connexion par code est suspendue pour un moment. Réessayez plus tard, ou utilisez le jeton d'accès.",
+      ar:
+        "محاولات خاطئة كثيرة: عُلِّق الدخول برمز التحقق مؤقتًا. أعد المحاولة لاحقًا، أو استخدم رمز دخول المحاسب.",
+      en:
+        "Too many wrong codes: sign-in by code is paused for a while. Try again later, or use the access token."
     },
     err_invalid_document: %{
       fr: "Indiquez la pièce justificative et joignez le fichier.",

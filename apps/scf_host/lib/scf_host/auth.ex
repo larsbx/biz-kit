@@ -1,8 +1,9 @@
 defmodule ScfHost.Auth do
   @moduledoc """
   One accountant per deployment: a high-entropy console token and an optional
-  API token, each configured only as a SHA-256 digest, and an independently
-  granted server-held signing key. The ledger grant is authoritative: every
+  API token, each configured only as a SHA-256 digest, an optional
+  authenticator (TOTP) secret for console sign-in (`ScfHost.LoginGuard`), and
+  an independently granted server-held signing key. The ledger grant is authoritative: every
   sign-in, read and write is re-checked against it inside the Log.
   """
   import Plug.Conn
@@ -20,8 +21,14 @@ defmodule ScfHost.Auth do
     api = if env["SCF_API_SHA256"] in [nil, ""], do: nil, else: hex.("SCF_API_SHA256")
     secret = fetch.("SCF_SECRET_KEY_BASE")
 
+    totp =
+      case env["SCF_TOTP_SECRET"] do
+        b32 when b32 in [nil, ""] -> nil
+        b32 -> Base.decode32!(b32, padding: false)
+      end
+
     if byte_size(seed) != 32 or byte_size(login) != 32 or (api && byte_size(api) != 32) or
-         byte_size(secret) < 64,
+         byte_size(secret) < 64 or (totp && byte_size(totp) < 20),
        do: raise("invalid SCF secret lengths")
 
     %{
@@ -33,6 +40,7 @@ defmodule ScfHost.Auth do
       seed: seed,
       login_digest: login,
       api_digest: api,
+      totp_secret: totp,
       secret_key_base: secret
     }
   end
@@ -40,12 +48,16 @@ defmodule ScfHost.Auth do
   def settings, do: Application.fetch_env!(:scf_host, :settings)
   def server, do: Application.get_env(:scf_host, :log_server, Log.server())
 
-  @doc "Exchange the console token for a session, if the ledger grant is current."
-  def login(conn, token) do
+  @doc """
+  Exchange an authenticator code or the console token for a session, if the
+  ledger grant is current. `{:error, :totp_locked}` while code sign-in is
+  locked after repeated misses; the token still works then.
+  """
+  def login(conn, input) do
     config = settings()
     expires = Scf.clock_ms() + @session_ms
 
-    with true <- matches?(token, config.login_digest),
+    with :ok <- authenticate(config, input),
          {:ok, _} <- Scf.book(context(config, expires), server()) do
       Plug.CSRFProtection.delete_csrf_token()
 
@@ -56,12 +68,39 @@ defmodule ScfHost.Auth do
        |> put_session("accountant", %{
          "grant" => config.grant_version,
          "expires" => expires,
-         "credential" => Base.encode16(config.login_digest)
+         "credential" => credential(config)
        })}
     else
+      {:error, :totp_locked} -> {:error, :totp_locked}
       _ -> {:error, :invalid_credentials}
     end
   end
+
+  # Six digits (Google Authenticator shows them as "123 456") are a TOTP code
+  # when an authenticator is enrolled; anything else is the console token.
+  defp authenticate(config, input) when is_binary(input) do
+    code = String.replace(input, ~r/\s/u, "")
+
+    case Map.get(config, :totp_secret) do
+      secret when is_binary(secret) and byte_size(code) == 6 ->
+        if code =~ ~r/\A[0-9]{6}\z/,
+          do: ScfHost.LoginGuard.verify(secret, code, Scf.clock_ms()),
+          else: {:error, :invalid}
+
+      _ ->
+        if matches?(input, config.login_digest), do: :ok, else: {:error, :invalid}
+    end
+  end
+
+  defp authenticate(_, _), do: {:error, :invalid}
+
+  # What a session is bound to: rotating the token or re-enrolling the
+  # authenticator ends every session.
+  defp credential(config),
+    do:
+      Base.encode16(
+        :crypto.hash(:sha256, [config.login_digest, Map.get(config, :totp_secret) || ""])
+      )
 
   @doc "The signing context of a live console session."
   def session_context(conn) do
@@ -71,7 +110,7 @@ defmodule ScfHost.Auth do
       %{"grant" => grant, "expires" => expires, "credential" => credential}
       when is_integer(expires) ->
         if grant == config.grant_version and expires > Scf.clock_ms() and
-             credential == Base.encode16(config.login_digest),
+             credential == credential(config),
            do: {:ok, context(config, expires)},
            else: {:error, :session_expired}
 

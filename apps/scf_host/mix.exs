@@ -18,7 +18,9 @@ defmodule ScfHost.MixProject do
         {:coop_substrate, in_umbrella: true},
         {:plug, "~> 1.18"},
         {:bandit, "~> 1.14"},
-        {:jason, "~> 1.4"}
+        {:jason, "~> 1.4"},
+        # Authenticator (TOTP) console sign-in; already locked via ash_authentication.
+        {:nimble_totp, "~> 1.0"}
       ]
     ]
   end

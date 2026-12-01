@@ -18,6 +18,12 @@ defmodule ScfHost.ReleaseTasks do
      SHA-256 digests, and a rerun never re-issues them. If they are lost,
      `rotate_tokens/0` issues new ones.
 
+  `enroll_totp/0` adds (or replaces) an authenticator for console sign-in:
+  it writes `SCF_TOTP_SECRET` to `scf.env` and prints the setup key and
+  `otpauth://` link once for Google Authenticator or any RFC 6238 app.
+  Setup keeps an enrolled secret on every rerun. Run it with the server
+  stopped, like setup; re-enrolling ends existing sessions.
+
   All keys and data stay on this machine.
   """
   alias CoopSubstrate.{Crypto, Log, Scf}
@@ -36,6 +42,12 @@ defmodule ScfHost.ReleaseTasks do
   """
   def rotate_tokens, do: run(%{rotate_tokens: true})
 
+  @doc """
+  Enroll a new authenticator (TOTP) secret for console sign-in, replacing any
+  previous one; the setup key is printed once. No ledger event.
+  """
+  def enroll_totp, do: run(%{enroll_totp: true})
+
   defp run(extra) do
     {:ok, _} = Application.ensure_all_started(:coop_substrate)
 
@@ -52,6 +64,19 @@ defmodule ScfHost.ReleaseTasks do
             #{result.console_token}
           API token (Authorization: Bearer …; shown once):
             #{result.api_token}
+          """)
+        end
+
+        if result[:totp_secret] do
+          key = result.totp_secret |> String.graphemes() |> Enum.chunk_every(4) |> Enum.join(" ")
+
+          IO.puts("""
+
+          Authenticator (shown once): in Google Authenticator, "Enter a setup key",
+          time-based, with this key:
+            #{key}
+          or open / scan this link:
+            #{result.totp_uri}
           """)
         end
 
@@ -245,6 +270,8 @@ defmodule ScfHost.ReleaseTasks do
            }, %{console_token: console, api_token: api}}
       end
 
+    {secrets, tokens} = totp(o, existing, secrets, tokens)
+
     settings =
       o.passthrough
       |> Map.merge(secrets)
@@ -265,6 +292,25 @@ defmodule ScfHost.ReleaseTasks do
 
     with :ok <- if(settings == existing, do: :ok, else: replace(path, body)) do
       {:ok, Map.merge(tokens, %{env_path: path, entity_id: o.entity_id, open_year: open_year})}
+    end
+  end
+
+  # An enrolled authenticator survives every rerun; enroll_totp replaces it.
+  defp totp(o, existing, secrets, tokens) do
+    cond do
+      Map.has_key?(o, :enroll_totp) ->
+        secret = :crypto.strong_rand_bytes(20)
+        b32 = Base.encode32(secret, padding: false)
+        uri = NimbleTOTP.otpauth_uri("SCF:#{o.entity_id}", secret, issuer: "SCF")
+
+        {Map.put(secrets, "SCF_TOTP_SECRET", b32),
+         Map.merge(tokens, %{totp_secret: b32, totp_uri: uri})}
+
+      b32 = existing["SCF_TOTP_SECRET"] ->
+        {Map.put(secrets, "SCF_TOTP_SECRET", b32), tokens}
+
+      true ->
+        {secrets, tokens}
     end
   end
 

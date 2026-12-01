@@ -99,6 +99,30 @@ defmodule ScfHost.ReleaseTasksTest do
     assert Log.head() == head
   end
 
+  test "an authenticator is enrolled on request, kept by reruns and replaced by re-enrolling",
+       %{opts: opts} do
+    {:ok, first} = ReleaseTasks.setup(opts)
+    refute ReleaseTasks.read_env(first.env_path)["SCF_TOTP_SECRET"]
+    head = Log.head()
+
+    assert {:ok, %{totp_secret: b32, totp_uri: uri} = enrolled} =
+             ReleaseTasks.setup(Map.put(opts, :enroll_totp, true))
+
+    refute Map.has_key?(enrolled, :console_token)
+    assert uri =~ "otpauth://totp/SCF:sarl-atlas?" and uri =~ "issuer=SCF"
+    env = ReleaseTasks.read_env(first.env_path)
+    assert env["SCF_TOTP_SECRET"] == b32
+    assert ScfHost.Auth.from_env!(env).totp_secret == Base.decode32!(b32, padding: false)
+
+    assert {:ok, rerun} = ReleaseTasks.setup(opts)
+    refute Map.has_key?(rerun, :totp_secret)
+    assert ReleaseTasks.read_env(first.env_path) == env
+
+    assert {:ok, %{totp_secret: other}} = ReleaseTasks.setup(Map.put(opts, :enroll_totp, true))
+    assert other != b32
+    assert Log.head() == head
+  end
+
   test "a chapter governed by another key is never adopted", %{opts: opts} do
     other = new_member("governance", "someone-else")
 

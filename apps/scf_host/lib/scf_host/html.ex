@@ -69,7 +69,7 @@ defmodule ScfHost.HTML do
     do:
       ((error && error(l, error)) || "") <>
         "<form class=\"card\" method=\"post\" action=\"/login\">#{csrf()}<label>#{t(l, :token_label)} " <>
-        "<input type=\"password\" name=\"token\" required autocomplete=\"current-password\" dir=\"ltr\"></label><button>#{t(l, :sign_in)}</button></form>"
+        "<input type=\"password\" name=\"token\" required autocomplete=\"one-time-code\" dir=\"ltr\"></label><button>#{t(l, :sign_in)}</button></form>"
 
   # -- journal ------------------------------------------------------------------
 

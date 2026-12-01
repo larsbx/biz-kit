@@ -136,6 +136,83 @@ defmodule ScfHost.HTTPTest do
     refute refused.resp_body =~ @token
   end
 
+  test "an authenticator code signs in once; misses lock codes, never the token" do
+    secret = :crypto.strong_rand_bytes(20)
+
+    Application.put_env(
+      :scf_host,
+      :settings,
+      Map.put(ScfHost.Auth.settings(), :totp_secret, secret)
+    )
+
+    ScfHost.LoginGuard.reset()
+    on_exit(&ScfHost.LoginGuard.reset/0)
+
+    code_at = fn ms -> NimbleTOTP.verification_code(secret, time: div(ms, 1_000)) end
+
+    sign_in = fn input ->
+      form = request(:get, "/login")
+      request(:post, "/login", %{"token" => input, "_csrf_token" => csrf(form)}, form)
+    end
+
+    # Spaced as Google Authenticator shows it; the session reaches the journal.
+    <<a::binary-3, b::binary-3>> = code_at.(@now)
+    assert %{status: 303} = in_ = sign_in.(a <> " " <> b)
+    assert request(:get, "/journal", %{}, in_).status == 200
+
+    # A spent code never signs in again, nor does the previous step's.
+    assert sign_in.(a <> b).status == 401
+    assert sign_in.(code_at.(@now - 30_000)).status == 401
+
+    # Those were misses 1 and 2. The third is still free; the fourth locks code sign-in.
+    assert sign_in.("000000").status == 401
+    assert sign_in.("000001").status == 401
+    locked = sign_in.(code_at.(@now + 30_000))
+    assert locked.status == 429
+    assert locked.resp_body =~ "jeton"
+
+    # The token is never locked out.
+    assert sign_in.(@token).status == 303
+
+    # After the lock (one minute from the fourth miss), a fresh code works again.
+    ProcurementTestClock.set(@now + 90_000)
+    assert sign_in.(code_at.(@now + 90_000)).status == 303
+  end
+
+  test "the lockout doubles from a minute and stops at a day" do
+    secret = :crypto.strong_rand_bytes(20)
+
+    locks =
+      for n <- 1..40 do
+        state = %{misses: n - 1, locked_until: 0, last_step: -1}
+        {{:error, :invalid}, s} = ScfHost.LoginGuard.decide(state, secret, "badbad", 0)
+        s.locked_until
+      end
+
+    assert Enum.take(locks, 8) == [0, 0, 0, 60_000, 120_000, 240_000, 480_000, 960_000]
+    assert Enum.max(locks) == 86_400_000 and List.last(locks) == 86_400_000
+
+    # While locked, even the right code is not looked at.
+    code = NimbleTOTP.verification_code(secret, time: 100)
+    locked = %{misses: 4, locked_until: 200_000, last_step: -1}
+
+    assert {{:error, :totp_locked}, ^locked} =
+             ScfHost.LoginGuard.decide(locked, secret, code, 100_000)
+  end
+
+  test "re-enrolling the authenticator ends existing sessions" do
+    in_ = login()
+    assert request(:get, "/journal", %{}, in_).status == 200
+
+    Application.put_env(
+      :scf_host,
+      :settings,
+      Map.put(ScfHost.Auth.settings(), :totp_secret, :crypto.strong_rand_bytes(20))
+    )
+
+    assert request(:get, "/journal", %{}, in_).status == 303
+  end
+
   test "a form écriture with an uploaded pièce is signed, admitted and reported", %{
     revoke: revoke
   } do
