@@ -300,7 +300,7 @@
       "proof_status": "not_proven",
       "runtime_conformance": "not_established",
       "evidence_git_blobs": {
-        "mix.exs": "61ae2370d901306cc1ef7e07dd158bee67112556",
+        "mix.exs": "8446c85ec5f3ec15d5be9cd522c3639fcc65a372",
         "docs/architecture/2026-10-24-modular-business-platform.md": "2c6be683a48cbd269ace68383b6b9e5883466c6c"
       }
     },
@@ -364,7 +364,7 @@
       "evidence_git_blobs": {
         "apps/coop_substrate/lib/coop_substrate/canonical.ex": "a61cbebaa3154f2615c6e5d5c63d8c2fc298c2b3",
         "apps/coop_substrate/lib/coop_substrate/protocol/envelope.ex": "d792dba38347b34c897ee502be9ea5625620043a",
-        "apps/coop_substrate/test/canonical_test.exs": "d5534845cc1e99d6df22135821fee24076169e44"
+        "apps/coop_substrate/test/canonical_test.exs": "d1d10532308be2d9dcdeef937d9627a15ed20b13"
       }
     },
     {
@@ -396,7 +396,7 @@
       "runtime_conformance": "not_established",
       "evidence_git_blobs": {
         "apps/dispatch/lib/dispatch/access.ex": "6a83a92472fbcc97113c3f42978291a5c198af5b",
-        "apps/dispatch/lib/dispatch/operations/board.ex": "62fb826ed46e3c65ccaf7b01d8c982f9b4748960",
+        "apps/dispatch/lib/dispatch/operations/board.ex": "a576ede4756bd0f039aadbd06f45e34a199b3e88",
         "apps/dispatch/test/dispatch/operations/board_concurrency_test.exs": "48fa43eb9281bd961a59bc9c080f5a938364795d"
       }
     },
@@ -708,8 +708,8 @@
       "runtime_conformance": "not_established",
       "registered_at_sha": "5fec85d8f1d975f8267ccf0d5a7ffea1fde5de7a",
       "evidence_git_blobs": {
-        "apps/order_core/lib/order_core/lifecycle.ex": "c111f79024681197d1b657cb89790d7ec4cdef8d",
-        "apps/order_core/lib/order_core/placement.ex": "71e54ff747f2c21522115151e508e6300cf05724",
+        "apps/order_core/lib/order_core/lifecycle.ex": "fba844e751d28af954931278891c9a0c53af9521",
+        "apps/order_core/lib/order_core/placement.ex": "10e7f2711447ea1d1703e582822521aa6b902807",
         "apps/order_core/test/lifecycle_test.exs": "dce86fddaa3ff649f2f081057c9e96678f400f27"
       }
     },
@@ -739,7 +739,7 @@
       "runtime_conformance": "not_established",
       "evidence_git_blobs": {
         "apps/proof_bank_core/lib/proof_bank_core.ex": "6e61648ee1ea23ae2f938b1af64d6e45725db4aa",
-        "apps/proof_bank_core/lib/proof_bank_core/portfolio.ex": "5947052443251a14f24f7d0e6323b69b96ef8636",
+        "apps/proof_bank_core/lib/proof_bank_core/portfolio.ex": "c08c05fa4cf6c9b6e220d66208982bbe80646a78",
         "apps/proof_bank_core/test/proof_bank_core_test.exs": "ac75b4c1dbba56e74800528fc756462a9f20c3a1"
       }
     },
@@ -770,7 +770,7 @@
       "runtime_conformance": "not_established",
       "registered_at_sha": "5fec85d8f1d975f8267ccf0d5a7ffea1fde5de7a",
       "evidence_git_blobs": {
-        "apps/restaurant_core/lib/restaurant_core/admission.ex": "03d9d759e5def6962561d800401f50a713b5ec1c",
+        "apps/restaurant_core/lib/restaurant_core/admission.ex": "09a53b273105fd1cf1854ec4d2aa3311389dc997",
         "apps/restaurant_core/lib/restaurant_core/kitchen.ex": "3e6118cdcf95d5486880d21dd5c33b118592482f",
         "apps/restaurant_core/test/admission_test.exs": "24946d7a2e7874130b2d4c1d88d38b7003de1637"
       }
@@ -1040,10 +1040,43 @@
       "runtime_conformance": "not_established",
       "registered_at_sha": "d2f293fe6abb9aa8ea512160af02e1cd07645d14",
       "evidence_git_blobs": {
-        "apps/task_host/lib/task_host/web/command_controller.ex": "40f24af1b2898c8811b1fd4b5e6dca219a3bc7c6",
-        "apps/task_host/lib/task_host/web/requests.ex": "67111e3e64dcb8ef3f8d8b8233d8bce0d3b1a8f2",
-        "apps/task_host/lib/task_host/web/auth_controller.ex": "22173f86d570815c3a164383bb9ab4e5565b86f3",
+        "apps/task_host/lib/task_host/web/command_controller.ex": "ef903f9035621b1cce1f76a6b3c4e411e43765e3",
+        "apps/task_host/lib/task_host/web/requests.ex": "997a16f3bed78d8cfafc1018af9d638c6618c005",
+        "apps/task_host/lib/task_host/web/auth_controller.ex": "2d0be453b399859c0974c2420815f512a1ed56c7",
         "apps/task_host/test/task_host/web/command_test.exs": "a7fbe14b7ed5ce6aa45cb942a310dba66c4c41f9"
+      }
+    },
+    {
+      "schema": "biz-kit.proof-bank.characterization.v1",
+      "id": "research_core",
+      "source_repo": "larsbx/biz-kit",
+      "source_sha": "07ae05ca55befe2b4ff7bbf22db2d5b54c8ff03c",
+      "category": "capability",
+      "intended_purpose": "Pure FieldWitness oral-history narrator and community consent preflight with record-scoped Ed25519 signature verification",
+      "intended_features": [
+        "Exact-scope and exact-material release eligibility",
+        "Current authority key epoch binding",
+        "Deterministic signed review preflight"
+      ],
+      "observed_code_paths": [
+        "apps/research_core/lib/research_core/access.ex",
+        "apps/research_core/lib/research_core/signed_reviews.ex"
+      ],
+      "observed_test_path": "apps/research_core/test/signed_reviews_test.exs",
+      "audit_finding": "Key identities and current authority are host-asserted; a verified preflight is not a signed ledger event, archival access or validated consent. No host or publication writer exists.",
+      "first_formal_obligation": "In an abstract per-record grant model, sponsor/operator actions cannot confer release eligibility and community/narrator withdrawal denies the exact material and audience.",
+      "first_formal_layer": "L2",
+      "priority": "P0",
+      "review_status": "needs_owner_review",
+      "test_result": "not_executed",
+      "implementation_conformance": "not_established",
+      "proof_status": "not_proven",
+      "runtime_conformance": "not_established",
+      "registered_at_sha": "d90dd9d7a6b1bfcd52ee9a428c9b4cd622908797",
+      "evidence_git_blobs": {
+        "apps/research_core/lib/research_core/access.ex": "33f1484b5fcbb43e7d2713dd1ebc818a2db5c71a",
+        "apps/research_core/lib/research_core/signed_reviews.ex": "d488e7be1c286eafaff4c2575be4d3596c802065",
+        "apps/research_core/test/signed_reviews_test.exs": "d50abee761d36279a229f69d4fcc3c1b2193f13d"
       }
     }
   ],
@@ -1103,6 +1136,17 @@
       "registered": [],
       "refreshed_paths": [
         "apps/keel/lib/keel/invariants.ex"
+      ],
+      "renamed": {},
+      "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"
+    },
+    {
+      "at_sha": "e074ef4a8bccb5330318000e8efdd34cdd38b4f7",
+      "date": "2026-11-07",
+      "decision": "owner: register and refresh; re-characterize at the next milestone",
+      "registered": [],
+      "refreshed_paths": [
+        "apps/dispatch/lib/dispatch/operations/board.ex"
       ],
       "renamed": {},
       "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"
@@ -1230,6 +1274,90 @@
     {
       "at_sha": "861324237320dd9e588986aa1c50e5e810771a48",
       "date": "2026-11-17",
+      "decision": "owner: register and refresh; re-characterize at the next milestone",
+      "registered": [],
+      "refreshed_paths": [
+        "apps/restaurant_core/lib/restaurant_core/admission.ex"
+      ],
+      "renamed": {},
+      "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"
+    },
+    {
+      "at_sha": "0d07ed900ba4dfb01c46ba44d2e84163b734a21a",
+      "date": "2026-11-18",
+      "decision": "owner: register and refresh; re-characterize at the next milestone",
+      "registered": [],
+      "refreshed_paths": [
+        "apps/order_core/lib/order_core/lifecycle.ex",
+        "apps/order_core/lib/order_core/placement.ex"
+      ],
+      "renamed": {},
+      "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"
+    },
+    {
+      "at_sha": "9e4970c697c7aba8a44d6953c690d536e7f5ac91",
+      "date": "2026-11-18",
+      "decision": "owner: register and refresh; re-characterize at the next milestone",
+      "registered": [],
+      "refreshed_paths": [
+        "apps/dispatch/lib/dispatch/operations/board.ex"
+      ],
+      "renamed": {},
+      "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"
+    },
+    {
+      "at_sha": "d2756bb396107c49bb062f3607ef4b42a2f80478",
+      "date": "2026-11-23",
+      "decision": "owner: register and refresh; re-characterize at the next milestone",
+      "registered": [],
+      "refreshed_paths": [
+        "apps/coop_substrate/test/canonical_test.exs",
+        "apps/dispatch/lib/dispatch/operations/board.ex",
+        "mix.exs"
+      ],
+      "renamed": {},
+      "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"
+    },
+    {
+      "at_sha": "29f5a39445aa9247bcc8622b102802ad11f95f5c",
+      "date": "2026-11-24",
+      "decision": "owner: register and refresh; re-characterize at the next milestone",
+      "registered": [],
+      "refreshed_paths": [
+        "apps/dispatch/lib/dispatch/operations/board.ex"
+      ],
+      "renamed": {},
+      "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"
+    },
+    {
+      "at_sha": "bcc7f1ca45dab5756162978717b7d396172a9b22",
+      "date": "2026-11-25",
+      "decision": "owner: register and refresh; re-characterize at the next milestone",
+      "registered": [],
+      "refreshed_paths": [
+        "apps/task_host/lib/task_host/web/auth_controller.ex",
+        "apps/task_host/lib/task_host/web/command_controller.ex",
+        "apps/task_host/lib/task_host/web/requests.ex"
+      ],
+      "renamed": {},
+      "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"
+    },
+    {
+      "at_sha": "624167e8f013568520b74e900a4dc374c64e2af0",
+      "date": "2026-11-27",
+      "decision": "owner: register and refresh; re-characterize at the next milestone",
+      "registered": [
+        "research_core"
+      ],
+      "refreshed_paths": [
+        "apps/proof_bank_core/lib/proof_bank_core/portfolio.ex"
+      ],
+      "renamed": {},
+      "meaning": "Pinned portfolio bytes updated for ResearchCore inventory, without asserting formal Elixir refinement or source-characterization re-inspection."
+    },
+    {
+      "at_sha": "d90dd9d7a6b1bfcd52ee9a428c9b4cd622908797",
+      "date": "2026-11-28",
       "decision": "owner: register and refresh; re-characterize at the next milestone",
       "registered": [],
       "refreshed_paths": [

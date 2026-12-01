@@ -115,6 +115,51 @@
         "witness": "obligationWitness",
         "max_steps": 6,
         "note": "Log append admits only signed, gate-authorized, non-replayed envelopes and assigns a derived stream and an unbroken sequence/hash chain."
+      },
+      {
+        "quint": "formal/quint/obligations/coop_substrate.qnt",
+        "main": "key_fence",
+        "control": "key_fence_control",
+        "invariant": "obligation",
+        "witness": "obligationWitness",
+        "max_steps": 6,
+        "note": "A key the append gate binds is bound by no other holder in its chapter: role keys and restaurant grants, each dispatcher grant, each cooperative's procurement route, and the procurement operators, who may share one key across cooperatives (CoopSubstrate.KeyFence.check/2)."
+      },
+      {
+        "quint": "formal/quint/obligations/coop_substrate.qnt",
+        "main": "key_fence",
+        "control": "key_fence_control",
+        "invariant": "obligation",
+        "witness": "remediationWitness",
+        "max_steps": 6,
+        "note": "A procurement version with active false claims no key, so a slot whose key collides from before the fence can still be deactivated (CoopSubstrate.KeyFence.holder/1)."
+      },
+      {
+        "quint": "formal/quint/obligations/coop_substrate.qnt",
+        "main": "key_fence",
+        "control": "key_fence_control",
+        "invariant": "obligation",
+        "witness": "crossChapterWitness",
+        "max_steps": 6,
+        "note": "The fence is per chapter: one key may be bound by different holders in different chapters (CoopSubstrate.KeyFence.holdings/3)."
+      },
+      {
+        "quint": "formal/quint/obligations/coop_substrate.qnt",
+        "main": "key_fence",
+        "control": "key_fence_control",
+        "invariant": "obligation",
+        "witness": "rotationWitness",
+        "max_steps": 6,
+        "note": "An active procurement version counts forever: a slot rotated to a second key still binds its first (CoopSubstrate.KeyFence.holdings/3 reads every version through Procurement.key_events/3)."
+      },
+      {
+        "quint": "formal/quint/obligations/coop_substrate.qnt",
+        "main": "key_fence",
+        "control": "key_fence_control",
+        "invariant": "obligation",
+        "witness": "revocationWitness",
+        "max_steps": 6,
+        "note": "A role revocation forgets the role binding, so another holder may then bind that key (RestaurantCore.Admission.key_holdings/3 lists a role key only while it is declared)."
       }
     ],
     "dispatch": [
@@ -271,7 +316,16 @@
         "invariant": "obligation",
         "witness": "obligationWitness",
         "max_steps": 6,
-        "note": "A new grant keeps a chapter's keys apart: a Dispatch key is none of the chapter's device or role keys and serves one tenant, and a merchant grants each key once, revoked or not (RestaurantCore.Admission.check/2, Validity's RoleKeyDeclared clause)."
+        "note": "A new grant or role key keeps a chapter's keys apart: no grant holds a declared role key, a Dispatch key is none of the chapter's device keys and serves one tenant, and a merchant grants each key once, revoked or not (RestaurantCore.Admission.key_conflicts/2, role_key_conflicts/3 via CoopSubstrate.KeyFence)."
+      },
+      {
+        "quint": "formal/quint/obligations/restaurant_core.qnt",
+        "main": "restaurant_key_fence",
+        "control": "restaurant_key_fence_control",
+        "invariant": "obligation",
+        "witness": "revocationWitness",
+        "max_steps": 6,
+        "note": "A role revocation forgets that declaration, so a revoked role key may later be granted (RestaurantCore.Admission.key_holdings/3 lists a role key only while it is declared)."
       }
     ],
     "restaurant_host": [
@@ -294,6 +348,20 @@
         "witness": "obligationWitness",
         "max_steps": 6,
         "note": "Consent.record/3: strictly newer events and single-use evidence receipts, so no stale or replayed grant restores consent after withdrawal."
+      }
+    ],
+    "scf_core": [
+      {
+        "quint": "formal/quint/obligations/scf_core.qnt",
+        "main": "scf_core",
+        "control": "scf_core_control",
+        "invariant": "obligation",
+        "witness": "obligationWitness"
+      },
+      {
+        "lean": "BizKitScf",
+        "theorem": "obligation",
+        "note": "Unbounded validated-entry ledger model: reachable debit-credit equality, frozen closed-period prefixes and monotone closure, exact-retry idempotence, and accountwise cancellation for a fresh open-date reversal without line overrides. Separate income and balance-sheet equations over the admitted chart partition; balance-sheet equality requires a zero-sum trial balance. Includes checked admission witnesses and counterexamples. Elixir refinement, parsing, projection extraction and single-correction admission are not claimed."
       }
     ],
     "school_ops": [
@@ -336,6 +404,13 @@
         "control": "task_host_control",
         "invariant": "obligation",
         "witness": "obligationWitness"
+      }
+    ],
+    "research_core": [
+      {
+        "lean": "BizKitResearchCore",
+        "theorem": "obligation",
+        "note": "Abstract per-record cultural consent: a sponsor or business operator cannot authorize release; revoking community consent immediately denies that material/audience. Elixir signature verification, current keys, host authority, and ledger refinement remain unproved."
       }
     ]
   },

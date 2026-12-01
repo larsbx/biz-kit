@@ -8,6 +8,9 @@ The read-only `school_ops` curriculum and `bizops_kb` business reference apps
 use version-pinned content snapshots: each records its upstream commit rather
 than claiming a subtree history import.
 
+The [Biz-kit ethos](docs/ethos.md) describes the principles that guide how
+businesses work together through the platform.
+
 [Economic simulation experiments](experiments/economic_simulation/README.md)
 provide a separate Python laboratory for demand-first procurement, thin markets,
 barter cycles and physical fulfillment risk. Versioned JSON scenarios/results,
@@ -35,6 +38,7 @@ Shared apps developed in this umbrella:
 | App | Path | Role |
 | --- | --- | --- |
 | `task_core` | `apps/task_core` | Dependency-free task/workflow rules and command admission |
+| `research_core` | `apps/research_core` | Pure, inert FieldWitness narrator/community release-eligibility kernel (no live archive or funding) |
 | `agent_core` | `apps/agent_core` | Dependency-free, agent/framework-neutral execution port and immutable execution-profile checks; no worker SDK or business writer |
 | `commerce_core` | `apps/commerce_core` | Commercial pricing, merchant-scoped catalog projection and read-only Eatsbot adapter |
 | `inventory_core` | `apps/inventory_core` | Pure scoped stock, reservations, transfers and deterministic replay (no live writer) |
