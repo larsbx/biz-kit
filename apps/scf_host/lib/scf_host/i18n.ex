@@ -252,6 +252,218 @@ defmodule ScfHost.I18n do
         "أساس تصريح G50 بالنسبة للرسم على القيمة المضافة فقط؛ لا تُحسب هنا الضرائب والرسوم الأخرى في G50.",
       en: "Basis of the G50 return for VAT only; the G50's other taxes are not computed here."
     },
+    tva_calc: %{
+      fr: "Calcul HT / TVA / TTC",
+      ar: "حساب خارج الرسم / الرسم / متضمن الرسم",
+      en: "Net / VAT / gross"
+    },
+    tva_calc_link: %{
+      fr: "Calculer HT/TTC",
+      ar: "حساب خارج الرسم/متضمن الرسم",
+      en: "Compute net/gross"
+    },
+    tva_base: %{fr: "Montant saisi", ar: "المبلغ المُدخل", en: "Amount entered"},
+    tva_from_ht: %{fr: "hors taxe (HT)", ar: "خارج الرسم", en: "net of VAT"},
+    tva_from_ttc: %{fr: "toutes taxes comprises (TTC)", ar: "متضمن الرسم", en: "VAT included"},
+    tva_rate: %{fr: "Taux", ar: "المعدل", en: "Rate"},
+    tva_normal: %{fr: "normal", ar: "عادي", en: "standard"},
+    tva_reduit: %{fr: "réduit", ar: "مخفّض", en: "reduced"},
+    tva_compute: %{fr: "Calculer", ar: "احسب", en: "Compute"},
+    tva_rate_in_force: %{
+      fr: "Taux en vigueur le %{date}",
+      ar: "المعدل الساري في %{date}",
+      en: "Rate in force on %{date}"
+    },
+    tva_ht: %{fr: "Hors taxe (HT)", ar: "خارج الرسم", en: "Net of VAT"},
+    tva_amount: %{fr: "TVA", ar: "الرسم على القيمة المضافة", en: "VAT"},
+    tva_ttc: %{fr: "Toutes taxes comprises (TTC)", ar: "متضمن الرسم", en: "Gross (VAT included)"},
+    tva_calc_note: %{
+      fr:
+        "Taux datés (19 % / 9 % depuis la LF 2017 ; 17 % / 7 % avant), arrondi au centime ; HT + TVA = TTC exactement. Aucune écriture n'est passée.",
+      ar:
+        "معدلات مؤرخة (19 % / 9 % منذ قانون المالية 2017؛ 17 % / 7 % قبله)، مع التقريب إلى السنتيم؛ خارج الرسم + الرسم = متضمن الرسم تمامًا. لا يُسجَّل أي قيد.",
+      en:
+        "Dated rates (19% / 9% since the 2017 Finance Law; 17% / 7% before), rounded to the centime; net + VAT = gross exactly. No entry is posted."
+    },
+
+    # -- book standing --------------------------------------------------------------------
+    status_open_year: %{
+      fr: "Exercice ouvert : %{year}",
+      ar: "السنة المالية المفتوحة: %{year}",
+      en: "Open financial year: %{year}"
+    },
+    status_first_year: %{
+      fr: "premier exercice : %{year}",
+      ar: "أول سنة مالية: %{year}",
+      en: "first year: %{year}"
+    },
+    status_never_closed: %{
+      fr: "aucune période clôturée",
+      ar: "لا توجد فترة مقفلة",
+      en: "no period closed"
+    },
+    status_closed_through: %{
+      fr: "clôturé jusqu'au %{date}",
+      ar: "مقفل حتى %{date}",
+      en: "closed through %{date}"
+    },
+    status_accountant: %{
+      fr: "comptable %{accountant} (habilitation v%{version})",
+      ar: "المحاسب %{accountant} (الترخيص رقم %{version})",
+      en: "accountant %{accountant} (grant v%{version})"
+    },
+    status_grant_until: %{
+      fr: "habilitation valable jusqu'au %{at}",
+      ar: "الترخيص ساري حتى %{at}",
+      en: "grant valid until %{at}"
+    },
+    status_session_until: %{
+      fr: "session jusqu'à %{at}",
+      ar: "الجلسة حتى %{at}",
+      en: "session until %{at}"
+    },
+
+    # -- journal links, kinds ---------------------------------------------------------------
+    all_journals: %{fr: "Tous", ar: "الكل", en: "All"},
+    reversed_by_note: %{
+      fr: "contrepassée par n° %{n}",
+      ar: "أُلغي بالقيد العكسي رقم %{n}",
+      en: "reversed by no. %{n}"
+    },
+    invoice_note: %{
+      fr: "facture, position %{n}",
+      ar: "الفاتورة، الموضع %{n}",
+      en: "invoice, position %{n}"
+    },
+    kind_entry: %{fr: "Écriture", ar: "قيد", en: "Entry"},
+    kind_recognition: %{
+      fr: "Constatation de recette",
+      ar: "إثبات إيراد",
+      en: "Revenue recognition"
+    },
+    kind_reversal: %{fr: "Contrepassation", ar: "قيد عكسي", en: "Reversal"},
+    journal_code_hint: %{
+      fr: "Journal : un code de 2 à 4 lettres (AC, VE, BQ, CA, OD ou le vôtre).",
+      ar: "اليومية: رمز من 2 إلى 4 أحرف (AC أو VE أو BQ أو CA أو OD أو رمزك الخاص).",
+      en: "Journal: a 2–4 letter code (AC, VE, BQ, CA, OD or your own)."
+    },
+    side_debit: %{fr: "D", ar: "مدين", en: "Dr"},
+    side_credit: %{fr: "C", ar: "دائن", en: "Cr"},
+
+    # -- grand livre ----------------------------------------------------------------------
+    nav_grand_livre: %{fr: "Grand livre", ar: "دفتر الأستاذ", en: "General ledger"},
+    title_grand_livre: %{fr: "Grand livre", ar: "دفتر الأستاذ العام", en: "General ledger"},
+    grand_livre_pick: %{
+      fr: "Choisissez un compte (ou une classe, ex. 4) :",
+      ar: "اختر حسابًا (أو صنفًا، مثل 4):",
+      en: "Choose an account (or a class, e.g. 4):"
+    },
+    col_running_balance: %{fr: "Solde", ar: "الرصيد", en: "Balance"},
+    brought_forward: %{fr: "Solde à nouveau", ar: "الرصيد المرحّل", en: "Balance brought forward"},
+    totals_to: %{
+      fr: "Totaux et solde au %{date}",
+      ar: "المجاميع والرصيد في %{date}",
+      en: "Totals and balance at %{date}"
+    },
+    grand_livre_note: %{
+      fr:
+        "Le solde à nouveau cumule toutes les écritures antérieures à la période, sous-comptes compris.",
+      ar: "يجمع الرصيد المرحّل كل القيود السابقة للفترة، بما فيها الحسابات الفرعية.",
+      en: "The balance brought forward sums every earlier entry, sub-accounts included."
+    },
+
+    # -- plan comptable -------------------------------------------------------------------
+    nav_chart: %{fr: "Plan comptable", ar: "مدونة الحسابات", en: "Chart of accounts"},
+    title_chart: %{
+      fr: "Plan comptable SCF",
+      ar: "مدونة حسابات النظام المحاسبي المالي",
+      en: "SCF chart of accounts"
+    },
+    col_balance: %{fr: "Solde", ar: "الرصيد", en: "Balance"},
+    class_1: %{
+      fr: "Classe 1 — Capitaux",
+      ar: "الصنف 1 — رؤوس الأموال",
+      en: "Class 1 — Equity and long-term funding"
+    },
+    class_2: %{
+      fr: "Classe 2 — Immobilisations",
+      ar: "الصنف 2 — التثبيتات",
+      en: "Class 2 — Fixed assets"
+    },
+    class_3: %{
+      fr: "Classe 3 — Stocks et en-cours",
+      ar: "الصنف 3 — المخزونات والإنتاج الجاري",
+      en: "Class 3 — Inventories and work in progress"
+    },
+    class_4: %{fr: "Classe 4 — Tiers", ar: "الصنف 4 — الغير", en: "Class 4 — Third parties"},
+    class_5: %{
+      fr: "Classe 5 — Comptes financiers",
+      ar: "الصنف 5 — الحسابات المالية",
+      en: "Class 5 — Financial accounts"
+    },
+    class_6: %{fr: "Classe 6 — Charges", ar: "الصنف 6 — الأعباء", en: "Class 6 — Expenses"},
+    class_7: %{fr: "Classe 7 — Produits", ar: "الصنف 7 — المنتوجات", en: "Class 7 — Income"},
+    chart_note: %{
+      fr:
+        "Comptes principaux de l'arrêté du 26 juillet 2008 ; tout sous-compte (ex. 41100012) est admis. Soldes sur tous les exercices, sous-comptes compris.",
+      ar:
+        "الحسابات الرئيسية لقرار 26 يوليو 2008؛ يُقبل أي حساب فرعي (مثل 41100012). الأرصدة لكل السنوات المالية، بما فيها الحسابات الفرعية.",
+      en:
+        "Headline accounts of the Arrêté of 26 July 2008; any sub-account (e.g. 41100012) is accepted. Balances cover every year, sub-accounts included."
+    },
+
+    # -- recettes -------------------------------------------------------------------------
+    nav_invoices: %{fr: "Factures", ar: "الفواتير", en: "Invoices"},
+    title_invoices: %{
+      fr: "Factures à comptabiliser",
+      ar: "فواتير للتسجيل المحاسبي",
+      en: "Invoices to recognize"
+    },
+    invoices_empty: %{
+      fr: "Aucune facture émise pour cette entité.",
+      ar: "لا توجد فواتير صادرة لهذا الكيان.",
+      en: "No invoices issued for this entity."
+    },
+    invoices_note: %{
+      fr:
+        "Factures émises et signées au registre (InvoiceIssued). La constatation porte sur le montant intégral, sans TVA : 411 au débit, 706 au crédit, journal VE. C'est le seul traitement admis à ce jour.",
+      ar:
+        "الفواتير الصادرة والموقعة في السجل (InvoiceIssued). يشمل الإثبات المبلغ كاملًا دون رسم: 411 مدين، 706 دائن، يومية VE. وهي المعالجة الوحيدة المقبولة حاليًا.",
+      en:
+        "Invoices issued and signed on the ledger (InvoiceIssued). Recognition is for the full amount, without VAT: debit 411, credit 706, journal VE. That is the only treatment admitted so far."
+    },
+    col_invoice: %{fr: "Facture", ar: "الفاتورة", en: "Invoice"},
+    col_member: %{fr: "Client", ar: "الزبون", en: "Customer"},
+    col_amount: %{fr: "Montant", ar: "المبلغ", en: "Amount"},
+    col_recognition: %{fr: "Comptabilisation", ar: "التسجيل المحاسبي", en: "Recognition"},
+    recognized_by: %{
+      fr: "comptabilisée, écriture n° %{n}",
+      ar: "مسجّلة، القيد رقم %{n}",
+      en: "recognized, entry no. %{n}"
+    },
+    recognize: %{fr: "Comptabiliser", ar: "تسجيل محاسبي", en: "Recognize"},
+    recognize_button: %{
+      fr: "Comptabiliser la facture %{invoice}",
+      ar: "تسجيل الفاتورة %{invoice}",
+      en: "Recognize invoice %{invoice}"
+    },
+
+    # -- bilan detail, clôtures -------------------------------------------------------------
+    bilan_accounts: %{fr: "%{n} compte(s)", ar: "%{n} حساب", en: "%{n} account(s)"},
+    result_line: %{
+      fr: "Résultat de l'exercice (classes 6 et 7)",
+      ar: "نتيجة السنة المالية (الصنفان 6 و7)",
+      en: "Result for the year (classes 6 and 7)"
+    },
+    closures: %{fr: "Clôtures", ar: "الإقفالات", en: "Year-end closes"},
+    closures_empty: %{
+      fr: "Aucun exercice clôturé.",
+      ar: "لم تُقفل أي سنة مالية.",
+      en: "No financial year closed yet."
+    },
+    col_year: %{fr: "Exercice", ar: "السنة المالية", en: "Year"},
+    col_closed_at: %{fr: "Clôturé au", ar: "مقفل في", en: "Closed at"},
+    col_pv: %{fr: "Procès-verbal", ar: "المحضر", en: "Minutes"},
 
     # -- refusals -------------------------------------------------------------------------
     title_refused: %{fr: "Opération refusée", ar: "رُفضت العملية", en: "Operation refused"},
@@ -385,6 +597,93 @@ defmodule ScfHost.I18n do
       en: "invalid journal code"
     },
     err_invalid_date: %{fr: "date invalide", ar: "تاريخ غير صالح", en: "invalid date"},
+    err_missing_piece: %{
+      fr: "pièce justificative manquante",
+      ar: "الوثيقة الثبوتية مفقودة",
+      en: "supporting document missing"
+    },
+    err_missing_id: %{fr: "identifiant manquant", ar: "المعرّف مفقود", en: "identifier missing"},
+    err_invalid_lines: %{fr: "lignes invalides", ar: "أسطر غير صالحة", en: "invalid lines"},
+    err_invalid_entry_lines: %{
+      fr: "Lignes d'écriture invalides : chacune porte un sens, un compte et un montant.",
+      ar: "أسطر قيد غير صالحة: يحمل كل سطر جهة وحسابًا ومبلغًا.",
+      en: "Invalid entry lines: each needs a side, an account and an amount."
+    },
+    err_missing_document: %{
+      fr: "Pièce justificative manquante ou invalide.",
+      ar: "الوثيقة الثبوتية مفقودة أو غير صالحة.",
+      en: "Supporting document missing or invalid."
+    },
+    err_missing_reversal_target: %{
+      fr: "L'écriture à contrepasser est introuvable.",
+      ar: "القيد المراد إلغاؤه غير موجود.",
+      en: "The entry to reverse was not found."
+    },
+    err_period_closed: %{
+      fr: "Période clôturée : aucune écriture datée du %{date} ou avant n'est admise.",
+      ar: "فترة مقفلة: لا يُقبل أي قيد مؤرخ في %{date} أو قبله.",
+      en: "Period closed: no entry dated %{date} or earlier is admitted."
+    },
+    err_cannot_reopen: %{
+      fr: "Une période clôturée au %{date} ne peut être rouverte.",
+      ar: "لا يمكن إعادة فتح فترة مقفلة في %{date}.",
+      en: "A period closed at %{date} cannot be reopened."
+    },
+    err_id_conflict: %{
+      fr: "Une autre écriture porte déjà ce numéro.",
+      ar: "يحمل قيد آخر هذا الرقم بالفعل.",
+      en: "Another entry already has this number."
+    },
+    err_unknown_command: %{
+      fr: "Opération inconnue.",
+      ar: "عملية غير معروفة.",
+      en: "Unknown operation."
+    },
+    err_scf_book_not_open: %{
+      fr: "Aucun livre SCF n'est ouvert pour cette entité.",
+      ar: "لا يوجد دفتر مفتوح لهذا الكيان.",
+      en: "No SCF book is open for this entity."
+    },
+    err_missing_entity: %{
+      fr: "Entité absente de l'opération.",
+      ar: "الكيان غير مذكور في العملية.",
+      en: "The operation names no entity."
+    },
+    err_scf_command_replay: %{
+      fr: "Ce formulaire a déjà été soumis.",
+      ar: "سبق إرسال هذه الاستمارة.",
+      en: "This form was already submitted."
+    },
+    err_unknown_invoice: %{
+      fr: "Facture introuvable dans ce livre.",
+      ar: "الفاتورة غير موجودة في هذا الدفتر.",
+      en: "Invoice not found in this book."
+    },
+    err_invoice_already_recognized: %{
+      fr: "Cette facture est déjà comptabilisée.",
+      ar: "سبق تسجيل هذه الفاتورة محاسبيًا.",
+      en: "This invoice is already recognized."
+    },
+    err_missing_invoice_evidence: %{
+      fr: "La facture citée ne correspond à aucune facture signée de ce livre.",
+      ar: "الفاتورة المذكورة لا تطابق أي فاتورة موقعة في هذا الدفتر.",
+      en: "The invoice cited matches no signed invoice in this book."
+    },
+    err_unsupported_tva_treatment: %{
+      fr: "Seule la constatation sans TVA est admise à ce jour.",
+      ar: "لا يُقبل حاليًا إلا الإثبات دون رسم.",
+      en: "Only recognition without VAT is admitted so far."
+    },
+    err_invalid_tva_input: %{
+      fr: "Indiquez un montant (ex. 1 234,56) et une date.",
+      ar: "أدخل مبلغًا (مثل 1 234,56) وتاريخًا.",
+      en: "Give an amount (e.g. 1,234.56) and a date."
+    },
+    err_no_rate_in_force: %{
+      fr: "Aucun taux de TVA connu à cette date.",
+      ar: "لا يوجد معدل معروف في هذا التاريخ.",
+      en: "No VAT rate is known at that date."
+    },
     err_other: %{fr: "Refusé : %{reason}", ar: "مرفوض: %{reason}", en: "Refused: %{reason}"},
     piece_not_found: %{
       fr: "Pièce introuvable",
@@ -421,6 +720,12 @@ defmodule ScfHost.I18n do
   @doc "Displayed date: dd/mm/yyyy in French and Arabic, ISO in English."
   def date(:en, %Date{} = d), do: Date.to_iso8601(d)
   def date(_, %Date{} = d), do: Calendar.strftime(d, "%d/%m/%Y")
+
+  @doc "Displayed wall-clock time, 24-hour."
+  def time(_, %DateTime{} = t), do: Calendar.strftime(t, "%H:%M")
+
+  @doc "Displayed date and time."
+  def datetime(l, %DateTime{} = t), do: date(l, DateTime.to_date(t)) <> " " <> time(l, t)
 
   @doc "A locale from `?lang`, then the session, then Accept-Language; French otherwise."
   def negotiate(query, session, accept) do
@@ -475,6 +780,11 @@ defmodule ScfHost.I18n do
 
   def message(locale, {:scf_document_unavailable, _}), do: t(locale, :err_document_unavailable)
 
+  def message(locale, {reason, %Date{} = d}) when reason in [:period_closed, :cannot_reopen],
+    do: t(locale, :"err_#{reason}", date: date(locale, d))
+
+  def message(locale, {:id_conflict, _}), do: t(locale, :err_id_conflict)
+
   def message(locale, reason) when is_atom(reason) do
     key = :"err_#{reason}"
 
@@ -491,8 +801,17 @@ defmodule ScfHost.I18n do
   defp entry_error(l, {:invalid_account, a}), do: t(l, :err_invalid_account, account: inspect(a))
   defp entry_error(l, {:non_positive_amount, a}), do: t(l, :err_non_positive_amount, account: a)
 
-  defp entry_error(l, e) when e in [:fewer_than_two_lines, :invalid_journal, :invalid_date],
-    do: t(l, :"err_#{e}")
+  defp entry_error(l, e)
+       when e in [
+              :fewer_than_two_lines,
+              :invalid_journal,
+              :invalid_date,
+              :missing_piece,
+              :missing_id,
+              :invalid_lines
+            ],
+       do: t(l, :"err_#{e}")
 
+  defp entry_error(l, {:invalid_line, _}), do: t(l, :err_invalid_line)
   defp entry_error(_, e), do: inspect(e)
 end

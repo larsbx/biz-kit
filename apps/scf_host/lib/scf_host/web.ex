@@ -38,22 +38,57 @@ defmodule ScfHost.Router do
 
   get "/journal" do
     protected(conn, fn conn, _ctx, book ->
-      body =
-        HTML.journal(conn.assigns.locale, Reports.journal(book), ULID.generate(), book.open_year)
+      l = conn.assigns.locale
+      q = conn.query_params
+      rows = Reports.journal(book, q)
 
-      page(conn, :title_journal, body, book.entity_id)
+      body =
+        HTML.journal_filter(l, q, Reports.journal_codes(book)) <>
+          HTML.journal(l, rows, ULID.generate(), book.open_year)
+
+      page(conn, :title_journal, body, book)
     end)
   end
 
   get "/ecriture" do
     protected(conn, fn conn, _ctx, book ->
-      page(
-        conn,
-        :title_entry,
-        HTML.entry_form(conn.assigns.locale, ULID.generate()),
-        book.entity_id
-      )
+      page(conn, :title_entry, HTML.entry_form(conn.assigns.locale, ULID.generate()), book)
     end)
+  end
+
+  get "/grand-livre" do
+    protected(conn, fn conn, _ctx, book ->
+      body = HTML.grand_livre(conn.assigns.locale, Reports.grand_livre(book, conn.query_params))
+      page(conn, :title_grand_livre, body, book)
+    end)
+  end
+
+  get "/plan-comptable" do
+    protected(conn, fn conn, _ctx, book ->
+      page(conn, :title_chart, HTML.chart(conn.assigns.locale, Reports.chart(book)), book)
+    end)
+  end
+
+  get "/recettes" do
+    protected(conn, fn conn, _ctx, book ->
+      body =
+        HTML.invoices(
+          conn.assigns.locale,
+          Reports.invoices(book),
+          ULID.generate(),
+          book.open_year
+        )
+
+      page(conn, :title_invoices, body, book)
+    end)
+  end
+
+  post "/recettes/:seq/comptabiliser" do
+    command(
+      conn,
+      Map.merge(conn.body_params, %{"kind" => "recognition", "invoice" => seq}),
+      "/recettes"
+    )
   end
 
   post "/ecriture" do
@@ -67,7 +102,7 @@ defmodule ScfHost.Router do
           id = conn.body_params["command_id"]
           id = if is_binary(id), do: id, else: ULID.generate()
           body = HTML.error(l, reason) <> HTML.entry_form(l, id, conn.body_params)
-          page(conn, :title_entry, body, book.entity_id, 422)
+          page(conn, :title_entry, body, book, 422)
       end
     end)
   end
@@ -83,15 +118,20 @@ defmodule ScfHost.Router do
   get "/balance" do
     protected(conn, fn conn, _ctx, book ->
       body = HTML.balance(conn.assigns.locale, Reports.statements(book, conn.query_params))
-      page(conn, :title_balance, body, book.entity_id)
+      page(conn, :title_balance, body, book)
     end)
   end
 
   get "/etats" do
     protected(conn, fn conn, _ctx, book ->
       statements = Reports.statements(book, conn.query_params)
-      body = HTML.statements(conn.assigns.locale, statements, ULID.generate(), book.open_year)
-      page(conn, :title_statements, body, book.entity_id)
+      l = conn.assigns.locale
+
+      body =
+        HTML.statements(l, statements, ULID.generate(), book.open_year) <>
+          HTML.closures(l, Reports.closures(book))
+
+      page(conn, :title_statements, body, book)
     end)
   end
 
@@ -108,15 +148,15 @@ defmodule ScfHost.Router do
 
   get "/tva" do
     protected(conn, fn conn, _ctx, book ->
-      month = Calendar.strftime(Reports.local_today(Scf.clock_ms()), "%Y-%m")
-      params = Map.put_new(conn.query_params, "mois", month)
+      today = Reports.local_today(Scf.clock_ms())
+      params = Map.put_new(conn.query_params, "mois", Calendar.strftime(today, "%Y-%m"))
+      l = conn.assigns.locale
 
-      page(
-        conn,
-        :title_tva,
-        HTML.tva(conn.assigns.locale, Reports.statements(book, params)),
-        book.entity_id
-      )
+      body =
+        HTML.tva(l, Reports.statements(book, params)) <>
+          HTML.tva_calculator(l, conn.query_params, Reports.tva_calc(conn.query_params), today)
+
+      page(conn, :title_tva, body, book)
     end)
   end
 
@@ -133,7 +173,7 @@ defmodule ScfHost.Router do
             conn,
             :title_refused,
             HTML.refused(conn.assigns.locale, reason, back),
-            book.entity_id,
+            book,
             422
           )
       end
@@ -162,8 +202,12 @@ defmodule ScfHost.Router do
     end
   end
 
-  defp page(conn, title_key, body, entity, status \\ 200) do
-    html = HTML.page(conn.assigns.locale, title_key, body, entity, conn.request_path)
+  # `book` is the signed book (its standing heads the page), or "—" before sign-in.
+  defp page(conn, title_key, body, book, status \\ 200) do
+    status_strip =
+      if is_map(book), do: Reports.status(book) |> Map.put(:now_ms, Scf.clock_ms()), else: nil
+
+    html = HTML.page(conn.assigns.locale, title_key, body, status_strip, conn.request_path)
     conn |> put_resp_content_type("text/html") |> send_resp(status, html)
   end
 
@@ -175,9 +219,12 @@ defmodule ScfHost.API do
   JSON API under `/api/v1`, authenticated by `Authorization: Bearer <token>`
   (no cookies, so no CSRF). Same commands and views as the console.
 
-      GET  /api/v1/journal
+      GET  /api/v1/journal?du=&au=&journal=
+      GET  /api/v1/book                (standing, clôtures, accountant, invoices)
+      GET  /api/v1/grand-livre?compte=411&du=&au=
       GET  /api/v1/statements?from=YYYY-MM-DD&to=YYYY-MM-DD   (or mois=YYYY-MM)
-      POST /api/v1/commands   {"kind": "entry"|"reversal"|"close", "command_id": ..., ...}
+      POST /api/v1/commands   {"kind": "entry"|"reversal"|"recognition"|"close",
+                               "command_id": ..., ...}
   """
   import Plug.Conn
   alias CoopSubstrate.Scf
@@ -201,8 +248,14 @@ defmodule ScfHost.API do
       json(conn, 200, %{
         entity_id: book.entity_id,
         open_year: book.open_year,
-        journal: Reports.journal(book)
+        journal: Reports.journal(book, conn.query_params)
       })
+
+  defp route("GET", ["book"], conn, _, book),
+    do: json(conn, 200, Map.put(Reports.status(book), :invoices, Reports.invoices(book)))
+
+  defp route("GET", ["grand-livre"], conn, _, book),
+    do: json(conn, 200, Reports.grand_livre(book, conn.query_params))
 
   defp route("GET", ["statements"], conn, _, book),
     do: json(conn, 200, Reports.statements(book, conn.query_params))

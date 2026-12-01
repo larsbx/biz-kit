@@ -66,4 +66,69 @@ defmodule ScfHost.I18nTest do
     assert I18n.amount(:fr, 500) == "5,00 DA" and I18n.amount(:en, 500) == "DZD 5.00"
     assert I18n.message(:en, :something_unexpected) =~ "something_unexpected"
   end
+
+  # Every refusal the console can meet: host parsing (`ScfHost.Commands`,
+  # `ScfHost.Pieces`, the TVA calculator), the SCF fold
+  # (`ScfCore.SignedProjection`, `ScfCore.Ledger`, `ScfCore.Entry`) and the
+  # Log's SCF authority checks (`CoopSubstrate.Scf`).
+  @reachable [
+    :invalid_line,
+    :invalid_document,
+    :invalid_command_id,
+    :invalid_entry_text,
+    :unknown_entry,
+    :unknown_command,
+    :unknown_invoice,
+    :invoice_already_recognized,
+    :document_too_large,
+    :invalid_tva_input,
+    :no_rate_in_force,
+    :unsupported_currency,
+    :outside_open_fiscal_year,
+    :invalid_accounting_date,
+    :entry_already_reversed,
+    :reversal_before_target,
+    :invalid_fiscal_close,
+    :missing_document,
+    :missing_reversal_target,
+    :invalid_entry_lines,
+    :missing_invoice_evidence,
+    :unsupported_tva_treatment,
+    :missing_entity,
+    :scf_book_not_open,
+    :scf_forbidden,
+    :scf_authority_expired_or_replaced,
+    :scf_idempotency_conflict,
+    :scf_command_replay,
+    :stale_scf_admission_time,
+    {:period_closed, ~D[2025-12-31]},
+    {:cannot_reopen, ~D[2025-12-31]},
+    {:id_conflict, "signed-scf-v1:3"},
+    {:scf_document_unavailable, :enoent},
+    {:invalid_entry,
+     [
+       :missing_id,
+       :missing_piece,
+       :invalid_journal,
+       :invalid_date,
+       :fewer_than_two_lines,
+       :invalid_lines,
+       {:invalid_line, :x},
+       {:invalid_account, "999"},
+       {:non_positive_amount, "512"},
+       {:unbalanced, 1, 2}
+     ]}
+  ]
+
+  test "every reachable refusal has its own translated message, never the fallback" do
+    for l <- I18n.locales(), reason <- @reachable do
+      text = I18n.message(l, reason)
+      fallback = I18n.t(l, :err_other, reason: "")
+      refute String.starts_with?(text, fallback), "#{l}: #{inspect(reason)} → #{text}"
+      # Entry refusals list each reason in words, never as an Elixir term.
+      refute text =~ ~r/\{|:[a-z_]/u, "#{l}: #{inspect(reason)} → #{text}"
+    end
+
+    assert I18n.message(:fr, {:period_closed, ~D[2025-12-31]}) =~ "31/12/2025"
+  end
 end

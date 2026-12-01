@@ -101,6 +101,11 @@ defmodule CoopSubstrate.ScfTest do
 
     assert {:ok, book} = Scf.book(f.context)
     assert book.entity_id == @entity and book.first_year == 2026 and book.open_year == 2026
+    assert book.invoices == []
+
+    assert %{accountant_id: "comptable", grant_version: 1, key_id: key} = book.accountant
+    assert key == f.accountant.signer.key_id
+    assert book.accountant.session_expires_at_ms == f.context.session_expires_at_ms
 
     assert ScfCore.Ledger.balances(book.ledger) == %{
              "101" => -1_000_000_00,
@@ -268,6 +273,56 @@ defmodule CoopSubstrate.ScfTest do
     assert book.open_year == 2027
     assert %{2026 => %{document: %{"id" => "pv-cloture"}}} = book.closures
     assert book.ledger.closed_through == ~D[2026-12-31]
+  end
+
+  test "a book read lists the entity's invoices, each with its recognition" do
+    profile = %{chapter: @chapter, entity: @entity}
+
+    ref = fn seq, type ->
+      %{
+        sequence: seq,
+        digest: <<seq::256>>,
+        event_id: "e-#{seq}",
+        chapter: @chapter,
+        stream_id: "s-#{seq}",
+        stream_sequence: 1,
+        type: type
+      }
+    end
+
+    invoice = fn p, seq, id ->
+      payload = %{
+        "entity_id" => @entity,
+        "invoice_id" => id,
+        "member_id" => "m-1",
+        "amount_minor" => 500_00
+      }
+
+      ScfCore.SignedProjection.admit(p, profile, ref.(seq, "InvoiceIssued"), payload)
+    end
+
+    {:ok, p} = invoice.(ScfCore.SignedProjection.new(2026), 1, "F-1")
+    {:ok, p} = invoice.(p, 2, "F-2")
+
+    {:ok, p} =
+      ScfCore.SignedProjection.admit(
+        p,
+        profile,
+        ref.(3, "ScfServiceRevenueRecognizedV1"),
+        %{
+          "entity_id" => @entity,
+          "invoice" => %{"sequence" => 2, "digest" => <<2::256>>},
+          "currency" => "DZD",
+          "tva_treatment" => "no_tva",
+          "date" => "2026-05-01",
+          "document" => %{"id" => "F-2", "sha256" => <<7::256>>}
+        }
+      )
+
+    assert [
+             %{sequence: 1, invoice_id: "F-1", amount_minor: 500_00, recognized_by: nil},
+             %{sequence: 2, invoice_id: "F-2", digest: <<2::256>>, recognized_by: 3}
+           ] = Scf.invoice_rows(p)
   end
 
   test "the admitted book equals an offline replay of the audited log", f do
