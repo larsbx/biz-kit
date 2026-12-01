@@ -103,7 +103,12 @@ the browser's language, then French) and sign in with the **console token**
 that `setup` printed. It is shown once, and only its digest is stored. If you
 lose it, stop the server, run
 `_build/prod/rel/scf/bin/scf eval 'ScfHost.ReleaseTasks.rotate_tokens()'` for
-new console and API tokens, and start again. Use
+new console and API tokens, and start again. To sign in with Google
+Authenticator (or any TOTP app) instead of the token, stop the server, run
+`_build/prod/rel/scf/bin/scf eval 'ScfHost.ReleaseTasks.enroll_totp()'`, add
+the setup key it prints once, and start again. The console then takes the
+6-digit code; wrong codes lock code sign-in for a doubling time (from one
+minute up to a day), while the token keeps working. Use
 Chromium or Firefox: the session cookie is `Secure`, which they honour for
 `http://localhost`.
 

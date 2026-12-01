@@ -21,6 +21,9 @@ defmodule ScfHost.Router do
         conn = if chosen, do: put_session(conn, "lang", chosen), else: conn
         redirect(conn, "/journal")
 
+      {:error, :totp_locked} ->
+        page(conn, :title_login_refused, HTML.login(l, :totp_locked), "—", 429)
+
       _ ->
         page(conn, :title_login_refused, HTML.login(l, :invalid_credentials), "—", 401)
     end
