@@ -166,15 +166,26 @@ defmodule CoopSubstrate.Scf do
          :ok <- fresh(env, now),
          :ok <- accountant(env, gate, now),
          %{} = book <- state(gate).books[book_key(env)] do
+      p = book.projection
+      grant = state(gate).grants[grant_key(env)]
+
       {:ok,
        %{
          entity_id: env.payload["entity_id"],
          first_year: book.first_year,
-         open_year: book.projection.open_year,
-         ledger: book.projection.ledger,
-         postings: book.projection.postings,
-         reversed: book.projection.reversed,
-         closures: book.projection.closures
+         open_year: p.open_year,
+         ledger: p.ledger,
+         postings: p.postings,
+         reversed: p.reversed,
+         closures: p.closures,
+         invoices: invoice_rows(p),
+         accountant: %{
+           accountant_id: env.payload["accountant_id"],
+           key_id: grant.key_id,
+           grant_version: grant.version,
+           expires_at_ms: grant.expires_at_ms,
+           session_expires_at_ms: env.payload["session_expires_at_ms"]
+         }
        }}
     else
       true -> {:error, :read_request_already_appended}
@@ -184,6 +195,22 @@ defmodule CoopSubstrate.Scf do
   end
 
   def read_book(_, _), do: {:error, :invalid_scf_read}
+
+  # The entity's admitted invoices, in log order, each with the position of
+  # the recognition that posted it (nil while unrecognized).
+  @doc false
+  def invoice_rows(projection) do
+    for {seq, {ref, payload}} <- Enum.sort(projection.invoices) do
+      %{
+        sequence: seq,
+        digest: ref.digest,
+        invoice_id: payload["invoice_id"],
+        member_id: payload["member_id"],
+        amount_minor: payload["amount_minor"],
+        recognized_by: projection.recognized[payload["invoice_id"]]
+      }
+    end
+  end
 
   @doc false
   def live_check(%Envelope{type: type} = env, gate) when type in @types do

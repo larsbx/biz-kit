@@ -93,6 +93,60 @@ defmodule ScfHost.CommandsTest do
     assert {:error, :unknown_entry} = Commands.build(%{params | "target" => "8"}, @book)
   end
 
+  test "a recognition cites the invoice's digest from the book, never from the client" do
+    book =
+      Map.put(@book, :invoices, [
+        %{sequence: 4, digest: <<4::256>>, invoice_id: "F-4", recognized_by: nil},
+        %{sequence: 5, digest: <<5::256>>, invoice_id: "F-5", recognized_by: 9}
+      ])
+
+    params = %{
+      "kind" => "recognition",
+      "command_id" => "f-1",
+      "invoice" => "4",
+      "date" => "2026-05-01",
+      "piece" => "F-4",
+      "document_sha256" => @sha,
+      "digest" => "forged",
+      "tva_treatment" => "tva_19"
+    }
+
+    assert {:ok, "ScfServiceRevenueRecognizedV1", "f-1", attrs} = Commands.build(params, book)
+
+    assert attrs == %{
+             "invoice" => %{"sequence" => 4, "digest" => {:bytes, <<4::256>>}},
+             "date" => "2026-05-01",
+             "currency" => "DZD",
+             "tva_treatment" => "no_tva",
+             "document" => %{
+               "id" => "F-4",
+               "sha256" => {:bytes, Base.decode16!(@sha, case: :lower)}
+             }
+           }
+
+    assert {:error, :invoice_already_recognized} =
+             Commands.build(%{params | "invoice" => "5"}, book)
+
+    assert {:error, :unknown_invoice} = Commands.build(%{params | "invoice" => "6"}, book)
+    assert {:error, :unknown_invoice} = Commands.build(%{params | "invoice" => "x"}, book)
+    # A book read without invoices (an older substrate) refuses, never crashes.
+    assert {:error, :unknown_invoice} = Commands.build(params, @book)
+  end
+
+  test "a journal code is the entity's own, typed in either case" do
+    assert {:ok, _, _, %{"journal" => "PAIE"}} =
+             Commands.build(
+               entry(
+                 [
+                   %{"account" => "63", "debit" => "10"},
+                   %{"account" => "421", "credit" => "10"}
+                 ],
+                 %{"journal" => " paie "}
+               ),
+               @book
+             )
+  end
+
   test "a clôture names its date and its procès-verbal" do
     params = %{
       "kind" => "close",

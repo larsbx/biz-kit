@@ -271,6 +271,81 @@ defmodule ScfHost.HTTPTest do
     assert %{status: 303} = request(:get, "/journal", %{}, session)
   end
 
+  test "every view of the signed book is served: standing, grand livre, plan, invoices, API" do
+    session = login()
+    form = request(:get, "/ecriture", %{}, session)
+
+    params = %{
+      "_csrf_token" => csrf(form),
+      "command_id" => field(form, "command_id"),
+      "journal" => "bq",
+      "date" => "2026-03-05",
+      "label" => "Apport",
+      "piece" => "statuts",
+      "document" => upload("statuts"),
+      "lines" => %{
+        "0" => %{"account" => "512", "debit" => "500", "credit" => ""},
+        "1" => %{"account" => "101", "debit" => "", "credit" => "500"}
+      }
+    }
+
+    assert %{status: 303} = request(:post, "/ecriture", params, form)
+
+    journal = request(:get, "/journal", %{"journal" => "BQ"}, session)
+    # The standing strip: exercices, no clôture yet, the accountant's grant.
+    assert journal.resp_body =~ "Exercice ouvert : 2026"
+    assert journal.resp_body =~ "aucune période clôturée"
+    assert journal.resp_body =~ "habilitation v1"
+    # A lower-case code is stored as the journal's code.
+    assert journal.resp_body =~ "<td>BQ</td>"
+    assert request(:get, "/journal", %{"journal" => "VE"}, session).resp_body =~ "Aucune écriture"
+
+    gl = request(:get, "/grand-livre", %{"compte" => "512"}, session)
+    assert gl.status == 200 and gl.resp_body =~ "500,00 DA</bdi> D"
+
+    assert request(:get, "/plan-comptable", %{}, session).resp_body =~
+             ~s(<a href="/grand-livre?compte=512">)
+
+    invoices = request(:get, "/recettes", %{}, session)
+    assert invoices.status == 200 and invoices.resp_body =~ "Aucune facture"
+
+    etats = request(:get, "/etats", %{}, session)
+    assert etats.resp_body =~ "Aucun exercice clôturé"
+
+    calc = request(:get, "/tva", %{"montant" => "100", "date" => "2026-05-01"}, session)
+    assert calc.resp_body =~ "119,00 DA"
+
+    # Recognizing an invoice the book does not hold is refused, never signed.
+    head = Log.head()
+    page = request(:get, "/recettes", %{}, session)
+
+    refused =
+      request(
+        :post,
+        "/recettes/999/comptabiliser",
+        %{
+          "_csrf_token" => csrf(page),
+          "command_id" => "f-999",
+          "date" => "2026-05-01",
+          "piece" => "F",
+          "document" => upload("F")
+        },
+        page
+      )
+
+    assert refused.status == 422 and refused.resp_body =~ "Facture introuvable"
+    assert Log.head() == head
+
+    assert {200,
+            %{"open_year" => 2026, "closed_through" => nil, "invoices" => [], "closures" => []}} =
+             api(:get, "/api/v1/book")
+
+    assert {200, %{"account" => "512", "closing" => 500_00, "lines" => [_]}} =
+             api(:get, "/api/v1/grand-livre?compte=512")
+
+    assert {200, %{"journal" => []}} = api(:get, "/api/v1/journal?journal=VE")
+  end
+
   test "SCF refusals are shown to the accountant and nothing is appended" do
     session = login()
     form = request(:get, "/ecriture", %{}, session)

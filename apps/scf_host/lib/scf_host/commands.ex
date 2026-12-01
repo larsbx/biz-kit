@@ -6,8 +6,9 @@ defmodule ScfHost.Commands do
   * Amounts are typed DZD (`ScfCore.Money.parse/1`) or exact `amount_minor`.
   * The pièce justificative is an id plus the hex SHA-256 of bytes already
     held locally (`ScfHost.Pieces`); the Log refuses it otherwise.
-  * A reversal names a log position; its digest comes from the signed book,
-    never from the client.
+  * A reversal names a log position, and a recognition the log position of
+    an invoice; their digests come from the signed book, never from the
+    client.
 
   Admission (`ScfCore.SignedProjection` inside the Log) remains the only
   authority on accounting validity; this module rejects malformed input early.
@@ -17,6 +18,7 @@ defmodule ScfHost.Commands do
   @types %{
     "entry" => "ScfJournalEntryPostedV1",
     "reversal" => "ScfEntryReversedV1",
+    "recognition" => "ScfServiceRevenueRecognizedV1",
     "close" => "ScfFiscalYearClosedV1"
   }
 
@@ -37,7 +39,8 @@ defmodule ScfHost.Commands do
     with {:ok, lines} <- lines(p["lines"]) do
       {:ok,
        %{
-         "journal" => text(p["journal"]),
+         # Any journal code the entity keeps (`[A-Z]{2,4}`); typed in either case.
+         "journal" => String.upcase(text(p["journal"])),
          "label" => text(p["label"]),
          "date" => text(p["date"]),
          "currency" => "DZD",
@@ -57,6 +60,26 @@ defmodule ScfHost.Commands do
        }}
     else
       _ -> {:error, :unknown_entry}
+    end
+  end
+
+  # A recognition cites an invoice of this book by log position; its digest
+  # comes from the signed book. The fold supports only full-amount service
+  # revenue without TVA, so that treatment is the one declared.
+  defp attrs("recognition", p, book) do
+    with {seq, ""} <- target(p["invoice"]),
+         %{digest: digest, recognized_by: nil} <-
+           Enum.find(Map.get(book, :invoices, []), &(&1.sequence == seq)) do
+      {:ok,
+       %{
+         "invoice" => %{"sequence" => seq, "digest" => {:bytes, digest}},
+         "date" => text(p["date"]),
+         "currency" => "DZD",
+         "tva_treatment" => "no_tva"
+       }}
+    else
+      %{recognized_by: _} -> {:error, :invoice_already_recognized}
+      _ -> {:error, :unknown_invoice}
     end
   end
 
