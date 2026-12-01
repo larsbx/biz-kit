@@ -406,8 +406,9 @@ def coop : Link where
             { name := "prefixed", count := 100, pre := 12 }, { name := "i1", count := 150, inst := i1, twins := true }]
   required := classes.filter (· != .frame)
 
-/-- The restaurant link draws what RestaurantCore judges: a role declaration on a free slot, a
-role revocation of a declared one, grants and their revocations. -/
+/-- The restaurant link draws role declarations on free slots, role revocations of declared ones,
+grants and their revocations: RestaurantCore judges each but a role revocation, which only changes
+its environment. -/
 def restaurant : Link where
   obligation := "restaurant_core.key_fence"
   specName := ``restaurantSpec

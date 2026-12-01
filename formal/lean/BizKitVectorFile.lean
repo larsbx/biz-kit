@@ -8,9 +8,9 @@ import BizKitVectors
 the file `f`, a path relative to the Lean source that uses it, as a literal. `vector_parts% "f" n`
 elaborates to the same lines as `BizKitVectors.parts n` splits them, the header and then runs
 of `n` whole vectors (`BizKitVectors.flatten_parts`: the parts are the lines), so that
-`check_parts` can prove `BizKitVectors.PartsHold` one kernel check per part. This is the
-layer's only meta code; what the tokens mean is `BizKitVectors.checkAll`, ordinary
-kernel-reducible Lean. Each literal is a `List.flatten` of chunks of at most 128 lines: an
+`check_parts` can prove `BizKitVectors.PartsHold` one kernel check per part. This is the only
+meta code the vector theorems depend on; what the tokens mean is `BizKitVectors.checkAll`,
+ordinary kernel-reducible Lean. Each literal is a `List.flatten` of chunks of at most 128 lines: an
 11.8 k-line list literal is too deep for the kernel ("(kernel) deep recursion", measured).
 A module that uses one declares it `noncomputable`: compiling it panicked (measured).
 -/

@@ -167,19 +167,26 @@ Quint model, an unbounded Lean theorem, or both. It replaced
 `formal/coverage.json`: `scripts/formal_registry_migrate.py` converted the last
 v1 file (kept as `scripts/tests/fixtures/formal_coverage_v1.json`) into 36
 obligations, and its tests show that no Quint check or Lean theorem was lost.
-Each obligation's `level` must equal the level its evidence supports. The two
-key fences, `coop_substrate.key_fence` and `restaurant_core.key_fence`, are at
-`agreed`: their Quint models have Lean twins in `formal/lean/BizKitKeyFence.lean`
-(`K`, `R`, and `P`, the append gate the code implements), proved for every
-reachable state, with a Lean witness for every Quint witness and a Lean
-control, and each twin agrees with its Quint model at Quint's instance (the
-`sameness` block). Each also names its committed conformance vectors (the
-`conformance` block), kernel-checked as runs of `P`; `coop_substrate.key_fence`'s
-test replays them through the append gate, `restaurant_core.key_fence`'s through
-RestaurantCore's own judge and fold. Every other obligation is at `modeled`: a
-model states and checks the obligation. Its `not_established` lists what it
+Each obligation's `level` must equal the level its evidence supports, and a
+test holds the committed registry to it. Each level adds to the one before:
+`modeled`, a Quint model or a Lean theorem states and checks the obligation;
+`dual`, both, with a Lean witness for every Quint witness, a Lean control
+wherever the Quint model has one, and statement pins that compile;
+`agreed`, the Lean twin agrees with the Quint model at Quint's instance (the
+`sameness` block); `conformant`, the app's code replays committed,
+kernel-checked vectors of the twin, with receipts and killed mutants (the
+`conformance` block); `boundary`, that code is a production admission boundary,
+`Validity.check/2` with `AdmissionGate.handle_event/2`. The key fences are the
+pilot: `coop_substrate.key_fence` is at `boundary`, its vectors replayed through
+the append gate, and `restaurant_core.key_fence` at `conformant`, through
+RestaurantCore's own judge and fold. Their twins are `K`, `R` and `P`, the fence
+the append gate implements for the holders their statements name (role keys,
+restaurant grants, dispatchers, procurement routes and operators), in
+`formal/lean/BizKitKeyFence.lean`, proved for every reachable state. Every other
+obligation is at `modeled`. Each obligation's `not_established` lists what it
 leaves open, and `refinement_claimed` is false: no entry claims that the Elixir
-implementation refines its model.
+implementation refines its model. Phase 4a of the ledger below states exactly
+what the levels establish.
 
 ```sh
 python3 -I -m unittest discover -s scripts/tests -p 'test_formal_registry*.py' -v
@@ -253,13 +260,24 @@ violate the invariant, and every witness, which simulation and Apalache
 one instance. `formal/lean/check.sh` checks the Lean modules. `RegistryPins.lean`,
 which the audit generates, fails to compile unless each model and bridge
 theorem has exactly its pinned statement, every other registered name (`also`,
-the witnesses, the control) exists, each vector spec's `inv` tokens are
-`decide` of the conclusions of its product's bridge theorems, and every
-declaration of a registered module uses only `propext`, `Classical.choice` and
-`Quot.sound`. A statement reaches Lean only as a string literal: it must parse
-as exactly one term and elaborate, with no hole (`_`, `sorry`) left, to the
-theorem's type; so must each conclusion an `inv` pin decides parse as one term.
-Compiled with `-DwarningAsError=true`, the file also fails on any warning.
+the witnesses, the control) exists, each vector link's `inv` tokens are
+`decide` of what the registry proves of its product, and every declaration of a
+registered module uses only `propext`, `Classical.choice` and `Quot.sound`. The
+`inv` pin is built from the spec the vector file's header names and the
+conclusion, after the last `→`, of the bridge theorem (else the model theorem)
+of every obligation whose theorem shares the link's namespace: for both key
+fences, `BizKitKeyFence.P`'s `K.Obligation σ.k` and `R.Obligation σ.r`. A
+statement reaches Lean only as a string literal: it must parse as exactly one
+term and elaborate, with no hole (`_`, `sorry`) left, to the theorem's type; so
+must each conclusion an `inv` pin decides parse as one term. Two controls at
+the top of the file require `pin` and `bridge` to refuse a wrong statement
+(`True.intro` pinned as `False`, and as a bridge from `True` to `True`), each by
+`#guard_msgs` on its exact error, so a pin that accepted any statement fails the
+file. Compiled with `-DwarningAsError=true`, the file also fails on any warning.
+These checks are trusted meta code the audit generates into the file:
+`RegistryPins.stated`, `pin`, `bridge` and `inv` parse and elaborate the
+statements and compare them, and a `run_cmd` collects each registered
+declaration's axioms.
 RegistryPins checks the witness and control theorems for existence only; S3
 below pins their statements.
 
@@ -301,11 +319,17 @@ spec over every vector of the file, and requires the kernel to refute a copy
 with a flipped verdict, one with a dropped delta line and a truncated one. So
 every verdict, state change, probe, `inv` token and final state in the files is
 what `P.pstep` computes, and the `inv` tokens are the two obligations `P` is
-proved to keep. The audit checks that each file names its obligation, spec and
-generator, keeps within the budgets, takes every registered verdict class on a
-fenced step, that every `surface` entry is a def of its module, and that each
-app's copy of the reader is the canonical one; and once, that
-`BizKitConformance.lean` imports exactly the other vector libraries.
+proved to keep. These theorems rest on `propext` and `Quot.sound` only. The
+term the kernel checks is built by trusted meta code, the only meta code they
+depend on: `vector_lines%` and `vector_parts%`
+(`formal/lean/BizKitVectorFile.lean`) read and tokenize the file, and
+`vector_parts%` splits it into runs of whole vectors; the kernel checks that
+term, not the file's bytes, and freshness trusts the compiled generator. The
+audit checks that each file names its obligation, spec and generator, keeps
+within the budgets, takes every registered verdict class on a fenced step,
+that every `surface` entry is a def of its module, and that each app's copy of
+the reader is the canonical one; and once, that `BizKitConformance.lean`
+imports exactly the other vector libraries.
 
 `apps/coop_substrate/test/formal/key_fence_vectors_test.exs` replays its file
 against the append gate: the code's judge (`Procurement.live_check/2`, then
@@ -408,12 +432,52 @@ missed or forged in-memory notifications never license a command.
 Use current TaskCore scoped grants and administrator-approved profiles for
 every candidate launch.
 
-**Phase 4 — implementation correspondence.** For every Lean transition,
-provide a named Elixir/SQL operation and an isolated PostgreSQL test. For
-every Quint scenario, provide a concurrency/restart fault-injection test:
-before effect insert, after insert/before cursor update, after commit/before
-ack, duplicate delivery, cursor lag and producer append during catch-up.
-Track the exact code and proof revision that were jointly accepted.
+**Phase 4a — sequential correspondence on committed vectors.** For an
+obligation whose Lean twin has a code-shaped step function, a deterministic
+generator commits histories of it to the app, the kernel certifies them, and
+the app's own test replays them through the named Elixir surface, one event
+after another, in memory. The registry records this as `conformant`, and as
+`boundary` when that surface is a production admission boundary (see
+[Formal obligation registry](#formal-obligation-registry)). It is in place for
+the two key fences only; the consumer's transitions above, and every other
+obligation, have no vector link yet. For the key fences it establishes exactly:
+
+| Artifact | Establishes | Trusted base | Bound |
+| --- | --- | --- | --- |
+| `K.reachable_obligation`, `R.reachable_obligation` | Every state the fenced Lean twin reaches satisfies the Quint `obligation` it transliterates | Lean kernel, `leanchecker --fresh` per module; axioms ⊆ {`propext`, `Classical.choice`, `Quot.sound`} | Unbounded: any atom types, any history |
+| `P.reachable_proj`, `P.reachable_key_fence`, `P.reachable_restaurant_key_fence`, `P.ok_iff`, `P.rrule_*`, `P.refused_stutters`, `P.frame_stutters` | Every state the code-shaped gate `P` reaches (domain refusals, rule-ranked verdicts, revocations, frame events) projects to reachable `K` and `R` states, so both obligations hold; `P` admits an event exactly when it is no frame event, no domain rule refuses it and both Quint guards hold; RestaurantCore's ranked rules refuse nothing exactly when the Quint guard holds; a refused or frame event changes nothing | Same | Unbounded; the *order* of the rules only by the vectors |
+| Witness and control theorems (`Instances.*`) | Each state a Quint `obligationWitness` negates is Lean-reachable, so the witness is found there as simulation and Apalache find it; the unguarded twin breaks the obligation | Kernel (`decide`) | ι₀ |
+| RegistryPins | Each pinned statement is its theorem's type; the vectors' `inv` tokens decide the bridge conclusions; the registered modules use only the three axioms; the twin's fence has as many conjuncts as the mutant file has guards | Elaborator and kernel; the meta code the audit generates (`pin`, `bridge`, `inv`, the axiom audit) | – |
+| `check_coverage.sh` | `obligation` holds on every history of at most `max_steps` steps; simulation and Apalache reach each witness; the control violates `obligation` | Quint, Apalache, Z3 | Bounded, ι₀ |
+| Sameness, method `local` | Twin and model agree on every state and action of ι₀ (enabledness, successors, the invariant), so the bounded check is about the twin's transition system | The shape classifier `formal/sameness/shape.py`; Quint's evaluator; the Lean-proved locality; the literal printers | Exhaustive at ι₀, given the classifier |
+| Sameness S1 to S3 | The compared transitions and predicates agree both ways; Apalache's witness and control traces are Lean-reachable | The ITF reader, Quint's evaluator, `formal_vectors` | Sampled, ι₀ |
+| Quote tripwires (A7) | The Quint text a Lean docstring quotes is the current definition | The audit's extractor | Syntactic: forces a review, not evidence |
+| `coop_vectors_hold`, `restaurant_vectors_hold` | Every verdict, state change, probe, `inv` token and final state in the committed files is what `P.pstep` computes | Kernel; `vector_lines%` and `vector_parts%`, which read the file; axioms `propext`, `Quot.sound` | The files: 1,182 and 400 vectors at ι₀ and ι₁ |
+| Freshness (`formal/vectors/check.sh`) | Each file is byte for byte the generator's output | The Lean compiler | – |
+| ExUnit replay | The adapter reads every envelope it built back as its event (`[SEC]`); on those envelopes the real surface gives every verdict rule by rule, domain atoms included, and folds exactly the admitted events (`[VC_T]`), reaches the model's state after every step (`[ST]`), judges the probe alphabet at every probed state (`[VC_P]`) and (coop) admits frame events without effect (`[FR]`) | The adapter (γ, α_ev, α, ρ, π; mutation-tested, it decides nothing), the reader and driver `formal_vectors.ex`, ExUnit and the BEAM | Finite: the committed histories |
+| Receipts (`--check-receipts`) | The replay ran at the head on the committed file and met the registry's minimums, frame types and reviewed type inventory | The receipt checker | – |
+| Mutants (`run.py`) | Each of the 99 code, adapter, Quint, conjunct and Lean mutants behaves as recorded: 98 killed by the named check, one equivalent that every check passes | The mutant list and the runner | Finite |
+| The audit and ratchet | Every level is the computed one, names resolve in scope, no evidence shrinks against the base | `scripts/formal_registry*.py` | Static |
+
+It does not establish refinement for other histories, inputs outside the
+adapter's image, keys bound by event types the fence does not hold (member keys,
+task grants, group-buy keys, interview consents, SCF accountant grants),
+constants beyond ι₀ and ι₁, the Log's other live checks (`Scf.live_check/2`,
+`GroupBuys.live_check/2`) and its append path beyond `Validity.check/2`
+(signatures, chains, batches, EventStore), concurrency, Postgres, cryptography,
+time (clocks are injected), host duties such as serialization by the single
+appender, liveness, the correctness of the tools in the Trusted base column, or
+that a model states its obligation's business intent; each obligation's
+`not_established` lists its own gaps.
+
+**Phase 4b — fault injection, crash and restart, concurrency (open).** For
+every Lean transition of the consumer, provide a named Elixir/SQL operation and
+an isolated PostgreSQL test. For every Quint scenario, provide a
+concurrency/restart fault-injection test: before effect insert, after
+insert/before cursor update, after commit/before ack, duplicate delivery,
+cursor lag and producer append during catch-up. Track the exact code and proof
+revision that were jointly accepted. Phase 4a covers none of this: its vectors
+are sequential histories of one appender, judged and folded in memory.
 
 **Phase 5 — external effects and release.** Demonstrate durable effect-ID
 deduplication, recovery of unknown backend handles, signed/grant-aware

@@ -56,7 +56,13 @@ caches each, and `checkAll_of_parts` gives `checkAll` of the whole file.
 then at least one vector; the header's codes are distinct; and in each vector
 every verdict, each step's set of `+` and `-` lines, every probe, the `inv`
 line and the final state are what `spec` computes from the vector's initial
-state. The vector id is not checked.
+state. The vector id is not checked. These theorems rest on `propext` and
+`Quot.sound` only.
+
+The kernel checks a term, not the file: `vector_lines%` and `vector_parts%`
+(`formal/lean/BizKitVectorFile.lean`, the only meta code these theorems depend
+on) are trusted to build that term from the file's bytes, reading and
+tokenizing it and, for `vector_parts%`, splitting it into runs of whole vectors.
 
 The kernel compares string literals cheaply and builds strings slowly, so a
 spec returns literal tokens, and the format never needs a token to be split or
@@ -93,6 +99,30 @@ record outside the format. `elixir formal/vectors/formal_vectors_test.exs` runs
 the driver on `toy.vec` through a toy adapter (`toy_adapter.exs`), and requires
 each check to refute the fault planted for it, and a suite to write its receipt
 only when every vector passed.
+
+A replay checks the code on the file's histories only, on the envelopes its
+adapter builds, at the file's instances, one event after another in memory:
+it says nothing of other histories or inputs, of concurrency or of
+persistence. The reader and driver, and the adapter, are trusted; the adapter
+is mutation-tested and decides no verdict.
+
+## Levels
+
+A vector link lifts its obligation to `conformant` in `formal/registry.json`
+when its Lean twin agrees with its Quint model (`agreed`), its model is
+`faithful` or `abstracted`, its test calls `FormalVectors.replay(<path>,
+<adapter>)` on the file, the file is fresh and kernel-checked within its
+budget, a receipt at the head meets the registry's minimums, its mutant file
+has a killed code mutant for every guard and at least three killed adapter
+mutants, `[VC_T]` kills the code mutant that enforces each listed vacuous
+conjunct, and, for a gate of several event types, the type inventory is
+reviewed (`types_reviewed_sha256`); and to `boundary` when its `surface` names
+a production admission boundary, `Validity.check/2` with
+`AdmissionGate.handle_event/2`. The audit computes the level from the registry,
+the test and the mutant file (`scripts/formal_registry.py`); the `vectors`,
+`conformance` and `mutation` jobs of `formal-coverage.yml` check the rest at
+the head. The key fence's coop link is at `boundary`, its restaurant link at
+`conformant`.
 
 ## Receipts
 

@@ -197,6 +197,13 @@ FULL = obligation(level="boundary", quint=QUINT_BLOCK, lean=DUAL_LEAN, sameness=
 REFUSED_METHOD = "b.full: sameness method {} is not implemented yet: formal_vectors has no quint-reach"
 
 
+def committed_audit():
+    """The real registry and the audit of the checkout."""
+    root = source.parents[1]
+    registry = lib.parse((root / lib.REGISTRY).read_text(encoding="utf-8"))
+    return registry, module.audit(root, registry, lib.catalog(root))
+
+
 class Fixture(unittest.TestCase):
     def setUp(self):
         self.dir = TemporaryDirectory()
@@ -565,11 +572,9 @@ class VectorsTest(Fixture):
 
     def test_the_committed_links_pass(self):
         """The real registry's vector links, as the audit of the checkout reads them."""
-        root = source.parents[1]
-        registry = lib.parse((root / lib.REGISTRY).read_text(encoding="utf-8"))
+        registry, report = committed_audit()
         linked = [ob for ob, o in registry["obligations"].items() if o.get("conformance", {}).get("kind") == "vectors"]
         self.assertEqual(["coop_substrate.key_fence", "restaurant_core.key_fence"], sorted(linked))
-        report = module.audit(root, registry, lib.catalog(root))
         self.assertEqual([], [p for p in report.problems if p.split(":")[0] in linked])
 
 
@@ -1072,6 +1077,23 @@ class LevelTest(Fixture):
         self.assertIn("b.full: level dual under-claims; the evidence supports boundary; raise it",
                       report.warnings)
         self.assertEqual("boundary", self.audit(self.with_ob("b.full", deepcopy(FULL))).levels["b.full"])
+
+    def test_the_committed_registry_states_the_computed_levels(self):
+        """Each real obligation states the level its evidence supports: an under-claim only warns, so
+        this keeps a change that raises the evidence raising the level (§2.2)."""
+        registry, report = committed_audit()
+        computed = {ob: (level or "").partition(" ")[0] for ob, level in report.levels.items()}
+        self.assertEqual([], [f"{ob} states {o['level']}, its evidence supports {computed.get(ob)}"
+                              for ob, o in registry["obligations"].items() if o["level"] != computed.get(ob)])
+
+    def test_the_pilot_keeps_its_definition_of_done_levels(self):
+        """§4.0's DoD as a floor: the key fences may rise, but no change that weakens the evidence and
+        the stated level together takes them below boundary (coop) and conformant (restaurant)."""
+        _, report = committed_audit()
+        floors = {"coop_substrate.key_fence": "boundary", "restaurant_core.key_fence": "conformant"}
+        level = {ob: (report.levels.get(ob) or "none").partition(" ")[0] for ob in floors}
+        self.assertEqual([], [f"{ob} is at {level[ob]}, below its floor {floor}" for ob, floor in floors.items()
+                              if level[ob] not in lib.LEVELS[lib.LEVELS.index(floor):]])
 
     def test_loose_caps_the_level_at_agreed(self):
         self.assertEqual("agreed", self.level(lambda o: o.update(model_fit="loose")))
