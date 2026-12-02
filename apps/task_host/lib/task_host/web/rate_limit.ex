@@ -9,13 +9,19 @@ defmodule TaskHost.Web.RateLimit do
     * `:capability`: `/api/v1/enrolments`, `/api/v1/grants`,
       `/api/v1/principals`, asked without a session (a code, grant or
       principal ID, and a governance signature where one is needed);
+    * `:assistant`: `/api/v1/assistant`, each request a paid model call;
     * `:api`: everything else.
 
   Each bucket allows `limit` requests per client in a fixed window of
   `period_ms`, configured as
 
       config :task_host, TaskHost.Web.RateLimit,
-        limits: %{sign_in: {30, 60_000}, capability: {60, 60_000}, api: {600, 60_000}},
+        limits: %{
+          sign_in: {30, 60_000},
+          capability: {60, 60_000},
+          assistant: {20, 60_000},
+          api: {600, 60_000}
+        },
         trusted_proxies: ["10.0.0.0/8"]
 
   and read on every request. `overrides` replaces the buckets it names and
@@ -64,6 +70,8 @@ defmodule TaskHost.Web.RateLimit do
 
   def bucket(["api", "v1", resource | _]) when resource in ~w(enrolments grants principals),
     do: :capability
+
+  def bucket(["api", "v1", "assistant"]), do: :assistant
 
   def bucket(_path), do: :api
 

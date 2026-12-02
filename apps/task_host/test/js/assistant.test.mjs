@@ -1,0 +1,87 @@
+// The Operations assistant's page-side gate and prefill hand-off.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { admit, connect, share, PREFILL_KEY, PREFILL_TTL_MS, ACTION_EVENT, CONTEXT_EVENT } from "../../priv/static/app/assistant-host.js";
+import { takePrefill, prefilled } from "../../priv/static/app/prefill.js";
+
+const workspace = { id: "w", label: "W", chapter_id: "c", tenant_id: "t", project_id: "p" };
+const memory = (initial = {}) => {
+  const data = new Map(Object.entries(initial));
+  return { getItem: (k) => data.get(k) ?? null, setItem: (k, v) => data.set(k, v), removeItem: (k) => data.delete(k), data };
+};
+
+test("admits opening one of the page's own sections only", () => {
+  assert.deepEqual(admit({ type: "open-section", section: "overdue" }, workspace, 0), { kind: "open", section: "overdue" });
+  for (const detail of [
+    { type: "open-section", section: "assistant" },
+    { type: "open-section", section: "overdue", href: "https://x" },
+    { type: "open-url", url: "https://x" },
+    null,
+    "open-section",
+  ])
+    assert.equal(admit(detail, workspace, 0), null);
+});
+
+test("admits a prefill for the selected workspace with bounded text", () => {
+  assert.deepEqual(admit({ type: "prefill", task_id: "t1", action: "cancel", text: "duplicate" }, workspace, 5), {
+    kind: "prefill",
+    record: { chapter: "c", tenant: "t", project: "p", task_id: "t1", action: "cancel", text: "duplicate", at: 5 },
+  });
+  for (const detail of [
+    { type: "prefill", task_id: "../t", action: "cancel", text: "x" },
+    { type: "prefill", task_id: "t1", action: "complete", text: "x" },
+    { type: "prefill", task_id: "t1", action: "cancel", text: " " },
+    { type: "prefill", task_id: "t1", action: "cancel", text: "x".repeat(2001) },
+    { type: "prefill", task_id: "t1", action: "cancel", text: "x", submit: true },
+  ])
+    assert.equal(admit(detail, workspace, 0), null);
+  assert.equal(admit({ type: "prefill", task_id: "t1", action: "cancel", text: "x" }, null, 0), null);
+});
+
+test("connect opens sections and hands prefills to the project page", () => {
+  const root = new EventTarget();
+  const opened = [], went = [], storage = memory();
+  connect({ root, tiles: { open: (id) => opened.push(id) }, selected: () => workspace, storage, go: (h) => went.push(h), projectLink: (w, id) => `/app?project=${w.project_id}&focus=${id}` });
+  root.dispatchEvent(new CustomEvent(ACTION_EVENT, { detail: { type: "open-section", section: "today" } }));
+  root.dispatchEvent(new CustomEvent(ACTION_EVENT, { detail: { type: "prefill", task_id: "t1", action: "add_todo", text: "Call the carrier" } }));
+  root.dispatchEvent(new CustomEvent(ACTION_EVENT, { detail: { type: "submit", command: "cancel" } }));
+  assert.deepEqual(opened, ["today"]);
+  assert.deepEqual(went, ["/app?project=p&focus=t1"]);
+  assert.equal(JSON.parse(storage.data.get(PREFILL_KEY)).text, "Call the carrier");
+});
+
+test("share publishes only ids and labels", () => {
+  const root = new EventTarget();
+  root.dataset = {};
+  let seen = null;
+  root.addEventListener(CONTEXT_EVENT, (e) => { seen = e.detail; });
+  share(root, [workspace], "w");
+  assert.deepEqual(seen, { workspaces: [{ id: "w", label: "W" }], selected: "w" });
+  assert.deepEqual(JSON.parse(root.dataset.context), seen);
+});
+
+test("a prefill is taken once, for its own project, while fresh", () => {
+  const record = { chapter: "c", tenant: "t", project: "p", task_id: "t1", action: "cancel", text: "dup", at: 1000 };
+  const scope = { chapter: "c", tenant: "t", project: "p" };
+  const s = memory({ [PREFILL_KEY]: JSON.stringify(record) });
+  assert.deepEqual(takePrefill(s, scope, 2000), { task_id: "t1", action: "cancel", text: "dup" });
+  assert.equal(s.getItem(PREFILL_KEY), null);
+  assert.equal(takePrefill(s, scope, 2000), null);
+
+  for (const [stored, now] of [
+    [{ ...record, project: "other" }, 2000],
+    [record, 1000 + PREFILL_TTL_MS + 1],
+    [{ ...record, action: "complete" }, 2000],
+    ["not json", 2000],
+  ]) {
+    const s2 = memory({ [PREFILL_KEY]: typeof stored === "string" ? stored : JSON.stringify(stored) });
+    assert.equal(takePrefill(s2, scope, now), null);
+    assert.equal(s2.getItem(PREFILL_KEY), null);
+  }
+
+  const holder = { current: { task_id: "t1", action: "cancel", text: "dup" } };
+  assert.equal(prefilled(holder, "t2", "cancel"), "");
+  assert.equal(prefilled(holder, "t1", "reopen"), "");
+  assert.equal(prefilled(holder, "t1", "cancel"), "dup");
+  assert.equal(prefilled(holder, "t1", "cancel"), "");
+});

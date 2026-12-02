@@ -31,7 +31,11 @@ defmodule TaskHost.Web.AppController do
     "tiles.js" => "text/javascript",
     "tiles.css" => "text/css",
     "operations-tiles.js" => "text/javascript",
-    "project-tiles.js" => "text/javascript"
+    "project-tiles.js" => "text/javascript",
+    "assistant-host.js" => "text/javascript",
+    "prefill.js" => "text/javascript",
+    "assistant.js" => "text/javascript",
+    "assistant.css" => "text/css"
   }
 
   def index(conn, _params), do: serve(conn, "index.html")

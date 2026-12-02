@@ -1,0 +1,153 @@
+# Operations assistant: an OpenUI chat beside the modules, on one page
+
+Refs #460. The Operations page (`/operations`) gains an **Assistant** tile.
+It is a chat built on [OpenUI](https://github.com/thesysdev/openui) (MIT) whose
+answers render as biz-kit components, in the same tiling surface as the
+page's own sections. The chat and the modules are one page: the chat can open
+a section beside itself, and can hand one command's text to the task's
+project page, where the person reviews and signs it.
+
+## Decisions
+
+| Question | Decision |
+| --- | --- |
+| Where the page lives | TaskHost's Operations page, so the desktop's Operations tile shows it too |
+| Who runs the model | A port, `TaskHost.Assistant.Model`; Claude first (`TaskHost.Assistant.Claude`, raw HTTP Messages API), Hermes through AgentCore later |
+| What the chat may do | Read (the plugin bridge's tools), compose (open a section), and **prefill**, never submit |
+| Wire format | OpenUI Lang, restricted to a closed subset and a closed component library |
+| Who decides what renders | The server's gate (`TaskHost.Assistant.Lang`), before the first byte is sent |
+
+## Flow
+
+1. The page asks `GET /api/v1/assistant`. If the response is 204, it shows the
+   tile and loads the island (`assistant.js`). If it is 404, the island is
+   never downloaded.
+2. The island sends `POST /api/v1/assistant` with the conversation, as role
+   and content, and the workspace the person selected (or the first one).
+   The request carries the cookie session and must be `application/json`. It
+   has its own rate bucket (`:assistant`, 20 a minute per client).
+3. `TaskHost.Assistant.answer/2` runs a bounded tool loop (six rounds). It
+   uses the plugin bridge's five read-only tools
+   (`TaskHost.PluginBridge.Tools`), with `workspace_id` removed from their
+   schemas and set from the person's selection on every call, so the model
+   cannot choose a workspace. Each call re-checks the session and the
+   project ACL, as the MCP bridge does.
+4. The final text must pass the gate (below), and every `task_id` it names
+   must have come from a tool result in this answer. A refused program gets
+   one repair round that names the reason; a second refusal is a 422
+   `answer_refused`.
+5. The checked program, re-serialized canonically, goes out as one
+   OpenAI-style SSE completion, which OpenUI's `openAIAdapter` reads. If the
+   session ended while the answer was prepared, nothing is sent.
+
+Nothing in this flow appends to the ledger. The tests assert `Log.head()`
+is unchanged.
+
+## The gate: a closed subset of OpenUI Lang
+
+OpenUI drops what it cannot render and shows the rest. This gate refuses the
+whole program instead, as the [composition decision](2026-11-28-ui-composition.md)
+requires. It accepts only the following:
+
+- statements `name = Expression`, one per line, with a required
+  `root = Reply(...)`. Names are unique and every statement is used.
+- component calls with positional arguments, JSON strings, `null` for an
+  omitted optional argument, lists, and references (forward references are
+  allowed, cycles are refused).
+
+It refuses `@actions` (including `@OpenUrl`, `@Run`, `@ToAssistant`),
+`$variables`, ternaries, objects, numbers, comments, Query and Mutation.
+Bounds: 32 KiB of input, 50 items per list, 2,000 characters per string, and
+500 nodes after references are expanded. Control characters are refused.
+
+The library is `priv/assistant/library.json`. The server reads it, and so
+does the browser's `buildLibrary`, so one file defines both halves. Its
+components:
+
+- `Reply`, `Text`, `Metric`, `TaskTable`, `TaskRow`, `References` and
+  `Reference`: plain text and tables only. No prop becomes a URL, HTML or
+  style.
+- `OpenSection(label, section)`: `section` is an enumeration of the page's
+  own section ids.
+- `Prefill(label, task_id, action, text)`: `action` ∈ {`add_todo`, `cancel`,
+  `reopen`}.
+
+**Correspondence.** `test/fixtures/assistant-programs.json` holds programs
+with their canonical form and tree. `lang_test.exs` requires them to be the
+gate's own output, and a fixed point of it.
+`assets/assistant/test/library.test.mjs` requires OpenUI's parser
+(`@openuidev/react-lang` 1.2.0) to read each canonical program into the same
+tree, with no errors, unresolved references or incomplete parts. This is
+differential testing on a pinned corpus. It does not prove the two parsers
+equivalent.
+
+## Prefill, not submit
+
+The island emits only two request shapes. `assistant-host.js` admits exactly
+those, with exact keys and the same enumerations and identifier pattern, and
+ignores anything else.
+
+- **Open a section:** calls the tile surface's `open`.
+- **Prefill:** stores `{chapter, tenant, project, task_id, action, text, at}`
+  in `sessionStorage` and opens the task's project page. There, `prefill.js`
+  takes the record once on load. It is used only for that project and only
+  within ten minutes. The page shows a notice. When the person chooses the
+  matching action on that task, its prompt opens with the text filled in.
+  The command is still decoded, shown in the usual confirmation, and signed
+  with the device key.
+
+Today's project page has signed prompts only for an add-todo title and for a
+cancel or send-back reason, so those are the prefill actions. A due-date
+change has no direct signed form (reschedules go through suggestions). The
+chat can show the bridge's unsigned due-date preview, but cannot prefill
+one. That form is the next obligation if wanted.
+
+## Browser island and supply chain
+
+`assets/assistant` pins exact versions: `@openuidev/react-ui` and
+`react-headless` 0.20.2, `react-lang` 1.2.0, React 19.3.1, zod 4.6.7, zustand
+4.5.7 and esbuild 0.28.2. Install scripts are off (`.npmrc`), because
+lang-core's `postinstall` sends install telemetry; set
+`OPENUI_TELEMETRY_DISABLED=1` as well. OpenUI's hosted Gateway and Cloud are
+not used.
+
+`node build.mjs` writes `priv/static/app/assistant.js` (about 3.6 MB) and
+`assistant.css`. They are committed because releases serve `priv/static`
+without a Node step. The build is deterministic, and CI runs `npm run check`
+to rebuild in memory and compare the bytes.
+
+The page's CSP is unchanged (`script-src 'self'`), and the files are in
+`AppController`'s allowlist. The stylesheet has no element-level selectors,
+and the browser test fails on any request to another origin.
+
+`npm audit` at this pin reports a high zod advisory (memory exhaustion on
+oversized constrained collections, via `@ag-ui/core`) and low KaTeX
+advisories (math rendering). Both run only in the browser, on programs the
+gate has already bounded and on the person's own messages. Re-audit on each
+pin bump.
+
+## Not delivered
+
+- A Hermes/AgentCore implementation of the model port.
+- Streaming the answer token by token. The gate needs the whole program
+  first, so a streamed draft would be rendered and then possibly refused.
+- Persisting threads. OpenUI's in-memory storage resets on reload.
+- A due-date prefill (see above).
+- Connections between the assistant's components and the page's selection
+  ports.
+- Formal models: no Lean or Quint obligation is added. The gate is checked
+  by unit tests, refusal vectors and the differential corpus.
+
+## Verify
+
+```sh
+cd apps/task_host
+mix test test/task_host/assistant test/task_host/assistant_test.exs test/task_host/web/assistant_test.exs
+mix test test/task_host/web/assistant_browser_test.exs --include browser
+node --test test/js/assistant.test.mjs
+cd assets/assistant && npm ci --ignore-scripts && npm run check && npm test
+```
+
+Enable on a host with `TASK_HOST_ASSISTANT_API_KEY`, and optionally
+`TASK_HOST_ASSISTANT_MODEL` (default `claude-opus-5-5`) and
+`TASK_HOST_ASSISTANT_EFFORT` (default `medium`).
