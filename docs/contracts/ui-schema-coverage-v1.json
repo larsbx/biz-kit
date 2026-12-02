@@ -1,0 +1,6109 @@
+{
+ "version": 1,
+ "event_schema_snapshot_sha256": "34e4612f17c9f5d2e1260d359657eac85b6b468b90063787ad06400b700c0104",
+ "event_types": [
+  {
+   "type": "AccrualRuleActivated",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "note",
+     "status": "pending"
+    },
+    {
+     "name": "params",
+     "status": "pending"
+    },
+    {
+     "name": "rule_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "AppointmentRecorded",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "appointment_ms",
+     "status": "pending"
+    },
+    {
+     "name": "entity_id",
+     "status": "pending"
+    },
+    {
+     "name": "load_id",
+     "status": "pending"
+    },
+    {
+     "name": "member_id",
+     "status": "pending"
+    },
+    {
+     "name": "stop",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "ArtifactCustodyRecordedV1",
+   "app": "task_core",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "artifact_digest",
+     "status": "pending"
+    },
+    {
+     "name": "authorization_event_id",
+     "status": "pending"
+    },
+    {
+     "name": "principal_id",
+     "status": "pending"
+    },
+    {
+     "name": "project_id",
+     "status": "pending"
+    },
+    {
+     "name": "tenant_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "BuildStarted",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "ref",
+     "status": "pending"
+    },
+    {
+     "name": "section",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "CharterConstantDeclared",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "name",
+     "status": "pending"
+    },
+    {
+     "name": "note",
+     "status": "pending"
+    },
+    {
+     "name": "value",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "CollectionEscalated",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "entity_id",
+     "status": "pending"
+    },
+    {
+     "name": "invoice_id",
+     "status": "pending"
+    },
+    {
+     "name": "member_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "CommercialAdmissionProfileActivatedV1",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "governance_event_hash",
+     "status": "pending"
+    },
+    {
+     "name": "governance_event_id",
+     "status": "pending"
+    },
+    {
+     "name": "profile",
+     "status": "pending"
+    },
+    {
+     "name": "version",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "CommercialSetoffAdmittedV2",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "a_to_b",
+     "status": "pending"
+    },
+    {
+     "name": "b_to_a",
+     "status": "pending"
+    },
+    {
+     "name": "denomination",
+     "status": "pending"
+    },
+    {
+     "name": "grant_a_id",
+     "status": "pending"
+    },
+    {
+     "name": "grant_b_id",
+     "status": "pending"
+    },
+    {
+     "name": "intent_id",
+     "status": "pending"
+    },
+    {
+     "name": "non_prohibition_id",
+     "status": "pending"
+    },
+    {
+     "name": "party_a",
+     "status": "pending"
+    },
+    {
+     "name": "party_b",
+     "status": "pending"
+    },
+    {
+     "name": "residual_minor",
+     "status": "pending"
+    },
+    {
+     "name": "setoff",
+     "status": "pending"
+    },
+    {
+     "name": "sources",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "CommercialSetoffIntentRecordedV1",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "a_to_b",
+     "status": "pending"
+    },
+    {
+     "name": "b_to_a",
+     "status": "pending"
+    },
+    {
+     "name": "denomination",
+     "status": "pending"
+    },
+    {
+     "name": "intent_id",
+     "status": "pending"
+    },
+    {
+     "name": "party_a",
+     "status": "pending"
+    },
+    {
+     "name": "party_b",
+     "status": "pending"
+    },
+    {
+     "name": "setoff",
+     "status": "pending"
+    },
+    {
+     "name": "source_terms_digest",
+     "status": "pending"
+    },
+    {
+     "name": "sources",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "CommercialSetoffIntentReservedV2",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "a_to_b",
+     "status": "pending"
+    },
+    {
+     "name": "b_to_a",
+     "status": "pending"
+    },
+    {
+     "name": "denomination",
+     "status": "pending"
+    },
+    {
+     "name": "governance_event_hash",
+     "status": "pending"
+    },
+    {
+     "name": "governance_event_id",
+     "status": "pending"
+    },
+    {
+     "name": "intent_id",
+     "status": "pending"
+    },
+    {
+     "name": "party_a",
+     "status": "pending"
+    },
+    {
+     "name": "party_a_key_revision",
+     "status": "pending"
+    },
+    {
+     "name": "party_b",
+     "status": "pending"
+    },
+    {
+     "name": "party_b_key_revision",
+     "status": "pending"
+    },
+    {
+     "name": "profile",
+     "status": "pending"
+    },
+    {
+     "name": "profile_event_hash",
+     "status": "pending"
+    },
+    {
+     "name": "profile_event_id",
+     "status": "pending"
+    },
+    {
+     "name": "setoff",
+     "status": "pending"
+    },
+    {
+     "name": "source_terms_digest",
+     "status": "pending"
+    },
+    {
+     "name": "sources",
+     "status": "pending"
+    },
+    {
+     "name": "version",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "CommercialSetoffReviewEvidenceRecordedV2",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "expires_at_ms",
+     "status": "pending"
+    },
+    {
+     "name": "kind",
+     "status": "pending"
+    },
+    {
+     "name": "not_before_ms",
+     "status": "pending"
+    },
+    {
+     "name": "record_digest",
+     "status": "pending"
+    },
+    {
+     "name": "subject_id",
+     "status": "pending"
+    },
+    {
+     "name": "terms_digest",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "CommercialSetoffReviewEvidenceRevokedV2",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "evidence_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "CommercialSetoffReviewProfileEnabledV2",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": []
+  },
+  {
+   "type": "ConflictFlagged",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "claim_ref",
+     "status": "pending"
+    },
+    {
+     "name": "finding_refs",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "CorrectionRecorded",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "reason",
+     "status": "pending"
+    },
+    {
+     "name": "target_event_hash",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "Corroborated",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "claim_ref",
+     "status": "pending"
+    },
+    {
+     "name": "finding_refs",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "CreditMemoIssued",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "amount_minor",
+     "status": "pending"
+    },
+    {
+     "name": "entity_id",
+     "status": "pending"
+    },
+    {
+     "name": "invoice_id",
+     "status": "pending"
+    },
+    {
+     "name": "member_id",
+     "status": "pending"
+    },
+    {
+     "name": "memo_id",
+     "status": "pending"
+    },
+    {
+     "name": "reason",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "DispatchAssignmentPlannedV1",
+   "app": "dispatch_core",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "assignment_id",
+     "status": "pending"
+    },
+    {
+     "name": "load_id",
+     "status": "pending"
+    },
+    {
+     "name": "operator_id",
+     "status": "pending"
+    },
+    {
+     "name": "tenant_id",
+     "status": "pending"
+    },
+    {
+     "name": "trailer_id",
+     "status": "pending"
+    },
+    {
+     "name": "vehicle_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "DispatchAssignmentTransitionV1",
+   "app": "dispatch_core",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "action",
+     "status": "pending"
+    },
+    {
+     "name": "assignment_id",
+     "status": "pending"
+    },
+    {
+     "name": "expected_version",
+     "status": "pending"
+    },
+    {
+     "name": "tenant_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "DispatchDispatcherGrantedV1",
+   "app": "dispatch_core",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "dispatcher_id",
+     "status": "pending"
+    },
+    {
+     "name": "key_id",
+     "status": "pending"
+    },
+    {
+     "name": "pubkey",
+     "status": "pending"
+    },
+    {
+     "name": "tenant_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "DocumentCollected",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "artifact_hash",
+     "status": "pending"
+    },
+    {
+     "name": "doc_kind",
+     "status": "pending"
+    },
+    {
+     "name": "document_id",
+     "status": "pending"
+    },
+    {
+     "name": "interview_ref",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "DunningStepped",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "entity_id",
+     "status": "pending"
+    },
+    {
+     "name": "invoice_id",
+     "status": "pending"
+    },
+    {
+     "name": "member_id",
+     "status": "pending"
+    },
+    {
+     "name": "rung",
+     "status": "pending"
+    },
+    {
+     "name": "rung_index",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "EntityRegistered",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "class",
+     "status": "pending"
+    },
+    {
+     "name": "entity_id",
+     "status": "pending"
+    },
+    {
+     "name": "name",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "EnvelopeDeclared",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "entity_id",
+     "status": "pending"
+    },
+    {
+     "name": "member_id",
+     "status": "pending"
+    },
+    {
+     "name": "params",
+     "status": "pending"
+    },
+    {
+     "name": "scope",
+     "status": "pending"
+    },
+    {
+     "name": "version",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "EnvelopeRevoked",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "entity_id",
+     "status": "pending"
+    },
+    {
+     "name": "member_id",
+     "status": "pending"
+    },
+    {
+     "name": "scope",
+     "status": "pending"
+    },
+    {
+     "name": "version",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "EscalationRaised",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "act_type",
+     "status": "pending"
+    },
+    {
+     "name": "basis_ref",
+     "status": "pending"
+    },
+    {
+     "name": "bounds",
+     "status": "pending"
+    },
+    {
+     "name": "compensation_path",
+     "status": "pending"
+    },
+    {
+     "name": "deadline_ms",
+     "status": "pending"
+    },
+    {
+     "name": "item_id",
+     "status": "pending"
+    },
+    {
+     "name": "packet_refs",
+     "status": "pending"
+    },
+    {
+     "name": "process",
+     "status": "pending"
+    },
+    {
+     "name": "recommendation",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "EscalationResolved",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "item_id",
+     "status": "pending"
+    },
+    {
+     "name": "reason",
+     "status": "pending"
+    },
+    {
+     "name": "verdict",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "FederationSubscriptionGrantedV1",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "activity_id",
+     "status": "pending"
+    },
+    {
+     "name": "expires_at",
+     "status": "pending"
+    },
+    {
+     "name": "follow_id",
+     "status": "pending"
+    },
+    {
+     "name": "local_actor",
+     "status": "pending"
+    },
+    {
+     "name": "not_before",
+     "status": "pending"
+    },
+    {
+     "name": "operation",
+     "status": "pending"
+    },
+    {
+     "name": "scope",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "FederationSubscriptionRevokedV1",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "grant_event_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "FindingExtracted",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "body",
+     "status": "pending"
+    },
+    {
+     "name": "finding_id",
+     "status": "pending"
+    },
+    {
+     "name": "interview_ref",
+     "status": "pending"
+    },
+    {
+     "name": "kind",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "FixtureSetPublished",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "fixture_hash",
+     "status": "pending"
+    },
+    {
+     "name": "section",
+     "status": "pending"
+    },
+    {
+     "name": "source_refs",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "FloorCureCleared",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "entity_id",
+     "status": "pending"
+    },
+    {
+     "name": "evaluation_ref",
+     "status": "pending"
+    },
+    {
+     "name": "member_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "FloorCureStarted",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "entity_id",
+     "status": "pending"
+    },
+    {
+     "name": "evaluation_ref",
+     "status": "pending"
+    },
+    {
+     "name": "member_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "FloorEvaluationRecorded",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "at_ms",
+     "status": "pending"
+    },
+    {
+     "name": "cleared",
+     "status": "pending"
+    },
+    {
+     "name": "entity_id",
+     "status": "pending"
+    },
+    {
+     "name": "evaluation_id",
+     "status": "pending"
+    },
+    {
+     "name": "member_id",
+     "status": "pending"
+    },
+    {
+     "name": "rule_id",
+     "status": "pending"
+    },
+    {
+     "name": "value",
+     "status": "pending"
+    },
+    {
+     "name": "window_ms",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "FloorRuleActivated",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "note",
+     "status": "pending"
+    },
+    {
+     "name": "params",
+     "status": "pending"
+    },
+    {
+     "name": "rule_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "FrontierModelUseDeclared",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "date",
+     "status": "pending"
+    },
+    {
+     "name": "metric",
+     "status": "pending"
+    },
+    {
+     "name": "purpose",
+     "status": "pending"
+    },
+    {
+     "name": "threshold",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "FunnelProspectEmitted",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "interview_ref",
+     "status": "pending"
+    },
+    {
+     "name": "interviewee_ref",
+     "status": "pending"
+    },
+    {
+     "name": "prospect_ref",
+     "status": "pending"
+    },
+    {
+     "name": "track",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "GroupBuyConsentV1",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "buyer_id",
+     "status": "pending"
+    },
+    {
+     "name": "campaign_id",
+     "status": "pending"
+    },
+    {
+     "name": "command",
+     "status": "pending"
+    },
+    {
+     "name": "policy",
+     "status": "pending"
+    },
+    {
+     "name": "seller_id",
+     "status": "pending"
+    },
+    {
+     "name": "terms_hash",
+     "status": "pending"
+    },
+    {
+     "name": "valid_until",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "GroupBuyContractAdmittedV1",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "campaign_id",
+     "status": "pending"
+    },
+    {
+     "name": "consent",
+     "status": "pending"
+    },
+    {
+     "name": "seller_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "GroupBuyEscrowEvidenceAdmittedV1",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "campaign_id",
+     "status": "pending"
+    },
+    {
+     "name": "expected_version",
+     "status": "pending"
+    },
+    {
+     "name": "proof",
+     "status": "pending"
+    },
+    {
+     "name": "seller_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "GroupBuyEscrowProviderAuthorizedV1",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "active",
+     "status": "pending"
+    },
+    {
+     "name": "expected_version",
+     "status": "pending"
+    },
+    {
+     "name": "expires_at",
+     "status": "pending"
+    },
+    {
+     "name": "key_id",
+     "status": "pending"
+    },
+    {
+     "name": "provenance_hash",
+     "status": "pending"
+    },
+    {
+     "name": "provenance_ref",
+     "status": "pending"
+    },
+    {
+     "name": "provider_id",
+     "status": "pending"
+    },
+    {
+     "name": "pubkey",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "GroupBuyEscrowProviderPinnedV1",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "active",
+     "status": "pending"
+    },
+    {
+     "name": "campaign_id",
+     "status": "pending"
+    },
+    {
+     "name": "expected_version",
+     "status": "pending"
+    },
+    {
+     "name": "expires_at",
+     "status": "pending"
+    },
+    {
+     "name": "key_id",
+     "status": "pending"
+    },
+    {
+     "name": "provider_id",
+     "status": "pending"
+    },
+    {
+     "name": "pubkey",
+     "status": "pending"
+    },
+    {
+     "name": "seller_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "GroupBuyEscrowProviderPinnedV2",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "authority_event_id",
+     "status": "pending"
+    },
+    {
+     "name": "campaign_id",
+     "status": "pending"
+    },
+    {
+     "name": "expected_version",
+     "status": "pending"
+    },
+    {
+     "name": "expires_at",
+     "status": "pending"
+    },
+    {
+     "name": "provider_id",
+     "status": "pending"
+    },
+    {
+     "name": "seller_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "GroupBuyFundedContractAdmittedV1",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "campaign_id",
+     "status": "pending"
+    },
+    {
+     "name": "consent",
+     "status": "pending"
+    },
+    {
+     "name": "expected_version",
+     "status": "pending"
+    },
+    {
+     "name": "proof",
+     "status": "pending"
+    },
+    {
+     "name": "seller_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "GroupBuyMemberAuthorizedV1",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "active",
+     "status": "pending"
+    },
+    {
+     "name": "buyer_id",
+     "status": "pending"
+    },
+    {
+     "name": "expected_version",
+     "status": "pending"
+    },
+    {
+     "name": "expires_at",
+     "status": "pending"
+    },
+    {
+     "name": "key_id",
+     "status": "pending"
+    },
+    {
+     "name": "pubkey",
+     "status": "pending"
+    },
+    {
+     "name": "seller_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "GroupBuyOfferClosedV1",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "campaign_id",
+     "status": "pending"
+    },
+    {
+     "name": "seller_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "GroupBuyOfferPostedV1",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "campaign_id",
+     "status": "pending"
+    },
+    {
+     "name": "offer",
+     "status": "pending"
+    },
+    {
+     "name": "policy",
+     "status": "pending"
+    },
+    {
+     "name": "seller_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "GroupBuyPrivateReadV1",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "buyer_id",
+     "status": "pending"
+    },
+    {
+     "name": "campaign_id",
+     "status": "pending"
+    },
+    {
+     "name": "encryption_key",
+     "status": "pending"
+    },
+    {
+     "name": "seller_id",
+     "status": "pending"
+    },
+    {
+     "name": "terms_hash",
+     "status": "pending"
+    },
+    {
+     "name": "valid_until",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "GroupBuySellerAuthorizedV1",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "expected_version",
+     "status": "pending"
+    },
+    {
+     "name": "expires_at",
+     "status": "pending"
+    },
+    {
+     "name": "key_id",
+     "status": "pending"
+    },
+    {
+     "name": "pubkey",
+     "status": "pending"
+    },
+    {
+     "name": "seller_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "GroupBuyStockCommandAdmittedV1",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "campaign_id",
+     "status": "pending"
+    },
+    {
+     "name": "command",
+     "status": "pending"
+    },
+    {
+     "name": "seller_id",
+     "status": "pending"
+    },
+    {
+     "name": "source_ref",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "HardshipDeclared",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "entity_id",
+     "status": "pending"
+    },
+    {
+     "name": "member_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "HardshipEnded",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "entity_id",
+     "status": "pending"
+    },
+    {
+     "name": "member_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "HonorariumAccrued",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "amount_minor",
+     "status": "pending"
+    },
+    {
+     "name": "interviewee_ref",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "HonorariumPaid",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "amount_minor",
+     "status": "pending"
+    },
+    {
+     "name": "interviewee_ref",
+     "status": "pending"
+    },
+    {
+     "name": "note",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "InstrumentVersionPublished",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "section",
+     "status": "pending"
+    },
+    {
+     "name": "tree_hash",
+     "status": "pending"
+    },
+    {
+     "name": "version",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "InterviewConducted",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "instrument_version",
+     "status": "pending"
+    },
+    {
+     "name": "interview_id",
+     "status": "pending"
+    },
+    {
+     "name": "interviewee_ref",
+     "status": "pending"
+    },
+    {
+     "name": "mode",
+     "status": "pending"
+    },
+    {
+     "name": "section",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "InterviewConsentGranted",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "classes",
+     "status": "pending"
+    },
+    {
+     "name": "interviewee_ref",
+     "status": "pending"
+    },
+    {
+     "name": "key_id",
+     "status": "pending"
+    },
+    {
+     "name": "pubkey",
+     "status": "pending"
+    },
+    {
+     "name": "recording",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "InterviewConsentRevoked",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "interviewee_ref",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "InvoiceIssued",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "amount_minor",
+     "status": "pending"
+    },
+    {
+     "name": "entity_id",
+     "status": "pending"
+    },
+    {
+     "name": "invoice_id",
+     "status": "pending"
+    },
+    {
+     "name": "lines",
+     "status": "pending"
+    },
+    {
+     "name": "load_id",
+     "status": "pending"
+    },
+    {
+     "name": "member_id",
+     "status": "pending"
+    },
+    {
+     "name": "terms_version",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "KeyRecoveryRotated",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "authorization_item_id",
+     "status": "pending"
+    },
+    {
+     "name": "member_id",
+     "status": "pending"
+    },
+    {
+     "name": "new_key_id",
+     "status": "pending"
+    },
+    {
+     "name": "new_pubkey",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "KeyRotated",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "member_id",
+     "status": "pending"
+    },
+    {
+     "name": "new_key_id",
+     "status": "pending"
+    },
+    {
+     "name": "new_pubkey",
+     "status": "pending"
+    },
+    {
+     "name": "old_key_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "KnowledgeCandidateReviewedV1",
+   "app": "task_core",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "candidate_id",
+     "status": "pending"
+    },
+    {
+     "name": "decision",
+     "status": "pending"
+    },
+    {
+     "name": "draft_digest",
+     "status": "pending"
+    },
+    {
+     "name": "expected_review_version",
+     "status": "pending"
+    },
+    {
+     "name": "generator_version",
+     "status": "pending"
+    },
+    {
+     "name": "project_id",
+     "status": "pending"
+    },
+    {
+     "name": "reason",
+     "status": "pending"
+    },
+    {
+     "name": "snapshot",
+     "status": "pending"
+    },
+    {
+     "name": "source_fingerprint",
+     "status": "pending"
+    },
+    {
+     "name": "tenant_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "LegacyHistoryArchived",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "manifest_sha256",
+     "status": "pending"
+    },
+    {
+     "name": "writer",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "LegacyWriterFenced",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "reason",
+     "status": "pending"
+    },
+    {
+     "name": "writer",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "LoadArrived",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "entity_id",
+     "status": "pending"
+    },
+    {
+     "name": "load_id",
+     "status": "pending"
+    },
+    {
+     "name": "member_id",
+     "status": "pending"
+    },
+    {
+     "name": "occurred_ms",
+     "status": "pending"
+    },
+    {
+     "name": "stop",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "LoadDeparted",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "entity_id",
+     "status": "pending"
+    },
+    {
+     "name": "load_id",
+     "status": "pending"
+    },
+    {
+     "name": "member_id",
+     "status": "pending"
+    },
+    {
+     "name": "occurred_ms",
+     "status": "pending"
+    },
+    {
+     "name": "stop",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "LoadDispatched",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "entity_id",
+     "status": "pending"
+    },
+    {
+     "name": "load_id",
+     "status": "pending"
+    },
+    {
+     "name": "member_id",
+     "status": "pending"
+    },
+    {
+     "name": "tender_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "MachineExtractionRecorded",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "artifact_hash",
+     "status": "pending"
+    },
+    {
+     "name": "interview_ref",
+     "status": "pending"
+    },
+    {
+     "name": "model_ref",
+     "status": "pending"
+    },
+    {
+     "name": "proposal_id",
+     "status": "pending"
+    },
+    {
+     "name": "proposals",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "MemberRegistered",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "key_id",
+     "status": "pending"
+    },
+    {
+     "name": "member_id",
+     "status": "pending"
+    },
+    {
+     "name": "pubkey",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "MembershipConfirmed",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "entity_id",
+     "status": "pending"
+    },
+    {
+     "name": "member_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "MembershipDeceased",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "entity_id",
+     "status": "pending"
+    },
+    {
+     "name": "estate_ref",
+     "status": "pending"
+    },
+    {
+     "name": "member_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "MembershipDeparted",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "entity_id",
+     "status": "pending"
+    },
+    {
+     "name": "member_id",
+     "status": "pending"
+    },
+    {
+     "name": "reason",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "MembershipFloorExited",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "entity_id",
+     "status": "pending"
+    },
+    {
+     "name": "evaluation_ref",
+     "status": "pending"
+    },
+    {
+     "name": "member_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "MembershipInvited",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "class",
+     "status": "pending"
+    },
+    {
+     "name": "entity_id",
+     "status": "pending"
+    },
+    {
+     "name": "member_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "MembershipProbationStarted",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "entity_id",
+     "status": "pending"
+    },
+    {
+     "name": "member_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "MembershipRetired",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "entity_id",
+     "status": "pending"
+    },
+    {
+     "name": "member_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "NettingExecuted",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "a_to_b",
+     "status": "pending"
+    },
+    {
+     "name": "b_to_a",
+     "status": "pending"
+    },
+    {
+     "name": "denomination",
+     "status": "pending"
+    },
+    {
+     "name": "net_creditor",
+     "status": "pending"
+    },
+    {
+     "name": "net_debtor",
+     "status": "pending"
+    },
+    {
+     "name": "net_minor",
+     "status": "pending"
+    },
+    {
+     "name": "party_a",
+     "status": "pending"
+    },
+    {
+     "name": "party_b",
+     "status": "pending"
+    },
+    {
+     "name": "residual_obligation_id",
+     "status": "pending"
+    },
+    {
+     "name": "setoff",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "ObligationAssigned",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "new_debtor_id",
+     "status": "pending"
+    },
+    {
+     "name": "obligation_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "ObligationDischarged",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "obligation_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "ObligationRecorded",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "amount_minor",
+     "status": "pending"
+    },
+    {
+     "name": "creditor_id",
+     "status": "pending"
+    },
+    {
+     "name": "debtor_id",
+     "status": "pending"
+    },
+    {
+     "name": "denomination",
+     "status": "pending"
+    },
+    {
+     "name": "obligation_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "PatronageRecorded",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "amount_minor",
+     "status": "pending"
+    },
+    {
+     "name": "entity_id",
+     "status": "pending"
+    },
+    {
+     "name": "kind",
+     "status": "pending"
+    },
+    {
+     "name": "member_id",
+     "status": "pending"
+    },
+    {
+     "name": "source_ref",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "ProcessModelCompiled",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "artifact_hash",
+     "status": "pending"
+    },
+    {
+     "name": "section",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "RateTermsDeclared",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "entity_id",
+     "status": "pending"
+    },
+    {
+     "name": "member_id",
+     "status": "pending"
+    },
+    {
+     "name": "params",
+     "status": "pending"
+    },
+    {
+     "name": "version",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "RedemptionPaid",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "amount_minor",
+     "status": "pending"
+    },
+    {
+     "name": "entity_id",
+     "status": "pending"
+    },
+    {
+     "name": "member_id",
+     "status": "pending"
+    },
+    {
+     "name": "note",
+     "status": "pending"
+    },
+    {
+     "name": "year_index",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "RedemptionScheduleOpened",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "annual_cap_minor",
+     "status": "pending"
+    },
+    {
+     "name": "entity_id",
+     "status": "pending"
+    },
+    {
+     "name": "member_id",
+     "status": "pending"
+    },
+    {
+     "name": "method",
+     "status": "pending"
+    },
+    {
+     "name": "years",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "ResearchBriefFiled",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "artifact_hash",
+     "status": "pending"
+    },
+    {
+     "name": "citations",
+     "status": "pending"
+    },
+    {
+     "name": "section",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "RestaurantDeliveryStepV1",
+   "app": "restaurant_core",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "assignment_id",
+     "status": "pending"
+    },
+    {
+     "name": "automated",
+     "status": "pending"
+    },
+    {
+     "name": "command_id",
+     "status": "pending"
+    },
+    {
+     "name": "expected_version",
+     "status": "pending"
+    },
+    {
+     "name": "load_id",
+     "status": "pending"
+    },
+    {
+     "name": "merchant_id",
+     "status": "pending"
+    },
+    {
+     "name": "op",
+     "status": "pending"
+    },
+    {
+     "name": "order_id",
+     "status": "pending"
+    },
+    {
+     "name": "proof_digest",
+     "status": "pending"
+    },
+    {
+     "name": "proof_id",
+     "status": "pending"
+    },
+    {
+     "name": "tenant_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "RestaurantDeviceGrantedV1",
+   "app": "restaurant_core",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "actions",
+     "status": "pending"
+    },
+    {
+     "name": "actor",
+     "status": "pending"
+    },
+    {
+     "name": "device_id",
+     "status": "pending"
+    },
+    {
+     "name": "key_id",
+     "status": "pending"
+    },
+    {
+     "name": "merchant_id",
+     "status": "pending"
+    },
+    {
+     "name": "pubkey",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "RestaurantDeviceRevokedV1",
+   "app": "restaurant_core",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "key_id",
+     "status": "pending"
+    },
+    {
+     "name": "merchant_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "RestaurantDispatchGrantedV1",
+   "app": "restaurant_core",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "key_id",
+     "status": "pending"
+    },
+    {
+     "name": "merchant_id",
+     "status": "pending"
+    },
+    {
+     "name": "pubkey",
+     "status": "pending"
+    },
+    {
+     "name": "tenant_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "RestaurantMenuPublishedV1",
+   "app": "restaurant_core",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "currency",
+     "status": "pending"
+    },
+    {
+     "name": "expected_revision",
+     "status": "pending"
+    },
+    {
+     "name": "items",
+     "status": "pending"
+    },
+    {
+     "name": "merchant_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "RestaurantOrderPlacedV1",
+   "app": "restaurant_core",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "adjustments",
+     "status": "pending"
+    },
+    {
+     "name": "cart_id",
+     "status": "pending"
+    },
+    {
+     "name": "channel",
+     "status": "pending"
+    },
+    {
+     "name": "currency",
+     "status": "pending"
+    },
+    {
+     "name": "delivery",
+     "status": "pending"
+    },
+    {
+     "name": "fulfillment",
+     "status": "pending"
+    },
+    {
+     "name": "idempotency_key",
+     "status": "pending"
+    },
+    {
+     "name": "lines",
+     "status": "pending"
+    },
+    {
+     "name": "menu_revision",
+     "status": "pending"
+    },
+    {
+     "name": "merchant_id",
+     "status": "pending"
+    },
+    {
+     "name": "order_id",
+     "status": "pending"
+    },
+    {
+     "name": "pickup_name",
+     "status": "pending"
+    },
+    {
+     "name": "principal_id",
+     "status": "pending"
+    },
+    {
+     "name": "subtotal_minor",
+     "status": "pending"
+    },
+    {
+     "name": "total_minor",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "RestaurantOrderStepV1",
+   "app": "restaurant_core",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "action",
+     "status": "pending"
+    },
+    {
+     "name": "command_id",
+     "status": "pending"
+    },
+    {
+     "name": "expected_version",
+     "status": "pending"
+    },
+    {
+     "name": "merchant_id",
+     "status": "pending"
+    },
+    {
+     "name": "order_id",
+     "status": "pending"
+    },
+    {
+     "name": "reason",
+     "status": "pending"
+    },
+    {
+     "name": "staff_principal",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "RoleKeyDeclared",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "key_id",
+     "status": "pending"
+    },
+    {
+     "name": "member_id",
+     "status": "pending"
+    },
+    {
+     "name": "pubkey",
+     "status": "pending"
+    },
+    {
+     "name": "role",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "RoleKeyRevoked",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "key_id",
+     "status": "pending"
+    },
+    {
+     "name": "reason",
+     "status": "pending"
+    },
+    {
+     "name": "role",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "SinkingFundContributed",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "amount_minor",
+     "status": "pending"
+    },
+    {
+     "name": "entity_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "SpecAdopted",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "envelope_defaults_hash",
+     "status": "pending"
+    },
+    {
+     "name": "model_hash",
+     "status": "pending"
+    },
+    {
+     "name": "section",
+     "status": "pending"
+    },
+    {
+     "name": "spec_hash",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "StatusRecorded",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "entity_id",
+     "status": "pending"
+    },
+    {
+     "name": "load_id",
+     "status": "pending"
+    },
+    {
+     "name": "member_id",
+     "status": "pending"
+    },
+    {
+     "name": "occurred_ms",
+     "status": "pending"
+    },
+    {
+     "name": "status",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "StructuralFindingRaised",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "finding_id",
+     "status": "pending"
+    },
+    {
+     "name": "kind",
+     "status": "pending"
+    },
+    {
+     "name": "note",
+     "status": "pending"
+    },
+    {
+     "name": "period_ref",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "TaskAccessGrantedV1",
+   "app": "task_core",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "action",
+     "status": "pending"
+    },
+    {
+     "name": "expected_task_version",
+     "status": "pending"
+    },
+    {
+     "name": "principal_id",
+     "status": "pending"
+    },
+    {
+     "name": "project_id",
+     "status": "pending"
+    },
+    {
+     "name": "source_event_id",
+     "status": "pending"
+    },
+    {
+     "name": "task_id",
+     "status": "pending"
+    },
+    {
+     "name": "tenant_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "TaskAccessRevokedV1",
+   "app": "task_core",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "grant_event_id",
+     "status": "pending"
+    },
+    {
+     "name": "project_id",
+     "status": "pending"
+    },
+    {
+     "name": "task_id",
+     "status": "pending"
+    },
+    {
+     "name": "tenant_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "TaskAgentRunCancelledV1",
+   "app": "task_core",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "authorization_event_id",
+     "status": "pending"
+    },
+    {
+     "name": "expected_run_version",
+     "status": "pending"
+    },
+    {
+     "name": "principal_id",
+     "status": "pending"
+    },
+    {
+     "name": "project_id",
+     "status": "pending"
+    },
+    {
+     "name": "reason",
+     "status": "pending"
+    },
+    {
+     "name": "run_id",
+     "status": "pending"
+    },
+    {
+     "name": "tenant_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "TaskAgentRunRequestedV1",
+   "app": "task_core",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "agent_principal_id",
+     "status": "pending"
+    },
+    {
+     "name": "authorization_event_id",
+     "status": "pending"
+    },
+    {
+     "name": "definition_digest",
+     "status": "pending"
+    },
+    {
+     "name": "execution_profile_digest",
+     "status": "pending"
+    },
+    {
+     "name": "execution_profile_id",
+     "status": "pending"
+    },
+    {
+     "name": "expected_task_version",
+     "status": "pending"
+    },
+    {
+     "name": "lifecycle_version",
+     "status": "pending"
+    },
+    {
+     "name": "max_duration_ms",
+     "status": "pending"
+    },
+    {
+     "name": "max_output_bytes",
+     "status": "pending"
+    },
+    {
+     "name": "principal_id",
+     "status": "pending"
+    },
+    {
+     "name": "project_id",
+     "status": "pending"
+    },
+    {
+     "name": "run_id",
+     "status": "pending"
+    },
+    {
+     "name": "source_event_id",
+     "status": "pending"
+    },
+    {
+     "name": "suggester_grant_event_id",
+     "status": "pending"
+    },
+    {
+     "name": "task_id",
+     "status": "pending"
+    },
+    {
+     "name": "tenant_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "TaskArtifactSourceAttestedV1",
+   "app": "task_core",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "artifact_digest",
+     "status": "pending"
+    },
+    {
+     "name": "authorization_event_id",
+     "status": "pending"
+    },
+    {
+     "name": "commit",
+     "status": "pending"
+    },
+    {
+     "name": "custody_receipt_id",
+     "status": "pending"
+    },
+    {
+     "name": "expected_version",
+     "status": "pending"
+    },
+    {
+     "name": "name",
+     "status": "pending"
+    },
+    {
+     "name": "path",
+     "status": "pending"
+    },
+    {
+     "name": "principal_id",
+     "status": "pending"
+    },
+    {
+     "name": "project_id",
+     "status": "pending"
+    },
+    {
+     "name": "repository",
+     "status": "pending"
+    },
+    {
+     "name": "size_bytes",
+     "status": "pending"
+    },
+    {
+     "name": "task_id",
+     "status": "pending"
+    },
+    {
+     "name": "tenant_id",
+     "status": "pending"
+    },
+    {
+     "name": "tree",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "TaskBaselineRecordedV1",
+   "app": "task_core",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "definition_of_done",
+     "status": "pending"
+    },
+    {
+     "name": "definition_ref",
+     "status": "pending"
+    },
+    {
+     "name": "legacy_row_id",
+     "status": "pending"
+    },
+    {
+     "name": "project_id",
+     "status": "pending"
+    },
+    {
+     "name": "source_digest",
+     "status": "pending"
+    },
+    {
+     "name": "task_id",
+     "status": "pending"
+    },
+    {
+     "name": "tenant_id",
+     "status": "pending"
+    },
+    {
+     "name": "title",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "TaskBlueprintAppliedV1",
+   "app": "task_core",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "blueprint",
+     "status": "pending"
+    },
+    {
+     "name": "commit",
+     "status": "pending"
+    },
+    {
+     "name": "manifest_digest",
+     "status": "pending"
+    },
+    {
+     "name": "path",
+     "status": "pending"
+    },
+    {
+     "name": "project_id",
+     "status": "pending"
+    },
+    {
+     "name": "registration_event_id",
+     "status": "pending"
+    },
+    {
+     "name": "repository",
+     "status": "pending"
+    },
+    {
+     "name": "tenant_id",
+     "status": "pending"
+    },
+    {
+     "name": "tree",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "TaskBlueprintRegisteredV1",
+   "app": "task_core",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "blueprint",
+     "status": "pending"
+    },
+    {
+     "name": "commit",
+     "status": "pending"
+    },
+    {
+     "name": "manifest_digest",
+     "status": "pending"
+    },
+    {
+     "name": "path",
+     "status": "pending"
+    },
+    {
+     "name": "project_id",
+     "status": "pending"
+    },
+    {
+     "name": "repository",
+     "status": "pending"
+    },
+    {
+     "name": "tenant_id",
+     "status": "pending"
+    },
+    {
+     "name": "tree",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "TaskCancelledByGovernanceV1",
+   "app": "task_core",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "expected_version",
+     "status": "pending"
+    },
+    {
+     "name": "project_id",
+     "status": "pending"
+    },
+    {
+     "name": "reason",
+     "status": "pending"
+    },
+    {
+     "name": "task_id",
+     "status": "pending"
+    },
+    {
+     "name": "tenant_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "TaskCancelledV1",
+   "app": "task_core",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "authorization_event_id",
+     "status": "pending"
+    },
+    {
+     "name": "expected_version",
+     "status": "pending"
+    },
+    {
+     "name": "lifecycle_version",
+     "status": "pending"
+    },
+    {
+     "name": "principal_id",
+     "status": "pending"
+    },
+    {
+     "name": "project_id",
+     "status": "pending"
+    },
+    {
+     "name": "reason",
+     "status": "pending"
+    },
+    {
+     "name": "task_id",
+     "status": "pending"
+    },
+    {
+     "name": "tenant_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "TaskChangeSuggestedV1",
+   "app": "task_core",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "authorization_event_id",
+     "status": "pending"
+    },
+    {
+     "name": "base_timing_version",
+     "status": "pending"
+    },
+    {
+     "name": "change",
+     "status": "pending"
+    },
+    {
+     "name": "principal_id",
+     "status": "pending"
+    },
+    {
+     "name": "project_id",
+     "status": "pending"
+    },
+    {
+     "name": "rationale",
+     "status": "pending"
+    },
+    {
+     "name": "rationale_receipt_id",
+     "status": "pending"
+    },
+    {
+     "name": "task_id",
+     "status": "pending"
+    },
+    {
+     "name": "tenant_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "TaskCompletedV1",
+   "app": "task_core",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "authorization_event_id",
+     "status": "pending"
+    },
+    {
+     "name": "expected_version",
+     "status": "pending"
+    },
+    {
+     "name": "lifecycle_version",
+     "status": "pending"
+    },
+    {
+     "name": "principal_id",
+     "status": "pending"
+    },
+    {
+     "name": "project_id",
+     "status": "pending"
+    },
+    {
+     "name": "review_event_id",
+     "status": "pending"
+    },
+    {
+     "name": "task_id",
+     "status": "pending"
+    },
+    {
+     "name": "tenant_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "TaskCreatedV1",
+   "app": "task_core",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "authorization_event_id",
+     "status": "pending"
+    },
+    {
+     "name": "description",
+     "status": "pending"
+    },
+    {
+     "name": "lifecycle_version",
+     "status": "pending"
+    },
+    {
+     "name": "principal_id",
+     "status": "pending"
+    },
+    {
+     "name": "project_id",
+     "status": "pending"
+    },
+    {
+     "name": "rationale",
+     "status": "pending"
+    },
+    {
+     "name": "rationale_receipt_id",
+     "status": "pending"
+    },
+    {
+     "name": "suggestion_event_id",
+     "status": "pending"
+    },
+    {
+     "name": "task_id",
+     "status": "pending"
+    },
+    {
+     "name": "tenant_id",
+     "status": "pending"
+    },
+    {
+     "name": "timing",
+     "status": "pending"
+    },
+    {
+     "name": "title",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "TaskDelegationGrantedV1",
+   "app": "task_core",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "authorization_event_id",
+     "status": "pending"
+    },
+    {
+     "name": "budget",
+     "status": "pending"
+    },
+    {
+     "name": "delegate_principal_id",
+     "status": "pending"
+    },
+    {
+     "name": "key_id",
+     "status": "pending"
+    },
+    {
+     "name": "kinds",
+     "status": "pending"
+    },
+    {
+     "name": "lifecycle_version",
+     "status": "pending"
+    },
+    {
+     "name": "max_block_ms",
+     "status": "pending"
+    },
+    {
+     "name": "principal_id",
+     "status": "pending"
+    },
+    {
+     "name": "project_id",
+     "status": "pending"
+    },
+    {
+     "name": "pubkey",
+     "status": "pending"
+    },
+    {
+     "name": "states",
+     "status": "pending"
+    },
+    {
+     "name": "task_ids",
+     "status": "pending"
+    },
+    {
+     "name": "tenant_id",
+     "status": "pending"
+    },
+    {
+     "name": "window",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "TaskDelegationRevokedV1",
+   "app": "task_core",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "authorization_event_id",
+     "status": "pending"
+    },
+    {
+     "name": "delegation_event_id",
+     "status": "pending"
+    },
+    {
+     "name": "lifecycle_version",
+     "status": "pending"
+    },
+    {
+     "name": "principal_id",
+     "status": "pending"
+    },
+    {
+     "name": "project_id",
+     "status": "pending"
+    },
+    {
+     "name": "tenant_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "TaskDeviceRevokedV1",
+   "app": "task_core",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "authorization_event_id",
+     "status": "pending"
+    },
+    {
+     "name": "principal_id",
+     "status": "pending"
+    },
+    {
+     "name": "project_id",
+     "status": "pending"
+    },
+    {
+     "name": "revoked_grant_event_id",
+     "status": "pending"
+    },
+    {
+     "name": "tenant_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "TaskDoDAgreedV1",
+   "app": "task_core",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "authorization_event_id",
+     "status": "pending"
+    },
+    {
+     "name": "definition_event_id",
+     "status": "pending"
+    },
+    {
+     "name": "expected_version",
+     "status": "pending"
+    },
+    {
+     "name": "principal_id",
+     "status": "pending"
+    },
+    {
+     "name": "project_id",
+     "status": "pending"
+    },
+    {
+     "name": "task_id",
+     "status": "pending"
+    },
+    {
+     "name": "tenant_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "TaskDoDDefinedV1",
+   "app": "task_core",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "criteria",
+     "status": "pending"
+    },
+    {
+     "name": "expected_version",
+     "status": "pending"
+    },
+    {
+     "name": "project_id",
+     "status": "pending"
+    },
+    {
+     "name": "task_id",
+     "status": "pending"
+    },
+    {
+     "name": "tenant_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "TaskDoDDefinedV2",
+   "app": "task_core",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "catalogue_ref",
+     "status": "pending"
+    },
+    {
+     "name": "criteria",
+     "status": "pending"
+    },
+    {
+     "name": "expected_version",
+     "status": "pending"
+    },
+    {
+     "name": "params",
+     "status": "pending"
+    },
+    {
+     "name": "project_id",
+     "status": "pending"
+    },
+    {
+     "name": "request_type",
+     "status": "pending"
+    },
+    {
+     "name": "task_id",
+     "status": "pending"
+    },
+    {
+     "name": "tenant_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "TaskDoDReviewedV1",
+   "app": "task_core",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "authorization_event_id",
+     "status": "pending"
+    },
+    {
+     "name": "decision",
+     "status": "pending"
+    },
+    {
+     "name": "definition_event_id",
+     "status": "pending"
+    },
+    {
+     "name": "expected_version",
+     "status": "pending"
+    },
+    {
+     "name": "principal_id",
+     "status": "pending"
+    },
+    {
+     "name": "project_id",
+     "status": "pending"
+    },
+    {
+     "name": "reason",
+     "status": "pending"
+    },
+    {
+     "name": "submission_event_id",
+     "status": "pending"
+    },
+    {
+     "name": "task_id",
+     "status": "pending"
+    },
+    {
+     "name": "tenant_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "TaskEvidenceSubmittedV1",
+   "app": "task_core",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "authorization_event_id",
+     "status": "pending"
+    },
+    {
+     "name": "definition_event_id",
+     "status": "pending"
+    },
+    {
+     "name": "evidence",
+     "status": "pending"
+    },
+    {
+     "name": "expected_version",
+     "status": "pending"
+    },
+    {
+     "name": "principal_id",
+     "status": "pending"
+    },
+    {
+     "name": "project_id",
+     "status": "pending"
+    },
+    {
+     "name": "task_id",
+     "status": "pending"
+    },
+    {
+     "name": "tenant_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "TaskEvidenceSubmittedV2",
+   "app": "task_core",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "authorization_event_id",
+     "status": "pending"
+    },
+    {
+     "name": "custody_receipts",
+     "status": "pending"
+    },
+    {
+     "name": "definition_event_id",
+     "status": "pending"
+    },
+    {
+     "name": "evidence",
+     "status": "pending"
+    },
+    {
+     "name": "expected_version",
+     "status": "pending"
+    },
+    {
+     "name": "principal_id",
+     "status": "pending"
+    },
+    {
+     "name": "project_id",
+     "status": "pending"
+    },
+    {
+     "name": "task_id",
+     "status": "pending"
+    },
+    {
+     "name": "tenant_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "TaskIntakeCatalogueAdoptedV1",
+   "app": "task_core",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "authorization_event_id",
+     "status": "pending"
+    },
+    {
+     "name": "catalogue",
+     "status": "pending"
+    },
+    {
+     "name": "catalogue_digest",
+     "status": "pending"
+    },
+    {
+     "name": "principal_id",
+     "status": "pending"
+    },
+    {
+     "name": "project_id",
+     "status": "pending"
+    },
+    {
+     "name": "tenant_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "TaskOperatorGrantedV1",
+   "app": "task_core",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "device_label",
+     "status": "pending"
+    },
+    {
+     "name": "key_id",
+     "status": "pending"
+    },
+    {
+     "name": "principal_id",
+     "status": "pending"
+    },
+    {
+     "name": "project_id",
+     "status": "pending"
+    },
+    {
+     "name": "pubkey",
+     "status": "pending"
+    },
+    {
+     "name": "tenant_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "TaskOperatorRevokedV1",
+   "app": "task_core",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "authorization_event_id",
+     "status": "pending"
+    },
+    {
+     "name": "project_id",
+     "status": "pending"
+    },
+    {
+     "name": "tenant_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "TaskPrincipalKindDeclaredV1",
+   "app": "task_core",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "kind",
+     "status": "pending"
+    },
+    {
+     "name": "principal_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "TaskPrincipalKindWithdrawnV1",
+   "app": "task_core",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "principal_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "TaskPrincipalOffboardedV1",
+   "app": "task_core",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "principal_id",
+     "status": "pending"
+    },
+    {
+     "name": "project_id",
+     "status": "pending"
+    },
+    {
+     "name": "tenant_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "TaskProjectOwnerAssignedV1",
+   "app": "task_core",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "principal_id",
+     "status": "pending"
+    },
+    {
+     "name": "project_id",
+     "status": "pending"
+    },
+    {
+     "name": "tenant_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "TaskProposedV1",
+   "app": "task_core",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "authorization_event_id",
+     "status": "pending"
+    },
+    {
+     "name": "expected_version",
+     "status": "pending"
+    },
+    {
+     "name": "lifecycle_version",
+     "status": "pending"
+    },
+    {
+     "name": "principal_id",
+     "status": "pending"
+    },
+    {
+     "name": "project_id",
+     "status": "pending"
+    },
+    {
+     "name": "task_id",
+     "status": "pending"
+    },
+    {
+     "name": "tenant_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "TaskQueuedV1",
+   "app": "task_core",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "authorization_event_id",
+     "status": "pending"
+    },
+    {
+     "name": "expected_version",
+     "status": "pending"
+    },
+    {
+     "name": "lifecycle_version",
+     "status": "pending"
+    },
+    {
+     "name": "principal_id",
+     "status": "pending"
+    },
+    {
+     "name": "project_id",
+     "status": "pending"
+    },
+    {
+     "name": "task_id",
+     "status": "pending"
+    },
+    {
+     "name": "tenant_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "TaskReadinessDefinedV1",
+   "app": "task_core",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "artifact_requirements",
+     "status": "pending"
+    },
+    {
+     "name": "expected_version",
+     "status": "pending"
+    },
+    {
+     "name": "predecessor_ids",
+     "status": "pending"
+    },
+    {
+     "name": "project_id",
+     "status": "pending"
+    },
+    {
+     "name": "sop_digest",
+     "status": "pending"
+    },
+    {
+     "name": "sop_version",
+     "status": "pending"
+    },
+    {
+     "name": "task_id",
+     "status": "pending"
+    },
+    {
+     "name": "tenant_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "TaskReadyV1",
+   "app": "task_core",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "authorization_event_id",
+     "status": "pending"
+    },
+    {
+     "name": "custody_receipts",
+     "status": "pending"
+    },
+    {
+     "name": "expected_version",
+     "status": "pending"
+    },
+    {
+     "name": "lifecycle_version",
+     "status": "pending"
+    },
+    {
+     "name": "principal_id",
+     "status": "pending"
+    },
+    {
+     "name": "project_id",
+     "status": "pending"
+    },
+    {
+     "name": "task_id",
+     "status": "pending"
+    },
+    {
+     "name": "tenant_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "TaskReopenedV1",
+   "app": "task_core",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "authorization_event_id",
+     "status": "pending"
+    },
+    {
+     "name": "expected_version",
+     "status": "pending"
+    },
+    {
+     "name": "lifecycle_version",
+     "status": "pending"
+    },
+    {
+     "name": "principal_id",
+     "status": "pending"
+    },
+    {
+     "name": "project_id",
+     "status": "pending"
+    },
+    {
+     "name": "reason",
+     "status": "pending"
+    },
+    {
+     "name": "task_id",
+     "status": "pending"
+    },
+    {
+     "name": "tenant_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "TaskReviewerDeviceRevokedV1",
+   "app": "task_core",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "authorization_event_id",
+     "status": "pending"
+    },
+    {
+     "name": "principal_id",
+     "status": "pending"
+    },
+    {
+     "name": "project_id",
+     "status": "pending"
+    },
+    {
+     "name": "revoked_grant_event_id",
+     "status": "pending"
+    },
+    {
+     "name": "tenant_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "TaskReviewerGrantedV1",
+   "app": "task_core",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "device_label",
+     "status": "pending"
+    },
+    {
+     "name": "key_id",
+     "status": "pending"
+    },
+    {
+     "name": "principal_id",
+     "status": "pending"
+    },
+    {
+     "name": "project_id",
+     "status": "pending"
+    },
+    {
+     "name": "pubkey",
+     "status": "pending"
+    },
+    {
+     "name": "tenant_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "TaskReviewerRevokedV1",
+   "app": "task_core",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "authorization_event_id",
+     "status": "pending"
+    },
+    {
+     "name": "project_id",
+     "status": "pending"
+    },
+    {
+     "name": "tenant_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "TaskSOPAcknowledgedV1",
+   "app": "task_core",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "authorization_event_id",
+     "status": "pending"
+    },
+    {
+     "name": "custody_receipt_id",
+     "status": "pending"
+    },
+    {
+     "name": "expected_version",
+     "status": "pending"
+    },
+    {
+     "name": "lifecycle_version",
+     "status": "pending"
+    },
+    {
+     "name": "principal_id",
+     "status": "pending"
+    },
+    {
+     "name": "project_id",
+     "status": "pending"
+    },
+    {
+     "name": "task_id",
+     "status": "pending"
+    },
+    {
+     "name": "tenant_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "TaskStartedV1",
+   "app": "task_core",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "authorization_event_id",
+     "status": "pending"
+    },
+    {
+     "name": "expected_version",
+     "status": "pending"
+    },
+    {
+     "name": "lifecycle_version",
+     "status": "pending"
+    },
+    {
+     "name": "principal_id",
+     "status": "pending"
+    },
+    {
+     "name": "project_id",
+     "status": "pending"
+    },
+    {
+     "name": "task_id",
+     "status": "pending"
+    },
+    {
+     "name": "tenant_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "TaskSuggesterGrantedV1",
+   "app": "task_core",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "key_id",
+     "status": "pending"
+    },
+    {
+     "name": "principal_id",
+     "status": "pending"
+    },
+    {
+     "name": "project_id",
+     "status": "pending"
+    },
+    {
+     "name": "pubkey",
+     "status": "pending"
+    },
+    {
+     "name": "tenant_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "TaskSuggesterRevokedV1",
+   "app": "task_core",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "authorization_event_id",
+     "status": "pending"
+    },
+    {
+     "name": "project_id",
+     "status": "pending"
+    },
+    {
+     "name": "tenant_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "TaskSuggestionArtifactRecordedV1",
+   "app": "task_core",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "artifact_digest",
+     "status": "pending"
+    },
+    {
+     "name": "authorization_event_id",
+     "status": "pending"
+    },
+    {
+     "name": "principal_id",
+     "status": "pending"
+    },
+    {
+     "name": "project_id",
+     "status": "pending"
+    },
+    {
+     "name": "tenant_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "TaskSuggestionDeclinedV1",
+   "app": "task_core",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "authorization_event_id",
+     "status": "pending"
+    },
+    {
+     "name": "lifecycle_version",
+     "status": "pending"
+    },
+    {
+     "name": "principal_id",
+     "status": "pending"
+    },
+    {
+     "name": "project_id",
+     "status": "pending"
+    },
+    {
+     "name": "reason",
+     "status": "pending"
+    },
+    {
+     "name": "reason_receipt_id",
+     "status": "pending"
+    },
+    {
+     "name": "suggestion_event_id",
+     "status": "pending"
+    },
+    {
+     "name": "tenant_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "TaskSuggestionWithdrawnV1",
+   "app": "task_core",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "authorization_event_id",
+     "status": "pending"
+    },
+    {
+     "name": "principal_id",
+     "status": "pending"
+    },
+    {
+     "name": "project_id",
+     "status": "pending"
+    },
+    {
+     "name": "reason",
+     "status": "pending"
+    },
+    {
+     "name": "reason_receipt_id",
+     "status": "pending"
+    },
+    {
+     "name": "suggestion_event_id",
+     "status": "pending"
+    },
+    {
+     "name": "tenant_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "TaskTimingRevisedV1",
+   "app": "task_core",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "authorization_event_id",
+     "status": "pending"
+    },
+    {
+     "name": "expected_timing_version",
+     "status": "pending"
+    },
+    {
+     "name": "lifecycle_version",
+     "status": "pending"
+    },
+    {
+     "name": "principal_id",
+     "status": "pending"
+    },
+    {
+     "name": "project_id",
+     "status": "pending"
+    },
+    {
+     "name": "rationale",
+     "status": "pending"
+    },
+    {
+     "name": "rationale_receipt_id",
+     "status": "pending"
+    },
+    {
+     "name": "suggestion_event_id",
+     "status": "pending"
+    },
+    {
+     "name": "task_id",
+     "status": "pending"
+    },
+    {
+     "name": "tenant_id",
+     "status": "pending"
+    },
+    {
+     "name": "timing",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "TaskTodoAddedV1",
+   "app": "task_core",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "authorization_event_id",
+     "status": "pending"
+    },
+    {
+     "name": "depends_on",
+     "status": "pending"
+    },
+    {
+     "name": "principal_id",
+     "status": "pending"
+    },
+    {
+     "name": "project_id",
+     "status": "pending"
+    },
+    {
+     "name": "task_id",
+     "status": "pending"
+    },
+    {
+     "name": "tenant_id",
+     "status": "pending"
+    },
+    {
+     "name": "title",
+     "status": "pending"
+    },
+    {
+     "name": "todo_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "TaskTodoCompletedV1",
+   "app": "task_core",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "authorization_event_id",
+     "status": "pending"
+    },
+    {
+     "name": "expected_todo_version",
+     "status": "pending"
+    },
+    {
+     "name": "principal_id",
+     "status": "pending"
+    },
+    {
+     "name": "project_id",
+     "status": "pending"
+    },
+    {
+     "name": "task_id",
+     "status": "pending"
+    },
+    {
+     "name": "tenant_id",
+     "status": "pending"
+    },
+    {
+     "name": "todo_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "TaskTodoDroppedV1",
+   "app": "task_core",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "authorization_event_id",
+     "status": "pending"
+    },
+    {
+     "name": "expected_todo_version",
+     "status": "pending"
+    },
+    {
+     "name": "principal_id",
+     "status": "pending"
+    },
+    {
+     "name": "project_id",
+     "status": "pending"
+    },
+    {
+     "name": "reason",
+     "status": "pending"
+    },
+    {
+     "name": "task_id",
+     "status": "pending"
+    },
+    {
+     "name": "tenant_id",
+     "status": "pending"
+    },
+    {
+     "name": "todo_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "TaskTodoRevisedV1",
+   "app": "task_core",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "authorization_event_id",
+     "status": "pending"
+    },
+    {
+     "name": "depends_on",
+     "status": "pending"
+    },
+    {
+     "name": "expected_todo_version",
+     "status": "pending"
+    },
+    {
+     "name": "principal_id",
+     "status": "pending"
+    },
+    {
+     "name": "project_id",
+     "status": "pending"
+    },
+    {
+     "name": "task_id",
+     "status": "pending"
+    },
+    {
+     "name": "tenant_id",
+     "status": "pending"
+    },
+    {
+     "name": "title",
+     "status": "pending"
+    },
+    {
+     "name": "todo_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "TaskWorkflowInstantiatedV1",
+   "app": "task_core",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "authorization_event_id",
+     "status": "pending"
+    },
+    {
+     "name": "lifecycle_version",
+     "status": "pending"
+    },
+    {
+     "name": "principal_id",
+     "status": "pending"
+    },
+    {
+     "name": "project_id",
+     "status": "pending"
+    },
+    {
+     "name": "revision_event_id",
+     "status": "pending"
+    },
+    {
+     "name": "roadmap_key",
+     "status": "pending"
+    },
+    {
+     "name": "task_ids",
+     "status": "pending"
+    },
+    {
+     "name": "tenant_id",
+     "status": "pending"
+    },
+    {
+     "name": "workflow_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "TenderAccepted",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "authorization_item_id",
+     "status": "pending"
+    },
+    {
+     "name": "basis",
+     "status": "pending"
+    },
+    {
+     "name": "entity_id",
+     "status": "pending"
+    },
+    {
+     "name": "envelope_version",
+     "status": "pending"
+    },
+    {
+     "name": "member_id",
+     "status": "pending"
+    },
+    {
+     "name": "tender_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "TenderDeclined",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "authorization_item_id",
+     "status": "pending"
+    },
+    {
+     "name": "basis",
+     "status": "pending"
+    },
+    {
+     "name": "entity_id",
+     "status": "pending"
+    },
+    {
+     "name": "envelope_version",
+     "status": "pending"
+    },
+    {
+     "name": "member_id",
+     "status": "pending"
+    },
+    {
+     "name": "tender_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "TenderParsed",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "entity_id",
+     "status": "pending"
+    },
+    {
+     "name": "fields",
+     "status": "pending"
+    },
+    {
+     "name": "grade",
+     "status": "pending"
+    },
+    {
+     "name": "member_id",
+     "status": "pending"
+    },
+    {
+     "name": "raw_ref",
+     "status": "pending"
+    },
+    {
+     "name": "tender_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "TenderReceived",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "entity_id",
+     "status": "pending"
+    },
+    {
+     "name": "member_id",
+     "status": "pending"
+    },
+    {
+     "name": "raw_ref",
+     "status": "pending"
+    },
+    {
+     "name": "tender_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "TestProjectionEvent",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "amount_minor",
+     "status": "pending"
+    },
+    {
+     "name": "note",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "ThroughputRecorded",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "component",
+     "status": "pending"
+    },
+    {
+     "name": "entity_id",
+     "status": "pending"
+    },
+    {
+     "name": "member_id",
+     "status": "pending"
+    },
+    {
+     "name": "occurred_ms",
+     "status": "pending"
+    },
+    {
+     "name": "source_ref",
+     "status": "pending"
+    },
+    {
+     "name": "units",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "ThroughputRuleActivated",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "note",
+     "status": "pending"
+    },
+    {
+     "name": "params",
+     "status": "pending"
+    },
+    {
+     "name": "rule_id",
+     "status": "pending"
+    }
+   ]
+  }
+ ],
+ "modules": [
+  {
+   "module": "BizOpsKB.Catalog",
+   "app": "bizops_kb",
+   "path": "apps/bizops_kb/lib/bizops_kb/catalog.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "CoopSubstrate.Feed",
+   "app": "coop_substrate",
+   "path": "apps/coop_substrate/lib/coop_substrate/feed.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "CoopSubstrate.Feed.Access",
+   "app": "coop_substrate",
+   "path": "apps/coop_substrate/lib/coop_substrate/feed/access.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "CoopSubstrate.Log.Head",
+   "app": "coop_substrate",
+   "path": "apps/coop_substrate/lib/coop_substrate/log.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "CoopSubstrate.Protocol.Envelope",
+   "app": "coop_substrate",
+   "path": "apps/coop_substrate/lib/coop_substrate/protocol/envelope.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "Dispatch.Access.Actor",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch/access/actor.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "Dispatch.Accounts.Changes.IncrementVersion",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch/accounts/changes/increment_version.ex",
+   "shapes": [
+    "ash_resource"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "Dispatch.Accounts.Contact",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch/accounts/contact.ex",
+   "shapes": [
+    "ash_resource"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "Dispatch.Accounts.Device",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch/accounts/device.ex",
+   "shapes": [
+    "ash_resource"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "Dispatch.Accounts.Organization",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch/accounts/organization.ex",
+   "shapes": [
+    "ash_resource"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "Dispatch.Accounts.OrganizationMembership",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch/accounts/organization_membership.ex",
+   "shapes": [
+    "ash_resource"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "Dispatch.Accounts.Participant",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch/accounts/participant.ex",
+   "shapes": [
+    "ash_resource"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "Dispatch.Accounts.RoleAssignment",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch/accounts/role_assignment.ex",
+   "shapes": [
+    "ash_resource"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "Dispatch.Accounts.RoleDefinition",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch/accounts/role_definition.ex",
+   "shapes": [
+    "ash_resource"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "Dispatch.Accounts.User",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch/accounts/user.ex",
+   "shapes": [
+    "ash_resource"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "Dispatch.Accounts.Validations.AllowedProfileModule",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch/accounts/validations/allowed_profile_module.ex",
+   "shapes": [
+    "ash_resource"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "Dispatch.Accounts.Validations.KnownCapabilities",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch/accounts/validations/known_capabilities.ex",
+   "shapes": [
+    "ash_resource"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "Dispatch.Accounts.Validations.KnownConstraints",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch/accounts/validations/known_constraints.ex",
+   "shapes": [
+    "ash_resource"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "Dispatch.Accounts.Validations.ScopeShape",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch/accounts/validations/scope_shape.ex",
+   "shapes": [
+    "ash_resource"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "Dispatch.Accounts.Validations.SelfServicePrincipal",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch/accounts/validations/self_service_principal.ex",
+   "shapes": [
+    "ash_resource"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "Dispatch.Agent.InputEvent",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch/agent/structs.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "Dispatch.Agent.Session",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch/agent/structs.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "Dispatch.Agent.SessionRequest",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch/agent/structs.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "Dispatch.Agent.Stream",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch/agent/structs.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "Dispatch.Agent.StreamRequest",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch/agent/structs.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "Dispatch.Agent.ToolCall",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch/agent/structs.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "Dispatch.Agent.TurnRequest",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch/agent/structs.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "Dispatch.Agent.TurnResult",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch/agent/structs.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "Dispatch.Audit.AuditEvent",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch/audit/audit_event.ex",
+   "shapes": [
+    "ash_resource"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "Dispatch.Audit.Changes.ChainHash",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch/audit/changes/chain_hash.ex",
+   "shapes": [
+    "ash_resource"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "Dispatch.Comms.AnswerPlan",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch/comms/structs.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "Dispatch.Comms.CallReceipt",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch/comms/structs.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "Dispatch.Comms.InboundCall",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch/comms/structs.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "Dispatch.Comms.InboundMessage",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch/comms/structs.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "Dispatch.Comms.OutboundCall",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch/comms/structs.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "Dispatch.Comms.OutboundMessage",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch/comms/structs.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "Dispatch.Comms.ProviderEvent",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch/comms/structs.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "Dispatch.Comms.SendReceipt",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch/comms/structs.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "Dispatch.Communications.ActionProposal",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch/communications/action_proposal.ex",
+   "shapes": [
+    "ash_resource"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "Dispatch.Communications.Conversation",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch/communications/conversation.ex",
+   "shapes": [
+    "ash_resource"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "Dispatch.Fleet.Assignment",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch/fleet/assignment.ex",
+   "shapes": [
+    "ash_resource"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "Dispatch.Fleet.AssignmentContact",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch/fleet/assignment_contact.ex",
+   "shapes": [
+    "ash_resource"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "Dispatch.Fleet.Changes.CloseLocationConsents",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch/fleet/changes/close_location_consents.ex",
+   "shapes": [
+    "ash_resource"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "Dispatch.Fleet.Changes.DeriveOperatorExclusivity",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch/fleet/changes/derive_operator_exclusivity.ex",
+   "shapes": [
+    "ash_resource"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "Dispatch.Fleet.Changes.GuardAssignmentTransition",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch/fleet/changes/guard_assignment_transition.ex",
+   "shapes": [
+    "ash_resource"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "Dispatch.Fleet.Changes.RecordPartnerContribution",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch/fleet/changes/record_partner_contribution.ex",
+   "shapes": [
+    "ash_resource"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "Dispatch.Fleet.DocumentReference",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch/fleet/document_reference.ex",
+   "shapes": [
+    "ash_resource"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "Dispatch.Fleet.Load",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch/fleet/load.ex",
+   "shapes": [
+    "ash_resource"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "Dispatch.Fleet.LoadParty",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch/fleet/load_party.ex",
+   "shapes": [
+    "ash_resource"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "Dispatch.Fleet.Stop",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch/fleet/stop.ex",
+   "shapes": [
+    "ash_resource"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "Dispatch.Fleet.StopParty",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch/fleet/stop_party.ex",
+   "shapes": [
+    "ash_resource"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "Dispatch.Fleet.Trailer",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch/fleet/trailer.ex",
+   "shapes": [
+    "ash_resource"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "Dispatch.Fleet.Validations.CurrencyWithAmount",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch/fleet/validations/currency_with_amount.ex",
+   "shapes": [
+    "ash_resource"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "Dispatch.Fleet.Validations.WindowOrder",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch/fleet/validations/window_order.ex",
+   "shapes": [
+    "ash_resource"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "Dispatch.Fleet.Vehicle",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch/fleet/vehicle.ex",
+   "shapes": [
+    "ash_resource"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "Dispatch.Geo.AddressCandidate",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch/geo/structs.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "Dispatch.Geo.Coordinate",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch/geo/structs.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "Dispatch.Geo.MatrixRequest",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch/geo/structs.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "Dispatch.Geo.MatrixResult",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch/geo/structs.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "Dispatch.Geo.RouteRequest",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch/geo/structs.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "Dispatch.Geo.RouteResult",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch/geo/structs.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "Dispatch.Idempotency.Record",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch/idempotency/record.ex",
+   "shapes": [
+    "ecto_schema"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "Dispatch.Operations.ConsentGrant",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch/operations/consent_grant.ex",
+   "shapes": [
+    "ash_resource"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "Dispatch.Operations.LocationSample",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch/operations/location_sample.ex",
+   "shapes": [
+    "ash_resource"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "Dispatch.Operations.ParticipantStatusEvent",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch/operations/participant_status_event.ex",
+   "shapes": [
+    "ash_resource"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "Dispatch.Operations.StopReadinessEvent",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch/operations/stop_readiness_event.ex",
+   "shapes": [
+    "ash_resource"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "Dispatch.Operations.Validations.ReferencedRows",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch/operations/validations/referenced_rows.ex",
+   "shapes": [
+    "ash_resource"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "Dispatch.Operations.Validations.StatusDeclaration",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch/operations/validations/status_declaration.ex",
+   "shapes": [
+    "ash_resource"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "Dispatch.Outbox.Event",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch/outbox/event.ex",
+   "shapes": [
+    "ecto_schema"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "DispatchWeb.Schemas.BoardLoad",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch_web/schemas/operations.ex",
+   "shapes": [
+    "openapi_schema"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "DispatchWeb.Schemas.BoardLoadList",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch_web/schemas/operations.ex",
+   "shapes": [
+    "openapi_schema"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "DispatchWeb.Schemas.BoardStop",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch_web/schemas/operations.ex",
+   "shapes": [
+    "openapi_schema"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "DispatchWeb.Schemas.BoardTrip",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch_web/schemas/operations.ex",
+   "shapes": [
+    "openapi_schema"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "DispatchWeb.Schemas.CapabilityDocumentResponse",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch_web/schemas/role_capabilities.ex",
+   "shapes": [
+    "openapi_schema"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "DispatchWeb.Schemas.CurrentStatus",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch_web/schemas/status_events.ex",
+   "shapes": [
+    "openapi_schema"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "DispatchWeb.Schemas.DependenciesResponse",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch_web/schemas/health.ex",
+   "shapes": [
+    "openapi_schema"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "DispatchWeb.Schemas.DeviceRegistration",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch_web/schemas/devices.ex",
+   "shapes": [
+    "openapi_schema"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "DispatchWeb.Schemas.DeviceRegistrationRequest",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch_web/schemas/devices.ex",
+   "shapes": [
+    "openapi_schema"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "DispatchWeb.Schemas.Fleet",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch_web/schemas/operations.ex",
+   "shapes": [
+    "openapi_schema"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "DispatchWeb.Schemas.HealthCheck",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch_web/schemas/health.ex",
+   "shapes": [
+    "openapi_schema"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "DispatchWeb.Schemas.LivenessResponse",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch_web/schemas/health.ex",
+   "shapes": [
+    "openapi_schema"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "DispatchWeb.Schemas.LoadInput",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch_web/schemas/operations.ex",
+   "shapes": [
+    "openapi_schema"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "DispatchWeb.Schemas.LocationConsent",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch_web/schemas/locations.ex",
+   "shapes": [
+    "openapi_schema"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "DispatchWeb.Schemas.LocationConsentRequest",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch_web/schemas/locations.ex",
+   "shapes": [
+    "openapi_schema"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "DispatchWeb.Schemas.LocationDemandPolicy",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch_web/schemas/locations.ex",
+   "shapes": [
+    "openapi_schema"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "DispatchWeb.Schemas.LocationSampleBatch",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch_web/schemas/locations.ex",
+   "shapes": [
+    "openapi_schema"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "DispatchWeb.Schemas.LocationSampleItem",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch_web/schemas/locations.ex",
+   "shapes": [
+    "openapi_schema"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "DispatchWeb.Schemas.LocationSampleResults",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch_web/schemas/locations.ex",
+   "shapes": [
+    "openapi_schema"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "DispatchWeb.Schemas.MobileAuthorizeRequest",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch_web/schemas/mobile.ex",
+   "shapes": [
+    "openapi_schema"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "DispatchWeb.Schemas.MobileAuthorizeResponse",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch_web/schemas/mobile.ex",
+   "shapes": [
+    "openapi_schema"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "DispatchWeb.Schemas.MobileChallengeResponse",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch_web/schemas/mobile.ex",
+   "shapes": [
+    "openapi_schema"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "DispatchWeb.Schemas.MobileCodeResponse",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch_web/schemas/mobile.ex",
+   "shapes": [
+    "openapi_schema"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "DispatchWeb.Schemas.MobileDeviceResponse",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch_web/schemas/mobile.ex",
+   "shapes": [
+    "openapi_schema"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "DispatchWeb.Schemas.MobileEnrolmentRequest",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch_web/schemas/mobile.ex",
+   "shapes": [
+    "openapi_schema"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "DispatchWeb.Schemas.MobileProofRequest",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch_web/schemas/mobile.ex",
+   "shapes": [
+    "openapi_schema"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "DispatchWeb.Schemas.MobileRegisterRequest",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch_web/schemas/mobile.ex",
+   "shapes": [
+    "openapi_schema"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "DispatchWeb.Schemas.MobileTokenRequest",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch_web/schemas/mobile.ex",
+   "shapes": [
+    "openapi_schema"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "DispatchWeb.Schemas.MobileTokenResponse",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch_web/schemas/mobile.ex",
+   "shapes": [
+    "openapi_schema"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "DispatchWeb.Schemas.PartnerProposalRequest",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch_web/schemas/partners.ex",
+   "shapes": [
+    "openapi_schema"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "DispatchWeb.Schemas.PartnerReadinessRequest",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch_web/schemas/partners.ex",
+   "shapes": [
+    "openapi_schema"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "DispatchWeb.Schemas.PartnerReceipt",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch_web/schemas/partners.ex",
+   "shapes": [
+    "openapi_schema"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "DispatchWeb.Schemas.PartnerReferenceRequest",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch_web/schemas/partners.ex",
+   "shapes": [
+    "openapi_schema"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "DispatchWeb.Schemas.PartnerSubmission",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch_web/schemas/partners.ex",
+   "shapes": [
+    "openapi_schema"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "DispatchWeb.Schemas.Problem",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch_web/schemas/health.ex",
+   "shapes": [
+    "openapi_schema"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "DispatchWeb.Schemas.ReadinessResponse",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch_web/schemas/health.ex",
+   "shapes": [
+    "openapi_schema"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "DispatchWeb.Schemas.RoleAssignmentChoice",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch_web/schemas/role_capabilities.ex",
+   "shapes": [
+    "openapi_schema"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "DispatchWeb.Schemas.RoleAssignmentList",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch_web/schemas/role_capabilities.ex",
+   "shapes": [
+    "openapi_schema"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "DispatchWeb.Schemas.StatusEvent",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch_web/schemas/status_events.ex",
+   "shapes": [
+    "openapi_schema"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "DispatchWeb.Schemas.StatusEventRequest",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch_web/schemas/status_events.ex",
+   "shapes": [
+    "openapi_schema"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "DispatchWeb.Schemas.StatusEventResponse",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch_web/schemas/status_events.ex",
+   "shapes": [
+    "openapi_schema"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "DispatchWeb.Schemas.StopInput",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch_web/schemas/operations.ex",
+   "shapes": [
+    "openapi_schema"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "DispatchWeb.Schemas.Trip",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch_web/schemas/trips.ex",
+   "shapes": [
+    "openapi_schema"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "DispatchWeb.Schemas.TripInput",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch_web/schemas/operations.ex",
+   "shapes": [
+    "openapi_schema"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "DispatchWeb.Schemas.TripList",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch_web/schemas/trips.ex",
+   "shapes": [
+    "openapi_schema"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "DispatchWeb.Schemas.TripTransition",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch_web/schemas/operations.ex",
+   "shapes": [
+    "openapi_schema"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "DispatchWeb.Streams.LocationDemand",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch_web/streams/location_demand.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "DispatchWeb.Streams.Locations",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch_web/streams/locations.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "DispatchWeb.Streams.Operations",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch_web/streams/operations.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "DispatchWeb.Streams.Participant",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch_web/streams/participant.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "DispatchWeb.ViewModels.FactSummary",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch_web/view_models/fact_summary.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "DispatchWeb.ViewModels.OperationsParticipantView",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch_web/view_models/operations_participant_view.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "DispatchWeb.ViewModels.OperationsView",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch_web/view_models/operations_view.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "DispatchWeb.ViewModels.PartnerLoadView",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch_web/view_models/partner_load_view.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "DispatchWeb.ViewModels.PartnerStopView",
+   "app": "dispatch",
+   "path": "apps/dispatch/lib/dispatch_web/view_models/partner_stop_view.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "Keel.Asset",
+   "app": "keel",
+   "path": "apps/keel/lib/keel/primitives.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "Keel.Body",
+   "app": "keel",
+   "path": "apps/keel/lib/keel/primitives.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "Keel.Class",
+   "app": "keel",
+   "path": "apps/keel/lib/keel/primitives.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "Keel.Interval",
+   "app": "keel",
+   "path": "apps/keel/lib/keel/interval.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "Keel.Line",
+   "app": "keel",
+   "path": "apps/keel/lib/keel/primitives.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "Keel.Org",
+   "app": "keel",
+   "path": "apps/keel/lib/keel/org.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "Keel.Ownership.Partition",
+   "app": "keel",
+   "path": "apps/keel/lib/keel/ownership.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "Keel.Ownership.Transfer",
+   "app": "keel",
+   "path": "apps/keel/lib/keel/ownership.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "Keel.Party",
+   "app": "keel",
+   "path": "apps/keel/lib/keel/primitives.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "Keel.Role",
+   "app": "keel",
+   "path": "apps/keel/lib/keel/primitives.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "Keel.Seat",
+   "app": "keel",
+   "path": "apps/keel/lib/keel/primitives.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "Keel.Stake",
+   "app": "keel",
+   "path": "apps/keel/lib/keel/primitives.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "Keel.Unit",
+   "app": "keel",
+   "path": "apps/keel/lib/keel/primitives.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "RestaurantHost.Restaurant",
+   "app": "restaurant_host",
+   "path": "apps/restaurant_host/lib/restaurant_host/restaurant.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "ScfCore.Entry",
+   "app": "scf_core",
+   "path": "apps/scf_core/lib/scf_core/entry.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "ScfCore.Ledger",
+   "app": "scf_core",
+   "path": "apps/scf_core/lib/scf_core/ledger.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "ScfCore.SignedProjection",
+   "app": "scf_core",
+   "path": "apps/scf_core/lib/scf_core/signed_projection.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "SpruceGoose.Accounts.Token",
+   "app": "spruce_goose",
+   "path": "apps/spruce_goose/lib/spruce_goose/accounts/token.ex",
+   "shapes": [
+    "ash_resource"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "SpruceGoose.Accounts.User",
+   "app": "spruce_goose",
+   "path": "apps/spruce_goose/lib/spruce_goose/accounts/user.ex",
+   "shapes": [
+    "ash_resource"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "SpruceGoose.Actors.Actor",
+   "app": "spruce_goose",
+   "path": "apps/spruce_goose/lib/spruce_goose/actors/actor.ex",
+   "shapes": [
+    "ash_resource"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "SpruceGoose.Actors.Grant",
+   "app": "spruce_goose",
+   "path": "apps/spruce_goose/lib/spruce_goose/actors/grant.ex",
+   "shapes": [
+    "ash_resource"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "SpruceGoose.Kernel.CertifiedEvent",
+   "app": "spruce_goose",
+   "path": "apps/spruce_goose/lib/spruce_goose/kernel/certified_event.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "SpruceGoose.Kernel.Constitution.Authorization",
+   "app": "spruce_goose",
+   "path": "apps/spruce_goose/lib/spruce_goose/kernel/constitution.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "SpruceGoose.Kernel.Constitution.Claim",
+   "app": "spruce_goose",
+   "path": "apps/spruce_goose/lib/spruce_goose/kernel/constitution.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "SpruceGoose.Kernel.Constitution.EffectIntent",
+   "app": "spruce_goose",
+   "path": "apps/spruce_goose/lib/spruce_goose/kernel/constitution.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "SpruceGoose.Kernel.Constitution.Evidence",
+   "app": "spruce_goose",
+   "path": "apps/spruce_goose/lib/spruce_goose/kernel/constitution.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "SpruceGoose.Kernel.Constitution.Grant",
+   "app": "spruce_goose",
+   "path": "apps/spruce_goose/lib/spruce_goose/kernel/constitution.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "SpruceGoose.Kernel.Constitution.Justification",
+   "app": "spruce_goose",
+   "path": "apps/spruce_goose/lib/spruce_goose/kernel/constitution.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "SpruceGoose.Kernel.Constitution.Norm",
+   "app": "spruce_goose",
+   "path": "apps/spruce_goose/lib/spruce_goose/kernel/constitution.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "SpruceGoose.Kernel.Constitution.OntologyVersion",
+   "app": "spruce_goose",
+   "path": "apps/spruce_goose/lib/spruce_goose/kernel/constitution.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "SpruceGoose.Kernel.Constitution.Path",
+   "app": "spruce_goose",
+   "path": "apps/spruce_goose/lib/spruce_goose/kernel/constitution.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "SpruceGoose.Kernel.Constitution.Proposition",
+   "app": "spruce_goose",
+   "path": "apps/spruce_goose/lib/spruce_goose/kernel/constitution.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "SpruceGoose.Kernel.Constitution.Resolution",
+   "app": "spruce_goose",
+   "path": "apps/spruce_goose/lib/spruce_goose/kernel/constitution.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "SpruceGoose.Kernel.Constitution.RootSet",
+   "app": "spruce_goose",
+   "path": "apps/spruce_goose/lib/spruce_goose/kernel/constitution.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "SpruceGoose.Kernel.ContentID",
+   "app": "spruce_goose",
+   "path": "apps/spruce_goose/lib/spruce_goose/kernel/content_id.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "SpruceGoose.Kernel.Memory.ArtifactStore",
+   "app": "spruce_goose",
+   "path": "apps/spruce_goose/lib/spruce_goose/kernel/memory/artifact_store.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "SpruceGoose.Kernel.Memory.EventLedger",
+   "app": "spruce_goose",
+   "path": "apps/spruce_goose/lib/spruce_goose/kernel/memory/event_ledger.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "SpruceGoose.Kernel.Postgres.EventLedger",
+   "app": "spruce_goose",
+   "path": "apps/spruce_goose/lib/spruce_goose/kernel/postgres/event_ledger.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "SpruceGoose.Ledger.ImportReceipt",
+   "app": "spruce_goose",
+   "path": "apps/spruce_goose/lib/spruce_goose/ledger/import_receipt.ex",
+   "shapes": [
+    "ecto_schema"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "SpruceGoose.Outbox.Event",
+   "app": "spruce_goose",
+   "path": "apps/spruce_goose/lib/spruce_goose/outbox/event.ex",
+   "shapes": [
+    "ecto_schema"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "SpruceGoose.Workflows.BlueprintRevision",
+   "app": "spruce_goose",
+   "path": "apps/spruce_goose/lib/spruce_goose/workflows/blueprint_revision.ex",
+   "shapes": [
+    "ash_resource"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "SpruceGoose.Workflows.Definition",
+   "app": "spruce_goose",
+   "path": "apps/spruce_goose/lib/spruce_goose/workflows/definition.ex",
+   "shapes": [
+    "ash_resource"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "SpruceGoose.Workflows.Dependency",
+   "app": "spruce_goose",
+   "path": "apps/spruce_goose/lib/spruce_goose/workflows/dependency.ex",
+   "shapes": [
+    "ash_resource"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "SpruceGoose.Workflows.Project",
+   "app": "spruce_goose",
+   "path": "apps/spruce_goose/lib/spruce_goose/workflows/project.ex",
+   "shapes": [
+    "ash_resource"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "SpruceGoose.Workflows.Revision",
+   "app": "spruce_goose",
+   "path": "apps/spruce_goose/lib/spruce_goose/workflows/revision.ex",
+   "shapes": [
+    "ash_resource"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "SpruceGoose.Workflows.Roadmap",
+   "app": "spruce_goose",
+   "path": "apps/spruce_goose/lib/spruce_goose/workflows/roadmap.ex",
+   "shapes": [
+    "ash_resource"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "SpruceGoose.Workflows.Task",
+   "app": "spruce_goose",
+   "path": "apps/spruce_goose/lib/spruce_goose/workflows/task.ex",
+   "shapes": [
+    "ash_resource"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "SpruceGoose.Workflows.TaskDefinition",
+   "app": "spruce_goose",
+   "path": "apps/spruce_goose/lib/spruce_goose/workflows/task_definition.ex",
+   "shapes": [
+    "ash_resource"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "SpruceGoose.Workflows.Todo",
+   "app": "spruce_goose",
+   "path": "apps/spruce_goose/lib/spruce_goose/workflows/todo.ex",
+   "shapes": [
+    "ash_resource"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "SpruceGoose.Workflows.TodoDependency",
+   "app": "spruce_goose",
+   "path": "apps/spruce_goose/lib/spruce_goose/workflows/todo_dependency.ex",
+   "shapes": [
+    "ash_resource"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "SpruceGoose.Workflows.Workflow",
+   "app": "spruce_goose",
+   "path": "apps/spruce_goose/lib/spruce_goose/workflows/workflow.ex",
+   "shapes": [
+    "ash_resource"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "TaskCore.Event",
+   "app": "task_core",
+   "path": "apps/task_core/lib/task_core/event.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  }
+ ],
+ "applications_without_discovered_schema": [
+  {
+   "app": "agent_core",
+   "status": "pending"
+  },
+  {
+   "app": "agent_ops_store",
+   "status": "pending"
+  },
+  {
+   "app": "barter_core",
+   "status": "pending"
+  },
+  {
+   "app": "biz_kit_cluster",
+   "status": "pending"
+  },
+  {
+   "app": "biz_kit_composition",
+   "status": "pending"
+  },
+  {
+   "app": "biz_kit_extension",
+   "status": "pending"
+  },
+  {
+   "app": "biz_kit_identity",
+   "status": "pending"
+  },
+  {
+   "app": "commerce_core",
+   "status": "pending"
+  },
+  {
+   "app": "federation_core",
+   "status": "pending"
+  },
+  {
+   "app": "federation_service",
+   "status": "pending"
+  },
+  {
+   "app": "fulfillment_core",
+   "status": "pending"
+  },
+  {
+   "app": "group_buy_core",
+   "status": "pending"
+  },
+  {
+   "app": "hawala_capability",
+   "status": "pending"
+  },
+  {
+   "app": "inventory_core",
+   "status": "pending"
+  },
+  {
+   "app": "marketing_core",
+   "status": "pending"
+  },
+  {
+   "app": "order_core",
+   "status": "pending"
+  },
+  {
+   "app": "procurement_host",
+   "status": "pending"
+  },
+  {
+   "app": "proof_bank_core",
+   "status": "pending"
+  },
+  {
+   "app": "research_core",
+   "status": "pending"
+  },
+  {
+   "app": "sales_core",
+   "status": "pending"
+  },
+  {
+   "app": "school_ops",
+   "status": "pending"
+  },
+  {
+   "app": "task_host",
+   "status": "pending"
+  }
+ ]
+}
