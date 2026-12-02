@@ -18,7 +18,7 @@
 #assistant-root .openui-agent-thread-scroll-area--user-message-anchor .openui-agent-thread-messages > *:last-child { min-height: auto; }
 .assistant-panel { height: 100%; }
 .bk-table { table-layout: fixed; }
-.bk-table td { overflow-wrap: anywhere; }
+.bk-table td { overflow-wrap: break-word; }
 .bk-caption { margin: 0 0 .3rem; font-size: 1rem; }
 .bk-expandable { padding: 0; }
 .bk-metric-toggle { all: unset; display: grid; gap: .1rem; padding: .6rem .8rem; cursor: pointer; width: 100%; box-sizing: border-box; }
