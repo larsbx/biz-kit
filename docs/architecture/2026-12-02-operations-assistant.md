@@ -102,6 +102,33 @@ change has no direct signed form (reschedules go through suggestions). The
 chat can show the bridge's unsigned due-date preview, but cannot prefill
 one. That form is the next obligation if wanted.
 
+## Click to expand
+
+On the page and in the chat, numbers and tasks expand when clicked. The data
+behind each expansion comes from the snapshot the page already holds
+(`drilldown.js`); no endpoint is added.
+
+- **Summary numbers** (On your radar today, Past due, Awaiting review) list
+  the tasks they count. `metricMembers` uses the same rule (`METRICS`) as the
+  count, so the list and the number always agree.
+- **Task cards**, and tasks in those lists, open into:
+  - facts (state, timing, stage, version, definition of done);
+  - todos, with what each still waits on;
+  - predecessors;
+  - next actions: Open task, plus the project page's own Cancel…, Send
+    back… and Add todo…, which are signed there;
+  - **Ask the assistant**, which posts a question about the task to the
+    chat as the person's next message.
+- **Workflow cards** list their steps.
+- **In the chat**, a `Metric` may carry the `TaskRow`s it counts (a new
+  optional `tasks` prop, checked by the gate like any other list) and expands
+  into them. A `TaskRow` expands into **Show on page**, which opens the
+  task's card in the All work tile (a third admitted request, `focus-task`),
+  and **Ask about this**.
+
+What is open is a set kept across the page's 15-second refresh, and focus
+returns to the toggle that was used.
+
 ## Browser island and supply chain
 
 `assets/assistant` pins exact versions: `@openuidev/react-ui` and

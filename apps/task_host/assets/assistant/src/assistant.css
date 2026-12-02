@@ -19,3 +19,16 @@
 .assistant-panel { height: 100%; }
 .bk-table { table-layout: fixed; }
 .bk-table td { overflow-wrap: anywhere; }
+.bk-caption { margin: 0 0 .3rem; font-size: 1rem; }
+.bk-expandable { padding: 0; }
+.bk-metric-toggle { all: unset; display: grid; gap: .1rem; padding: .6rem .8rem; cursor: pointer; width: 100%; box-sizing: border-box; }
+.bk-metric-toggle strong { font-size: 1.4rem; }
+.bk-more { color: #2a5bd7; font-size: .85rem; }
+.bk-metric-toggle:focus-visible, .bk-row-toggle:focus-visible { outline: 2px solid #1b3f99; outline-offset: 2px; border-radius: .3rem; }
+.bk-expandable .bk-table { margin: 0 .8rem .6rem; width: calc(100% - 1.6rem); }
+.bk-row-toggle { all: unset; cursor: pointer; color: inherit; text-decoration: underline dotted; text-underline-offset: 3px; }
+.bk-row-toggle[aria-expanded="true"] { font-weight: 600; }
+.bk-row-detail td { background: #f3f6fb; }
+.bk-row-detail td { display: table-cell; }
+.bk-row-detail .bk-open { margin: .3rem .4rem .3rem 0; }
+.bk-row-detail .bk-note { display: block; margin-bottom: .2rem; }

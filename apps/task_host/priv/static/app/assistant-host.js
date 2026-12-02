@@ -1,8 +1,9 @@
 // The Operations page's side of the assistant (docs/architecture/2026-12-02-operations-assistant.md).
-// The chat island asks; this module decides. It admits exactly two requests:
+// The chat island asks; this module decides. It admits two requests that act:
 // open one of the page's own sections, or hand one command's text to the
 // task's project page, where the person reviews and signs it. Nothing here
-// submits a command, and a request of any other shape is ignored.
+// submits a command, and a request of any other shape is ignored. A third,
+// focus-task, expands a task's card on the page (drilldown.js).
 export const ACTION_EVENT = "bizkit:assistant-action";
 export const CONTEXT_EVENT = "bizkit:assistant-context";
 export const PREFILL_KEY = "biz-kit.assistant.prefill.v1";
@@ -24,6 +25,9 @@ const exact = (o, keys) => o && typeof o === "object" && Object.keys(o).sort().j
 export function admit(detail, workspace, now) {
   if (exact(detail, ["type", "section"]) && detail.type === "open-section" && SECTIONS.has(detail.section))
     return { kind: "open", section: detail.section };
+  if (exact(detail, ["type", "task_id"]) && detail.type === "focus-task" &&
+      typeof detail.task_id === "string" && IDENTIFIER.test(detail.task_id))
+    return { kind: "focus", task_id: detail.task_id };
   if (
     exact(detail, ["type", "task_id", "action", "text"]) && detail.type === "prefill" &&
     typeof detail.task_id === "string" && IDENTIFIER.test(detail.task_id) &&
@@ -42,11 +46,12 @@ export function admit(detail, workspace, now) {
 }
 
 /** Wires the island's requests to the page. */
-export function connect({ root, tiles, selected, projectLink, storage = sessionStorage, go = (href) => location.assign(href) }) {
+export function connect({ root, tiles, selected, projectLink, focusTask = () => false, storage = sessionStorage, go = (href) => location.assign(href) }) {
   root.addEventListener(ACTION_EVENT, (event) => {
     const workspace = selected();
     const admitted = admit(event.detail, workspace, Date.now());
     if (admitted?.kind === "open") tiles.open(admitted.section);
+    if (admitted?.kind === "focus") focusTask(admitted.task_id);
     if (admitted?.kind === "prefill") {
       storage.setItem(PREFILL_KEY, JSON.stringify(admitted.record));
       go(projectLink(workspace, admitted.record.task_id));

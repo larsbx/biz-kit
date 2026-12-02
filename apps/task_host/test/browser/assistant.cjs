@@ -35,9 +35,33 @@ const say = obj => process.stdout.write(JSON.stringify(obj) + '\n');
     assert.equal(await tile.locator('script, iframe, a[href^="http"]').count(), 0);
     if (screenshot) await page.screenshot({ path: screenshot });
 
+    // A number in the chat expands into the tasks it counts.
+    await tile.locator('.bk-metric-toggle').click();
+    await tile.locator('.bk-expandable .bk-table', { hasText: 'Chase late invoice' }).waitFor();
+
+    // A task row expands; "Show on page" opens All work with that card's details.
+    await tile.locator('.bk-row-toggle', { hasText: 'Task release' }).click();
+    await tile.getByRole('button', { name: 'Show on page' }).click();
+    const all = page.locator('[data-section="view-all"]');
+    await all.waitFor({ state: 'visible' });
+    await all.locator('.task-card .drill', { hasText: 'Open task' }).first().waitFor();
+
+    // A number on the page expands into its tasks, a task into details and
+    // next steps, and "Ask the assistant" asks the chat as the person.
+    const overdue = page.locator('#metric-overdue').locator('..');
+    await overdue.locator('.drill-toggle').click();
+    await overdue.locator('.drill-row', { hasText: 'Chase late invoice' }).click();
+    const detail = overdue.locator('.drill');
+    await detail.locator('dt', { hasText: 'State' }).waitFor();
+    assert.equal(await detail.locator('a', { hasText: 'Open task' }).count(), 1);
+    assert.equal(await detail.locator('a', { hasText: 'Cancel… in the project' }).count(), 1);
+    await detail.getByRole('button', { name: 'Ask the assistant' }).click();
+    await tile.getByText('It is a day late.').waitFor({ timeout: 20_000 });
+    if (screenshot) await page.screenshot({ path: screenshot.replace(/\.png$/, '-expanded.png') });
+
     // OpenSection opens the page's own section.
     await page.evaluate(() => document.querySelector('[data-section="overdue"]')?.setAttribute('data-was-hidden', String(document.querySelector('[data-section="overdue"]').hidden)));
-    await tile.locator('.bk-open').click();
+    await tile.getByRole('button', { name: 'Show past-due work' }).click();
     await page.locator('[data-section="overdue"]').waitFor({ state: 'visible' });
 
     // Prefill hands the text to the project page; nothing is submitted.

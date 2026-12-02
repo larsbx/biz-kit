@@ -34,6 +34,7 @@ defmodule TaskHost.Web.AppController do
     "project-tiles.js" => "text/javascript",
     "assistant-host.js" => "text/javascript",
     "prefill.js" => "text/javascript",
+    "drilldown.js" => "text/javascript",
     "assistant.js" => "text/javascript",
     "assistant.css" => "text/css"
   }

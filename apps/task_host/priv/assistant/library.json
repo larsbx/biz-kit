@@ -16,11 +16,12 @@
     },
     {
       "name": "Metric",
-      "description": "One figure with its label, and an optional note.",
+      "description": "One figure with its label, an optional note, and optionally the task rows it counts (shown when the figure is clicked).",
       "props": [
         { "name": "label", "type": "string" },
         { "name": "value", "type": "string" },
-        { "name": "note", "type": { "optional": "string" } }
+        { "name": "note", "type": { "optional": "string" } },
+        { "name": "tasks", "type": { "optional": { "list": ["TaskRow"] } } }
       ]
     },
     {
@@ -33,7 +34,7 @@
     },
     {
       "name": "TaskRow",
-      "description": "One task: its task_id, title and state exactly as a tool returned them, and an optional due text.",
+      "description": "One task: its task_id, title and state exactly as a tool returned them, and an optional due text. Clicking it offers to show the task on the page or ask about it.",
       "props": [
         { "name": "task_id", "type": "identifier" },
         { "name": "title", "type": "string" },

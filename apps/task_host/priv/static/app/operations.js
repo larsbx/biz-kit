@@ -9,8 +9,10 @@ import {
   projectLink,
   timingLabel,
   workflowRows,
+  metricMembers,
 } from "./operations-view.js";
 import { KnowledgeSuggestions, projectKnowledgeLink } from "./project-knowledge.js";
+import { taskDetail, workflowSteps, toggle } from "./drilldown.js";
 
 const $ = (id) => document.getElementById(id);
 const state = new SnapshotState();
@@ -77,6 +79,94 @@ function el(tag, attrs = {}, ...children) {
     ...children.filter((child) => child !== null && child !== undefined),
   );
   return node;
+}
+
+// -- click to expand (drilldown.js) ----------------------------------------
+// Which numbers, tasks and workflows are open. Kept across the 15-second
+// refresh, which rebuilds the cards; focus returns to the toggle used.
+let expanded = new Set();
+let refocus = null;
+
+function flip(key) {
+  expanded = toggle(expanded, key);
+  refocus = key;
+  render();
+}
+
+function toggleButton(key, label, className = "drill-toggle") {
+  const button = el("button", { type: "button", className, textContent: label });
+  button.dataset.toggle = key;
+  button.setAttribute("aria-expanded", String(expanded.has(key)));
+  button.addEventListener("click", () => flip(key));
+  return button;
+}
+
+function askAssistant(text) {
+  operationsTiles.open("assistant");
+  $("assistant-root").dispatchEvent(new CustomEvent("bizkit:assistant-ask", { detail: { text } }));
+}
+
+function detailNode(row, timeZone) {
+  const d = taskDetail(row, {
+    timingLabel: (r) => timingLabel(r, timeZone),
+    link: (taskId) => projectLink(row.workspace, { taskId, provider }),
+  });
+  const list = (title, items) =>
+    items.length ? el("section", {}, el("h4", { textContent: title }), el("ul", {}, ...items)) : null;
+  return el(
+    "div",
+    { className: "drill" },
+    el("dl", {}, ...d.facts.flatMap(([k, v]) => [el("dt", { textContent: k }), el("dd", { textContent: v })])),
+    list("Todos", d.todos.map((t) =>
+      el("li", { className: t.state === "open" ? "" : "muted", textContent:
+        `${t.title} · ${t.state}${t.waiting.length ? ` · waits on ${t.waiting.join(", ")}` : ""}` }))),
+    list("Comes after", d.predecessors.map((p) => el("li", { textContent: `${p.title} · ${p.state}` }))),
+    el(
+      "div",
+      { className: "drill-actions" },
+      ...d.actions.map((a) => el("a", { className: "button quiet", href: a.href, textContent: a.label })),
+      $("assistant-panel").hidden
+        ? null
+        : Object.assign(el("button", { type: "button", className: "button quiet", textContent: "Ask the assistant" }), {
+            onclick: () => askAssistant(d.ask),
+          }),
+    ),
+  );
+}
+
+/** Opens a task's card in the parallel "All work" view (asked for by the assistant). */
+export function focusTask(taskId) {
+  const row = taskRows(state.value).find(
+    (r) => r.id === taskId && (!options.workspace || r.workspace.id === options.workspace),
+  );
+  if (!row) return false;
+  const key = `task:${row.key}`;
+  if (!expanded.has(key)) expanded = toggle(expanded, key);
+  operationsTiles.open("view-all");
+  render();
+  workViews.get("all").querySelector(`[data-toggle="${CSS.escape(key)}"]`)?.closest(".task-card")?.scrollIntoView({ block: "nearest" });
+  return true;
+}
+
+function renderMetricDrills(rows, timeZone) {
+  for (const id of ["today", "overdue", "review"]) {
+    const box = $(`metric-${id}`).parentElement;
+    box.querySelector(".metric-drill")?.remove();
+    const members = metricMembers(rows, id);
+    const key = `metric:${id}`;
+    const drill = el("div", { className: "metric-drill" },
+      toggleButton(key, expanded.has(key) ? "Hide tasks" : `Show ${members.length} task${members.length === 1 ? "" : "s"}`));
+    if (expanded.has(key))
+      drill.append(members.length
+        ? el("ul", { className: "metric-list" }, ...members.map((row) => {
+            const taskKey = `task:${row.key}`;
+            return el("li", {},
+              toggleButton(taskKey, `${row.task.title || row.id} · ${timingLabel(row, timeZone)}`, "drill-row"),
+              expanded.has(taskKey) ? detailNode(row, timeZone) : null);
+          }))
+        : el("p", { className: "metric-note", textContent: "Nothing here right now." }));
+    box.append(drill);
+  }
 }
 
 function setStatus(message, error = false) {
@@ -186,18 +276,25 @@ function card(row, timeZone) {
           })
         : null,
     ),
-    el("a", {
-      className: "button",
-      href: projectLink(workspace, { taskId: row.id, provider }),
-      textContent: "Open task",
-    }),
+    el(
+      "div",
+      { className: "card-actions" },
+      toggleButton(`task:${row.key}`, expanded.has(`task:${row.key}`) ? "Hide details" : "Details & next steps"),
+      el("a", {
+        className: "button",
+        href: projectLink(workspace, { taskId: row.id, provider }),
+        textContent: "Open task",
+      }),
+    ),
     knowledgeSuggestions.disclosure(workspace, { task_id: row.id }),
+    expanded.has(`task:${row.key}`) ? detailNode(row, timeZone) : null,
   );
   node.dataset.taskKey = row.key;
   return node;
 }
 
 function workflowCard(row) {
+  const key = `workflow:${JSON.stringify([row.workspace.id, row.id])}`;
   const steps = Array.isArray(row.workflow.definitions)
     ? row.workflow.definitions.length
     : 0;
@@ -222,15 +319,23 @@ function workflowCard(row) {
         textContent: `${steps} steps · ${row.workflow.roadmap_name || "Workflow"}`,
       }),
     ),
-    el("a", {
-      className: "button",
-      href: projectLink(row.workspace, {
-        provider,
-        section: "workflow-heading",
+    el(
+      "div",
+      { className: "card-actions" },
+      toggleButton(key, expanded.has(key) ? "Hide steps" : "Steps"),
+      el("a", {
+        className: "button",
+        href: projectLink(row.workspace, {
+          provider,
+          section: "workflow-heading",
+        }),
+        textContent: "Open workflow",
       }),
-      textContent: "Open workflow",
-    }),
+    ),
     knowledgeSuggestions.disclosure(row.workspace, { roadmap_key: row.workflow.roadmap_key, workflow_id: row.workflow.workflow_id }),
+    expanded.has(key)
+      ? el("ol", { className: "drill" }, ...workflowSteps(row.workflow).map((step) => el("li", { textContent: step })))
+      : null,
   );
 }
 
@@ -353,6 +458,7 @@ function render() {
   const counts = metrics(scoped);
   for (const id of ["today", "overdue", "review"])
     $(`metric-${id}`).textContent = String(counts[id]);
+  renderMetricDrills(scoped, snapshot.time_zone);
   const nodes = viewNodes(snapshot, options.tab, rows);
 
   $("result-count").textContent =
@@ -415,6 +521,10 @@ function render() {
   );
   knowledgeSuggestions.endRender();
   share($("assistant-root"), snapshot?.workspaces ?? [], options.workspace);
+  if (refocus) {
+    document.querySelector(`[data-toggle="${CSS.escape(refocus)}"]`)?.focus();
+    refocus = null;
+  }
 }
 
 async function refresh() {
@@ -593,6 +703,7 @@ poll = setInterval(refresh, 15_000);
 connect({
   root: $("assistant-root"),
   tiles: operationsTiles,
+  focusTask,
   selected: () => effectiveWorkspace(state.value?.workspaces ?? [], options.workspace),
   projectLink: (workspace, taskId) => projectLink(workspace, { taskId, provider }),
 });

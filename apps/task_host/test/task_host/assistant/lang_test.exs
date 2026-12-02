@@ -159,7 +159,7 @@ defmodule TaskHost.Assistant.LangTest do
 
     for signature <- [
           "Reply(blocks: [Text | Metric | TaskTable | References | OpenSection | Prefill])",
-          "Metric(label: string, value: string, note?: string)",
+          "Metric(label: string, value: string, note?: string, tasks?: [TaskRow])",
           "Prefill(label: string, task_id: identifier, action: \"add_todo\" | \"cancel\" | \"reopen\", text: string)"
         ] do
       assert prompt =~ signature
