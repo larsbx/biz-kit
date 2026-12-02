@@ -1177,6 +1177,46 @@
         "re-checking runnable? before the adapter acts is a host duty"
       ]
     },
+    "task_host.assistant_effects": {
+      "app": "task_host",
+      "catalog_role": "additional",
+      "statement": "The Operations assistant discloses only records of the person's selected, readable workspace, shows only task ids its tools returned while preparing that answer, releases no answer after the session ends, stays within its round bound, and appends nothing itself: a command reaches the ledger only by the person's signature (TaskHost.Assistant.answer/2, AssistantController.create, assistant-host.js and prefill.js).",
+      "level": "dual",
+      "model_fit": "abstracted",
+      "quint": {
+        "file": "formal/quint/obligations/task_host_assistant.qnt",
+        "spec": "task_host_assistant_spec",
+        "main": "task_host_assistant",
+        "control": "task_host_assistant_control",
+        "invariant": "obligation",
+        "witnesses": [
+          "obligationWitness"
+        ],
+        "max_steps": 6
+      },
+      "lean": {
+        "modules": [
+          "BizKitAssistantEffects"
+        ],
+        "model_theorem": {
+          "name": "BizKitAssistantEffects.reachable_obligation",
+          "statement": "∀ {s : BizKitAssistantEffects.State}, BizKitAssistantEffects.Reachable true s → BizKitAssistantEffects.Obligation s"
+        },
+        "also": [
+          "BizKitAssistantEffects.step_preserves"
+        ],
+        "witnesses": {
+          "obligationWitness": "BizKitAssistantEffects.Instances.witness_reachable"
+        },
+        "control": "BizKitAssistantEffects.Instances.control_violates"
+      },
+      "vacuous_conjuncts": [],
+      "not_established": [
+        "refinement: there is no proof that TaskHost implements the model for all histories. The Lean twin (BizKitAssistantEffects) proves the obligation for every reachable state of the model, unbounded; formal/link/lean/AssistantEffectsAgreement.lean shows Lean and Quint take the same steps on the committed traces; and the code is linked finitely (formal/link: task_host.assistant_effects): TaskHost.Formal.AssistantEffectsReplayTest replays the same traces through the real endpoint, plugin tools, sessions and ledger, and `link.py mutants task_host.assistant_effects` shows four rule-removing code mutants fail it. No sameness certificate (agreed) or kernel-certified vectors (conformant)",
+        "a program is abstracted to the set of task ids it names; the gate's grammar and bounds are checked by lang_test.exs and the OpenUI differential corpus, not here",
+        "the browser's admission of chat requests (assistant-host.js admit/3) is abstracted to Prefill filling a prompt; the project page's signing flow is CoopSubstrate.Commands, modelled by task_host.held_command"
+      ]
+    },
     "task_host.held_command": {
       "app": "task_host",
       "catalog_role": "first_formal_obligation",

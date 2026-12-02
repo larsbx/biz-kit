@@ -18,6 +18,9 @@ on:
       - 'mix.exs'
       - 'mix.lock'
       - '.github/workflows/operations-workspace-acceptance.yml'
+      - 'formal/tla/**'
+      - 'formal/quint/obligations/task_host_assistant.qnt'
+      - 'formal/link/**'
   push:
     branches: [main]
 
@@ -49,6 +52,16 @@ jobs:
         run: npm ci --ignore-scripts && npm run check && npm test
       - name: Check deployment bootstrap shell contract
         run: bash deploy/papa-operations-dev/test-bootstrap.sh
+
+  chat-placement-model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: TLC (pinned tla2tools.jar) — model passes, bug controls violate, witness reached; replay paths current
+        run: bash formal/tla/check.sh
 
   host-and-browser:
     runs-on: ubuntu-24.04
@@ -130,6 +143,8 @@ jobs:
           test/task_host/assistant
           test/task_host/web/assistant_test.exs
           test/task_host/web/assistant_browser_test.exs
+          test/task_host/formal
+          test/support/formal_link.ex
       - name: Initialize canonical event stores
         working-directory: apps/coop_substrate
         run: mix event_store.create --quiet && mix event_store.init --quiet
@@ -154,6 +169,10 @@ jobs:
           test/task_host/assistant_test.exs
           test/task_host/assistant
           test/task_host/web/assistant_test.exs
+          test/task_host/formal/assistant_effects_replay_test.exs
+      - name: formal/link — the assistant's code mutants are killed by its trace replay
+        working-directory: .
+        run: python3 -I formal/link/link.py mutants task_host.assistant_effects
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -167,4 +186,7 @@ jobs:
           mix test test/task_host/web/operations_browser_test.exs
           test/task_host/web/knowledge_browser_test.exs
           test/task_host/web/project_knowledge_browser_test.exs
-          test/task_host/web/assistant_browser_test.exs --include browser
+          test/task_host/web/assistant_browser_test.exs
+          test/task_host/formal/chat_placement_replay_test.exs --include browser
+      - name: formal/link — operations.js mutants are killed by the chat placement replay
+        run: python3 -I formal/link/link.py mutants task_host.chat_placement

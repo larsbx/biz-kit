@@ -102,6 +102,46 @@ change has no direct signed form (reschedules go through suggestions). The
 chat can show the bridge's unsigned due-date preview, but cannot prefill
 one. That form is the next obligation if wanted.
 
+## Click to expand
+
+On the page and in the chat, numbers and tasks expand when clicked. The data
+behind each expansion comes from the snapshot the page already holds
+(`drilldown.js`); no endpoint is added.
+
+- **Summary numbers** (On your radar today, Past due, Awaiting review) list
+  the tasks they count. `metricMembers` uses the same rule (`METRICS`) as the
+  count, so the list and the number always agree.
+- **Task cards**, and tasks in those lists, open into:
+  - facts (state, timing, stage, version, definition of done);
+  - todos, with what each still waits on;
+  - predecessors;
+  - next actions: Open task, plus the project page's own Cancel…, Send
+    back… and Add todo…, which are signed there;
+  - **Ask the assistant**, which posts a question about the task to the
+    chat as the person's next message.
+- **Workflow cards** list their steps.
+- **In the chat**, a `Metric` may carry the `TaskRow`s it counts (a new
+  optional `tasks` prop, checked by the gate like any other list) and expands
+  into them. A `TaskRow` expands into **Show on page**, which opens the
+  task's card in the All work tile (a third admitted request, `focus-task`),
+  and **Ask about this**.
+
+What is open is a set kept across the page's 15-second refresh, and focus
+returns to the toggle that was used.
+
+**The chat opens where it is asked.** Choosing Ask on a task moves the
+one conversation into that panel, under the task. The chat's root node is
+moved, not re-created, so React keeps the thread. If the panel is too short,
+it is zoomed (Esc restores). The chat stays through the 15-second refresh,
+keeping its caret, and waits in its tile whenever the task is briefly
+missing. × (back to the Assistant tile) and collapsing the task return it to
+its tile, where it otherwise says "Open beside a task."
+
+Copy is kept short. Toggles are chevrons with accessible names. Actions are
+verbs (Open, Cancel…, Send back…, Add todo…, Ask, Show). An expansion shows
+only what its card does not already show: a card's detail omits state,
+timing and Open, while a task in a number's list adds its due date and Open.
+
 ## Browser island and supply chain
 
 `assets/assistant` pins exact versions: `@openuidev/react-ui` and
@@ -135,8 +175,70 @@ pin bump.
 - A due-date prefill (see above).
 - Connections between the assistant's components and the page's selection
   ports.
-- Formal models: no Lean or Quint obligation is added. The gate is checked
-  by unit tests, refusal vectors and the differential corpus.
+- Refinement for all histories. The links below are finite: committed
+  traces and paths, replayed against the real code, with mutants.
+- The liveness property `Returns` in Lean (TLC checks it under fairness).
+
+## Formal models
+
+Two models, each checked with a deliberately broken control that must fail
+and a witness that must be reached, so that a pass is not vacuous.
+
+| Model | Checker | Obligation | Controls |
+| --- | --- | --- | --- |
+| `formal/quint/obligations/task_host_assistant.qnt` (registry: `task_host.assistant_effects`) | Quint simulation and Apalache, bounded at 6 steps | Nothing is disclosed outside the selected, readable workspace; no shown task id that the answer's tools did not return; no answer released after its session ends; nothing appended without the person's signature; rounds bounded | `task_host_assistant_control` drops every host check and must violate it |
+| `formal/tla/OperationsChat.tla` | TLC, exhaustive over two places (16 states) | After every render the chat is attached (`ChatAttached`), under the task it was asked from when that task is shown and otherwise in its tile (`ChatWhereAsked`), with no orphan slot (`NoOrphanSlot`); with the page's refresh fair, a waiting chat returns (`Returns`) | `BugLookup` (finding the chat by id) must violate `ChatAttached`; `BugEarlyReturn` (the no-snapshot render keeping drawers) must violate `NoOrphanSlot`; removing fairness must violate `Returns` |
+
+Both models have Lean twins (stage I6). Each twin is the model as an
+executable transition system, proved and kernel-checked:
+
+- `BizKitAssistantEffects.reachable_obligation` proves the Quint obligation
+  for every reachable state, with no step bound. The registry entry is at
+  `dual`.
+- `BizKitOperationsChat.reachable_placed` proves `ChatAttached`,
+  `ChatWhereAsked` and `NoOrphanSlot` for any type of places, where TLC
+  checks two.
+- Each twin also proves the witness reachable and each control broken.
+- `formal/link/lean/` replays the committed sequences through both twins.
+  Lean agrees with Quint on 96 steps and with TLC on 99.
+
+The two TLA+ controls are the two faults found while building the inline
+chat. Each model is a stated abstraction: the program is the set of task
+ids it names, and a render is one atomic step, as JavaScript runs it.
+
+### Linking the code to the models
+
+The idea is the same for both links. An abstraction function reads the real
+system's state and reduces it to the model's variables. The real code is
+driven through sequences the model generates, and after every step the
+reduced state must equal the model's.
+
+| Link | Sequences | Driven through | Compared each step | Mutants that must diverge |
+| --- | --- | --- | --- | --- |
+| Quint → Elixir: `TaskHost.Formal.AssistantEffectsReplayTest` (`task_host.assistant_effects`) | `link.py generate`: `quint run --mbt` with a fixed seed. Traces are kept until every link label (the model's `label` variable) occurs in at least three of them (granted and denied tools, released and refused answers, a session ended mid-answer, prefill, sign). | `POST /api/v1/assistant`. A scripted model plays `tool` and `finish`; real sessions are logged out; real signed appends. | `live`, `answer` (`seen` and `rounds` read from the tool results in the conversation), `shown`, `prefilled`, `appended` (ledger growth), and the ghosts `leaked`, `unverified`, `stale`, `unsigned`, `refused` | `link.py mutants`, four mutants: tools run on the workspace the model names; a program may name unreturned task ids; an answer is released after its session ended; tools keep disclosing after the session ended |
+| TLA+ → browser: `TaskHost.Formal.ChatPlacementReplayTest` (`task_host.chat_placement`) | `link.py generate`: paths that take every edge of TLC's state graph (16 states, 62 edges, 99 steps). | The real Operations page. A refresh without a snapshot is a real failed `GET /api/v1/operations`. | where the chat's root node is (`parent`), which panels hold a chat slot (`slots`), `snapshot`, and which tasks are expanded (`expanded`) | `link.py mutants`, three mutants of `operations.js`: lookup by id; the no-snapshot early return; collapsing without docking |
+
+Both links follow [module induction](../../formal/link/README.md) and are at stage I5.
+Their sequences are committed, and `link.py check --fresh` regenerates them with
+Quint and TLC and compares them. CI runs the replays and the
+mutants in Operations workspace acceptance.
+
+These links are finite. They show the code matches the model on every
+replayed step, and the mutants show the replays depend on the rules they
+check. They do not cover histories outside the committed set. `prefill` is
+data on the Elixir side; the browser's hand-off is checked by
+`test/js/assistant.test.mjs`.
+
+```sh
+bash formal/check_coverage.sh <(python3 -I scripts/formal_registry_audit.py --plan quint | grep task_host_assistant)
+bash formal/tla/check.sh
+cd apps/task_host && mix test test/task_host/formal
+mix test test/task_host/formal/chat_placement_replay_test.exs --include browser
+cd ../.. && python3 -I formal/link/link.py check --fresh
+python3 -I formal/link/link.py agree
+python3 -I formal/link/link.py mutants task_host.assistant_effects
+python3 -I formal/link/link.py mutants task_host.chat_placement
+```
 
 ## Verify
 

@@ -159,6 +159,29 @@ runs the Lean kernel/axiom audit and the Quint typecheck, simulation,
 bounded model check and all three negative controls. **Do not merge a runtime consumer
 before its proof obligations and refinement tests are green.**
 
+### TLA+ — page-level placement (TLC)
+
+`formal/tla/OperationsChat.tla` models where the Operations assistant's chat
+is, under every interleaving of asking, expanding, collapsing, docking and
+refreshing. `formal/tla/check.sh` downloads `tla2tools.jar` v1.8.0, checks
+its SHA-256, and runs TLC on five configurations:
+- the model, which must pass its invariants and the liveness property
+  `Returns` under fairness on the refresh;
+- the witness `NeverInline`, which must be violated;
+- two re-introduced bugs, each of which must violate its invariant;
+- an unfair specification, which must violate `Returns`.
+
+TLC is exhaustive over its small instance, not unbounded. The model is linked
+to the real page as `task_host.chat_placement` in
+[module induction](link/README.md): `link.py generate` turns TLC's state
+graph into paths that take every edge, `TaskHost.Formal.ChatPlacementReplayTest`
+clicks through them on the real page, and three mutants of `operations.js`
+must make that replay diverge.
+[Operations workspace acceptance](../.github/workflows/operations-workspace-acceptance.yml)
+runs it. Its Quint companion, `task_host.assistant_effects`, is a registry
+obligation (below). See
+[the assistant decision](../docs/architecture/2026-12-02-operations-assistant.md#formal-models).
+
 ## Formal obligation registry
 
 `formal/registry.json` (`biz-kit.formal-registry.v2`) names, for each formal

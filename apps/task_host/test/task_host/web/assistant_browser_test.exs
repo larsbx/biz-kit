@@ -29,6 +29,7 @@ defmodule TaskHost.Web.AssistantBrowserTest do
     device = member("operator")
     grant = grant!(w, "TaskOperatorGrantedV1", device, person, "project-1")
     create!(w, grant, "release", "project-1", device)
+    late!(w, grant, device)
 
     put!(:operations, %{
       "schema_version" => 1,
@@ -48,6 +49,7 @@ defmodule TaskHost.Web.AssistantBrowserTest do
 
     program =
       ~s|root = Reply([Text("One task needs a decision."), | <>
+        ~s|Metric("Past due", "1", null, [TaskRow("late-1", "Chase late invoice", "inbox", "yesterday")]), | <>
         ~s|TaskTable("Open work", [TaskRow("release", "Task release", "inbox")]), | <>
         ~s|OpenSection("Show past-due work", "overdue"), | <>
         ~s|Prefill("Cancel it", "release", "cancel", "Duplicate of another task")])|
@@ -67,7 +69,15 @@ defmodule TaskHost.Web.AssistantBrowserTest do
            ]
          }},
         {:ok,
-         %{"stop_reason" => "end_turn", "content" => [%{"type" => "text", "text" => program}]}}
+         %{"stop_reason" => "end_turn", "content" => [%{"type" => "text", "text" => program}]}},
+        # The page's "Ask the assistant" on the late task.
+        {:ok,
+         %{
+           "stop_reason" => "end_turn",
+           "content" => [
+             %{"type" => "text", "text" => ~s|root = Reply([Text("It is a day late.")])|}
+           ]
+         }}
       ])
 
     put!(:assistant, %{model: {Scripted, %{script: agent}}})
@@ -78,7 +88,26 @@ defmodule TaskHost.Web.AssistantBrowserTest do
     assert %{"stage" => "done"} = read!(port)
     assert_exit!(port)
     assert Log.head() == head
-    assert length(Scripted.requests(agent)) == 2
+    assert [_, _, asked] = Scripted.requests(agent)
+    assert List.last(asked["messages"])["content"] =~ "Where does late-1"
+  end
+
+  defp late!(w, grant, device) do
+    append!(
+      event(w, device, "TaskCreatedV1", %{
+        "tenant_id" => tenant(),
+        "project_id" => "project-1",
+        "principal_id" => grant.payload["principal_id"],
+        "authorization_event_id" => grant.event_id,
+        "lifecycle_version" => 1,
+        "task_id" => "late-1",
+        "title" => "Chase late invoice",
+        "timing" => %{
+          "schedule" => nil,
+          "due_ms" => System.system_time(:millisecond) - 86_400_000
+        }
+      })
+    )
   end
 
   defp put!(key, value) do

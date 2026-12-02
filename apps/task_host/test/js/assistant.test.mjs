@@ -22,6 +22,12 @@ test("admits opening one of the page's own sections only", () => {
     assert.equal(admit(detail, workspace, 0), null);
 });
 
+test("admits focusing a task by its identifier only", () => {
+  assert.deepEqual(admit({ type: "focus-task", task_id: "t1" }, workspace, 0), { kind: "focus", task_id: "t1" });
+  assert.equal(admit({ type: "focus-task", task_id: "../t" }, workspace, 0), null);
+  assert.equal(admit({ type: "focus-task", task_id: "t1", open: true }, workspace, 0), null);
+});
+
 test("admits a prefill for the selected workspace with bounded text", () => {
   assert.deepEqual(admit({ type: "prefill", task_id: "t1", action: "cancel", text: "duplicate" }, workspace, 5), {
     kind: "prefill",
@@ -41,11 +47,14 @@ test("admits a prefill for the selected workspace with bounded text", () => {
 test("connect opens sections and hands prefills to the project page", () => {
   const root = new EventTarget();
   const opened = [], went = [], storage = memory();
-  connect({ root, tiles: { open: (id) => opened.push(id) }, selected: () => workspace, storage, go: (h) => went.push(h), projectLink: (w, id) => `/app?project=${w.project_id}&focus=${id}` });
+  const focused = [];
+  connect({ root, tiles: { open: (id) => opened.push(id) }, selected: () => workspace, storage, go: (h) => went.push(h), focusTask: (id) => focused.push(id), projectLink: (w, id) => `/app?project=${w.project_id}&focus=${id}` });
+  root.dispatchEvent(new CustomEvent(ACTION_EVENT, { detail: { type: "focus-task", task_id: "t9" } }));
   root.dispatchEvent(new CustomEvent(ACTION_EVENT, { detail: { type: "open-section", section: "today" } }));
   root.dispatchEvent(new CustomEvent(ACTION_EVENT, { detail: { type: "prefill", task_id: "t1", action: "add_todo", text: "Call the carrier" } }));
   root.dispatchEvent(new CustomEvent(ACTION_EVENT, { detail: { type: "submit", command: "cancel" } }));
   assert.deepEqual(opened, ["today"]);
+  assert.deepEqual(focused, ["t9"]);
   assert.deepEqual(went, ["/app?project=p&focus=t1"]);
   assert.equal(JSON.parse(storage.data.get(PREFILL_KEY)).text, "Call the carrier");
 });

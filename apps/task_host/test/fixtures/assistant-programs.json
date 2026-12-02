@@ -170,5 +170,43 @@
         []
       ]
     ]
+  },
+  {
+    "canonical": "root = Reply([Metric(\"Past due\", \"2\", null, [TaskRow(\"t1\", \"Ship\", \"queued\", \"yesterday\"), TaskRow(\"t2\", \"Pack\", \"ready\")])])",
+    "input": "root = Reply([late])\nlate = Metric(\"Past due\", \"2\", null, [TaskRow(\"t1\", \"Ship\", \"queued\", \"yesterday\"), TaskRow(\"t2\", \"Pack\", \"ready\")])",
+    "tree": [
+      "Reply",
+      [
+        [
+          [
+            "Metric",
+            [
+              "Past due",
+              "2",
+              null,
+              [
+                [
+                  "TaskRow",
+                  [
+                    "t1",
+                    "Ship",
+                    "queued",
+                    "yesterday"
+                  ]
+                ],
+                [
+                  "TaskRow",
+                  [
+                    "t2",
+                    "Pack",
+                    "ready"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
   }
 ]
