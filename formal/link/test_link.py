@@ -22,6 +22,8 @@ class Root:
         (self.dir / "formal/registry.json").write_text(json.dumps({"obligations": {}}))
         (self.dir / link.MANIFEST).write_text(json.dumps({"schema": link.SCHEMA, "links": {}}))
         shutil.copy(REPO / link.HARNESS, self.dir / link.HARNESS)
+        (self.dir / link.LEAN).mkdir(parents=True)
+        (self.dir / link.LEAN / "lakefile.toml").write_text('defaultTargets = ["BizKitX"]\n\n[[lean_lib]]\nname = "BizKitX"\n')
 
     def write(self, rel, text):
         (self.dir / rel).parent.mkdir(parents=True, exist_ok=True)
@@ -134,6 +136,29 @@ class SequenceTest(unittest.TestCase):
         self.assertEqual(link.itf({"tag": "Some", "value": "x"}), "x")
 
 
+class LeanGateTest(unittest.TestCase):
+    def setUp(self):
+        self.root = Root()
+        self.addCleanup(self.root.cleanup)
+
+    def test_I6_needs_a_kernel_checked_twin_its_theorems_and_agreement(self):
+        r, e = self.root, {"kind": "tla", "lean": {}}
+        self.assertIn("lean.module", " ".join(link.lean_problems("x", e, r.dir)))
+        r.write("formal/lean/BizKitY.lean", "theorem reachable_ok : True := trivial\n")
+        e["lean"] = {"module": "BizKitY", "theorem": "BizKitY.reachable_ok", "witnesses": ["BizKitY.w"],
+                     "controls": ["BizKitY.c"], "agreement": "formal/link/lean/YAgreement.lean"}
+        problems = " ".join(link.lean_problems("x", e, r.dir))
+        self.assertIn("default target", problems)
+        self.assertIn("BizKitY.w is not a theorem", problems)
+        self.assertIn("lean.agreement", problems)
+        r.write("formal/lean/lakefile.toml", 'defaultTargets = ["BizKitY"]\n')
+        r.write("formal/lean/BizKitY.lean", "theorem reachable_ok\ntheorem w\ntheorem c\n")
+        r.write("formal/link/lean/YAgreement.lean", "")
+        self.assertEqual(link.lean_problems("x", e, r.dir), [])
+        e["kind"] = "quint"
+        self.assertIn("registry obligation must hold the twin", " ".join(link.lean_problems("x", e, r.dir)))
+
+
 class ScaffoldTest(unittest.TestCase):
     def setUp(self):
         self.root = Root()
@@ -157,6 +182,11 @@ class ScaffoldTest(unittest.TestCase):
             if e["kind"] == "quint":
                 self.assertIn(Path(e["sequences"]["file"]).name, (self.root.dir / e["replay"]["test"]).read_text())
         self.assertIn("module demo_app_rule_spec", (self.root.dir / "formal/quint/obligations/demo_app_rule.qnt").read_text())
+        self.assertIn("namespace BizKitDemoAppRule", (self.root.dir / "formal/lean/BizKitDemoAppRule.lean").read_text())
+        lake = (self.root.dir / "formal/lean/lakefile.toml").read_text()
+        self.assertIn('defaultTargets = ["BizKitDemoAppRule", "BizKitX"]', lake)
+        self.assertIn('name = "BizKitDemoAppRule"', lake)
+        self.assertEqual(doc["links"]["demo_app.rule"]["lean"]["module"], "BizKitDemoAppRule")
 
     def test_new_never_overwrites(self):
         link.scaffold("demo_app", "rule", tla=False, root=self.root.dir)

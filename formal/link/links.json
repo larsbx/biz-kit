@@ -3,7 +3,7 @@
   "links": {
     "task_host.assistant_effects": {
       "app": "task_host",
-      "stage": "I5",
+      "stage": "I6",
       "kind": "quint",
       "decision": "docs/architecture/2026-12-02-operations-assistant.md",
       "contract_tests": [
@@ -93,11 +93,22 @@
           "replacement": "fn -> :ok end",
           "meaning": "tools keep disclosing after the session ended"
         }
-      ]
+      ],
+      "lean": {
+        "module": "BizKitAssistantEffects",
+        "theorem": "BizKitAssistantEffects.reachable_obligation",
+        "witnesses": [
+          "BizKitAssistantEffects.Instances.witness_reachable"
+        ],
+        "controls": [
+          "BizKitAssistantEffects.Instances.control_violates"
+        ],
+        "agreement": "formal/link/lean/AssistantEffectsAgreement.lean"
+      }
     },
     "task_host.chat_placement": {
       "app": "task_host",
-      "stage": "I5",
+      "stage": "I6",
       "kind": "tla",
       "decision": "docs/architecture/2026-12-02-operations-assistant.md",
       "contract_tests": [
@@ -140,7 +151,19 @@
           "replacement": "",
           "meaning": "collapsing a task leaves its chat placed under it"
         }
-      ]
+      ],
+      "lean": {
+        "module": "BizKitOperationsChat",
+        "theorem": "BizKitOperationsChat.reachable_placed",
+        "witnesses": [
+          "BizKitOperationsChat.Instances.inline_reachable"
+        ],
+        "controls": [
+          "BizKitOperationsChat.Instances.lookup_loses_chat",
+          "BizKitOperationsChat.Instances.early_return_orphans"
+        ],
+        "agreement": "formal/link/lean/OperationsChatAgreement.lean"
+      }
     }
   }
 }

@@ -13,7 +13,9 @@ formal/link/README.md); `check` enforces every gate up to that stage.
   link.py generate ID       write ID's sequences
   link.py mutants ID        run ID's mutants against its replay (needs the app's
                             test database); exit 1 if one survives
-  link.py plan              print the replay and mutant commands, one per line
+  link.py agree [ID]        I6: build the Lean twin, check its theorems' axioms, and replay
+                            the sequences through it (all I6 links without ID; needs lake)
+  link.py plan              print the replay, mutant and agreement commands, one per line
   link.py new --app A --name N [--tla] [--root DIR]
                             scaffold a module's induction from the templates
   link.py jar               print the path of the pinned tla2tools.jar
@@ -38,7 +40,9 @@ SCHEMA = "biz-kit.formal-links.v1"
 HARNESS = "formal/link/formal_link.ex"
 BROWSER = "formal/link/browser_replay.cjs"
 TEMPLATES = Path(__file__).resolve().parent / "templates"
-STAGES = ("I0", "I1", "I2", "I3", "I4", "I5")
+STAGES = ("I0", "I1", "I2", "I3", "I4", "I5", "I6")
+LEAN = "formal/lean"
+AXIOMS = {"propext", "Classical.choice", "Quot.sound"}
 MIN_MUTANTS = 3
 TLA = {"version": "v1.8.0", "sha256": "71c10e61d3ffe3b55549a9915142f5e2da106449d83119ee5418524ac719aae7"}
 LABEL = "label"
@@ -122,7 +126,46 @@ def gates(link_id, e, root=ROOT):
             p.append(f"{link_id}: I5 needs a workflow that runs {app_rel}")
         if f"link.py mutants {link_id}" not in flows:
             p.append(f"{link_id}: I5 needs a workflow that runs `link.py mutants {link_id}`")
+    # I6 Lean twin: an unbounded proof of the model's invariant, kernel-checked in the
+    # Lean shards, and agreement with the model on the committed sequences.
+    if at >= 6:
+        p += lean_problems(link_id, e, root)
     return p
+
+
+def lean_problems(link_id, e, root=ROOT):
+    p, lean = [], e.get("lean", {})
+    module = lean.get("module", "")
+    source = root / LEAN / f"{module}.lean"
+    if not module or not source.is_file():
+        return [f"{link_id}: I6 needs lean.module, a file in {LEAN}"]
+    targets = re.search(r"defaultTargets\s*=\s*\[(.*?)\]", (root / LEAN / "lakefile.toml").read_text(), re.S)
+    if not targets or f'"{module}"' not in targets.group(1):
+        p.append(f"{link_id}: {module} must be a default target of {LEAN}/lakefile.toml (the shards kernel-check it)")
+    text = source.read_text(encoding="utf-8")
+    names = [lean.get("theorem", "")] + lean.get("witnesses", []) + lean.get("controls", [])
+    if not lean.get("theorem") or not lean.get("witnesses") or not lean.get("controls"):
+        p.append(f"{link_id}: I6 needs lean.theorem, lean.witnesses and lean.controls")
+    for name in filter(None, names):
+        if f"theorem {name.rsplit('.', 1)[-1]}" not in text:
+            p.append(f"{link_id}: {name} is not a theorem of {module}")
+    if not (root / lean.get("agreement", "-")).is_file():
+        p.append(f"{link_id}: I6 needs lean.agreement, the checker replaying the sequences through the twin")
+    if e.get("kind") == "quint":
+        reg = json.loads((root / "formal/registry.json").read_text())["obligations"].get(link_id, {})
+        if module not in reg.get("lean", {}).get("modules", []):
+            p.append(f"{link_id}: the registry obligation must hold the twin (lean.modules {module})")
+        elif registry_level(reg, root) not in ("dual", "agreed", "conformant", "boundary"):
+            p.append(f"{link_id}: the registry obligation must reach level dual (Lean twin, witnesses, control)")
+    return p
+
+
+def registry_level(o, root=ROOT):
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("formal_registry", root / "scripts/formal_registry.py")
+    lib = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(lib)
+    return lib.level(o)
 
 
 def harness_problems(doc, root=ROOT):
@@ -331,6 +374,35 @@ def mutants(link_id, e, root=ROOT):
     return survivors
 
 
+# -- Lean ---------------------------------------------------------------------
+
+def agree(link_id, e, root=ROOT):
+    """Builds the twin, checks its theorems exist and stay within the allowed axioms,
+    then replays the committed sequences through it. Needs `lake` on PATH."""
+    lean = e["lean"]
+    cwd = root / LEAN
+    subprocess.run(["lake", "build", lean["module"]], cwd=cwd, check=True, capture_output=True)
+    names = [lean["theorem"], *lean["witnesses"], *lean["controls"]]
+    with tempfile.NamedTemporaryFile("w", suffix=".lean", delete=False) as f:
+        f.write(f"import {lean['module']}\n" + "".join(f"#print axioms {n}\n" for n in names))
+    out = subprocess.run(["lake", "env", "lean", f.name], cwd=cwd, capture_output=True, text=True)
+    Path(f.name).unlink()
+    if out.returncode:
+        raise SystemExit(f"{link_id}: {out.stdout}{out.stderr}")
+    for name in names:
+        m = re.search(rf"'{re.escape(name)}' depends on axioms: \[([^\]]*)\]", out.stdout)
+        used = {a.strip() for a in m.group(1).split(",")} if m else set()
+        if m is None and f"'{name}' does not depend on any axioms" not in out.stdout:
+            raise SystemExit(f"{link_id}: no axiom report for {name}")
+        if used - AXIOMS:
+            raise SystemExit(f"{link_id}: {name} uses axioms {sorted(used - AXIOMS)}")
+    print(f"ok: {link_id}: {len(names)} theorems of {lean['module']} within {', '.join(sorted(AXIOMS))}")
+    run = subprocess.run(["lake", "env", "lean", "--run", str(root / lean["agreement"]),
+                          str(root / e["sequences"]["file"])], cwd=cwd, capture_output=True, text=True)
+    print((run.stdout + run.stderr).strip())
+    return run.returncode
+
+
 # -- scaffold -----------------------------------------------------------------
 
 def scaffold(app, name, tla, root=ROOT):
@@ -340,11 +412,15 @@ def scaffold(app, name, tla, root=ROOT):
     link_id, today = f"{app}.{name}", date.today().isoformat()
     camel = "".join(w.capitalize() for w in name.split("_"))
     module = "".join(w.capitalize() for w in app.split("_"))
-    values = {"APP": app, "NAME": name, "ID": link_id, "DATE": today, "CAMEL": camel, "MODULE": module}
+    lean_module, lean_agree = f"BizKit{module}{camel}", f"{module}{camel}Agreement"
+    values = {"APP": app, "NAME": name, "ID": link_id, "DATE": today, "CAMEL": camel, "MODULE": module,
+              "LEANMOD": lean_module, "LEANAGREE": lean_agree}
     files = {
         f"docs/architecture/{today}-{name.replace('_', '-')}.md": "decision.md",
         f"formal/quint/obligations/{app}_{name}.qnt": "obligation.qnt",
         f"apps/{app}/test/{app}/formal/{name}_replay_test.exs": "replay_test.exs",
+        f"{LEAN}/{lean_module}.lean": "Twin.lean",
+        f"formal/link/lean/{lean_agree}.lean": "Agreement.lean",
     }
     if tla:
         files[f"formal/tla/{camel}.tla"] = "Model.tla"
@@ -361,6 +437,13 @@ def scaffold(app, name, tla, root=ROOT):
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(text, encoding="utf-8")
         written.append(rel)
+    lakefile = root / LEAN / "lakefile.toml"
+    lake = lakefile.read_text(encoding="utf-8")
+    targets = re.search(r"defaultTargets\s*=\s*\[", lake)
+    if not targets:
+        raise SystemExit(f"{LEAN}/lakefile.toml has no defaultTargets")
+    lake = lake[:targets.end()] + f'"{lean_module}", ' + lake[targets.end():]
+    lakefile.write_text(lake.rstrip() + f'\n\n[[lean_lib]]\nname = "{lean_module}"\n', encoding="utf-8")
     doc = load(root)
     if link_id in doc["links"]:
         raise SystemExit(f"{link_id} is already in {MANIFEST}")
@@ -371,9 +454,15 @@ def scaffold(app, name, tla, root=ROOT):
         "model": {"file": f"formal/quint/obligations/{app}_{name}.qnt", "main": f"{app}_{name}",
                   "invariant": "obligation"},
         "sequences": {"file": f"apps/{app}/test/fixtures/formal/{name}.sequences.json", "seed": "1",
-                      "samples": 1000, "max_steps": 12, "cover": 3, "labels": [], "actions": {}},
+                      "samples": 1000, "max_steps": 12, "cover": 3,
+                      # The template model's; replace with your model's labels and action arguments.
+                      "labels": ["act", "refused"], "actions": {"act": ["x"]}},
         "replay": {"test": f"apps/{app}/test/{app}/formal/{name}_replay_test.exs", "browser": False},
         "mutants": [],
+        "lean": {"module": lean_module, "theorem": f"{lean_module}.reachable_obligation",
+                 "witnesses": [f"{lean_module}.Instances.witness_reachable"],
+                 "controls": [f"{lean_module}.Instances.control_violates"],
+                 "agreement": f"formal/link/lean/{lean_agree}.lean"},
     }
     if tla:
         doc["links"][f"{link_id}_ui"] = {
@@ -387,7 +476,7 @@ def scaffold(app, name, tla, root=ROOT):
             "mutants": [],
         }
     write(doc, root)
-    return written + [MANIFEST]
+    return written + [f"{LEAN}/lakefile.toml", MANIFEST]
 
 
 def write(doc, root=ROOT):
@@ -403,6 +492,7 @@ def main(argv=None):
     c = sub.add_parser("check"); c.add_argument("--fresh", action="store_true")
     g = sub.add_parser("generate"); g.add_argument("id")
     mu = sub.add_parser("mutants"); mu.add_argument("id")
+    ag = sub.add_parser("agree"); ag.add_argument("id", nargs="?")
     sub.add_parser("plan")
     sub.add_parser("jar")
     n = sub.add_parser("new"); n.add_argument("--app", required=True); n.add_argument("--name", required=True)
@@ -438,7 +528,12 @@ def main(argv=None):
                 print(f"{i}\tcd apps/{e['app']} && {' '.join(replay_command(e))}")
             if stage_index(e) >= 4:
                 print(f"{i}\tpython3 -I formal/link/link.py mutants {i}")
+            if stage_index(e) >= 6:
+                print(f"{i}\tpython3 -I formal/link/link.py agree {i}")
         return 0
+    if a.cmd == "agree" and a.id is None:
+        failed = [i for i, e in sorted(doc["links"].items()) if stage_index(e) >= 6 and agree(i, e)]
+        return 1 if failed else 0
     e = doc["links"].get(a.id) or sys.exit(f"no link {a.id} in {MANIFEST}")
     if a.cmd == "generate":
         out = ROOT / e["sequences"]["file"]
@@ -448,6 +543,8 @@ def main(argv=None):
         return 0
     if a.cmd == "mutants":
         return 1 if mutants(a.id, e) else 0
+    if a.cmd == "agree":
+        return 1 if agree(a.id, e) else 0
     return 2
 
 

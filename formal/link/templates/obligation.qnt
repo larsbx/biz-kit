@@ -27,7 +27,8 @@ module {{APP}}_{{NAME}}_spec {
       done' = done, violated' = violated, label' = "refused",
     }
 
-  action step = { nondet x = Items.oneOf() act(x) }
+  // `any` names the action each step took (quint run --mbt), which the link needs.
+  action step = { nondet x = Items.oneOf() any { act(x) } }
 
   val obligation = not(violated)
   // A state worth reaching: the model is not vacuous.

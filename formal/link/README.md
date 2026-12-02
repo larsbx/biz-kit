@@ -1,8 +1,8 @@
 # Module induction
 
 How a new biz-kit module, or a new rule in an existing one, is inducted:
-decided, specified, modelled, linked to its model and wired into CI, in six
-stages with a gate each. `formal/link/link.py` enforces the gates;
+decided, specified, modelled, linked to its model, wired into CI and proved
+in Lean, in seven stages with a gate each. `formal/link/link.py` enforces the gates;
 [the decision](../../docs/architecture/2026-12-02-module-induction.md)
 explains why. The Operations assistant was inducted this way, so its two
 links in [links.json](links.json) are working examples.
@@ -12,6 +12,7 @@ python3 -I formal/link/link.py new --app <app> --name <rule> [--tla]   # scaffol
 python3 -I formal/link/link.py check [--fresh]                         # every link at its stage
 python3 -I formal/link/link.py generate <app>.<rule>                   # commit the sequences
 python3 -I formal/link/link.py mutants <app>.<rule>                    # the replay kills each mutant
+python3 -I formal/link/link.py agree [<app>.<rule>]                    # the Lean twin agrees with the sequences
 python3 -I formal/link/link.py plan                                    # what CI runs
 ```
 
@@ -29,11 +30,14 @@ its evidence is in the tree.
 | **I3 Linked** | Sequences generated from the model and committed, and a replay test that drives the real code through them, comparing state after every step | sequences and replay exist; the replay reads them and is not skipped; Quint: the labels to cover |
 | **I4 Mutation** | At least three mutants, each removing one rule of the contract from the real code; the replay must fail on each | at least 3 mutants, each anchor occurring exactly once, each with its `meaning` |
 | **I5 CI** | A workflow runs the replay and `link.py mutants`; `formal-links.yml` runs `check --fresh` | the replay test and `link.py mutants <id>` appear in a workflow |
+| **I6 Lean twin** | The model again in Lean, as an executable transition system (`enabled`, `next`, `Reachable`). Its invariant is proved for every reachable state, unbounded where Quint and TLC are bounded, plus the witness reachable and each control broken. An agreement checker (`formal/link/lean/`) replays the committed sequences through the twin. | the module is a default target of `formal/lean` (the shards kernel-replay it and audit its axioms); the theorem, witnesses and controls are declared in it; the agreement checker exists; Quint: the registry obligation holds the twin and computes to `dual`. `link.py agree` (CI) builds it, requires every named theorem to use only `propext`, `Classical.choice` and `Quot.sound`, and runs the agreement |
 
-Beyond I5, an obligation can climb the formal registry's levels (`dual`,
-`agreed`, `conformant`, `boundary`; [registry](../README.md#formal-obligation-registry)).
-Those need a Lean twin and kernel-certified vectors. Induction does not
-claim them.
+I6 brings a Quint obligation to the formal registry's level `dual`. Above
+it, `agreed`, `conformant` and `boundary`
+([registry](../README.md#formal-obligation-registry)) need a sameness
+certificate and kernel-certified vectors. Induction does not claim them.
+For a TLA+ model the registry has no level. Its twin is checked by the same
+shards and the same `agree`.
 
 ## Conventions
 
@@ -54,6 +58,12 @@ claim them.
   the DOM) onto the model's variables. A ghost variable becomes an assertion
   about what the code did. Anything the code cannot show is projected out
   explicitly (`expected/2` in a browser adapter). It is not silently skipped.
+- **The Lean twin is executable.** `enabled` and `next` are computable
+  functions, so the same definitions carry the unbounded proof (`Reachable` by
+  induction) and run the committed sequences (`lean --run` on the agreement
+  checker). Agreement on the sequences is finite evidence that the twin and
+  the model are one transition system. Generalise where it is free: the chat
+  twin proves its invariant for any type of places, where TLC checks two.
 - **Every step is compared.** `BizKit.FormalLink.complete!/1` fails unless
   every step was compared, except at most one whose effect the sequence ended
   before the code could show (`unsettled/0`).
@@ -75,7 +85,8 @@ claim them.
 | `link.py` | Gates, generation, mutants, plan, scaffold; stdlib only |
 | `formal_link.ex` | ExUnit harness: `sequences/1`, `start/1`, `next/0`, `compare!/3`, `unsettled/0`, `complete!/1`, `expected/1` |
 | `browser_replay.cjs` | Generic Playwright driver; an adapter supplies `signIn`, `open`, `act`, `alpha`, `expected` |
-| `templates/` | What `new` writes: the decision document, a Quint obligation that already holds (with its control violating it and its witness reached), a skipped replay test, a TLA+ model and config, a browser adapter |
+| `lean/` | Agreement checkers: each replays one link's committed sequences through its Lean twin |
+| `templates/` | What `new` writes: the decision document, a Quint obligation that already holds (with its control violating it and its witness reached), its Lean twin with the same theorems and an agreement checker (added to `formal/lean/lakefile.toml`), a skipped replay test, a TLA+ model and config, a browser adapter |
 | `test_link.py` | Unit tests of the gates, selection, path cover, parsing and scaffold, and of the repository's own manifest |
 
 ## What a link establishes

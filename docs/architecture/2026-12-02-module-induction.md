@@ -1,7 +1,7 @@
 # Module induction: every module is decided, modelled and linked the same way
 
 Refs #460. A new module, or a new rule in an existing one, is inducted
-through six stages: decision, contract, model, link, mutation and CI. Each
+through seven stages: decision, contract, model, link, mutation, CI and Lean twin. Each
 stage has a gate that `formal/link/link.py check` enforces. The standard is
 [formal/link/README.md](../../formal/link/README.md); this records why.
 
@@ -26,6 +26,7 @@ and the steps become stages:
 | I3 Linked | committed sequences and a replay comparing every step | A model checked alone says nothing about the code |
 | I4 Mutation | at least three mutants, one per rule, each killed | A replay that passes regardless establishes nothing |
 | I5 CI | workflows run the replay, the mutants and `check --fresh` | Evidence that is not re-run decays |
+| I6 Lean twin | the model in Lean, executable; its invariant proved for every reachable state; witness and controls proved; kernel-replayed and axiom-audited by the Lean shards; agreeing with the committed sequences | Quint and TLC are bounded; the kernel-checked proof is not. Agreement ties the proof to the same transition system the code was replayed against. |
 
 ## Consequences
 
@@ -39,8 +40,9 @@ and the steps become stages:
   harness and driver.
 - **Coverage.** It is stated in each model's own terms: a Quint model's
   `label` variable, or every edge of a TLA+ model's state graph.
-- **The registry.** Its levels (`dual` to `boundary`) remain the route to
-  Lean-certified conformance. Induction stops at I5 and claims none of them.
+- **The registry.** I6 brings a Quint obligation to `dual`. `agreed` and
+  above still need sameness certificates and kernel-certified vectors, which
+  induction does not claim.
 
 ## Limits
 

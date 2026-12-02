@@ -177,8 +177,7 @@ pin bump.
   ports.
 - Refinement for all histories. The links below are finite: committed
   traces and paths, replayed against the real code, with mutants.
-- A Lean proof of either model. Both checks are bounded (Quint, 6 steps) or
-  exhaustive only over a small instance (TLC, two places).
+- The liveness property `Returns` in Lean (TLC checks it under fairness).
 
 ## Formal models
 
@@ -189,6 +188,19 @@ and a witness that must be reached, so that a pass is not vacuous.
 | --- | --- | --- | --- |
 | `formal/quint/obligations/task_host_assistant.qnt` (registry: `task_host.assistant_effects`) | Quint simulation and Apalache, bounded at 6 steps | Nothing is disclosed outside the selected, readable workspace; no shown task id that the answer's tools did not return; no answer released after its session ends; nothing appended without the person's signature; rounds bounded | `task_host_assistant_control` drops every host check and must violate it |
 | `formal/tla/OperationsChat.tla` | TLC, exhaustive over two places (16 states) | After every render the chat is attached (`ChatAttached`), under the task it was asked from when that task is shown and otherwise in its tile (`ChatWhereAsked`), with no orphan slot (`NoOrphanSlot`); with the page's refresh fair, a waiting chat returns (`Returns`) | `BugLookup` (finding the chat by id) must violate `ChatAttached`; `BugEarlyReturn` (the no-snapshot render keeping drawers) must violate `NoOrphanSlot`; removing fairness must violate `Returns` |
+
+Both models have Lean twins (stage I6). Each twin is the model as an
+executable transition system, proved and kernel-checked:
+
+- `BizKitAssistantEffects.reachable_obligation` proves the Quint obligation
+  for every reachable state, with no step bound. The registry entry is at
+  `dual`.
+- `BizKitOperationsChat.reachable_placed` proves `ChatAttached`,
+  `ChatWhereAsked` and `NoOrphanSlot` for any type of places, where TLC
+  checks two.
+- Each twin also proves the witness reachable and each control broken.
+- `formal/link/lean/` replays the committed sequences through both twins.
+  Lean agrees with Quint on 96 steps and with TLC on 99.
 
 The two TLA+ controls are the two faults found while building the inline
 chat. Each model is a stated abstraction: the program is the set of task
@@ -223,6 +235,7 @@ bash formal/tla/check.sh
 cd apps/task_host && mix test test/task_host/formal
 mix test test/task_host/formal/chat_placement_replay_test.exs --include browser
 cd ../.. && python3 -I formal/link/link.py check --fresh
+python3 -I formal/link/link.py agree
 python3 -I formal/link/link.py mutants task_host.assistant_effects
 python3 -I formal/link/link.py mutants task_host.chat_placement
 ```
