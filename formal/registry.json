@@ -1177,6 +1177,30 @@
         "re-checking runnable? before the adapter acts is a host duty"
       ]
     },
+    "task_host.assistant_effects": {
+      "app": "task_host",
+      "catalog_role": "additional",
+      "statement": "The Operations assistant discloses only records of the person's selected, readable workspace, shows only task ids its tools returned while preparing that answer, releases no answer after the session ends, stays within its round bound, and appends nothing itself: a command reaches the ledger only by the person's signature (TaskHost.Assistant.answer/2, AssistantController.create, assistant-host.js and prefill.js).",
+      "level": "modeled",
+      "model_fit": "abstracted",
+      "quint": {
+        "file": "formal/quint/obligations/task_host_assistant.qnt",
+        "spec": "task_host_assistant_spec",
+        "main": "task_host_assistant",
+        "control": "task_host_assistant_control",
+        "invariant": "obligation",
+        "witnesses": [
+          "obligationWitness"
+        ],
+        "max_steps": 6
+      },
+      "vacuous_conjuncts": [],
+      "not_established": [
+        "refinement: the model states and checks the obligation; no artifact links the Elixir implementation to the model",
+        "a program is abstracted to the set of task ids it names; the gate's grammar and bounds are checked by lang_test.exs and the OpenUI differential corpus, not here",
+        "the browser's admission of chat requests (assistant-host.js admit/3) is abstracted to Prefill filling a prompt; the project page's signing flow is CoopSubstrate.Commands, modelled by task_host.held_command"
+      ]
+    },
     "task_host.held_command": {
       "app": "task_host",
       "catalog_role": "first_formal_obligation",

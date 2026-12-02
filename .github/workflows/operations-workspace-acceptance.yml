@@ -18,6 +18,7 @@ on:
       - 'mix.exs'
       - 'mix.lock'
       - '.github/workflows/operations-workspace-acceptance.yml'
+      - 'formal/tla/**'
   push:
     branches: [main]
 
@@ -49,6 +50,16 @@ jobs:
         run: npm ci --ignore-scripts && npm run check && npm test
       - name: Check deployment bootstrap shell contract
         run: bash deploy/papa-operations-dev/test-bootstrap.sh
+
+  chat-placement-model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: TLC (pinned tla2tools.jar) — model passes, bug controls violate, witness reached
+        run: bash formal/tla/check.sh
 
   host-and-browser:
     runs-on: ubuntu-24.04
