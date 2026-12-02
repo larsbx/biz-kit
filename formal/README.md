@@ -171,7 +171,11 @@ its SHA-256, and runs TLC on five configurations:
 - two re-introduced bugs, each of which must violate its invariant;
 - an unfair specification, which must violate `Returns`.
 
-TLC is exhaustive over its small instance, not unbounded.
+TLC is exhaustive over its small instance, not unbounded. `paths.py` turns
+TLC's state graph into paths that take every edge, and
+`TaskHost.Web.ChatModelBrowserTest` clicks through them on the real page,
+comparing the page's state with the model's after every step. Three mutants
+of `operations.js` must make that replay diverge.
 [Operations workspace acceptance](../.github/workflows/operations-workspace-acceptance.yml)
 runs it. Its Quint companion, `task_host.assistant_effects`, is a registry
 obligation (below). See

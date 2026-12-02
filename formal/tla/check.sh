@@ -54,6 +54,8 @@ expect_temporal_violation() {  # expect_temporal_violation SPEC CONFIG PROPERTY
 }
 
 expect_pass OperationsChat.tla OperationsChat.cfg
+# The browser replay's paths (all edges of this model's state graph) are current.
+python3 -I paths.py "$jar" ../../apps/task_host/test/fixtures/formal/operations_chat.paths.json --check
 expect_violation OperationsChat.tla OperationsChatWitness.cfg NeverInline
 expect_violation OperationsChat.tla OperationsChatBugLookup.cfg ChatAttached
 expect_violation OperationsChat.tla OperationsChatBugEarlyReturn.cfg NoOrphanSlot

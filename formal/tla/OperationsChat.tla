@@ -71,9 +71,10 @@ Expand(p) ==
   /\ Render(chatAt, expanded', snapshot)
   /\ UNCHANGED <<chatAt, snapshot>>
 
-(* Collapsing the task the chat sits under docks the chat. *)
+(* Collapsing the task the chat sits under docks the chat. The toggle is *)
+(* on the page only while it holds a snapshot.                          *)
 Collapse(p) ==
-  /\ p \in expanded
+  /\ snapshot /\ p \in expanded
   /\ expanded' = expanded \ {p}
   /\ chatAt' = IF chatAt = p THEN None ELSE chatAt
   /\ Render(chatAt', expanded', snapshot)
@@ -85,7 +86,10 @@ Ask(p) ==
   /\ Render(p, expanded, snapshot)
   /\ UNCHANGED <<expanded, snapshot>>
 
+(* The dock button (x) is on the chat's bar, there only while the chat sits *)
+(* under a task.                                                           *)
 Dock ==
+  /\ parent \in Places
   /\ chatAt' = None
   /\ Render(None, expanded, snapshot)
   /\ UNCHANGED <<expanded, snapshot>>

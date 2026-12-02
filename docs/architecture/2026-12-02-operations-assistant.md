@@ -175,8 +175,8 @@ pin bump.
 - A due-date prefill (see above).
 - Connections between the assistant's components and the page's selection
   ports.
-- Refinement: no artifact links the Elixir and JavaScript code to the
-  models below; they state and check the design.
+- Refinement for all histories. The links below are finite: committed
+  traces and paths, replayed against the real code, with mutants.
 - A Lean proof of either model. Both checks are bounded (Quint, 6 steps) or
   exhaustive only over a small instance (TLC, two places).
 
@@ -194,9 +194,34 @@ The two TLA+ controls are the two faults found while building the inline
 chat. Each model is a stated abstraction: the program is the set of task
 ids it names, and a render is one atomic step, as JavaScript runs it.
 
+### Linking the code to the models
+
+The idea is the same for both links. An abstraction function reads the real
+system's state and reduces it to the model's variables. The real code is
+driven through sequences the model generates, and after every step the
+reduced state must equal the model's.
+
+| Link | Sequences | Driven through | Compared each step | Mutants that must diverge |
+| --- | --- | --- | --- | --- |
+| Quint → Elixir: `TaskHost.Formal.AssistantEffectsReplayTest` | `formal/quint/assistant_traces.py`: `quint run --mbt` with a fixed seed. Traces are kept until every behaviour label occurs in at least three of them (granted and denied tools, released and refused answers, a session ended mid-answer, prefill, sign). | `POST /api/v1/assistant`. A scripted model plays `tool` and `finish`; real sessions are logged out; real signed appends. | `live`, `answer` (`seen` and `rounds` read from the tool results in the conversation), `shown`, `prefilled`, `appended` (ledger growth), and the ghosts `leaked`, `unverified`, `stale`, `unsigned`, `refused` | `formal/quint/assistant_mutants.py`, four mutants: tools run on the workspace the model names; a program may name unreturned task ids; an answer is released after its session ended; tools keep disclosing after the session ended |
+| TLA+ → browser: `TaskHost.Web.ChatModelBrowserTest` | `formal/tla/paths.py`: paths that take every edge of TLC's state graph (16 states, 62 edges, 99 steps). | The real Operations page. A refresh without a snapshot is a real failed `GET /api/v1/operations`. | where the chat's root node is (`parent`), which panels hold a chat slot (`slots`), `snapshot`, and which tasks are expanded (`expanded`) | in the replay itself: lookup by id; the no-snapshot early return; collapsing without docking |
+
+Both sets of sequences are committed with freshness checks: the trace check
+reruns Quint, and `check.sh` reruns TLC. CI runs the replays and the
+mutants in Operations workspace acceptance.
+
+These links are finite. They show the code matches the model on every
+replayed step, and the mutants show the replays depend on the rules they
+check. They do not cover histories outside the committed set. `prefill` is
+data on the Elixir side; the browser's hand-off is checked by
+`test/js/assistant.test.mjs`.
+
 ```sh
 bash formal/check_coverage.sh <(python3 -I scripts/formal_registry_audit.py --plan quint | grep task_host_assistant)
 bash formal/tla/check.sh
+cd apps/task_host && mix test test/task_host/formal
+mix test test/task_host/web/chat_model_browser_test.exs --include browser
+cd ../.. && python3 -I formal/quint/assistant_mutants.py
 ```
 
 ## Verify

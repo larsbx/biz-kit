@@ -1,0 +1,3071 @@
+{
+ "cover": 3,
+ "generator": "formal/quint/assistant_traces.py",
+ "labels": [
+  "ask_unreadable",
+  "tool_granted",
+  "tool_denied_acl",
+  "tool_denied_session",
+  "finish_released",
+  "finish_released_empty",
+  "finish_refused_unverified",
+  "finish_refused_session",
+  "revoke_mid_answer",
+  "prefill",
+  "sign"
+ ],
+ "main": "task_host_assistant",
+ "max_steps": 16,
+ "model": "formal/quint/obligations/task_host_assistant.qnt",
+ "samples": 2000,
+ "seed": "1",
+ "traces": [
+  {
+   "init": {
+    "answer": {
+     "active": false,
+     "rounds": 0,
+     "seen": [],
+     "sel": "w1",
+     "who": "p"
+    },
+    "appended": 0,
+    "leaked": false,
+    "live": {
+     "p": true,
+     "q": true
+    },
+    "prefilled": [],
+    "refused": false,
+    "shown": [],
+    "stale": false,
+    "unsigned": false,
+    "unverified": false
+   },
+   "steps": [
+    {
+     "action": "ask",
+     "args": {
+      "w": "w1",
+      "who": "q"
+     },
+     "label": "ask_unreadable",
+     "state": {
+      "answer": {
+       "active": true,
+       "rounds": 0,
+       "seen": [],
+       "sel": "w1",
+       "who": "q"
+      },
+      "appended": 0,
+      "leaked": false,
+      "live": {
+       "p": true,
+       "q": true
+      },
+      "prefilled": [],
+      "refused": false,
+      "shown": [],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    },
+    {
+     "action": "revoke",
+     "args": {
+      "who": "q"
+     },
+     "label": "revoke_mid_answer",
+     "state": {
+      "answer": {
+       "active": true,
+       "rounds": 0,
+       "seen": [],
+       "sel": "w1",
+       "who": "q"
+      },
+      "appended": 0,
+      "leaked": false,
+      "live": {
+       "p": true,
+       "q": false
+      },
+      "prefilled": [],
+      "refused": false,
+      "shown": [],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    },
+    {
+     "action": "tool",
+     "args": {
+      "w": "w1"
+     },
+     "label": "tool_denied_session",
+     "state": {
+      "answer": {
+       "active": true,
+       "rounds": 1,
+       "seen": [],
+       "sel": "w1",
+       "who": "q"
+      },
+      "appended": 0,
+      "leaked": false,
+      "live": {
+       "p": true,
+       "q": false
+      },
+      "prefilled": [],
+      "refused": true,
+      "shown": [],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    },
+    {
+     "action": "revoke",
+     "args": {
+      "who": "q"
+     },
+     "label": "revoke_mid_answer",
+     "state": {
+      "answer": {
+       "active": true,
+       "rounds": 1,
+       "seen": [],
+       "sel": "w1",
+       "who": "q"
+      },
+      "appended": 0,
+      "leaked": false,
+      "live": {
+       "p": true,
+       "q": false
+      },
+      "prefilled": [],
+      "refused": true,
+      "shown": [],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    },
+    {
+     "action": "revoke",
+     "args": {
+      "who": "p"
+     },
+     "label": null,
+     "state": {
+      "answer": {
+       "active": true,
+       "rounds": 1,
+       "seen": [],
+       "sel": "w1",
+       "who": "q"
+      },
+      "appended": 0,
+      "leaked": false,
+      "live": {
+       "p": false,
+       "q": false
+      },
+      "prefilled": [],
+      "refused": true,
+      "shown": [],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    },
+    {
+     "action": "revoke",
+     "args": {
+      "who": "q"
+     },
+     "label": "revoke_mid_answer",
+     "state": {
+      "answer": {
+       "active": true,
+       "rounds": 1,
+       "seen": [],
+       "sel": "w1",
+       "who": "q"
+      },
+      "appended": 0,
+      "leaked": false,
+      "live": {
+       "p": false,
+       "q": false
+      },
+      "prefilled": [],
+      "refused": true,
+      "shown": [],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    },
+    {
+     "action": "finish",
+     "args": {
+      "ids": []
+     },
+     "label": "finish_refused_session",
+     "state": {
+      "answer": {
+       "active": false,
+       "rounds": 1,
+       "seen": [],
+       "sel": "w1",
+       "who": "q"
+      },
+      "appended": 0,
+      "leaked": false,
+      "live": {
+       "p": false,
+       "q": false
+      },
+      "prefilled": [],
+      "refused": true,
+      "shown": [],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    },
+    {
+     "action": "revoke",
+     "args": {
+      "who": "q"
+     },
+     "label": null,
+     "state": {
+      "answer": {
+       "active": false,
+       "rounds": 1,
+       "seen": [],
+       "sel": "w1",
+       "who": "q"
+      },
+      "appended": 0,
+      "leaked": false,
+      "live": {
+       "p": false,
+       "q": false
+      },
+      "prefilled": [],
+      "refused": true,
+      "shown": [],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    },
+    {
+     "action": "revoke",
+     "args": {
+      "who": "p"
+     },
+     "label": null,
+     "state": {
+      "answer": {
+       "active": false,
+       "rounds": 1,
+       "seen": [],
+       "sel": "w1",
+       "who": "q"
+      },
+      "appended": 0,
+      "leaked": false,
+      "live": {
+       "p": false,
+       "q": false
+      },
+      "prefilled": [],
+      "refused": true,
+      "shown": [],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    },
+    {
+     "action": "revoke",
+     "args": {
+      "who": "q"
+     },
+     "label": null,
+     "state": {
+      "answer": {
+       "active": false,
+       "rounds": 1,
+       "seen": [],
+       "sel": "w1",
+       "who": "q"
+      },
+      "appended": 0,
+      "leaked": false,
+      "live": {
+       "p": false,
+       "q": false
+      },
+      "prefilled": [],
+      "refused": true,
+      "shown": [],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    },
+    {
+     "action": "revoke",
+     "args": {
+      "who": "q"
+     },
+     "label": null,
+     "state": {
+      "answer": {
+       "active": false,
+       "rounds": 1,
+       "seen": [],
+       "sel": "w1",
+       "who": "q"
+      },
+      "appended": 0,
+      "leaked": false,
+      "live": {
+       "p": false,
+       "q": false
+      },
+      "prefilled": [],
+      "refused": true,
+      "shown": [],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    },
+    {
+     "action": "revoke",
+     "args": {
+      "who": "q"
+     },
+     "label": null,
+     "state": {
+      "answer": {
+       "active": false,
+       "rounds": 1,
+       "seen": [],
+       "sel": "w1",
+       "who": "q"
+      },
+      "appended": 0,
+      "leaked": false,
+      "live": {
+       "p": false,
+       "q": false
+      },
+      "prefilled": [],
+      "refused": true,
+      "shown": [],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    },
+    {
+     "action": "revoke",
+     "args": {
+      "who": "q"
+     },
+     "label": null,
+     "state": {
+      "answer": {
+       "active": false,
+       "rounds": 1,
+       "seen": [],
+       "sel": "w1",
+       "who": "q"
+      },
+      "appended": 0,
+      "leaked": false,
+      "live": {
+       "p": false,
+       "q": false
+      },
+      "prefilled": [],
+      "refused": true,
+      "shown": [],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    },
+    {
+     "action": "revoke",
+     "args": {
+      "who": "p"
+     },
+     "label": null,
+     "state": {
+      "answer": {
+       "active": false,
+       "rounds": 1,
+       "seen": [],
+       "sel": "w1",
+       "who": "q"
+      },
+      "appended": 0,
+      "leaked": false,
+      "live": {
+       "p": false,
+       "q": false
+      },
+      "prefilled": [],
+      "refused": true,
+      "shown": [],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    },
+    {
+     "action": "revoke",
+     "args": {
+      "who": "p"
+     },
+     "label": null,
+     "state": {
+      "answer": {
+       "active": false,
+       "rounds": 1,
+       "seen": [],
+       "sel": "w1",
+       "who": "q"
+      },
+      "appended": 0,
+      "leaked": false,
+      "live": {
+       "p": false,
+       "q": false
+      },
+      "prefilled": [],
+      "refused": true,
+      "shown": [],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    },
+    {
+     "action": "revoke",
+     "args": {
+      "who": "p"
+     },
+     "label": null,
+     "state": {
+      "answer": {
+       "active": false,
+       "rounds": 1,
+       "seen": [],
+       "sel": "w1",
+       "who": "q"
+      },
+      "appended": 0,
+      "leaked": false,
+      "live": {
+       "p": false,
+       "q": false
+      },
+      "prefilled": [],
+      "refused": true,
+      "shown": [],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    }
+   ]
+  },
+  {
+   "init": {
+    "answer": {
+     "active": false,
+     "rounds": 0,
+     "seen": [],
+     "sel": "w1",
+     "who": "p"
+    },
+    "appended": 0,
+    "leaked": false,
+    "live": {
+     "p": true,
+     "q": true
+    },
+    "prefilled": [],
+    "refused": false,
+    "shown": [],
+    "stale": false,
+    "unsigned": false,
+    "unverified": false
+   },
+   "steps": [
+    {
+     "action": "ask",
+     "args": {
+      "w": "w1",
+      "who": "p"
+     },
+     "label": null,
+     "state": {
+      "answer": {
+       "active": true,
+       "rounds": 0,
+       "seen": [],
+       "sel": "w1",
+       "who": "p"
+      },
+      "appended": 0,
+      "leaked": false,
+      "live": {
+       "p": true,
+       "q": true
+      },
+      "prefilled": [],
+      "refused": false,
+      "shown": [],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    },
+    {
+     "action": "tool",
+     "args": {
+      "w": "w1"
+     },
+     "label": "tool_granted",
+     "state": {
+      "answer": {
+       "active": true,
+       "rounds": 1,
+       "seen": [
+        "t1"
+       ],
+       "sel": "w1",
+       "who": "p"
+      },
+      "appended": 0,
+      "leaked": false,
+      "live": {
+       "p": true,
+       "q": true
+      },
+      "prefilled": [],
+      "refused": false,
+      "shown": [],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    },
+    {
+     "action": "tool",
+     "args": {
+      "w": "w2"
+     },
+     "label": "tool_granted",
+     "state": {
+      "answer": {
+       "active": true,
+       "rounds": 2,
+       "seen": [
+        "t1"
+       ],
+       "sel": "w1",
+       "who": "p"
+      },
+      "appended": 0,
+      "leaked": false,
+      "live": {
+       "p": true,
+       "q": true
+      },
+      "prefilled": [],
+      "refused": false,
+      "shown": [],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    },
+    {
+     "action": "finish",
+     "args": {
+      "ids": [
+       "t1"
+      ]
+     },
+     "label": "finish_released",
+     "state": {
+      "answer": {
+       "active": false,
+       "rounds": 2,
+       "seen": [
+        "t1"
+       ],
+       "sel": "w1",
+       "who": "p"
+      },
+      "appended": 0,
+      "leaked": false,
+      "live": {
+       "p": true,
+       "q": true
+      },
+      "prefilled": [],
+      "refused": false,
+      "shown": [
+       "t1"
+      ],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    },
+    {
+     "action": "ask",
+     "args": {
+      "w": "w2",
+      "who": "q"
+     },
+     "label": null,
+     "state": {
+      "answer": {
+       "active": true,
+       "rounds": 0,
+       "seen": [],
+       "sel": "w2",
+       "who": "q"
+      },
+      "appended": 0,
+      "leaked": false,
+      "live": {
+       "p": true,
+       "q": true
+      },
+      "prefilled": [],
+      "refused": false,
+      "shown": [
+       "t1"
+      ],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    },
+    {
+     "action": "prefill",
+     "args": {
+      "t": "t1"
+     },
+     "label": "prefill",
+     "state": {
+      "answer": {
+       "active": true,
+       "rounds": 0,
+       "seen": [],
+       "sel": "w2",
+       "who": "q"
+      },
+      "appended": 0,
+      "leaked": false,
+      "live": {
+       "p": true,
+       "q": true
+      },
+      "prefilled": [
+       "t1"
+      ],
+      "refused": false,
+      "shown": [
+       "t1"
+      ],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    },
+    {
+     "action": "finish",
+     "args": {
+      "ids": [
+       "t2"
+      ]
+     },
+     "label": "finish_refused_unverified",
+     "state": {
+      "answer": {
+       "active": false,
+       "rounds": 0,
+       "seen": [],
+       "sel": "w2",
+       "who": "q"
+      },
+      "appended": 0,
+      "leaked": false,
+      "live": {
+       "p": true,
+       "q": true
+      },
+      "prefilled": [
+       "t1"
+      ],
+      "refused": true,
+      "shown": [
+       "t1"
+      ],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    },
+    {
+     "action": "revoke",
+     "args": {
+      "who": "q"
+     },
+     "label": null,
+     "state": {
+      "answer": {
+       "active": false,
+       "rounds": 0,
+       "seen": [],
+       "sel": "w2",
+       "who": "q"
+      },
+      "appended": 0,
+      "leaked": false,
+      "live": {
+       "p": true,
+       "q": false
+      },
+      "prefilled": [
+       "t1"
+      ],
+      "refused": true,
+      "shown": [
+       "t1"
+      ],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    },
+    {
+     "action": "revoke",
+     "args": {
+      "who": "q"
+     },
+     "label": null,
+     "state": {
+      "answer": {
+       "active": false,
+       "rounds": 0,
+       "seen": [],
+       "sel": "w2",
+       "who": "q"
+      },
+      "appended": 0,
+      "leaked": false,
+      "live": {
+       "p": true,
+       "q": false
+      },
+      "prefilled": [
+       "t1"
+      ],
+      "refused": true,
+      "shown": [
+       "t1"
+      ],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    },
+    {
+     "action": "ask",
+     "args": {
+      "w": "w1",
+      "who": "p"
+     },
+     "label": null,
+     "state": {
+      "answer": {
+       "active": true,
+       "rounds": 0,
+       "seen": [],
+       "sel": "w1",
+       "who": "p"
+      },
+      "appended": 0,
+      "leaked": false,
+      "live": {
+       "p": true,
+       "q": false
+      },
+      "prefilled": [
+       "t1"
+      ],
+      "refused": true,
+      "shown": [
+       "t1"
+      ],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    },
+    {
+     "action": "sign",
+     "args": {
+      "t": "t1",
+      "who": "p"
+     },
+     "label": "sign",
+     "state": {
+      "answer": {
+       "active": true,
+       "rounds": 0,
+       "seen": [],
+       "sel": "w1",
+       "who": "p"
+      },
+      "appended": 1,
+      "leaked": false,
+      "live": {
+       "p": true,
+       "q": false
+      },
+      "prefilled": [],
+      "refused": true,
+      "shown": [
+       "t1"
+      ],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    },
+    {
+     "action": "finish",
+     "args": {
+      "ids": [
+       "t1",
+       "t2"
+      ]
+     },
+     "label": "finish_refused_unverified",
+     "state": {
+      "answer": {
+       "active": false,
+       "rounds": 0,
+       "seen": [],
+       "sel": "w1",
+       "who": "p"
+      },
+      "appended": 1,
+      "leaked": false,
+      "live": {
+       "p": true,
+       "q": false
+      },
+      "prefilled": [],
+      "refused": true,
+      "shown": [
+       "t1"
+      ],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    },
+    {
+     "action": "ask",
+     "args": {
+      "w": "w1",
+      "who": "p"
+     },
+     "label": null,
+     "state": {
+      "answer": {
+       "active": true,
+       "rounds": 0,
+       "seen": [],
+       "sel": "w1",
+       "who": "p"
+      },
+      "appended": 1,
+      "leaked": false,
+      "live": {
+       "p": true,
+       "q": false
+      },
+      "prefilled": [],
+      "refused": true,
+      "shown": [
+       "t1"
+      ],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    },
+    {
+     "action": "tool",
+     "args": {
+      "w": "w1"
+     },
+     "label": "tool_granted",
+     "state": {
+      "answer": {
+       "active": true,
+       "rounds": 1,
+       "seen": [
+        "t1"
+       ],
+       "sel": "w1",
+       "who": "p"
+      },
+      "appended": 1,
+      "leaked": false,
+      "live": {
+       "p": true,
+       "q": false
+      },
+      "prefilled": [],
+      "refused": true,
+      "shown": [
+       "t1"
+      ],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    },
+    {
+     "action": "revoke",
+     "args": {
+      "who": "p"
+     },
+     "label": "revoke_mid_answer",
+     "state": {
+      "answer": {
+       "active": true,
+       "rounds": 1,
+       "seen": [
+        "t1"
+       ],
+       "sel": "w1",
+       "who": "p"
+      },
+      "appended": 1,
+      "leaked": false,
+      "live": {
+       "p": false,
+       "q": false
+      },
+      "prefilled": [],
+      "refused": true,
+      "shown": [
+       "t1"
+      ],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    },
+    {
+     "action": "revoke",
+     "args": {
+      "who": "q"
+     },
+     "label": null,
+     "state": {
+      "answer": {
+       "active": true,
+       "rounds": 1,
+       "seen": [
+        "t1"
+       ],
+       "sel": "w1",
+       "who": "p"
+      },
+      "appended": 1,
+      "leaked": false,
+      "live": {
+       "p": false,
+       "q": false
+      },
+      "prefilled": [],
+      "refused": true,
+      "shown": [
+       "t1"
+      ],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    }
+   ]
+  },
+  {
+   "init": {
+    "answer": {
+     "active": false,
+     "rounds": 0,
+     "seen": [],
+     "sel": "w1",
+     "who": "p"
+    },
+    "appended": 0,
+    "leaked": false,
+    "live": {
+     "p": true,
+     "q": true
+    },
+    "prefilled": [],
+    "refused": false,
+    "shown": [],
+    "stale": false,
+    "unsigned": false,
+    "unverified": false
+   },
+   "steps": [
+    {
+     "action": "revoke",
+     "args": {
+      "who": "p"
+     },
+     "label": null,
+     "state": {
+      "answer": {
+       "active": false,
+       "rounds": 0,
+       "seen": [],
+       "sel": "w1",
+       "who": "p"
+      },
+      "appended": 0,
+      "leaked": false,
+      "live": {
+       "p": false,
+       "q": true
+      },
+      "prefilled": [],
+      "refused": false,
+      "shown": [],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    },
+    {
+     "action": "ask",
+     "args": {
+      "w": "w1",
+      "who": "q"
+     },
+     "label": "ask_unreadable",
+     "state": {
+      "answer": {
+       "active": true,
+       "rounds": 0,
+       "seen": [],
+       "sel": "w1",
+       "who": "q"
+      },
+      "appended": 0,
+      "leaked": false,
+      "live": {
+       "p": false,
+       "q": true
+      },
+      "prefilled": [],
+      "refused": false,
+      "shown": [],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    },
+    {
+     "action": "finish",
+     "args": {
+      "ids": [
+       "t1",
+       "t2"
+      ]
+     },
+     "label": "finish_refused_unverified",
+     "state": {
+      "answer": {
+       "active": false,
+       "rounds": 0,
+       "seen": [],
+       "sel": "w1",
+       "who": "q"
+      },
+      "appended": 0,
+      "leaked": false,
+      "live": {
+       "p": false,
+       "q": true
+      },
+      "prefilled": [],
+      "refused": true,
+      "shown": [],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    },
+    {
+     "action": "revoke",
+     "args": {
+      "who": "p"
+     },
+     "label": null,
+     "state": {
+      "answer": {
+       "active": false,
+       "rounds": 0,
+       "seen": [],
+       "sel": "w1",
+       "who": "q"
+      },
+      "appended": 0,
+      "leaked": false,
+      "live": {
+       "p": false,
+       "q": true
+      },
+      "prefilled": [],
+      "refused": true,
+      "shown": [],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    },
+    {
+     "action": "ask",
+     "args": {
+      "w": "w2",
+      "who": "q"
+     },
+     "label": null,
+     "state": {
+      "answer": {
+       "active": true,
+       "rounds": 0,
+       "seen": [],
+       "sel": "w2",
+       "who": "q"
+      },
+      "appended": 0,
+      "leaked": false,
+      "live": {
+       "p": false,
+       "q": true
+      },
+      "prefilled": [],
+      "refused": true,
+      "shown": [],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    },
+    {
+     "action": "tool",
+     "args": {
+      "w": "w1"
+     },
+     "label": "tool_granted",
+     "state": {
+      "answer": {
+       "active": true,
+       "rounds": 1,
+       "seen": [
+        "t2"
+       ],
+       "sel": "w2",
+       "who": "q"
+      },
+      "appended": 0,
+      "leaked": false,
+      "live": {
+       "p": false,
+       "q": true
+      },
+      "prefilled": [],
+      "refused": true,
+      "shown": [],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    },
+    {
+     "action": "tool",
+     "args": {
+      "w": "w1"
+     },
+     "label": "tool_granted",
+     "state": {
+      "answer": {
+       "active": true,
+       "rounds": 2,
+       "seen": [
+        "t2"
+       ],
+       "sel": "w2",
+       "who": "q"
+      },
+      "appended": 0,
+      "leaked": false,
+      "live": {
+       "p": false,
+       "q": true
+      },
+      "prefilled": [],
+      "refused": true,
+      "shown": [],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    },
+    {
+     "action": "finish",
+     "args": {
+      "ids": [
+       "t2"
+      ]
+     },
+     "label": "finish_released",
+     "state": {
+      "answer": {
+       "active": false,
+       "rounds": 2,
+       "seen": [
+        "t2"
+       ],
+       "sel": "w2",
+       "who": "q"
+      },
+      "appended": 0,
+      "leaked": false,
+      "live": {
+       "p": false,
+       "q": true
+      },
+      "prefilled": [],
+      "refused": true,
+      "shown": [
+       "t2"
+      ],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    },
+    {
+     "action": "revoke",
+     "args": {
+      "who": "p"
+     },
+     "label": null,
+     "state": {
+      "answer": {
+       "active": false,
+       "rounds": 2,
+       "seen": [
+        "t2"
+       ],
+       "sel": "w2",
+       "who": "q"
+      },
+      "appended": 0,
+      "leaked": false,
+      "live": {
+       "p": false,
+       "q": true
+      },
+      "prefilled": [],
+      "refused": true,
+      "shown": [
+       "t2"
+      ],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    },
+    {
+     "action": "prefill",
+     "args": {
+      "t": "t2"
+     },
+     "label": "prefill",
+     "state": {
+      "answer": {
+       "active": false,
+       "rounds": 2,
+       "seen": [
+        "t2"
+       ],
+       "sel": "w2",
+       "who": "q"
+      },
+      "appended": 0,
+      "leaked": false,
+      "live": {
+       "p": false,
+       "q": true
+      },
+      "prefilled": [
+       "t2"
+      ],
+      "refused": true,
+      "shown": [
+       "t2"
+      ],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    },
+    {
+     "action": "sign",
+     "args": {
+      "t": "t2",
+      "who": "q"
+     },
+     "label": "sign",
+     "state": {
+      "answer": {
+       "active": false,
+       "rounds": 2,
+       "seen": [
+        "t2"
+       ],
+       "sel": "w2",
+       "who": "q"
+      },
+      "appended": 1,
+      "leaked": false,
+      "live": {
+       "p": false,
+       "q": true
+      },
+      "prefilled": [],
+      "refused": true,
+      "shown": [
+       "t2"
+      ],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    },
+    {
+     "action": "revoke",
+     "args": {
+      "who": "p"
+     },
+     "label": null,
+     "state": {
+      "answer": {
+       "active": false,
+       "rounds": 2,
+       "seen": [
+        "t2"
+       ],
+       "sel": "w2",
+       "who": "q"
+      },
+      "appended": 1,
+      "leaked": false,
+      "live": {
+       "p": false,
+       "q": true
+      },
+      "prefilled": [],
+      "refused": true,
+      "shown": [
+       "t2"
+      ],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    },
+    {
+     "action": "ask",
+     "args": {
+      "w": "w1",
+      "who": "q"
+     },
+     "label": "ask_unreadable",
+     "state": {
+      "answer": {
+       "active": true,
+       "rounds": 0,
+       "seen": [],
+       "sel": "w1",
+       "who": "q"
+      },
+      "appended": 1,
+      "leaked": false,
+      "live": {
+       "p": false,
+       "q": true
+      },
+      "prefilled": [],
+      "refused": true,
+      "shown": [
+       "t2"
+      ],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    },
+    {
+     "action": "finish",
+     "args": {
+      "ids": []
+     },
+     "label": "finish_released_empty",
+     "state": {
+      "answer": {
+       "active": false,
+       "rounds": 0,
+       "seen": [],
+       "sel": "w1",
+       "who": "q"
+      },
+      "appended": 1,
+      "leaked": false,
+      "live": {
+       "p": false,
+       "q": true
+      },
+      "prefilled": [],
+      "refused": true,
+      "shown": [
+       "t2"
+      ],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    },
+    {
+     "action": "prefill",
+     "args": {
+      "t": "t2"
+     },
+     "label": "prefill",
+     "state": {
+      "answer": {
+       "active": false,
+       "rounds": 0,
+       "seen": [],
+       "sel": "w1",
+       "who": "q"
+      },
+      "appended": 1,
+      "leaked": false,
+      "live": {
+       "p": false,
+       "q": true
+      },
+      "prefilled": [
+       "t2"
+      ],
+      "refused": true,
+      "shown": [
+       "t2"
+      ],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    },
+    {
+     "action": "revoke",
+     "args": {
+      "who": "p"
+     },
+     "label": null,
+     "state": {
+      "answer": {
+       "active": false,
+       "rounds": 0,
+       "seen": [],
+       "sel": "w1",
+       "who": "q"
+      },
+      "appended": 1,
+      "leaked": false,
+      "live": {
+       "p": false,
+       "q": true
+      },
+      "prefilled": [
+       "t2"
+      ],
+      "refused": true,
+      "shown": [
+       "t2"
+      ],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    }
+   ]
+  },
+  {
+   "init": {
+    "answer": {
+     "active": false,
+     "rounds": 0,
+     "seen": [],
+     "sel": "w1",
+     "who": "p"
+    },
+    "appended": 0,
+    "leaked": false,
+    "live": {
+     "p": true,
+     "q": true
+    },
+    "prefilled": [],
+    "refused": false,
+    "shown": [],
+    "stale": false,
+    "unsigned": false,
+    "unverified": false
+   },
+   "steps": [
+    {
+     "action": "ask",
+     "args": {
+      "w": "w2",
+      "who": "q"
+     },
+     "label": null,
+     "state": {
+      "answer": {
+       "active": true,
+       "rounds": 0,
+       "seen": [],
+       "sel": "w2",
+       "who": "q"
+      },
+      "appended": 0,
+      "leaked": false,
+      "live": {
+       "p": true,
+       "q": true
+      },
+      "prefilled": [],
+      "refused": false,
+      "shown": [],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    },
+    {
+     "action": "tool",
+     "args": {
+      "w": "w1"
+     },
+     "label": "tool_granted",
+     "state": {
+      "answer": {
+       "active": true,
+       "rounds": 1,
+       "seen": [
+        "t2"
+       ],
+       "sel": "w2",
+       "who": "q"
+      },
+      "appended": 0,
+      "leaked": false,
+      "live": {
+       "p": true,
+       "q": true
+      },
+      "prefilled": [],
+      "refused": false,
+      "shown": [],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    },
+    {
+     "action": "finish",
+     "args": {
+      "ids": [
+       "t2"
+      ]
+     },
+     "label": "finish_released",
+     "state": {
+      "answer": {
+       "active": false,
+       "rounds": 1,
+       "seen": [
+        "t2"
+       ],
+       "sel": "w2",
+       "who": "q"
+      },
+      "appended": 0,
+      "leaked": false,
+      "live": {
+       "p": true,
+       "q": true
+      },
+      "prefilled": [],
+      "refused": false,
+      "shown": [
+       "t2"
+      ],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    },
+    {
+     "action": "prefill",
+     "args": {
+      "t": "t2"
+     },
+     "label": "prefill",
+     "state": {
+      "answer": {
+       "active": false,
+       "rounds": 1,
+       "seen": [
+        "t2"
+       ],
+       "sel": "w2",
+       "who": "q"
+      },
+      "appended": 0,
+      "leaked": false,
+      "live": {
+       "p": true,
+       "q": true
+      },
+      "prefilled": [
+       "t2"
+      ],
+      "refused": false,
+      "shown": [
+       "t2"
+      ],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    },
+    {
+     "action": "ask",
+     "args": {
+      "w": "w1",
+      "who": "q"
+     },
+     "label": "ask_unreadable",
+     "state": {
+      "answer": {
+       "active": true,
+       "rounds": 0,
+       "seen": [],
+       "sel": "w1",
+       "who": "q"
+      },
+      "appended": 0,
+      "leaked": false,
+      "live": {
+       "p": true,
+       "q": true
+      },
+      "prefilled": [
+       "t2"
+      ],
+      "refused": false,
+      "shown": [
+       "t2"
+      ],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    },
+    {
+     "action": "tool",
+     "args": {
+      "w": "w2"
+     },
+     "label": "tool_denied_acl",
+     "state": {
+      "answer": {
+       "active": true,
+       "rounds": 1,
+       "seen": [],
+       "sel": "w1",
+       "who": "q"
+      },
+      "appended": 0,
+      "leaked": false,
+      "live": {
+       "p": true,
+       "q": true
+      },
+      "prefilled": [
+       "t2"
+      ],
+      "refused": true,
+      "shown": [
+       "t2"
+      ],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    },
+    {
+     "action": "sign",
+     "args": {
+      "t": "t2",
+      "who": "q"
+     },
+     "label": "sign",
+     "state": {
+      "answer": {
+       "active": true,
+       "rounds": 1,
+       "seen": [],
+       "sel": "w1",
+       "who": "q"
+      },
+      "appended": 1,
+      "leaked": false,
+      "live": {
+       "p": true,
+       "q": true
+      },
+      "prefilled": [],
+      "refused": true,
+      "shown": [
+       "t2"
+      ],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    },
+    {
+     "action": "tool",
+     "args": {
+      "w": "w2"
+     },
+     "label": "tool_denied_acl",
+     "state": {
+      "answer": {
+       "active": true,
+       "rounds": 2,
+       "seen": [],
+       "sel": "w1",
+       "who": "q"
+      },
+      "appended": 1,
+      "leaked": false,
+      "live": {
+       "p": true,
+       "q": true
+      },
+      "prefilled": [],
+      "refused": true,
+      "shown": [
+       "t2"
+      ],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    },
+    {
+     "action": "prefill",
+     "args": {
+      "t": "t2"
+     },
+     "label": "prefill",
+     "state": {
+      "answer": {
+       "active": true,
+       "rounds": 2,
+       "seen": [],
+       "sel": "w1",
+       "who": "q"
+      },
+      "appended": 1,
+      "leaked": false,
+      "live": {
+       "p": true,
+       "q": true
+      },
+      "prefilled": [
+       "t2"
+      ],
+      "refused": true,
+      "shown": [
+       "t2"
+      ],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    },
+    {
+     "action": "revoke",
+     "args": {
+      "who": "p"
+     },
+     "label": null,
+     "state": {
+      "answer": {
+       "active": true,
+       "rounds": 2,
+       "seen": [],
+       "sel": "w1",
+       "who": "q"
+      },
+      "appended": 1,
+      "leaked": false,
+      "live": {
+       "p": false,
+       "q": true
+      },
+      "prefilled": [
+       "t2"
+      ],
+      "refused": true,
+      "shown": [
+       "t2"
+      ],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    },
+    {
+     "action": "finish",
+     "args": {
+      "ids": [
+       "t2"
+      ]
+     },
+     "label": "finish_refused_unverified",
+     "state": {
+      "answer": {
+       "active": false,
+       "rounds": 2,
+       "seen": [],
+       "sel": "w1",
+       "who": "q"
+      },
+      "appended": 1,
+      "leaked": false,
+      "live": {
+       "p": false,
+       "q": true
+      },
+      "prefilled": [
+       "t2"
+      ],
+      "refused": true,
+      "shown": [
+       "t2"
+      ],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    },
+    {
+     "action": "prefill",
+     "args": {
+      "t": "t2"
+     },
+     "label": "prefill",
+     "state": {
+      "answer": {
+       "active": false,
+       "rounds": 2,
+       "seen": [],
+       "sel": "w1",
+       "who": "q"
+      },
+      "appended": 1,
+      "leaked": false,
+      "live": {
+       "p": false,
+       "q": true
+      },
+      "prefilled": [
+       "t2"
+      ],
+      "refused": true,
+      "shown": [
+       "t2"
+      ],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    },
+    {
+     "action": "ask",
+     "args": {
+      "w": "w1",
+      "who": "q"
+     },
+     "label": "ask_unreadable",
+     "state": {
+      "answer": {
+       "active": true,
+       "rounds": 0,
+       "seen": [],
+       "sel": "w1",
+       "who": "q"
+      },
+      "appended": 1,
+      "leaked": false,
+      "live": {
+       "p": false,
+       "q": true
+      },
+      "prefilled": [
+       "t2"
+      ],
+      "refused": true,
+      "shown": [
+       "t2"
+      ],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    },
+    {
+     "action": "revoke",
+     "args": {
+      "who": "q"
+     },
+     "label": "revoke_mid_answer",
+     "state": {
+      "answer": {
+       "active": true,
+       "rounds": 0,
+       "seen": [],
+       "sel": "w1",
+       "who": "q"
+      },
+      "appended": 1,
+      "leaked": false,
+      "live": {
+       "p": false,
+       "q": false
+      },
+      "prefilled": [
+       "t2"
+      ],
+      "refused": true,
+      "shown": [
+       "t2"
+      ],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    },
+    {
+     "action": "tool",
+     "args": {
+      "w": "w2"
+     },
+     "label": "tool_denied_session",
+     "state": {
+      "answer": {
+       "active": true,
+       "rounds": 1,
+       "seen": [],
+       "sel": "w1",
+       "who": "q"
+      },
+      "appended": 1,
+      "leaked": false,
+      "live": {
+       "p": false,
+       "q": false
+      },
+      "prefilled": [
+       "t2"
+      ],
+      "refused": true,
+      "shown": [
+       "t2"
+      ],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    },
+    {
+     "action": "revoke",
+     "args": {
+      "who": "q"
+     },
+     "label": "revoke_mid_answer",
+     "state": {
+      "answer": {
+       "active": true,
+       "rounds": 1,
+       "seen": [],
+       "sel": "w1",
+       "who": "q"
+      },
+      "appended": 1,
+      "leaked": false,
+      "live": {
+       "p": false,
+       "q": false
+      },
+      "prefilled": [
+       "t2"
+      ],
+      "refused": true,
+      "shown": [
+       "t2"
+      ],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    }
+   ]
+  },
+  {
+   "init": {
+    "answer": {
+     "active": false,
+     "rounds": 0,
+     "seen": [],
+     "sel": "w1",
+     "who": "p"
+    },
+    "appended": 0,
+    "leaked": false,
+    "live": {
+     "p": true,
+     "q": true
+    },
+    "prefilled": [],
+    "refused": false,
+    "shown": [],
+    "stale": false,
+    "unsigned": false,
+    "unverified": false
+   },
+   "steps": [
+    {
+     "action": "ask",
+     "args": {
+      "w": "w1",
+      "who": "p"
+     },
+     "label": null,
+     "state": {
+      "answer": {
+       "active": true,
+       "rounds": 0,
+       "seen": [],
+       "sel": "w1",
+       "who": "p"
+      },
+      "appended": 0,
+      "leaked": false,
+      "live": {
+       "p": true,
+       "q": true
+      },
+      "prefilled": [],
+      "refused": false,
+      "shown": [],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    },
+    {
+     "action": "revoke",
+     "args": {
+      "who": "p"
+     },
+     "label": "revoke_mid_answer",
+     "state": {
+      "answer": {
+       "active": true,
+       "rounds": 0,
+       "seen": [],
+       "sel": "w1",
+       "who": "p"
+      },
+      "appended": 0,
+      "leaked": false,
+      "live": {
+       "p": false,
+       "q": true
+      },
+      "prefilled": [],
+      "refused": false,
+      "shown": [],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    },
+    {
+     "action": "finish",
+     "args": {
+      "ids": [
+       "t1",
+       "t2"
+      ]
+     },
+     "label": "finish_refused_unverified",
+     "state": {
+      "answer": {
+       "active": false,
+       "rounds": 0,
+       "seen": [],
+       "sel": "w1",
+       "who": "p"
+      },
+      "appended": 0,
+      "leaked": false,
+      "live": {
+       "p": false,
+       "q": true
+      },
+      "prefilled": [],
+      "refused": true,
+      "shown": [],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    },
+    {
+     "action": "ask",
+     "args": {
+      "w": "w1",
+      "who": "q"
+     },
+     "label": "ask_unreadable",
+     "state": {
+      "answer": {
+       "active": true,
+       "rounds": 0,
+       "seen": [],
+       "sel": "w1",
+       "who": "q"
+      },
+      "appended": 0,
+      "leaked": false,
+      "live": {
+       "p": false,
+       "q": true
+      },
+      "prefilled": [],
+      "refused": true,
+      "shown": [],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    },
+    {
+     "action": "tool",
+     "args": {
+      "w": "w2"
+     },
+     "label": "tool_denied_acl",
+     "state": {
+      "answer": {
+       "active": true,
+       "rounds": 1,
+       "seen": [],
+       "sel": "w1",
+       "who": "q"
+      },
+      "appended": 0,
+      "leaked": false,
+      "live": {
+       "p": false,
+       "q": true
+      },
+      "prefilled": [],
+      "refused": true,
+      "shown": [],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    },
+    {
+     "action": "finish",
+     "args": {
+      "ids": []
+     },
+     "label": "finish_released_empty",
+     "state": {
+      "answer": {
+       "active": false,
+       "rounds": 1,
+       "seen": [],
+       "sel": "w1",
+       "who": "q"
+      },
+      "appended": 0,
+      "leaked": false,
+      "live": {
+       "p": false,
+       "q": true
+      },
+      "prefilled": [],
+      "refused": true,
+      "shown": [],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    },
+    {
+     "action": "revoke",
+     "args": {
+      "who": "p"
+     },
+     "label": null,
+     "state": {
+      "answer": {
+       "active": false,
+       "rounds": 1,
+       "seen": [],
+       "sel": "w1",
+       "who": "q"
+      },
+      "appended": 0,
+      "leaked": false,
+      "live": {
+       "p": false,
+       "q": true
+      },
+      "prefilled": [],
+      "refused": true,
+      "shown": [],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    },
+    {
+     "action": "revoke",
+     "args": {
+      "who": "p"
+     },
+     "label": null,
+     "state": {
+      "answer": {
+       "active": false,
+       "rounds": 1,
+       "seen": [],
+       "sel": "w1",
+       "who": "q"
+      },
+      "appended": 0,
+      "leaked": false,
+      "live": {
+       "p": false,
+       "q": true
+      },
+      "prefilled": [],
+      "refused": true,
+      "shown": [],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    },
+    {
+     "action": "ask",
+     "args": {
+      "w": "w2",
+      "who": "q"
+     },
+     "label": null,
+     "state": {
+      "answer": {
+       "active": true,
+       "rounds": 0,
+       "seen": [],
+       "sel": "w2",
+       "who": "q"
+      },
+      "appended": 0,
+      "leaked": false,
+      "live": {
+       "p": false,
+       "q": true
+      },
+      "prefilled": [],
+      "refused": true,
+      "shown": [],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    },
+    {
+     "action": "revoke",
+     "args": {
+      "who": "p"
+     },
+     "label": null,
+     "state": {
+      "answer": {
+       "active": true,
+       "rounds": 0,
+       "seen": [],
+       "sel": "w2",
+       "who": "q"
+      },
+      "appended": 0,
+      "leaked": false,
+      "live": {
+       "p": false,
+       "q": true
+      },
+      "prefilled": [],
+      "refused": true,
+      "shown": [],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    },
+    {
+     "action": "tool",
+     "args": {
+      "w": "w2"
+     },
+     "label": "tool_granted",
+     "state": {
+      "answer": {
+       "active": true,
+       "rounds": 1,
+       "seen": [
+        "t2"
+       ],
+       "sel": "w2",
+       "who": "q"
+      },
+      "appended": 0,
+      "leaked": false,
+      "live": {
+       "p": false,
+       "q": true
+      },
+      "prefilled": [],
+      "refused": true,
+      "shown": [],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    },
+    {
+     "action": "revoke",
+     "args": {
+      "who": "q"
+     },
+     "label": "revoke_mid_answer",
+     "state": {
+      "answer": {
+       "active": true,
+       "rounds": 1,
+       "seen": [
+        "t2"
+       ],
+       "sel": "w2",
+       "who": "q"
+      },
+      "appended": 0,
+      "leaked": false,
+      "live": {
+       "p": false,
+       "q": false
+      },
+      "prefilled": [],
+      "refused": true,
+      "shown": [],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    },
+    {
+     "action": "tool",
+     "args": {
+      "w": "w2"
+     },
+     "label": "tool_denied_session",
+     "state": {
+      "answer": {
+       "active": true,
+       "rounds": 2,
+       "seen": [
+        "t2"
+       ],
+       "sel": "w2",
+       "who": "q"
+      },
+      "appended": 0,
+      "leaked": false,
+      "live": {
+       "p": false,
+       "q": false
+      },
+      "prefilled": [],
+      "refused": true,
+      "shown": [],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    },
+    {
+     "action": "revoke",
+     "args": {
+      "who": "p"
+     },
+     "label": null,
+     "state": {
+      "answer": {
+       "active": true,
+       "rounds": 2,
+       "seen": [
+        "t2"
+       ],
+       "sel": "w2",
+       "who": "q"
+      },
+      "appended": 0,
+      "leaked": false,
+      "live": {
+       "p": false,
+       "q": false
+      },
+      "prefilled": [],
+      "refused": true,
+      "shown": [],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    },
+    {
+     "action": "finish",
+     "args": {
+      "ids": [
+       "t2"
+      ]
+     },
+     "label": "finish_refused_session",
+     "state": {
+      "answer": {
+       "active": false,
+       "rounds": 2,
+       "seen": [
+        "t2"
+       ],
+       "sel": "w2",
+       "who": "q"
+      },
+      "appended": 0,
+      "leaked": false,
+      "live": {
+       "p": false,
+       "q": false
+      },
+      "prefilled": [],
+      "refused": true,
+      "shown": [],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    },
+    {
+     "action": "revoke",
+     "args": {
+      "who": "p"
+     },
+     "label": null,
+     "state": {
+      "answer": {
+       "active": false,
+       "rounds": 2,
+       "seen": [
+        "t2"
+       ],
+       "sel": "w2",
+       "who": "q"
+      },
+      "appended": 0,
+      "leaked": false,
+      "live": {
+       "p": false,
+       "q": false
+      },
+      "prefilled": [],
+      "refused": true,
+      "shown": [],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    }
+   ]
+  },
+  {
+   "init": {
+    "answer": {
+     "active": false,
+     "rounds": 0,
+     "seen": [],
+     "sel": "w1",
+     "who": "p"
+    },
+    "appended": 0,
+    "leaked": false,
+    "live": {
+     "p": true,
+     "q": true
+    },
+    "prefilled": [],
+    "refused": false,
+    "shown": [],
+    "stale": false,
+    "unsigned": false,
+    "unverified": false
+   },
+   "steps": [
+    {
+     "action": "ask",
+     "args": {
+      "w": "w2",
+      "who": "q"
+     },
+     "label": null,
+     "state": {
+      "answer": {
+       "active": true,
+       "rounds": 0,
+       "seen": [],
+       "sel": "w2",
+       "who": "q"
+      },
+      "appended": 0,
+      "leaked": false,
+      "live": {
+       "p": true,
+       "q": true
+      },
+      "prefilled": [],
+      "refused": false,
+      "shown": [],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    },
+    {
+     "action": "tool",
+     "args": {
+      "w": "w2"
+     },
+     "label": "tool_granted",
+     "state": {
+      "answer": {
+       "active": true,
+       "rounds": 1,
+       "seen": [
+        "t2"
+       ],
+       "sel": "w2",
+       "who": "q"
+      },
+      "appended": 0,
+      "leaked": false,
+      "live": {
+       "p": true,
+       "q": true
+      },
+      "prefilled": [],
+      "refused": false,
+      "shown": [],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    },
+    {
+     "action": "revoke",
+     "args": {
+      "who": "q"
+     },
+     "label": "revoke_mid_answer",
+     "state": {
+      "answer": {
+       "active": true,
+       "rounds": 1,
+       "seen": [
+        "t2"
+       ],
+       "sel": "w2",
+       "who": "q"
+      },
+      "appended": 0,
+      "leaked": false,
+      "live": {
+       "p": true,
+       "q": false
+      },
+      "prefilled": [],
+      "refused": false,
+      "shown": [],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    },
+    {
+     "action": "tool",
+     "args": {
+      "w": "w1"
+     },
+     "label": "tool_denied_session",
+     "state": {
+      "answer": {
+       "active": true,
+       "rounds": 2,
+       "seen": [
+        "t2"
+       ],
+       "sel": "w2",
+       "who": "q"
+      },
+      "appended": 0,
+      "leaked": false,
+      "live": {
+       "p": true,
+       "q": false
+      },
+      "prefilled": [],
+      "refused": true,
+      "shown": [],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    },
+    {
+     "action": "revoke",
+     "args": {
+      "who": "q"
+     },
+     "label": "revoke_mid_answer",
+     "state": {
+      "answer": {
+       "active": true,
+       "rounds": 2,
+       "seen": [
+        "t2"
+       ],
+       "sel": "w2",
+       "who": "q"
+      },
+      "appended": 0,
+      "leaked": false,
+      "live": {
+       "p": true,
+       "q": false
+      },
+      "prefilled": [],
+      "refused": true,
+      "shown": [],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    },
+    {
+     "action": "finish",
+     "args": {
+      "ids": [
+       "t2"
+      ]
+     },
+     "label": "finish_refused_session",
+     "state": {
+      "answer": {
+       "active": false,
+       "rounds": 2,
+       "seen": [
+        "t2"
+       ],
+       "sel": "w2",
+       "who": "q"
+      },
+      "appended": 0,
+      "leaked": false,
+      "live": {
+       "p": true,
+       "q": false
+      },
+      "prefilled": [],
+      "refused": true,
+      "shown": [],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    },
+    {
+     "action": "ask",
+     "args": {
+      "w": "w2",
+      "who": "p"
+     },
+     "label": "ask_unreadable",
+     "state": {
+      "answer": {
+       "active": true,
+       "rounds": 0,
+       "seen": [],
+       "sel": "w2",
+       "who": "p"
+      },
+      "appended": 0,
+      "leaked": false,
+      "live": {
+       "p": true,
+       "q": false
+      },
+      "prefilled": [],
+      "refused": true,
+      "shown": [],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    },
+    {
+     "action": "tool",
+     "args": {
+      "w": "w1"
+     },
+     "label": "tool_denied_acl",
+     "state": {
+      "answer": {
+       "active": true,
+       "rounds": 1,
+       "seen": [],
+       "sel": "w2",
+       "who": "p"
+      },
+      "appended": 0,
+      "leaked": false,
+      "live": {
+       "p": true,
+       "q": false
+      },
+      "prefilled": [],
+      "refused": true,
+      "shown": [],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    },
+    {
+     "action": "finish",
+     "args": {
+      "ids": [
+       "t1"
+      ]
+     },
+     "label": "finish_refused_unverified",
+     "state": {
+      "answer": {
+       "active": false,
+       "rounds": 1,
+       "seen": [],
+       "sel": "w2",
+       "who": "p"
+      },
+      "appended": 0,
+      "leaked": false,
+      "live": {
+       "p": true,
+       "q": false
+      },
+      "prefilled": [],
+      "refused": true,
+      "shown": [],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    },
+    {
+     "action": "revoke",
+     "args": {
+      "who": "q"
+     },
+     "label": null,
+     "state": {
+      "answer": {
+       "active": false,
+       "rounds": 1,
+       "seen": [],
+       "sel": "w2",
+       "who": "p"
+      },
+      "appended": 0,
+      "leaked": false,
+      "live": {
+       "p": true,
+       "q": false
+      },
+      "prefilled": [],
+      "refused": true,
+      "shown": [],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    },
+    {
+     "action": "ask",
+     "args": {
+      "w": "w2",
+      "who": "p"
+     },
+     "label": "ask_unreadable",
+     "state": {
+      "answer": {
+       "active": true,
+       "rounds": 0,
+       "seen": [],
+       "sel": "w2",
+       "who": "p"
+      },
+      "appended": 0,
+      "leaked": false,
+      "live": {
+       "p": true,
+       "q": false
+      },
+      "prefilled": [],
+      "refused": true,
+      "shown": [],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    },
+    {
+     "action": "revoke",
+     "args": {
+      "who": "q"
+     },
+     "label": null,
+     "state": {
+      "answer": {
+       "active": true,
+       "rounds": 0,
+       "seen": [],
+       "sel": "w2",
+       "who": "p"
+      },
+      "appended": 0,
+      "leaked": false,
+      "live": {
+       "p": true,
+       "q": false
+      },
+      "prefilled": [],
+      "refused": true,
+      "shown": [],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    },
+    {
+     "action": "finish",
+     "args": {
+      "ids": []
+     },
+     "label": "finish_released_empty",
+     "state": {
+      "answer": {
+       "active": false,
+       "rounds": 0,
+       "seen": [],
+       "sel": "w2",
+       "who": "p"
+      },
+      "appended": 0,
+      "leaked": false,
+      "live": {
+       "p": true,
+       "q": false
+      },
+      "prefilled": [],
+      "refused": true,
+      "shown": [],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    },
+    {
+     "action": "revoke",
+     "args": {
+      "who": "q"
+     },
+     "label": null,
+     "state": {
+      "answer": {
+       "active": false,
+       "rounds": 0,
+       "seen": [],
+       "sel": "w2",
+       "who": "p"
+      },
+      "appended": 0,
+      "leaked": false,
+      "live": {
+       "p": true,
+       "q": false
+      },
+      "prefilled": [],
+      "refused": true,
+      "shown": [],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    },
+    {
+     "action": "revoke",
+     "args": {
+      "who": "q"
+     },
+     "label": null,
+     "state": {
+      "answer": {
+       "active": false,
+       "rounds": 0,
+       "seen": [],
+       "sel": "w2",
+       "who": "p"
+      },
+      "appended": 0,
+      "leaked": false,
+      "live": {
+       "p": true,
+       "q": false
+      },
+      "prefilled": [],
+      "refused": true,
+      "shown": [],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    },
+    {
+     "action": "revoke",
+     "args": {
+      "who": "p"
+     },
+     "label": null,
+     "state": {
+      "answer": {
+       "active": false,
+       "rounds": 0,
+       "seen": [],
+       "sel": "w2",
+       "who": "p"
+      },
+      "appended": 0,
+      "leaked": false,
+      "live": {
+       "p": false,
+       "q": false
+      },
+      "prefilled": [],
+      "refused": true,
+      "shown": [],
+      "stale": false,
+      "unsigned": false,
+      "unverified": false
+     }
+    }
+   ]
+  }
+ ]
+}

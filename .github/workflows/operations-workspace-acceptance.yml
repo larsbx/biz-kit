@@ -19,6 +19,8 @@ on:
       - 'mix.lock'
       - '.github/workflows/operations-workspace-acceptance.yml'
       - 'formal/tla/**'
+      - 'formal/quint/obligations/task_host_assistant.qnt'
+      - 'formal/quint/assistant_*.py'
   push:
     branches: [main]
 
@@ -58,8 +60,16 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      - name: TLC (pinned tla2tools.jar) — model passes, bug controls violate, witness reached
+      - name: TLC (pinned tla2tools.jar) — model passes, bug controls violate, witness reached; replay paths current
         run: bash formal/tla/check.sh
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Quint link — the committed assistant traces are what the model generates
+        run: >-
+          npm install --global --no-audit --no-fund @informalsystems/quint@0.32.0 &&
+          bash scripts/quint-evaluator.sh &&
+          python3 -I formal/quint/assistant_traces.py apps/task_host/test/fixtures/formal/assistant_effects.traces.json --check
 
   host-and-browser:
     runs-on: ubuntu-24.04
@@ -141,6 +151,8 @@ jobs:
           test/task_host/assistant
           test/task_host/web/assistant_test.exs
           test/task_host/web/assistant_browser_test.exs
+          test/task_host/web/chat_model_browser_test.exs
+          test/task_host/formal
       - name: Initialize canonical event stores
         working-directory: apps/coop_substrate
         run: mix event_store.create --quiet && mix event_store.init --quiet
@@ -165,6 +177,10 @@ jobs:
           test/task_host/assistant_test.exs
           test/task_host/assistant
           test/task_host/web/assistant_test.exs
+          test/task_host/formal/assistant_effects_replay_test.exs
+      - name: Quint link — the assistant's code mutants are killed by the trace replay
+        working-directory: .
+        run: python3 -I formal/quint/assistant_mutants.py
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -178,4 +194,5 @@ jobs:
           mix test test/task_host/web/operations_browser_test.exs
           test/task_host/web/knowledge_browser_test.exs
           test/task_host/web/project_knowledge_browser_test.exs
-          test/task_host/web/assistant_browser_test.exs --include browser
+          test/task_host/web/assistant_browser_test.exs
+          test/task_host/web/chat_model_browser_test.exs --include browser

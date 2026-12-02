@@ -1,0 +1,1505 @@
+{
+ "config": "OperationsChat.cfg",
+ "edges": 62,
+ "generator": "formal/tla/paths.py",
+ "init": {
+  "chatAt": "none",
+  "expanded": [],
+  "lost": false,
+  "parent": "tile",
+  "slots": [],
+  "snapshot": true
+ },
+ "model": "formal/tla/OperationsChat.tla",
+ "paths": [
+  [
+   {
+    "action": "Expand",
+    "place": "overdue",
+    "state": {
+     "chatAt": "none",
+     "expanded": [
+      "overdue"
+     ],
+     "lost": false,
+     "parent": "tile",
+     "slots": [],
+     "snapshot": true
+    }
+   },
+   {
+    "action": "Ask",
+    "place": "overdue",
+    "state": {
+     "chatAt": "overdue",
+     "expanded": [
+      "overdue"
+     ],
+     "lost": false,
+     "parent": "overdue",
+     "slots": [
+      "overdue"
+     ],
+     "snapshot": true
+    }
+   },
+   {
+    "action": "Ask",
+    "place": "overdue",
+    "state": {
+     "chatAt": "overdue",
+     "expanded": [
+      "overdue"
+     ],
+     "lost": false,
+     "parent": "overdue",
+     "slots": [
+      "overdue"
+     ],
+     "snapshot": true
+    }
+   },
+   {
+    "action": "Collapse",
+    "place": "overdue",
+    "state": {
+     "chatAt": "none",
+     "expanded": [],
+     "lost": false,
+     "parent": "tile",
+     "slots": [],
+     "snapshot": true
+    }
+   },
+   {
+    "action": "Expand",
+    "place": "work",
+    "state": {
+     "chatAt": "none",
+     "expanded": [
+      "work"
+     ],
+     "lost": false,
+     "parent": "tile",
+     "slots": [],
+     "snapshot": true
+    }
+   },
+   {
+    "action": "Ask",
+    "place": "work",
+    "state": {
+     "chatAt": "work",
+     "expanded": [
+      "work"
+     ],
+     "lost": false,
+     "parent": "work",
+     "slots": [
+      "work"
+     ],
+     "snapshot": true
+    }
+   },
+   {
+    "action": "Ask",
+    "place": "work",
+    "state": {
+     "chatAt": "work",
+     "expanded": [
+      "work"
+     ],
+     "lost": false,
+     "parent": "work",
+     "slots": [
+      "work"
+     ],
+     "snapshot": true
+    }
+   },
+   {
+    "action": "Collapse",
+    "place": "work",
+    "state": {
+     "chatAt": "none",
+     "expanded": [],
+     "lost": false,
+     "parent": "tile",
+     "slots": [],
+     "snapshot": true
+    }
+   },
+   {
+    "action": "RefreshWith",
+    "place": null,
+    "state": {
+     "chatAt": "none",
+     "expanded": [],
+     "lost": false,
+     "parent": "tile",
+     "slots": [],
+     "snapshot": true
+    }
+   },
+   {
+    "action": "RefreshWithout",
+    "place": null,
+    "state": {
+     "chatAt": "none",
+     "expanded": [],
+     "lost": false,
+     "parent": "tile",
+     "slots": [],
+     "snapshot": false
+    }
+   },
+   {
+    "action": "RefreshWith",
+    "place": null,
+    "state": {
+     "chatAt": "none",
+     "expanded": [],
+     "lost": false,
+     "parent": "tile",
+     "slots": [],
+     "snapshot": true
+    }
+   },
+   {
+    "action": "Expand",
+    "place": "overdue",
+    "state": {
+     "chatAt": "none",
+     "expanded": [
+      "overdue"
+     ],
+     "lost": false,
+     "parent": "tile",
+     "slots": [],
+     "snapshot": true
+    }
+   },
+   {
+    "action": "Collapse",
+    "place": "overdue",
+    "state": {
+     "chatAt": "none",
+     "expanded": [],
+     "lost": false,
+     "parent": "tile",
+     "slots": [],
+     "snapshot": true
+    }
+   },
+   {
+    "action": "Expand",
+    "place": "overdue",
+    "state": {
+     "chatAt": "none",
+     "expanded": [
+      "overdue"
+     ],
+     "lost": false,
+     "parent": "tile",
+     "slots": [],
+     "snapshot": true
+    }
+   },
+   {
+    "action": "Expand",
+    "place": "work",
+    "state": {
+     "chatAt": "none",
+     "expanded": [
+      "overdue",
+      "work"
+     ],
+     "lost": false,
+     "parent": "tile",
+     "slots": [],
+     "snapshot": true
+    }
+   },
+   {
+    "action": "Ask",
+    "place": "overdue",
+    "state": {
+     "chatAt": "overdue",
+     "expanded": [
+      "overdue",
+      "work"
+     ],
+     "lost": false,
+     "parent": "overdue",
+     "slots": [
+      "overdue"
+     ],
+     "snapshot": true
+    }
+   },
+   {
+    "action": "Ask",
+    "place": "overdue",
+    "state": {
+     "chatAt": "overdue",
+     "expanded": [
+      "overdue",
+      "work"
+     ],
+     "lost": false,
+     "parent": "overdue",
+     "slots": [
+      "overdue"
+     ],
+     "snapshot": true
+    }
+   },
+   {
+    "action": "Ask",
+    "place": "work",
+    "state": {
+     "chatAt": "work",
+     "expanded": [
+      "overdue",
+      "work"
+     ],
+     "lost": false,
+     "parent": "work",
+     "slots": [
+      "work"
+     ],
+     "snapshot": true
+    }
+   },
+   {
+    "action": "Ask",
+    "place": "overdue",
+    "state": {
+     "chatAt": "overdue",
+     "expanded": [
+      "overdue",
+      "work"
+     ],
+     "lost": false,
+     "parent": "overdue",
+     "slots": [
+      "overdue"
+     ],
+     "snapshot": true
+    }
+   },
+   {
+    "action": "Collapse",
+    "place": "overdue",
+    "state": {
+     "chatAt": "none",
+     "expanded": [
+      "work"
+     ],
+     "lost": false,
+     "parent": "tile",
+     "slots": [],
+     "snapshot": true
+    }
+   },
+   {
+    "action": "Collapse",
+    "place": "work",
+    "state": {
+     "chatAt": "none",
+     "expanded": [],
+     "lost": false,
+     "parent": "tile",
+     "slots": [],
+     "snapshot": true
+    }
+   },
+   {
+    "action": "Expand",
+    "place": "overdue",
+    "state": {
+     "chatAt": "none",
+     "expanded": [
+      "overdue"
+     ],
+     "lost": false,
+     "parent": "tile",
+     "slots": [],
+     "snapshot": true
+    }
+   },
+   {
+    "action": "RefreshWith",
+    "place": null,
+    "state": {
+     "chatAt": "none",
+     "expanded": [
+      "overdue"
+     ],
+     "lost": false,
+     "parent": "tile",
+     "slots": [],
+     "snapshot": true
+    }
+   },
+   {
+    "action": "RefreshWithout",
+    "place": null,
+    "state": {
+     "chatAt": "none",
+     "expanded": [
+      "overdue"
+     ],
+     "lost": false,
+     "parent": "tile",
+     "slots": [],
+     "snapshot": false
+    }
+   }
+  ],
+  [
+   {
+    "action": "Expand",
+    "place": "work",
+    "state": {
+     "chatAt": "none",
+     "expanded": [
+      "work"
+     ],
+     "lost": false,
+     "parent": "tile",
+     "slots": [],
+     "snapshot": true
+    }
+   },
+   {
+    "action": "Expand",
+    "place": "overdue",
+    "state": {
+     "chatAt": "none",
+     "expanded": [
+      "overdue",
+      "work"
+     ],
+     "lost": false,
+     "parent": "tile",
+     "slots": [],
+     "snapshot": true
+    }
+   },
+   {
+    "action": "Ask",
+    "place": "work",
+    "state": {
+     "chatAt": "work",
+     "expanded": [
+      "overdue",
+      "work"
+     ],
+     "lost": false,
+     "parent": "work",
+     "slots": [
+      "work"
+     ],
+     "snapshot": true
+    }
+   },
+   {
+    "action": "Ask",
+    "place": "work",
+    "state": {
+     "chatAt": "work",
+     "expanded": [
+      "overdue",
+      "work"
+     ],
+     "lost": false,
+     "parent": "work",
+     "slots": [
+      "work"
+     ],
+     "snapshot": true
+    }
+   },
+   {
+    "action": "Collapse",
+    "place": "overdue",
+    "state": {
+     "chatAt": "work",
+     "expanded": [
+      "work"
+     ],
+     "lost": false,
+     "parent": "work",
+     "slots": [
+      "work"
+     ],
+     "snapshot": true
+    }
+   },
+   {
+    "action": "Dock",
+    "place": null,
+    "state": {
+     "chatAt": "none",
+     "expanded": [
+      "work"
+     ],
+     "lost": false,
+     "parent": "tile",
+     "slots": [],
+     "snapshot": true
+    }
+   },
+   {
+    "action": "RefreshWith",
+    "place": null,
+    "state": {
+     "chatAt": "none",
+     "expanded": [
+      "work"
+     ],
+     "lost": false,
+     "parent": "tile",
+     "slots": [],
+     "snapshot": true
+    }
+   },
+   {
+    "action": "RefreshWithout",
+    "place": null,
+    "state": {
+     "chatAt": "none",
+     "expanded": [
+      "work"
+     ],
+     "lost": false,
+     "parent": "tile",
+     "slots": [],
+     "snapshot": false
+    }
+   },
+   {
+    "action": "RefreshWith",
+    "place": null,
+    "state": {
+     "chatAt": "none",
+     "expanded": [
+      "work"
+     ],
+     "lost": false,
+     "parent": "tile",
+     "slots": [],
+     "snapshot": true
+    }
+   },
+   {
+    "action": "Ask",
+    "place": "work",
+    "state": {
+     "chatAt": "work",
+     "expanded": [
+      "work"
+     ],
+     "lost": false,
+     "parent": "work",
+     "slots": [
+      "work"
+     ],
+     "snapshot": true
+    }
+   },
+   {
+    "action": "Expand",
+    "place": "overdue",
+    "state": {
+     "chatAt": "work",
+     "expanded": [
+      "overdue",
+      "work"
+     ],
+     "lost": false,
+     "parent": "work",
+     "slots": [
+      "work"
+     ],
+     "snapshot": true
+    }
+   },
+   {
+    "action": "Collapse",
+    "place": "work",
+    "state": {
+     "chatAt": "none",
+     "expanded": [
+      "overdue"
+     ],
+     "lost": false,
+     "parent": "tile",
+     "slots": [],
+     "snapshot": true
+    }
+   },
+   {
+    "action": "Ask",
+    "place": "overdue",
+    "state": {
+     "chatAt": "overdue",
+     "expanded": [
+      "overdue"
+     ],
+     "lost": false,
+     "parent": "overdue",
+     "slots": [
+      "overdue"
+     ],
+     "snapshot": true
+    }
+   },
+   {
+    "action": "Dock",
+    "place": null,
+    "state": {
+     "chatAt": "none",
+     "expanded": [
+      "overdue"
+     ],
+     "lost": false,
+     "parent": "tile",
+     "slots": [],
+     "snapshot": true
+    }
+   },
+   {
+    "action": "Ask",
+    "place": "overdue",
+    "state": {
+     "chatAt": "overdue",
+     "expanded": [
+      "overdue"
+     ],
+     "lost": false,
+     "parent": "overdue",
+     "slots": [
+      "overdue"
+     ],
+     "snapshot": true
+    }
+   },
+   {
+    "action": "Expand",
+    "place": "work",
+    "state": {
+     "chatAt": "overdue",
+     "expanded": [
+      "overdue",
+      "work"
+     ],
+     "lost": false,
+     "parent": "overdue",
+     "slots": [
+      "overdue"
+     ],
+     "snapshot": true
+    }
+   },
+   {
+    "action": "Collapse",
+    "place": "work",
+    "state": {
+     "chatAt": "overdue",
+     "expanded": [
+      "overdue"
+     ],
+     "lost": false,
+     "parent": "overdue",
+     "slots": [
+      "overdue"
+     ],
+     "snapshot": true
+    }
+   },
+   {
+    "action": "RefreshWith",
+    "place": null,
+    "state": {
+     "chatAt": "overdue",
+     "expanded": [
+      "overdue"
+     ],
+     "lost": false,
+     "parent": "overdue",
+     "slots": [
+      "overdue"
+     ],
+     "snapshot": true
+    }
+   },
+   {
+    "action": "RefreshWithout",
+    "place": null,
+    "state": {
+     "chatAt": "overdue",
+     "expanded": [
+      "overdue"
+     ],
+     "lost": false,
+     "parent": "tile",
+     "slots": [],
+     "snapshot": false
+    }
+   },
+   {
+    "action": "RefreshWith",
+    "place": null,
+    "state": {
+     "chatAt": "overdue",
+     "expanded": [
+      "overdue"
+     ],
+     "lost": false,
+     "parent": "overdue",
+     "slots": [
+      "overdue"
+     ],
+     "snapshot": true
+    }
+   },
+   {
+    "action": "Expand",
+    "place": "work",
+    "state": {
+     "chatAt": "overdue",
+     "expanded": [
+      "overdue",
+      "work"
+     ],
+     "lost": false,
+     "parent": "overdue",
+     "slots": [
+      "overdue"
+     ],
+     "snapshot": true
+    }
+   },
+   {
+    "action": "Dock",
+    "place": null,
+    "state": {
+     "chatAt": "none",
+     "expanded": [
+      "overdue",
+      "work"
+     ],
+     "lost": false,
+     "parent": "tile",
+     "slots": [],
+     "snapshot": true
+    }
+   },
+   {
+    "action": "Collapse",
+    "place": "overdue",
+    "state": {
+     "chatAt": "none",
+     "expanded": [
+      "work"
+     ],
+     "lost": false,
+     "parent": "tile",
+     "slots": [],
+     "snapshot": true
+    }
+   }
+  ],
+  [
+   {
+    "action": "RefreshWithout",
+    "place": null,
+    "state": {
+     "chatAt": "none",
+     "expanded": [],
+     "lost": false,
+     "parent": "tile",
+     "slots": [],
+     "snapshot": false
+    }
+   },
+   {
+    "action": "RefreshWithout",
+    "place": null,
+    "state": {
+     "chatAt": "none",
+     "expanded": [],
+     "lost": false,
+     "parent": "tile",
+     "slots": [],
+     "snapshot": false
+    }
+   },
+   {
+    "action": "RefreshWith",
+    "place": null,
+    "state": {
+     "chatAt": "none",
+     "expanded": [],
+     "lost": false,
+     "parent": "tile",
+     "slots": [],
+     "snapshot": true
+    }
+   },
+   {
+    "action": "Expand",
+    "place": "overdue",
+    "state": {
+     "chatAt": "none",
+     "expanded": [
+      "overdue"
+     ],
+     "lost": false,
+     "parent": "tile",
+     "slots": [],
+     "snapshot": true
+    }
+   },
+   {
+    "action": "Expand",
+    "place": "work",
+    "state": {
+     "chatAt": "none",
+     "expanded": [
+      "overdue",
+      "work"
+     ],
+     "lost": false,
+     "parent": "tile",
+     "slots": [],
+     "snapshot": true
+    }
+   },
+   {
+    "action": "Collapse",
+    "place": "work",
+    "state": {
+     "chatAt": "none",
+     "expanded": [
+      "overdue"
+     ],
+     "lost": false,
+     "parent": "tile",
+     "slots": [],
+     "snapshot": true
+    }
+   },
+   {
+    "action": "Expand",
+    "place": "work",
+    "state": {
+     "chatAt": "none",
+     "expanded": [
+      "overdue",
+      "work"
+     ],
+     "lost": false,
+     "parent": "tile",
+     "slots": [],
+     "snapshot": true
+    }
+   },
+   {
+    "action": "RefreshWith",
+    "place": null,
+    "state": {
+     "chatAt": "none",
+     "expanded": [
+      "overdue",
+      "work"
+     ],
+     "lost": false,
+     "parent": "tile",
+     "slots": [],
+     "snapshot": true
+    }
+   },
+   {
+    "action": "RefreshWithout",
+    "place": null,
+    "state": {
+     "chatAt": "none",
+     "expanded": [
+      "overdue",
+      "work"
+     ],
+     "lost": false,
+     "parent": "tile",
+     "slots": [],
+     "snapshot": false
+    }
+   },
+   {
+    "action": "RefreshWith",
+    "place": null,
+    "state": {
+     "chatAt": "none",
+     "expanded": [
+      "overdue",
+      "work"
+     ],
+     "lost": false,
+     "parent": "tile",
+     "slots": [],
+     "snapshot": true
+    }
+   },
+   {
+    "action": "Ask",
+    "place": "overdue",
+    "state": {
+     "chatAt": "overdue",
+     "expanded": [
+      "overdue",
+      "work"
+     ],
+     "lost": false,
+     "parent": "overdue",
+     "slots": [
+      "overdue"
+     ],
+     "snapshot": true
+    }
+   },
+   {
+    "action": "RefreshWith",
+    "place": null,
+    "state": {
+     "chatAt": "overdue",
+     "expanded": [
+      "overdue",
+      "work"
+     ],
+     "lost": false,
+     "parent": "overdue",
+     "slots": [
+      "overdue"
+     ],
+     "snapshot": true
+    }
+   },
+   {
+    "action": "RefreshWithout",
+    "place": null,
+    "state": {
+     "chatAt": "overdue",
+     "expanded": [
+      "overdue",
+      "work"
+     ],
+     "lost": false,
+     "parent": "tile",
+     "slots": [],
+     "snapshot": false
+    }
+   },
+   {
+    "action": "RefreshWith",
+    "place": null,
+    "state": {
+     "chatAt": "overdue",
+     "expanded": [
+      "overdue",
+      "work"
+     ],
+     "lost": false,
+     "parent": "overdue",
+     "slots": [
+      "overdue"
+     ],
+     "snapshot": true
+    }
+   },
+   {
+    "action": "Ask",
+    "place": "work",
+    "state": {
+     "chatAt": "work",
+     "expanded": [
+      "overdue",
+      "work"
+     ],
+     "lost": false,
+     "parent": "work",
+     "slots": [
+      "work"
+     ],
+     "snapshot": true
+    }
+   },
+   {
+    "action": "Dock",
+    "place": null,
+    "state": {
+     "chatAt": "none",
+     "expanded": [
+      "overdue",
+      "work"
+     ],
+     "lost": false,
+     "parent": "tile",
+     "slots": [],
+     "snapshot": true
+    }
+   },
+   {
+    "action": "Ask",
+    "place": "work",
+    "state": {
+     "chatAt": "work",
+     "expanded": [
+      "overdue",
+      "work"
+     ],
+     "lost": false,
+     "parent": "work",
+     "slots": [
+      "work"
+     ],
+     "snapshot": true
+    }
+   },
+   {
+    "action": "RefreshWith",
+    "place": null,
+    "state": {
+     "chatAt": "work",
+     "expanded": [
+      "overdue",
+      "work"
+     ],
+     "lost": false,
+     "parent": "work",
+     "slots": [
+      "work"
+     ],
+     "snapshot": true
+    }
+   },
+   {
+    "action": "RefreshWithout",
+    "place": null,
+    "state": {
+     "chatAt": "work",
+     "expanded": [
+      "overdue",
+      "work"
+     ],
+     "lost": false,
+     "parent": "tile",
+     "slots": [],
+     "snapshot": false
+    }
+   },
+   {
+    "action": "RefreshWith",
+    "place": null,
+    "state": {
+     "chatAt": "work",
+     "expanded": [
+      "overdue",
+      "work"
+     ],
+     "lost": false,
+     "parent": "work",
+     "slots": [
+      "work"
+     ],
+     "snapshot": true
+    }
+   },
+   {
+    "action": "Collapse",
+    "place": "overdue",
+    "state": {
+     "chatAt": "work",
+     "expanded": [
+      "work"
+     ],
+     "lost": false,
+     "parent": "work",
+     "slots": [
+      "work"
+     ],
+     "snapshot": true
+    }
+   },
+   {
+    "action": "RefreshWith",
+    "place": null,
+    "state": {
+     "chatAt": "work",
+     "expanded": [
+      "work"
+     ],
+     "lost": false,
+     "parent": "work",
+     "slots": [
+      "work"
+     ],
+     "snapshot": true
+    }
+   },
+   {
+    "action": "RefreshWithout",
+    "place": null,
+    "state": {
+     "chatAt": "work",
+     "expanded": [
+      "work"
+     ],
+     "lost": false,
+     "parent": "tile",
+     "slots": [],
+     "snapshot": false
+    }
+   },
+   {
+    "action": "RefreshWith",
+    "place": null,
+    "state": {
+     "chatAt": "work",
+     "expanded": [
+      "work"
+     ],
+     "lost": false,
+     "parent": "work",
+     "slots": [
+      "work"
+     ],
+     "snapshot": true
+    }
+   }
+  ],
+  [
+   {
+    "action": "Expand",
+    "place": "overdue",
+    "state": {
+     "chatAt": "none",
+     "expanded": [
+      "overdue"
+     ],
+     "lost": false,
+     "parent": "tile",
+     "slots": [],
+     "snapshot": true
+    }
+   },
+   {
+    "action": "RefreshWithout",
+    "place": null,
+    "state": {
+     "chatAt": "none",
+     "expanded": [
+      "overdue"
+     ],
+     "lost": false,
+     "parent": "tile",
+     "slots": [],
+     "snapshot": false
+    }
+   },
+   {
+    "action": "RefreshWith",
+    "place": null,
+    "state": {
+     "chatAt": "none",
+     "expanded": [
+      "overdue"
+     ],
+     "lost": false,
+     "parent": "tile",
+     "slots": [],
+     "snapshot": true
+    }
+   },
+   {
+    "action": "RefreshWithout",
+    "place": null,
+    "state": {
+     "chatAt": "none",
+     "expanded": [
+      "overdue"
+     ],
+     "lost": false,
+     "parent": "tile",
+     "slots": [],
+     "snapshot": false
+    }
+   },
+   {
+    "action": "RefreshWithout",
+    "place": null,
+    "state": {
+     "chatAt": "none",
+     "expanded": [
+      "overdue"
+     ],
+     "lost": false,
+     "parent": "tile",
+     "slots": [],
+     "snapshot": false
+    }
+   },
+   {
+    "action": "RefreshWith",
+    "place": null,
+    "state": {
+     "chatAt": "none",
+     "expanded": [
+      "overdue"
+     ],
+     "lost": false,
+     "parent": "tile",
+     "slots": [],
+     "snapshot": true
+    }
+   },
+   {
+    "action": "Ask",
+    "place": "overdue",
+    "state": {
+     "chatAt": "overdue",
+     "expanded": [
+      "overdue"
+     ],
+     "lost": false,
+     "parent": "overdue",
+     "slots": [
+      "overdue"
+     ],
+     "snapshot": true
+    }
+   },
+   {
+    "action": "RefreshWithout",
+    "place": null,
+    "state": {
+     "chatAt": "overdue",
+     "expanded": [
+      "overdue"
+     ],
+     "lost": false,
+     "parent": "tile",
+     "slots": [],
+     "snapshot": false
+    }
+   },
+   {
+    "action": "RefreshWithout",
+    "place": null,
+    "state": {
+     "chatAt": "overdue",
+     "expanded": [
+      "overdue"
+     ],
+     "lost": false,
+     "parent": "tile",
+     "slots": [],
+     "snapshot": false
+    }
+   },
+   {
+    "action": "RefreshWith",
+    "place": null,
+    "state": {
+     "chatAt": "overdue",
+     "expanded": [
+      "overdue"
+     ],
+     "lost": false,
+     "parent": "overdue",
+     "slots": [
+      "overdue"
+     ],
+     "snapshot": true
+    }
+   },
+   {
+    "action": "Expand",
+    "place": "work",
+    "state": {
+     "chatAt": "overdue",
+     "expanded": [
+      "overdue",
+      "work"
+     ],
+     "lost": false,
+     "parent": "overdue",
+     "slots": [
+      "overdue"
+     ],
+     "snapshot": true
+    }
+   },
+   {
+    "action": "RefreshWithout",
+    "place": null,
+    "state": {
+     "chatAt": "overdue",
+     "expanded": [
+      "overdue",
+      "work"
+     ],
+     "lost": false,
+     "parent": "tile",
+     "slots": [],
+     "snapshot": false
+    }
+   },
+   {
+    "action": "RefreshWithout",
+    "place": null,
+    "state": {
+     "chatAt": "overdue",
+     "expanded": [
+      "overdue",
+      "work"
+     ],
+     "lost": false,
+     "parent": "tile",
+     "slots": [],
+     "snapshot": false
+    }
+   },
+   {
+    "action": "RefreshWith",
+    "place": null,
+    "state": {
+     "chatAt": "overdue",
+     "expanded": [
+      "overdue",
+      "work"
+     ],
+     "lost": false,
+     "parent": "overdue",
+     "slots": [
+      "overdue"
+     ],
+     "snapshot": true
+    }
+   },
+   {
+    "action": "Ask",
+    "place": "work",
+    "state": {
+     "chatAt": "work",
+     "expanded": [
+      "overdue",
+      "work"
+     ],
+     "lost": false,
+     "parent": "work",
+     "slots": [
+      "work"
+     ],
+     "snapshot": true
+    }
+   },
+   {
+    "action": "RefreshWithout",
+    "place": null,
+    "state": {
+     "chatAt": "work",
+     "expanded": [
+      "overdue",
+      "work"
+     ],
+     "lost": false,
+     "parent": "tile",
+     "slots": [],
+     "snapshot": false
+    }
+   },
+   {
+    "action": "RefreshWithout",
+    "place": null,
+    "state": {
+     "chatAt": "work",
+     "expanded": [
+      "overdue",
+      "work"
+     ],
+     "lost": false,
+     "parent": "tile",
+     "slots": [],
+     "snapshot": false
+    }
+   },
+   {
+    "action": "RefreshWith",
+    "place": null,
+    "state": {
+     "chatAt": "work",
+     "expanded": [
+      "overdue",
+      "work"
+     ],
+     "lost": false,
+     "parent": "work",
+     "slots": [
+      "work"
+     ],
+     "snapshot": true
+    }
+   },
+   {
+    "action": "Collapse",
+    "place": "overdue",
+    "state": {
+     "chatAt": "work",
+     "expanded": [
+      "work"
+     ],
+     "lost": false,
+     "parent": "work",
+     "slots": [
+      "work"
+     ],
+     "snapshot": true
+    }
+   },
+   {
+    "action": "RefreshWithout",
+    "place": null,
+    "state": {
+     "chatAt": "work",
+     "expanded": [
+      "work"
+     ],
+     "lost": false,
+     "parent": "tile",
+     "slots": [],
+     "snapshot": false
+    }
+   },
+   {
+    "action": "RefreshWithout",
+    "place": null,
+    "state": {
+     "chatAt": "work",
+     "expanded": [
+      "work"
+     ],
+     "lost": false,
+     "parent": "tile",
+     "slots": [],
+     "snapshot": false
+    }
+   }
+  ],
+  [
+   {
+    "action": "Expand",
+    "place": "work",
+    "state": {
+     "chatAt": "none",
+     "expanded": [
+      "work"
+     ],
+     "lost": false,
+     "parent": "tile",
+     "slots": [],
+     "snapshot": true
+    }
+   },
+   {
+    "action": "RefreshWithout",
+    "place": null,
+    "state": {
+     "chatAt": "none",
+     "expanded": [
+      "work"
+     ],
+     "lost": false,
+     "parent": "tile",
+     "slots": [],
+     "snapshot": false
+    }
+   },
+   {
+    "action": "RefreshWithout",
+    "place": null,
+    "state": {
+     "chatAt": "none",
+     "expanded": [
+      "work"
+     ],
+     "lost": false,
+     "parent": "tile",
+     "slots": [],
+     "snapshot": false
+    }
+   },
+   {
+    "action": "RefreshWith",
+    "place": null,
+    "state": {
+     "chatAt": "none",
+     "expanded": [
+      "work"
+     ],
+     "lost": false,
+     "parent": "tile",
+     "slots": [],
+     "snapshot": true
+    }
+   },
+   {
+    "action": "Expand",
+    "place": "overdue",
+    "state": {
+     "chatAt": "none",
+     "expanded": [
+      "overdue",
+      "work"
+     ],
+     "lost": false,
+     "parent": "tile",
+     "slots": [],
+     "snapshot": true
+    }
+   },
+   {
+    "action": "RefreshWithout",
+    "place": null,
+    "state": {
+     "chatAt": "none",
+     "expanded": [
+      "overdue",
+      "work"
+     ],
+     "lost": false,
+     "parent": "tile",
+     "slots": [],
+     "snapshot": false
+    }
+   },
+   {
+    "action": "RefreshWithout",
+    "place": null,
+    "state": {
+     "chatAt": "none",
+     "expanded": [
+      "overdue",
+      "work"
+     ],
+     "lost": false,
+     "parent": "tile",
+     "slots": [],
+     "snapshot": false
+    }
+   }
+  ]
+ ],
+ "states": 16
+}

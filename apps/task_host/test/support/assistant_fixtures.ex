@@ -16,3 +16,17 @@ defmodule TaskHost.AssistantTest.Scripted do
 
   def requests(agent), do: Agent.get(agent, & &1.requests)
 end
+
+defmodule TaskHost.AssistantTest.Constant do
+  @moduledoc "Answers every request with the same short program."
+  @behaviour TaskHost.Assistant.Model
+
+  @impl true
+  def complete(_request, _config),
+    do:
+      {:ok,
+       %{
+         "stop_reason" => "end_turn",
+         "content" => [%{"type" => "text", "text" => ~s|root = Reply([Text("ok")])|}]
+       }}
+end

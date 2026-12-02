@@ -60,7 +60,8 @@ module task_host_assistant_spec {
   // The model calls a tool and names a workspace; the host decides which runs.
   action tool(named: str): bool = {
     val used = if (GUARDED) answer.sel else named
-    val granted = if (GUARDED) reads(answer.who, used) else true
+    // Tools.call/5 re-checks the session and the project ACL on every call.
+    val granted = if (GUARDED) reads(answer.who, used) and live.get(answer.who) else true
     all {
       answer.active, answer.rounds < MAX_ROUNDS,
       answer' = answer.with("rounds", answer.rounds + 1)
