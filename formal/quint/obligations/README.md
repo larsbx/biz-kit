@@ -18,10 +18,34 @@ Each file has three modules:
 violated proves that the state is reachable and that `obligation` does not
 hold vacuously.
 
-`formal/check_coverage.sh` typechecks each model, simulates it, verifies it
-with bounded Apalache, and checks the witness and the control. The models
-abstract the rule, not the Elixir code: coverage here is **not** a claim that
-the implementation refines the model.
+Each model is an obligation in `formal/registry.json`, which names its file,
+modules, invariant and witnesses. `formal/check_coverage.sh` runs every check
+the registry plans: it typechecks each model, simulates it and verifies it with
+bounded Apalache; the control must violate the invariant, and each witness must
+be reached by simulation and by Apalache within the obligation's
+`witness_max_steps`. The models abstract the rule, not the Elixir code:
+coverage here is **not** a claim that the implementation refines the model.
+
+## The key fences: models checked further
+
+Two files hold a second obligation in the same three-module layout, with more
+witnesses: `coop_substrate.qnt`'s `key_fence_spec` and `restaurant_core.qnt`'s
+`restaurant_key_fence_spec`. Every other model here is at level `modeled`;
+these two carry the evidence of the levels above it (`formal/README.md`): a
+Lean twin in `formal/lean/BizKitKeyFence.lean`, proved for every reachable
+state; agreement with that twin at the model's constants; and committed vectors
+the app's code replays. `coop_substrate.key_fence` is at `boundary`, replayed
+through the append gate, and `restaurant_core.key_fence` at `conformant`,
+replayed through RestaurantCore. Neither claims refinement: the vectors are
+finitely many histories at two instances.
+
+More than Quint reads their text. `formal/sameness/shape.py` classifies each
+action and the invariant, and the `local` method refuses a definition outside
+its grammar. Lean docstrings quote their actions, `obligation`, the witnesses
+and the helpers these use (`free`, `rotated`, `roleKey`), and the audit
+requires each quote to equal the current definition. A change to either model
+must keep its twin, the quotes, the vectors and the mutants in step, and
+`formal-coverage.yml` checks every one of them on such a change.
 
 ## Where the code does not (fully) enforce the obligation
 

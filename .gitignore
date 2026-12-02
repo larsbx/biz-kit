@@ -8,6 +8,11 @@ erl_crash.dump
 /.e2e/
 /native/marketplace_gossip/target/
 /apps/federation_service/test/support/__pycache__/
+/formal/mutants/__pycache__/
+/formal/sameness/__pycache__/
+/formal/vectors/__pycache__/
+/scripts/__pycache__/
+/scripts/tests/__pycache__/
 /tools/__pycache__/
 /tools/halaqa_federation_draft/__pycache__/
 

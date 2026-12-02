@@ -1,0 +1,61 @@
+# biz-kit.vectors.v2 obligation=self_test.toy spec=BizKitVectorsSelfTest.toySpec
+# hand-written for `formal/vectors/check.sh --self-test`, which requires every corruption of it to be refuted
+alpha T0 claim k1 h1
+alpha T0 claim k1 h2
+alpha T0 claim k2 h1
+alpha T0 claim k2 h2
+alpha T0 release k1
+alpha T0 release k2
+alpha T1 claim k1 h1
+alpha T1 claim k1 h2
+alpha T1 release k1
+code o ok
+code t fence taken
+code u domain unbound
+vector v0 guarded plain T0
+step claim k1 h1 => ok
++ b k1 h1
+probe o t o o o u
+step claim k1 h2 => fence taken
+step release k2 => domain unbound
+step release k1 => ok
+- b k1 h1
+probe o o o o u u
+inv true false
+end
+vector v1 control seeded T0
+step claim k1 h2 => ok
++ b k1 h2
+probe t t o o o u
+step claim k2 h1 => ok
++ b k2 h1
+inv false true
+b k1 h1
+b k1 h2
+b k2 h1
+end
+vector v2 guarded plain T0
+pre claim k2 h1 => ok
++ b k2 h1
+pre claim k2 h2 => ok
++ b k2 h2
+step claim k2 h1 => fence taken
+step release k2 => ok
+- b k2 h1
+- b k2 h2
+step claim k1 h2 => ok
++ b k1 h2
+inv true true
+b k1 h2
+end
+vector v3 control seeded T1
+step claim k2 h2 => ok
++ b k2 h2
+probe o t o
+step claim k2 h1 => ok
++ b k2 h1
+inv false false
+b k1 h1
+b k2 h1
+b k2 h2
+end

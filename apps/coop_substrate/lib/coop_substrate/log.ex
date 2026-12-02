@@ -45,6 +45,8 @@ defmodule CoopSubstrate.Log do
   @ledger "ledger"
   @server BizKit.Cluster.Singleton.name(__MODULE__)
   @page 1_000
+  # The domains whose event types the appender registers at boot, in order.
+  @domains [CoopSubstrate.Procurement, CoopSubstrate.Scf]
 
   defmodule Head do
     @moduledoc false
@@ -59,8 +61,7 @@ defmodule CoopSubstrate.Log do
 
   @impl true
   def init(_opts) do
-    :ok = CoopSubstrate.Procurement.register_types!()
-    :ok = CoopSubstrate.Scf.register_types!()
+    :ok = register_types!()
     {head, gate, links} = recover()
     :ok = repair_links(links)
     {:ok, %{head: head, gate: gate}}
@@ -69,6 +70,20 @@ defmodule CoopSubstrate.Log do
   @doc "How any node calls the appender."
   @spec server() :: GenServer.server()
   def server, do: @server
+
+  @doc """
+  Registers the event types of every domain the appender admits beyond the
+  type registry's own, Procurement's then SCF's
+  (`TypeRegistry.register_extra!/2`); `init/1` calls it before replay. The
+  formal TY condition reviews exactly these and the registry's own
+  (formal/README.md).
+  """
+  @spec register_types!() :: :ok
+  def register_types!, do: Enum.each(@domains, &(:ok = &1.register_types!()))
+
+  @doc "The event types `register_types!/0` registers, by name."
+  @spec event_types() :: %{String.t() => map()}
+  def event_types, do: Enum.reduce(@domains, %{}, &Map.merge(&2, &1.event_types()))
 
   # -- write API ---------------------------------------------------------------
 
