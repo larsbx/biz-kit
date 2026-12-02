@@ -124,7 +124,10 @@ defmodule ScfHost.CommandsTest do
              }
            }
 
-    assert {:error, :invoice_already_recognized} =
+    # The parser resolves the reference; only admission may decide whether
+    # a known command is an exact retry or an impermissible new recognition.
+    assert {:ok, "ScfServiceRevenueRecognizedV1", "f-1",
+            %{"invoice" => %{"sequence" => 5, "digest" => {:bytes, <<5::256>>}}}} =
              Commands.build(%{params | "invoice" => "5"}, book)
 
     assert {:error, :unknown_invoice} = Commands.build(%{params | "invoice" => "6"}, book)
