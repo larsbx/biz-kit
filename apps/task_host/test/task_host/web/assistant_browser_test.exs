@@ -89,7 +89,7 @@ defmodule TaskHost.Web.AssistantBrowserTest do
     assert_exit!(port)
     assert Log.head() == head
     assert [_, _, asked] = Scripted.requests(agent)
-    assert List.last(asked["messages"])["content"] =~ "Tell me about task late-1"
+    assert List.last(asked["messages"])["content"] =~ "Where does late-1"
   end
 
   defp late!(w, grant, device) do

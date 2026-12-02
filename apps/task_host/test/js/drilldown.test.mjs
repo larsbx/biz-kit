@@ -54,5 +54,5 @@ test("a workflow expands into its steps, and toggling is a pure set change", () 
   assert.deepEqual([...toggle(s, "y")], ["x", "y"]);
   assert.deepEqual([...toggle(toggle(s, "y"), "y")], ["x"]);
   assert.deepEqual([...s], ["x"]);
-  assert.equal(askAbout({ id: "t1", task: { title: "Ship" }, workspace: { label: "W" } }), "Tell me about task t1 (“Ship”) in W: where it stands and what to do next.");
+  assert.equal(askAbout({ id: "t1", task: { title: "Ship" }, workspace: { label: "W" } }), "Where does t1 (“Ship”) stand, and what's next?");
 });

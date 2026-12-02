@@ -15,8 +15,7 @@ export function toggle(set, key) {
 }
 
 /** The question "Ask the assistant" sends for a task. */
-export const askAbout = (row) =>
-  `Tell me about task ${row.id} (“${row.task.title || row.id}”) in ${row.workspace.label}: where it stands and what to do next.`;
+export const askAbout = (row) => `Where does ${row.id} (“${row.task.title || row.id}”) stand, and what's next?`;
 
 /**
  * A task's expansion: what a card does not already show (due, where

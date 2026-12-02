@@ -68,7 +68,7 @@ const TaskRow = ({ props }) => {
               className="bk-open"
               aria-label="Ask about this task"
               title="Ask about this task"
-              onClick={() => ask(ref.current, `Tell me more about task ${props.task_id} (“${props.title}”): where it stands and what to do next.`)}
+              onClick={() => ask(ref.current, `Where does ${props.task_id} (“${props.title}”) stand, and what's next?`)}
             >
               Ask
             </button>
