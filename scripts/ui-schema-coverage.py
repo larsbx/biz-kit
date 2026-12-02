@@ -45,7 +45,7 @@ APP = re.compile(r"apps/([a-z][a-z0-9_]*)/mix\.exs\Z")
 SOURCE = re.compile(r"apps/([a-z][a-z0-9_]*)/lib/.+\.ex\Z")
 DEFMODULE = re.compile(r"^( *)defmodule\s+([A-Z][\w.]*)\s+do\b")
 SHAPES = {
-    "ash_resource": re.compile(r"^( *)use\s+Ash\.Resource\b"),
+    "ash_resource": re.compile(r"^( *)use\s+Ash\.Resource(?=[ \t]*(?:,|#|$))"),
     "ecto_schema": re.compile(r"^( *)(?:schema\s+\"[^\"]+\".*\bdo\b|embedded_schema\s+do\b)"),
     "struct": re.compile(r"^( *)defstruct\b"),
     "openapi_schema": re.compile(r"^( *)OpenApiSpex\.schema\("),

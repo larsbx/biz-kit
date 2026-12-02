@@ -4486,15 +4486,6 @@
    "status": "pending"
   },
   {
-   "module": "Dispatch.Accounts.Changes.IncrementVersion",
-   "app": "dispatch",
-   "path": "apps/dispatch/lib/dispatch/accounts/changes/increment_version.ex",
-   "shapes": [
-    "ash_resource"
-   ],
-   "status": "pending"
-  },
-  {
    "module": "Dispatch.Accounts.Contact",
    "app": "dispatch",
    "path": "apps/dispatch/lib/dispatch/accounts/contact.ex",
@@ -4561,51 +4552,6 @@
    "module": "Dispatch.Accounts.User",
    "app": "dispatch",
    "path": "apps/dispatch/lib/dispatch/accounts/user.ex",
-   "shapes": [
-    "ash_resource"
-   ],
-   "status": "pending"
-  },
-  {
-   "module": "Dispatch.Accounts.Validations.AllowedProfileModule",
-   "app": "dispatch",
-   "path": "apps/dispatch/lib/dispatch/accounts/validations/allowed_profile_module.ex",
-   "shapes": [
-    "ash_resource"
-   ],
-   "status": "pending"
-  },
-  {
-   "module": "Dispatch.Accounts.Validations.KnownCapabilities",
-   "app": "dispatch",
-   "path": "apps/dispatch/lib/dispatch/accounts/validations/known_capabilities.ex",
-   "shapes": [
-    "ash_resource"
-   ],
-   "status": "pending"
-  },
-  {
-   "module": "Dispatch.Accounts.Validations.KnownConstraints",
-   "app": "dispatch",
-   "path": "apps/dispatch/lib/dispatch/accounts/validations/known_constraints.ex",
-   "shapes": [
-    "ash_resource"
-   ],
-   "status": "pending"
-  },
-  {
-   "module": "Dispatch.Accounts.Validations.ScopeShape",
-   "app": "dispatch",
-   "path": "apps/dispatch/lib/dispatch/accounts/validations/scope_shape.ex",
-   "shapes": [
-    "ash_resource"
-   ],
-   "status": "pending"
-  },
-  {
-   "module": "Dispatch.Accounts.Validations.SelfServicePrincipal",
-   "app": "dispatch",
-   "path": "apps/dispatch/lib/dispatch/accounts/validations/self_service_principal.ex",
    "shapes": [
     "ash_resource"
    ],
@@ -4687,15 +4633,6 @@
    "module": "Dispatch.Audit.AuditEvent",
    "app": "dispatch",
    "path": "apps/dispatch/lib/dispatch/audit/audit_event.ex",
-   "shapes": [
-    "ash_resource"
-   ],
-   "status": "pending"
-  },
-  {
-   "module": "Dispatch.Audit.Changes.ChainHash",
-   "app": "dispatch",
-   "path": "apps/dispatch/lib/dispatch/audit/changes/chain_hash.ex",
    "shapes": [
     "ash_resource"
    ],
@@ -4810,42 +4747,6 @@
    "status": "pending"
   },
   {
-   "module": "Dispatch.Fleet.Changes.CloseLocationConsents",
-   "app": "dispatch",
-   "path": "apps/dispatch/lib/dispatch/fleet/changes/close_location_consents.ex",
-   "shapes": [
-    "ash_resource"
-   ],
-   "status": "pending"
-  },
-  {
-   "module": "Dispatch.Fleet.Changes.DeriveOperatorExclusivity",
-   "app": "dispatch",
-   "path": "apps/dispatch/lib/dispatch/fleet/changes/derive_operator_exclusivity.ex",
-   "shapes": [
-    "ash_resource"
-   ],
-   "status": "pending"
-  },
-  {
-   "module": "Dispatch.Fleet.Changes.GuardAssignmentTransition",
-   "app": "dispatch",
-   "path": "apps/dispatch/lib/dispatch/fleet/changes/guard_assignment_transition.ex",
-   "shapes": [
-    "ash_resource"
-   ],
-   "status": "pending"
-  },
-  {
-   "module": "Dispatch.Fleet.Changes.RecordPartnerContribution",
-   "app": "dispatch",
-   "path": "apps/dispatch/lib/dispatch/fleet/changes/record_partner_contribution.ex",
-   "shapes": [
-    "ash_resource"
-   ],
-   "status": "pending"
-  },
-  {
    "module": "Dispatch.Fleet.DocumentReference",
    "app": "dispatch",
    "path": "apps/dispatch/lib/dispatch/fleet/document_reference.ex",
@@ -4894,24 +4795,6 @@
    "module": "Dispatch.Fleet.Trailer",
    "app": "dispatch",
    "path": "apps/dispatch/lib/dispatch/fleet/trailer.ex",
-   "shapes": [
-    "ash_resource"
-   ],
-   "status": "pending"
-  },
-  {
-   "module": "Dispatch.Fleet.Validations.CurrencyWithAmount",
-   "app": "dispatch",
-   "path": "apps/dispatch/lib/dispatch/fleet/validations/currency_with_amount.ex",
-   "shapes": [
-    "ash_resource"
-   ],
-   "status": "pending"
-  },
-  {
-   "module": "Dispatch.Fleet.Validations.WindowOrder",
-   "app": "dispatch",
-   "path": "apps/dispatch/lib/dispatch/fleet/validations/window_order.ex",
    "shapes": [
     "ash_resource"
    ],
@@ -5020,24 +4903,6 @@
    "module": "Dispatch.Operations.StopReadinessEvent",
    "app": "dispatch",
    "path": "apps/dispatch/lib/dispatch/operations/stop_readiness_event.ex",
-   "shapes": [
-    "ash_resource"
-   ],
-   "status": "pending"
-  },
-  {
-   "module": "Dispatch.Operations.Validations.ReferencedRows",
-   "app": "dispatch",
-   "path": "apps/dispatch/lib/dispatch/operations/validations/referenced_rows.ex",
-   "shapes": [
-    "ash_resource"
-   ],
-   "status": "pending"
-  },
-  {
-   "module": "Dispatch.Operations.Validations.StatusDeclaration",
-   "app": "dispatch",
-   "path": "apps/dispatch/lib/dispatch/operations/validations/status_declaration.ex",
    "shapes": [
     "ash_resource"
    ],

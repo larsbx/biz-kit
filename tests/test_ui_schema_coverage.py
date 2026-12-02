@@ -167,6 +167,67 @@ class SchemaCoverageTests(unittest.TestCase):
             "Demo.Schema": {"app": "demo", "path": "apps/demo/lib/order.ex", "shapes": ["openapi_schema"]},
         })
 
+    def test_ash_resource_requires_complete_module_name(self):
+        cases = {
+            "Bare": "use Ash.Resource",
+            "Options": "use Ash.Resource, data_layer: :embedded",
+            "Multiline": "use Ash.Resource,\n    data_layer: :embedded",
+            "Comment": "use Ash.Resource # resource",
+            "Whitespace": "use Ash.Resource \t",
+            "Validation": "use Ash.Resource.Validation",
+            "Change": "use Ash.Resource.Change, option: true",
+            "Other": "use Ash.Resource.Other",
+            "Nested": "use Ash.Resource.Validation.Other",
+            "Prefix": "use Ash.Resourceful",
+            "SpacedDot": "use Ash.Resource .Validation",
+            "Mixed": "use Ash.Resource.Change\n  defstruct [:id]",
+        }
+        path = "apps/demo/lib/ash.ex"
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / path).parent.mkdir(parents=True)
+            (root / path).write_text("\n".join(
+                f"defmodule Demo.{name} do\n  {body}\nend\n"
+                for name, body in cases.items()
+            ), encoding="utf-8")
+            found = ui.discover_modules(root, {path})
+        expected = {f"Demo.{name}": {"app": "demo", "path": path,
+                                       "shapes": ["ash_resource"]}
+                    for name in ("Bare", "Options", "Multiline", "Comment", "Whitespace")}
+        expected["Demo.Mixed"] = {"app": "demo", "path": path, "shapes": ["struct"]}
+        self.assertEqual(found, expected)
+
+    def test_callback_only_app_remains_pending_after_reconcile(self):
+        path = "apps/bare/lib/callback.ex"
+        callback = "Bare.Callback"
+        old_modules = {**self.modules, callback: {
+            "app": "bare", "path": path, "shapes": ["ash_resource"]}}
+        old_modules = dict(sorted(old_modules.items()))
+        old = ui.reconcile(None, self.events, old_modules, "s" * 64, self.apps)
+        next(row for row in old["modules"] if row["module"] == "Demo.Order").update(
+            status="excluded", reason="internal")
+        ui.validate_coverage(old, self.events, old_modules, "s" * 64, self.apps)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / path).parent.mkdir(parents=True)
+            (root / path).write_text(
+                "defmodule Bare.Callback do\n  use Ash.Resource.Validation\nend\n",
+                encoding="utf-8")
+            corrected = ui.discover_modules(root, {path})
+        self.assertEqual(corrected, {})
+        with self.assertRaisesRegex(ValueError, "stale schema module"):
+            ui.validate_coverage(old, self.events, self.modules, "s" * 64, self.apps)
+        new = ui.reconcile(old, self.events, self.modules, "s" * 64, self.apps)
+        self.assertEqual(new["applications_without_discovered_schema"],
+                         [{"app": "bare", "status": "pending"}])
+        self.assertEqual(new["event_types"], old["event_types"])
+        self.assertEqual(new["event_schema_snapshot_sha256"], old["event_schema_snapshot_sha256"])
+        self.assertEqual(new["modules"], [row for row in old["modules"]
+                                          if row["module"] != callback])
+        self.assertEqual(new["modules"][0]["status"], "excluded")
+        self.assertEqual(new["modules"][0]["reason"], "internal")
+        ui.validate_coverage(new, self.events, self.modules, "s" * 64, self.apps)
+
     def test_discovery_refuses_module_in_two_files(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
