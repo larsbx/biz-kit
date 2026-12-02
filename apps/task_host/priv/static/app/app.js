@@ -17,6 +17,7 @@ import { projectTiles } from "./project-tiles.js";
 // sign-in provider, default workos).
 
 import { decode, hex } from "./cbor.js";
+import { takePrefill, prefilled } from "./prefill.js";
 import * as device from "./device.js";
 import {
   ProjectKnowledgeQueue, KnowledgeSuggestions, projectKnowledgePath,
@@ -65,6 +66,26 @@ const params = new URLSearchParams(location.search);
 const scope = ["chapter", "tenant", "project"].map((k) => params.get(k));
 const [chapter, tenant, project] = scope.map((s) => encodeURIComponent(s ?? ""));
 const projectPath = `/api/v1/chapters/${chapter}/tenants/${tenant}/projects/${project}`;
+// Text the Operations assistant proposed for one of this project's commands
+// (prefill.js); it only fills a prompt, which the person edits and signs.
+const assistantPrefill = {
+  current: (() => {
+    try {
+      return takePrefill(sessionStorage, { chapter: scope[0], tenant: scope[1], project: scope[2] }, Date.now());
+    } catch {
+      return null;
+    }
+  })(),
+};
+if (assistantPrefill.current) {
+  const { task_id, action, text } = assistantPrefill.current;
+  const verb = { add_todo: "Add todo…", cancel: "Cancel…", reopen: "Send back…" }[action];
+  const notice = document.createElement("p");
+  notice.className = "assistant-prefill";
+  notice.setAttribute("role", "status");
+  notice.textContent = `The assistant prepared “${text}” for task ${task_id}. Choose ${verb} on that task to review it; nothing is sent until you sign.`;
+  document.body.prepend(notice);
+}
 
 const $ = (id) => document.getElementById(id);
 let view = emptyView();
@@ -242,7 +263,7 @@ function otherControls(id, t) {
     ...steps.map(({ action, label, question }) => {
       const button = el("button", { textContent: label, disabled: !pair || !enrolled || deciding });
       button.onclick = () => {
-        const reason = prompt(question);
+        const reason = prompt(question, prefilled(assistantPrefill, id, action));
         if (!reason?.trim()) return;
         signAndSubmit(
           () => postJSON(`${projectPath}/commands`, { action, task_id: id, reason, key_id: keyId }),
@@ -293,7 +314,7 @@ function todoControls(id, t) {
   const add = live ? el("button", { textContent: "Add todo…", disabled }) : null;
   if (add)
     add.onclick = () => {
-      const title = prompt("The todo:")?.trim();
+      const title = prompt("The todo:", prefilled(assistantPrefill, id, "add_todo"))?.trim();
       if (!title) return;
       const nameable = rows.filter((r) => r.state !== "dropped").map((r) => r.id);
       const after = nameable.length ? prompt(`After which todos? IDs separated by commas, from: ${nameable.join(", ")}`, "") : "";

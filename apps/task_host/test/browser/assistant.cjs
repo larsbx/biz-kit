@@ -1,0 +1,60 @@
+// Real identity cookie -> real Operations page -> real assistant endpoint
+// (a scripted model behind the port) -> OpenUI chat in the page's tile.
+// No page.route() or mocked API responses.
+const { chromium } = require('playwright');
+const assert = require('node:assert/strict');
+const [base, screenshot] = process.argv.slice(2);
+const say = obj => process.stdout.write(JSON.stringify(obj) + '\n');
+
+(async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: screenshot ? 2 : 1 });
+    const foreign = [];
+    page.on('request', r => { if (!r.url().startsWith(base) && !r.url().startsWith('data:')) foreign.push(r.url()); });
+    const errors = [];
+    page.on('pageerror', e => errors.push(String(e)));
+
+    const login = await page.request.get(`${base}/auth/second/login`, { maxRedirects: 0 });
+    const state = new URL(login.headers().location).searchParams.get('state');
+    const callback = await page.request.get(`${base}/auth/second/callback?${new URLSearchParams({ code: 'sub-assistant', state })}`, { maxRedirects: 0 });
+    assert.equal(callback.status(), 302);
+    await page.goto(`${base}/operations?provider=second`);
+
+    // The tile appears beside the page's own sections once the host answers 204.
+    const tile = page.locator('[data-section="assistant"]');
+    await tile.waitFor({ state: 'visible' });
+    const composer = tile.locator('textarea').first();
+    await composer.waitFor({ state: 'visible', timeout: 20_000 });
+    await composer.fill('What is late?');
+    await composer.press('Enter');
+
+    const table = tile.locator('.bk-table');
+    await table.waitFor({ timeout: 20_000 });
+    assert.match(await table.innerText(), /Task release/);
+    assert.equal(await tile.locator('script, iframe, a[href^="http"]').count(), 0);
+    if (screenshot) await page.screenshot({ path: screenshot });
+
+    // OpenSection opens the page's own section.
+    await page.evaluate(() => document.querySelector('[data-section="overdue"]')?.setAttribute('data-was-hidden', String(document.querySelector('[data-section="overdue"]').hidden)));
+    await tile.locator('.bk-open').click();
+    await page.locator('[data-section="overdue"]').waitFor({ state: 'visible' });
+
+    // Prefill hands the text to the project page; nothing is submitted.
+    await tile.locator('.bk-prefill').click();
+    await page.waitForURL(/\/app\?.*focus=release/);
+    const notice = page.locator('.assistant-prefill');
+    await notice.waitFor();
+    assert.match(await notice.innerText(), /Duplicate of another task/);
+    assert.equal(await page.evaluate(() => sessionStorage.getItem('biz-kit.assistant.prefill.v1')), null);
+
+    assert.deepEqual(foreign, []);
+    assert.deepEqual(errors, []);
+    say({ stage: 'done' });
+  } catch (error) {
+    say({ error: String(error.stack || error) });
+    process.exitCode = 1;
+  } finally {
+    await browser.close();
+  }
+})();

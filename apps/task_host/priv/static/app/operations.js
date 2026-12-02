@@ -1,4 +1,5 @@
-import { workViews } from "./operations-tiles.js";
+import { workViews, operationsTiles } from "./operations-tiles.js";
+import { connect, share, effectiveWorkspace } from "./assistant-host.js";
 import {
   SnapshotState,
   taskRows,
@@ -413,6 +414,7 @@ function render() {
       ),
   );
   knowledgeSuggestions.endRender();
+  share($("assistant-root"), snapshot?.workspaces ?? [], options.workspace);
 }
 
 async function refresh() {
@@ -585,3 +587,21 @@ window.addEventListener("pageshow", (event) => {
 render();
 refresh();
 poll = setInterval(refresh, 15_000);
+
+// The assistant tile (assistant-host.js): shown, and its 3.6 MB island
+// loaded, only when this host has a model configured.
+connect({
+  root: $("assistant-root"),
+  tiles: operationsTiles,
+  selected: () => effectiveWorkspace(state.value?.workspaces ?? [], options.workspace),
+  projectLink: (workspace, taskId) => projectLink(workspace, { taskId, provider }),
+});
+fetch("/api/v1/assistant", { credentials: "same-origin", cache: "no-store" })
+  .then((response) => {
+    if (response.status !== 204) return;
+    const style = Object.assign(document.createElement("link"), { rel: "stylesheet", href: "/app/assistant.css" });
+    document.head.append(style);
+    $("assistant-panel").hidden = false;
+    return import("/app/assistant.js");
+  })
+  .catch(() => { /* the page works without the assistant */ });

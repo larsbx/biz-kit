@@ -21,6 +21,8 @@ const sections = [
   ["filters", "Search & category", $(".toolbar")],
   ["work", "Work & workflows", $(".work-panel")],
   ["projects", "Open workspaces", $("#workspace-actions")],
+  // The assistant's chat (assistant-host.js); hidden until the host answers.
+  ["assistant", "Assistant", $("#assistant-panel")],
 ].map(([id, label, node]) => ({ id, label, node }));
 
 // Work views can also be opened side by side, with the same workspace/search scope.
@@ -43,7 +45,9 @@ export const operationsTiles = mountTiles({
     const tools = split("v", .35, leaf("filters"), split("v", .3, leaf("status"), leaf("projects")));
     const work = split("h", .72, leaf("work"), tools);
     const header = split("h", .5, leaf("overview"), leaf("session"));
-    return split("h", .2, leaf("workspaces"), split("v", .2, header, split("v", .22, summary, work)));
+    const page = split("h", .2, leaf("workspaces"), split("v", .2, header, split("v", .22, summary, work)));
+    // A hidden assistant collapses out of view (tiles.js visibleTree).
+    return split("h", .72, page, leaf("assistant"));
   },
 });
 source.hidden = true;

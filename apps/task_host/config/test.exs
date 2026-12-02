@@ -38,5 +38,6 @@ config :task_host, TaskHost.Web.RateLimit,
   limits: %{
     sign_in: {1_000_000, 60_000},
     capability: {1_000_000, 60_000},
+    assistant: {1_000_000, 60_000},
     api: {1_000_000, 60_000}
   }

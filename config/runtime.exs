@@ -481,6 +481,24 @@ if task_host_released? do
       |> Enum.map(&String.trim/1)
   }
 
+  # The Operations assistant (docs/architecture/2026-12-02-operations-assistant.md)
+  # answers only when a model key is set; without one its endpoint is 404.
+  case System.get_env("TASK_HOST_ASSISTANT_API_KEY") do
+    key when is_binary(key) and key != "" ->
+      config :task_host, :assistant, %{
+        model:
+          {TaskHost.Assistant.Claude,
+           %{
+             api_key: key,
+             model: System.get_env("TASK_HOST_ASSISTANT_MODEL", "claude-opus-5-5"),
+             effort: System.get_env("TASK_HOST_ASSISTANT_EFFORT", "medium")
+           }}
+      }
+
+    _ ->
+      :ok
+  end
+
   config :task_host,
     operations: operations,
     keel_review_manifest: System.get_env("TASK_HOST_KEEL_REVIEW_MANIFEST")

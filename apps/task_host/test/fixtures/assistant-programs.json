@@ -1,0 +1,174 @@
+[
+  {
+    "canonical": "root = Reply([Text(\"Nothing is late.\")])",
+    "input": "root = Reply([Text(\"Nothing is late.\")])",
+    "tree": [
+      "Reply",
+      [
+        [
+          [
+            "Text",
+            [
+              "Nothing is late."
+            ]
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "canonical": "root = Reply([Text(\"Three tasks are late.\"), Metric(\"Past due\", \"3\", \"since Monday\"), TaskTable(\"Late\", [TaskRow(\"t1\", \"Ship\", \"queued\", \"today\"), TaskRow(\"t2\", \"Pack\", \"ready\")])])",
+    "input": "root = Reply([intro, Metric(\"Past due\", \"3\", \"since Monday\"), t])\nintro = Text(\"Three tasks are late.\")\nt = TaskTable(\"Late\", [TaskRow(\"t1\", \"Ship\", \"queued\", \"today\"), TaskRow(\"t2\", \"Pack\", \"ready\")])",
+    "tree": [
+      "Reply",
+      [
+        [
+          [
+            "Text",
+            [
+              "Three tasks are late."
+            ]
+          ],
+          [
+            "Metric",
+            [
+              "Past due",
+              "3",
+              "since Monday"
+            ]
+          ],
+          [
+            "TaskTable",
+            [
+              "Late",
+              [
+                [
+                  "TaskRow",
+                  [
+                    "t1",
+                    "Ship",
+                    "queued",
+                    "today"
+                  ]
+                ],
+                [
+                  "TaskRow",
+                  [
+                    "t2",
+                    "Pack",
+                    "ready"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "canonical": "root = Reply([Text(\"he said \\\"hi\\\"\\nnext é — ✓ <b>not html</b>\")])",
+    "input": "root = Reply([Text(\"he said \\\"hi\\\"\\nnext é — ✓ <b>not html</b>\")])",
+    "tree": [
+      "Reply",
+      [
+        [
+          [
+            "Text",
+            [
+              "he said \"hi\"\nnext é — ✓ <b>not html</b>"
+            ]
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "canonical": "root = Reply([References(\"Vendors\", [Reference(\"22.11 Hetzner\", \"cloud hosting\"), Reference(\"22.12 OVH\", \"backup\")])])",
+    "input": "root = Reply([References(\"Vendors\", [Reference(\"22.11 Hetzner\", \"cloud hosting\"), Reference(\"22.12 OVH\", \"backup\")])])",
+    "tree": [
+      "Reply",
+      [
+        [
+          [
+            "References",
+            [
+              "Vendors",
+              [
+                [
+                  "Reference",
+                  [
+                    "22.11 Hetzner",
+                    "cloud hosting"
+                  ]
+                ],
+                [
+                  "Reference",
+                  [
+                    "22.12 OVH",
+                    "backup"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "canonical": "root = Reply([OpenSection(\"Show past-due work\", \"overdue\"), Prefill(\"Add todo\", \"t1\", \"add_todo\", \"Call the carrier\")])",
+    "input": "root = Reply([OpenSection(\"Show past-due work\", \"overdue\"), Prefill(\"Add todo\", \"t1\", \"add_todo\", \"Call the carrier\")])",
+    "tree": [
+      "Reply",
+      [
+        [
+          [
+            "OpenSection",
+            [
+              "Show past-due work",
+              "overdue"
+            ]
+          ],
+          [
+            "Prefill",
+            [
+              "Add todo",
+              "t1",
+              "add_todo",
+              "Call the carrier"
+            ]
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "canonical": "root = Reply([Metric(\"Open\", \"12\")])",
+    "input": "root = Reply([Metric(\"Open\", \"12\", null)])",
+    "tree": [
+      "Reply",
+      [
+        [
+          [
+            "Metric",
+            [
+              "Open",
+              "12"
+            ]
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "canonical": "root = Reply([])",
+    "input": "root = Reply([])",
+    "tree": [
+      "Reply",
+      [
+        []
+      ]
+    ]
+  }
+]
