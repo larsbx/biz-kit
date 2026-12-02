@@ -10,6 +10,7 @@ const check = process.argv.includes("--check");
 const result = await build({
   entryPoints: { assistant: new URL("src/main.jsx", import.meta.url).pathname },
   bundle: true,
+  external: ["/app/assistant-host.js"],
   format: "esm",
   minify: true,
   legalComments: "none",

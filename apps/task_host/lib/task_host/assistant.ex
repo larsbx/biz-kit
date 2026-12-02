@@ -29,8 +29,18 @@ defmodule TaskHost.Assistant do
 
   @doc "Answers the conversation, or refuses with a reason atom."
   @spec answer(input, map) :: {:ok, String.t()} | {:error, atom}
-  def answer(%{messages: messages} = input, config) do
-    with :ok <- conversation(messages) do
+  def answer(input, config) do
+    case answer_checked(input, config) do
+      {:ok, program, _tree} -> {:ok, program}
+      error -> error
+    end
+  end
+
+  @doc "Returns the checked tree for transport-side provenance binding."
+  def answer_checked(%{messages: messages} = input, config) do
+    with :ok <- conversation(messages),
+         {:ok, scope} <- pin_scope(input) do
+      input = Map.put(input, :answer_scope, scope)
       library = Lang.library()
 
       request = %{
@@ -76,8 +86,8 @@ defmodule TaskHost.Assistant do
       {:ok, %{"stop_reason" => stop, "content" => content}}
       when stop in ["end_turn", "stop_sequence"] ->
         case program(content, state) do
-          {:ok, program} ->
-            {:ok, program}
+          {:ok, program, tree} ->
+            {:ok, program, tree}
 
           {:error, reason} when state.repaired ->
             {:error, reason}
@@ -110,7 +120,7 @@ defmodule TaskHost.Assistant do
          true <-
            MapSet.subset?(Lang.task_ids(tree, state.library), state.seen) or
              {:error, :unverified_task} do
-      {:ok, program}
+      {:ok, program, tree}
     end
   end
 
@@ -126,10 +136,21 @@ defmodule TaskHost.Assistant do
            workspace_ids(),
            state.input.reauthenticate
          ) do
-      {:ok, result} ->
+      {:ok, %{"scope" => scope, "source" => source} = result}
+      when scope == state.input.answer_scope ->
         [
           {%{"type" => "tool_result", "tool_use_id" => id, "content" => Jason.encode!(result)},
-           task_ids(result)}
+           source_task_ids(source)}
+        ]
+
+      {:ok, _} ->
+        [
+          {%{
+             "type" => "tool_result",
+             "tool_use_id" => id,
+             "is_error" => true,
+             "content" => "stale_source"
+           }, MapSet.new()}
         ]
 
       {:error, reason} ->
@@ -166,18 +187,39 @@ defmodule TaskHost.Assistant do
   defp error(:unsupported_task), do: "task_timing_unavailable"
   defp error(_), do: "source_unavailable"
 
-  # Every task_id a tool result carries, at any depth.
-  defp task_ids(%{} = map) do
-    Enum.reduce(map, MapSet.new(), fn
-      {"task_id", id}, acc when is_binary(id) -> MapSet.put(acc, id)
-      {_, value}, acc -> MapSet.union(acc, task_ids(value))
-    end)
+  # Scope is pinned before any model call, not resolved again from the model's arguments.
+  defp pin_scope(%{workspace_id: id} = input) do
+    with {:ok, scope} <- configured_scope(id),
+         true <- Map.get(input, :answer_scope, scope) == scope do
+      {:ok, scope}
+    else
+      _ -> {:error, :stale_source}
+    end
   end
 
-  defp task_ids(list) when is_list(list),
-    do: Enum.reduce(list, MapSet.new(), &MapSet.union(task_ids(&1), &2))
+  @doc false
+  def configured_scope(id) do
+    with %{"workspaces" => workspaces} when is_list(workspaces) <-
+           Application.get_env(:task_host, :operations),
+         %{} = workspace <- Enum.find(workspaces, &(&1["id"] == id)),
+         scope <- Map.take(workspace, ~w(id chapter_id tenant_id project_id)),
+         true <- map_size(scope) == 4 do
+      {:ok, scope}
+    else
+      _ -> {:error, :stale_source}
+    end
+  end
 
-  defp task_ids(_), do: MapSet.new()
+  # Only authoritative task projections, not arbitrary nested reference data.
+  defp source_task_ids(%{"kind" => "operations_tasks", "tasks" => tasks}) when is_list(tasks),
+    do: MapSet.new(for %{"task_id" => id} <- tasks, is_binary(id), do: id)
+
+  defp source_task_ids(%{"kind" => kind, "task" => %{"task_id" => id}})
+       when kind in ["approved_project_knowledge", "ledger_evidence_metadata", "task_due_date_proposal"] and
+              is_binary(id),
+       do: MapSet.new([id])
+
+  defp source_task_ids(_), do: MapSet.new()
 
   defp append(request, role, content),
     do: Map.update!(request, "messages", &(&1 ++ [%{"role" => role, "content" => content}]))

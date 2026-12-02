@@ -1,6 +1,6 @@
 // Real identity cookie -> real Operations page -> real assistant endpoint
 // (a scripted model behind the port) -> OpenUI chat in the page's tile.
-// No page.route() or mocked API responses.
+// One real API response is delayed to exercise a workspace change in flight.
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 const [base, screenshot] = process.argv.slice(2);
@@ -26,6 +26,8 @@ const say = obj => process.stdout.write(JSON.stringify(obj) + '\n');
     await tile.waitFor({ state: 'visible' });
     const composer = tile.locator('textarea').first();
     await composer.waitFor({ state: 'visible', timeout: 20_000 });
+    const select = id => page.locator(`.workspace-button[data-workspace="${id}"]`).click();
+    await select('desk');
     await composer.fill('What is late?');
     await composer.press('Enter');
 
@@ -81,8 +83,55 @@ const say = obj => process.stdout.write(JSON.stringify(obj) + '\n');
     await tile.getByRole('button', { name: 'Show past-due work' }).click();
     await page.locator('[data-section="overdue"]').waitFor({ state: 'visible' });
 
-    // Prefill hands the text to the project page; nothing is submitted.
+    // A new answer invalidates the old prefill even in the same workspace.
     await tile.locator('.bk-prefill').click();
+    assert.equal(new URL(page.url()).pathname, '/operations');
+    assert.equal(await page.evaluate(() => sessionStorage.getItem('biz-kit.assistant.prefill.v1')), null);
+    const ask = async () => {
+      await composer.fill('What should I do now?');
+      await composer.press('Enter');
+    };
+    const refuse = async () => {
+      await tile.locator('.bk-prefill').last().click();
+      await page.waitForTimeout(150);
+      assert.equal(new URL(page.url()).pathname, '/operations');
+      assert.equal(await page.evaluate(() => sessionStorage.getItem('biz-kit.assistant.prefill.v1')), null);
+    };
+
+    // Hold a real response; switch before delivery. Both projects contain release.
+    let release, fetched;
+    const hold = new Promise(resolve => { release = resolve; });
+    const received = new Promise(resolve => { fetched = resolve; });
+    let delayed = false;
+    await page.route('**/api/v1/assistant', async route => {
+      if (route.request().method() !== 'POST' || delayed) return route.continue();
+      delayed = true;
+      const response = await route.fetch();
+      fetched(response.status());
+      await hold;
+      await route.fulfill({ response });
+    });
+    await ask();
+    assert.equal(await received, 200);
+    await select('other');
+    release();
+    await tile.locator('.bk-prefill').nth(1).waitFor({ timeout: 20_000 });
+    await refuse();
+
+    // Switch after generation and then back: the old receipt must not revive.
+    await select('desk');
+    await ask();
+    await tile.locator('.bk-prefill').nth(2).waitFor({ timeout: 20_000 });
+    await select('other');
+    await refuse();
+    await select('desk');
+    await refuse();
+
+    await ask();
+    await tile.locator('.bk-prefill').nth(3).waitFor({ timeout: 20_000 });
+
+    // A fresh prefill hands the text to the project page; nothing is submitted.
+    await tile.locator('.bk-prefill').last().click();
     await page.waitForURL(/\/app\?.*focus=release/);
     const notice = page.locator('.assistant-prefill');
     await notice.waitFor();
