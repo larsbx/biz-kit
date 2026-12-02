@@ -4,20 +4,11 @@
 # a violation of the named invariant, and the witness must be reached, so a
 # pass is not vacuous. A TLC error that is not a violation fails the check.
 #
-# Usage: formal/tla/check.sh   (needs java; caches the jar in $TLA_HOME)
+# Usage: formal/tla/check.sh   (needs java and python3)
 set -euo pipefail
 cd "$(dirname "$0")"
-version=v1.8.0
-sha=71c10e61d3ffe3b55549a9915142f5e2da106449d83119ee5418524ac719aae7
-home=${TLA_HOME:-$HOME/.cache/tla}
-jar="$home/tla2tools-$version.jar"
-if ! echo "$sha  $jar" | sha256sum -c --status 2>/dev/null; then
-  mkdir -p "$home"
-  curl -fsSL --retry 3 --retry-all-errors -o "$jar.part" \
-    "https://github.com/tlaplus/tlaplus/releases/download/$version/tla2tools.jar"
-  echo "$sha  $jar.part" | sha256sum -c --status || { echo "tla2tools.jar checksum mismatch" >&2; exit 1; }
-  mv "$jar.part" "$jar"
-fi
+# One pin for every TLA+ check: formal/link/link.py (version and SHA-256).
+jar=$(python3 -I ../link/link.py jar)
 meta=$(mktemp -d)
 trap 'rm -rf "$meta"' EXIT
 
@@ -54,8 +45,6 @@ expect_temporal_violation() {  # expect_temporal_violation SPEC CONFIG PROPERTY
 }
 
 expect_pass OperationsChat.tla OperationsChat.cfg
-# The browser replay's paths (all edges of this model's state graph) are current.
-python3 -I paths.py "$jar" ../../apps/task_host/test/fixtures/formal/operations_chat.paths.json --check
 expect_violation OperationsChat.tla OperationsChatWitness.cfg NeverInline
 expect_violation OperationsChat.tla OperationsChatBugLookup.cfg ChatAttached
 expect_violation OperationsChat.tla OperationsChatBugEarlyReturn.cfg NoOrphanSlot

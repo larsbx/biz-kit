@@ -1,0 +1,146 @@
+{
+  "schema": "biz-kit.formal-links.v1",
+  "links": {
+    "task_host.assistant_effects": {
+      "app": "task_host",
+      "stage": "I5",
+      "kind": "quint",
+      "decision": "docs/architecture/2026-12-02-operations-assistant.md",
+      "contract_tests": [
+        "apps/task_host/test/task_host/assistant/lang_test.exs",
+        "apps/task_host/test/task_host/assistant_test.exs",
+        "apps/task_host/test/task_host/web/assistant_test.exs"
+      ],
+      "model": {
+        "file": "formal/quint/obligations/task_host_assistant.qnt",
+        "main": "task_host_assistant",
+        "invariant": "obligation"
+      },
+      "sequences": {
+        "file": "apps/task_host/test/fixtures/formal/assistant_effects.sequences.json",
+        "seed": "1",
+        "samples": 2000,
+        "max_steps": 16,
+        "cover": 3,
+        "labels": [
+          "ask",
+          "ask_unreadable",
+          "tool_granted",
+          "tool_denied_acl",
+          "tool_denied_session",
+          "finish_released",
+          "finish_released_empty",
+          "finish_refused_unverified",
+          "finish_refused_session",
+          "revoke",
+          "revoke_mid_answer",
+          "prefill",
+          "sign"
+        ],
+        "actions": {
+          "ask": [
+            "who",
+            "w"
+          ],
+          "tool": [
+            "w"
+          ],
+          "finish": [
+            "ids"
+          ],
+          "revoke": [
+            "who"
+          ],
+          "prefill": [
+            "t"
+          ],
+          "sign": [
+            "who",
+            "t"
+          ]
+        }
+      },
+      "replay": {
+        "test": "apps/task_host/test/task_host/formal/assistant_effects_replay_test.exs",
+        "browser": false
+      },
+      "mutants": [
+        {
+          "id": "workspace",
+          "file": "apps/task_host/lib/task_host/assistant.ex",
+          "anchor": "args = Map.put(input, \"workspace_id\", state.input.workspace_id)",
+          "replacement": "args = Map.put_new(input, \"workspace_id\", state.input.workspace_id)",
+          "meaning": "tools run on the workspace the model names"
+        },
+        {
+          "id": "task_ids",
+          "file": "apps/task_host/lib/task_host/assistant.ex",
+          "anchor": "MapSet.subset?(Lang.task_ids(tree, state.library), state.seen) or",
+          "replacement": "true or",
+          "meaning": "a program may name task ids no tool returned"
+        },
+        {
+          "id": "final_session",
+          "file": "apps/task_host/lib/task_host/web/assistant_controller.ex",
+          "anchor": ":ok <- current(session, principal) do\n        stream(conn, program)",
+          "replacement": "true do\n        stream(conn, program)",
+          "meaning": "an answer is released after its session ended"
+        },
+        {
+          "id": "tool_session",
+          "file": "apps/task_host/lib/task_host/assistant.ex",
+          "anchor": "state.input.reauthenticate",
+          "replacement": "fn -> :ok end",
+          "meaning": "tools keep disclosing after the session ended"
+        }
+      ]
+    },
+    "task_host.chat_placement": {
+      "app": "task_host",
+      "stage": "I5",
+      "kind": "tla",
+      "decision": "docs/architecture/2026-12-02-operations-assistant.md",
+      "contract_tests": [
+        "apps/task_host/test/task_host/web/assistant_browser_test.exs",
+        "apps/task_host/test/js/assistant.test.mjs",
+        "apps/task_host/test/js/drilldown.test.mjs"
+      ],
+      "model": {
+        "file": "formal/tla/OperationsChat.tla",
+        "config": "formal/tla/OperationsChat.cfg",
+        "check": "formal/tla/check.sh"
+      },
+      "sequences": {
+        "file": "apps/task_host/test/fixtures/formal/chat_placement.sequences.json",
+        "max_steps": 24
+      },
+      "replay": {
+        "test": "apps/task_host/test/task_host/formal/chat_placement_replay_test.exs",
+        "browser": true
+      },
+      "mutants": [
+        {
+          "id": "lookup",
+          "file": "apps/task_host/priv/static/app/operations.js",
+          "anchor": "const chatRoot = () => chatRootNode;",
+          "replacement": "const chatRoot = () => document.getElementById(\"assistant-root\");",
+          "meaning": "the chat is found by id, which misses a detached node"
+        },
+        {
+          "id": "early",
+          "file": "apps/task_host/priv/static/app/operations.js",
+          "anchor": "$(`metric-${id}`).parentElement.querySelector(\".metric-drill\")?.remove();",
+          "replacement": "",
+          "meaning": "the no-snapshot render keeps the drawers and their chat slot"
+        },
+        {
+          "id": "collapse",
+          "file": "apps/task_host/priv/static/app/operations.js",
+          "anchor": "if (chatAt?.key === key && !expanded.has(key)) chatAt = null;",
+          "replacement": "",
+          "meaning": "collapsing a task leaves its chat placed under it"
+        }
+      ]
+    }
+  }
+}

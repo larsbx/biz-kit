@@ -1196,7 +1196,7 @@
       },
       "vacuous_conjuncts": [],
       "not_established": [
-        "refinement: there is no proof for all histories, and no registry conformance level (that needs a Lean twin and kernel-certified vectors). What links the code to the model is finite: formal/quint/assistant_traces.py commits Quint traces in which every behaviour label occurs at least three times, TaskHost.Formal.AssistantEffectsReplayTest replays each through the real endpoint, plugin tools, sessions and ledger and compares every step's state, and formal/quint/assistant_mutants.py shows that four code mutants, each removing one rule the obligation depends on, fail that replay",
+        "refinement: there is no proof for all histories, and no registry conformance level (that needs a Lean twin and kernel-certified vectors). The code is linked to the model finitely (formal/link: task_host.assistant_effects, stage I5): committed Quint traces cover every link label at least three times, TaskHost.Formal.AssistantEffectsReplayTest replays each through the real endpoint, plugin tools, sessions and ledger and compares every step's state, and `link.py mutants task_host.assistant_effects` shows four code mutants, each removing one rule the obligation depends on, fail that replay",
         "a program is abstracted to the set of task ids it names; the gate's grammar and bounds are checked by lang_test.exs and the OpenUI differential corpus, not here",
         "the browser's admission of chat requests (assistant-host.js admit/3) is abstracted to Prefill filling a prompt; the project page's signing flow is CoopSubstrate.Commands, modelled by task_host.held_command"
       ]

@@ -203,11 +203,12 @@ reduced state must equal the model's.
 
 | Link | Sequences | Driven through | Compared each step | Mutants that must diverge |
 | --- | --- | --- | --- | --- |
-| Quint → Elixir: `TaskHost.Formal.AssistantEffectsReplayTest` | `formal/quint/assistant_traces.py`: `quint run --mbt` with a fixed seed. Traces are kept until every behaviour label occurs in at least three of them (granted and denied tools, released and refused answers, a session ended mid-answer, prefill, sign). | `POST /api/v1/assistant`. A scripted model plays `tool` and `finish`; real sessions are logged out; real signed appends. | `live`, `answer` (`seen` and `rounds` read from the tool results in the conversation), `shown`, `prefilled`, `appended` (ledger growth), and the ghosts `leaked`, `unverified`, `stale`, `unsigned`, `refused` | `formal/quint/assistant_mutants.py`, four mutants: tools run on the workspace the model names; a program may name unreturned task ids; an answer is released after its session ended; tools keep disclosing after the session ended |
-| TLA+ → browser: `TaskHost.Web.ChatModelBrowserTest` | `formal/tla/paths.py`: paths that take every edge of TLC's state graph (16 states, 62 edges, 99 steps). | The real Operations page. A refresh without a snapshot is a real failed `GET /api/v1/operations`. | where the chat's root node is (`parent`), which panels hold a chat slot (`slots`), `snapshot`, and which tasks are expanded (`expanded`) | in the replay itself: lookup by id; the no-snapshot early return; collapsing without docking |
+| Quint → Elixir: `TaskHost.Formal.AssistantEffectsReplayTest` (`task_host.assistant_effects`) | `link.py generate`: `quint run --mbt` with a fixed seed. Traces are kept until every link label (the model's `label` variable) occurs in at least three of them (granted and denied tools, released and refused answers, a session ended mid-answer, prefill, sign). | `POST /api/v1/assistant`. A scripted model plays `tool` and `finish`; real sessions are logged out; real signed appends. | `live`, `answer` (`seen` and `rounds` read from the tool results in the conversation), `shown`, `prefilled`, `appended` (ledger growth), and the ghosts `leaked`, `unverified`, `stale`, `unsigned`, `refused` | `link.py mutants`, four mutants: tools run on the workspace the model names; a program may name unreturned task ids; an answer is released after its session ended; tools keep disclosing after the session ended |
+| TLA+ → browser: `TaskHost.Formal.ChatPlacementReplayTest` (`task_host.chat_placement`) | `link.py generate`: paths that take every edge of TLC's state graph (16 states, 62 edges, 99 steps). | The real Operations page. A refresh without a snapshot is a real failed `GET /api/v1/operations`. | where the chat's root node is (`parent`), which panels hold a chat slot (`slots`), `snapshot`, and which tasks are expanded (`expanded`) | `link.py mutants`, three mutants of `operations.js`: lookup by id; the no-snapshot early return; collapsing without docking |
 
-Both sets of sequences are committed with freshness checks: the trace check
-reruns Quint, and `check.sh` reruns TLC. CI runs the replays and the
+Both links follow [module induction](../../formal/link/README.md) and are at stage I5.
+Their sequences are committed, and `link.py check --fresh` regenerates them with
+Quint and TLC and compares them. CI runs the replays and the
 mutants in Operations workspace acceptance.
 
 These links are finite. They show the code matches the model on every
@@ -220,8 +221,10 @@ data on the Elixir side; the browser's hand-off is checked by
 bash formal/check_coverage.sh <(python3 -I scripts/formal_registry_audit.py --plan quint | grep task_host_assistant)
 bash formal/tla/check.sh
 cd apps/task_host && mix test test/task_host/formal
-mix test test/task_host/web/chat_model_browser_test.exs --include browser
-cd ../.. && python3 -I formal/quint/assistant_mutants.py
+mix test test/task_host/formal/chat_placement_replay_test.exs --include browser
+cd ../.. && python3 -I formal/link/link.py check --fresh
+python3 -I formal/link/link.py mutants task_host.assistant_effects
+python3 -I formal/link/link.py mutants task_host.chat_placement
 ```
 
 ## Verify

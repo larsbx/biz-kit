@@ -41,18 +41,22 @@ module task_host_assistant_spec {
   var stale: bool                       // ghost: an answer released after its session ended
   var unsigned: bool                    // ghost: a command appended without the person signing
   var refused: bool
+  // Link label (formal/link): the behaviour the last step exercised.
+  var label: str
 
   action init = all {
     live' = People.mapBy(_ => true),
     answer' = { active: false, who: "p", sel: "w1", seen: Set(), rounds: 0 },
     shown' = Set(), prefilled' = Set(), appended' = 0,
     leaked' = false, unverified' = false, stale' = false, unsigned' = false, refused' = false,
+    label' = "init",
   }
 
   // The person asks, with the workspace selected on the page.
   action ask(who: str, sel: str): bool = all {
     not(answer.active), live.get(who),
     answer' = { active: true, who: who, sel: sel, seen: Set(), rounds: 0 },
+    label' = if (reads(who, sel)) "ask" else "ask_unreadable",
     live' = live, shown' = shown, prefilled' = prefilled, appended' = appended,
     leaked' = leaked, unverified' = unverified, stale' = stale, unsigned' = unsigned, refused' = refused,
   }
@@ -68,6 +72,8 @@ module task_host_assistant_spec {
                       .with("seen", if (granted) answer.seen.union(tasksIn(used)) else answer.seen),
       leaked' = (leaked or (granted and (used != answer.sel or not(reads(answer.who, used))))),
       refused' = (refused or not(granted)),
+      label' = if (not(live.get(answer.who))) "tool_denied_session"
+               else if (reads(answer.who, answer.sel)) "tool_granted" else "tool_denied_acl",
       live' = live, shown' = shown, prefilled' = prefilled, appended' = appended,
       unverified' = unverified, stale' = stale, unsigned' = unsigned,
     }
@@ -83,6 +89,9 @@ module task_host_assistant_spec {
       unverified' = (unverified or (release and not(ids.subseteq(answer.seen)))),
       stale' = (stale or (release and not(live.get(answer.who)))),
       refused' = (refused or not(release)),
+      label' = if (not(ids.subseteq(answer.seen))) "finish_refused_unverified"
+               else if (not(live.get(answer.who))) "finish_refused_session"
+               else if (ids == Set()) "finish_released_empty" else "finish_released",
       live' = live, prefilled' = prefilled, appended' = appended, leaked' = leaked, unsigned' = unsigned,
     }
   }
@@ -90,6 +99,7 @@ module task_host_assistant_spec {
   // The session ends, at any moment, mid-answer included.
   action revoke(who: str): bool = all {
     live' = live.set(who, false),
+    label' = if (answer.active and answer.who == who) "revoke_mid_answer" else "revoke",
     answer' = answer, shown' = shown, prefilled' = prefilled, appended' = appended,
     leaked' = leaked, unverified' = unverified, stale' = stale, unsigned' = unsigned, refused' = refused,
   }
@@ -101,6 +111,7 @@ module task_host_assistant_spec {
     prefilled' = prefilled.union(Set(t)),
     appended' = if (GUARDED) appended else appended + 1,
     unsigned' = (unsigned or not(GUARDED)),
+    label' = "prefill",
     live' = live, answer' = answer, shown' = shown,
     leaked' = leaked, unverified' = unverified, stale' = stale, refused' = refused,
   }
@@ -110,6 +121,7 @@ module task_host_assistant_spec {
     live.get(who), prefilled.contains(t), reads(who, home(t)),
     appended' = appended + 1,
     prefilled' = prefilled.exclude(Set(t)),
+    label' = "sign",
     live' = live, answer' = answer, shown' = shown,
     leaked' = leaked, unverified' = unverified, stale' = stale, unsigned' = unsigned, refused' = refused,
   }

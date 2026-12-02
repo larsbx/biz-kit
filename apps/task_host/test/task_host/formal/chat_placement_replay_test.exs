@@ -1,24 +1,28 @@
-defmodule TaskHost.Web.ChatModelBrowserTest do
+defmodule TaskHost.Formal.ChatPlacementReplayTest do
   @moduledoc """
-  The model-to-code link for formal/tla/OperationsChat.tla. The real
-  Operations page follows every path of
-  test/fixtures/formal/operations_chat.paths.json, which together take every
-  edge of TLC's state graph, with the page's state equal to the model's after
-  each step. Each mutant of operations.js must make the replay diverge, so
-  the replay is shown to depend on the rules it checks.
+  The model-to-code link for task_host.chat_placement
+  (formal/tla/OperationsChat.tla; formal/link/links.json). The generic driver
+  formal/link/browser_replay.cjs clicks through every path of
+  test/fixtures/formal/chat_placement.sequences.json (all edges of TLC's state
+  graph) on the real Operations page, with test/browser/operations_chat.adapter.cjs,
+  and the page's state must equal the model's after each step. The host side
+  here serves the page and breaks or restores the operations read on request.
+  Mutants: `python3 -I formal/link/link.py mutants task_host.chat_placement`.
 
-  `mix test test/task_host/web/chat_model_browser_test.exs --include browser`
+  `mix test test/task_host/formal/chat_placement_replay_test.exs --include browser`
   """
   use ExUnit.Case, async: false
 
   import TaskHost.{IdentityFixtures, LedgerFixtures}
 
+  alias BizKit.FormalLink
   alias BizKit.Identity.Principal
 
   @moduletag :browser
   @moduletag timeout: 900_000
-  @script Path.expand("../../browser/chat_model.cjs", __DIR__)
-  @paths Path.expand("../../fixtures/formal/operations_chat.paths.json", __DIR__)
+  @driver Path.expand("../../../../../formal/link/browser_replay.cjs", __DIR__)
+  @adapter Path.expand("../../browser/operations_chat.adapter.cjs", __DIR__)
+  @sequences Path.expand("../../fixtures/formal/chat_placement.sequences.json", __DIR__)
 
   setup do
     providers!()
@@ -80,23 +84,14 @@ defmodule TaskHost.Web.ChatModelBrowserTest do
   end
 
   test "the page follows every edge of the model", c do
-    assert %{"stage" => "done", "paths" => paths, "steps" => steps} = replay(c, "")
-    doc = @paths |> File.read!() |> Jason.decode!()
+    doc = FormalLink.sequences(@sequences)
+    assert %{"stage" => "done", "paths" => paths, "steps" => steps} = replay(c)
     assert paths == length(doc["paths"])
     assert steps == doc["paths"] |> Enum.map(&length/1) |> Enum.sum()
+    assert steps >= doc["edges"]
   end
 
-  for mutant <- ~w(lookup early collapse) do
-    @mutant mutant
-    test "mutant #{mutant} diverges from the model", c do
-      assert %{"stage" => "diverged", "where" => where} = replay(c, @mutant)
-      assert where =~ "path"
-    end
-  end
-
-  # Runs the driver, answering its requests to break or restore the
-  # operations endpoint, until it reports.
-  defp replay(c, mutant) do
+  defp replay(c) do
     node = System.find_executable("node") || flunk("node is required")
 
     global =
@@ -114,35 +109,39 @@ defmodule TaskHost.Web.ChatModelBrowserTest do
         :exit_status,
         {:line, 1_000_000},
         {:env, [{~c"NODE_PATH", String.to_charlist(node_path)}]},
-        args: [@script, c.base, @paths | if(mutant == "", do: [], else: [mutant])]
+        args: [@driver, @adapter, c.base, @sequences]
       ])
 
     on_exit(fn -> if Port.info(port), do: Port.close(port) end)
-    loop(port, c.config)
+    serve_host(port, c.config)
   end
 
-  defp loop(port, config) do
+  # Answers the driver's requests to break or restore the operations read.
+  defp serve_host(port, config) do
     receive do
       {^port, {:data, {:eol, line}}} ->
         case Jason.decode!(line) do
           %{"stage" => "break"} ->
             Application.put_env(:task_host, :operations, %{"schema_version" => 0})
             Port.command(port, "ok\n")
-            loop(port, config)
+            serve_host(port, config)
 
           %{"stage" => "fix"} ->
             Application.put_env(:task_host, :operations, config)
             Port.command(port, "ok\n")
-            loop(port, config)
+            serve_host(port, config)
+
+          %{"stage" => "diverged"} = result ->
+            flunk("the page diverged from the model at #{result["where"]}: #{result["error"]}")
 
           result ->
             result
         end
 
       {^port, {:exit_status, status}} ->
-        flunk("chat model replay exited without a result: #{status}")
+        flunk("browser replay exited without a result: #{status}")
     after
-      300_000 -> flunk("chat model replay did not finish in 5 minutes")
+      300_000 -> flunk("browser replay did not finish in 5 minutes")
     end
   end
 end

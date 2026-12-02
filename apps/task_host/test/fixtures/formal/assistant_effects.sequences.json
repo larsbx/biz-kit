@@ -1,24 +1,54 @@
 {
- "cover": 3,
- "generator": "formal/quint/assistant_traces.py",
- "labels": [
-  "ask_unreadable",
-  "tool_granted",
-  "tool_denied_acl",
-  "tool_denied_session",
-  "finish_released",
-  "finish_released_empty",
-  "finish_refused_unverified",
-  "finish_refused_session",
-  "revoke_mid_answer",
-  "prefill",
-  "sign"
- ],
- "main": "task_host_assistant",
- "max_steps": 16,
- "model": "formal/quint/obligations/task_host_assistant.qnt",
- "samples": 2000,
- "seed": "1",
+ "generator": "formal/link/link.py",
+ "link": "task_host.assistant_effects",
+ "model": {
+  "file": "formal/quint/obligations/task_host_assistant.qnt",
+  "invariant": "obligation",
+  "main": "task_host_assistant"
+ },
+ "parameters": {
+  "actions": {
+   "ask": [
+    "who",
+    "w"
+   ],
+   "finish": [
+    "ids"
+   ],
+   "prefill": [
+    "t"
+   ],
+   "revoke": [
+    "who"
+   ],
+   "sign": [
+    "who",
+    "t"
+   ],
+   "tool": [
+    "w"
+   ]
+  },
+  "cover": 3,
+  "labels": [
+   "ask",
+   "ask_unreadable",
+   "tool_granted",
+   "tool_denied_acl",
+   "tool_denied_session",
+   "finish_released",
+   "finish_released_empty",
+   "finish_refused_unverified",
+   "finish_refused_session",
+   "revoke",
+   "revoke_mid_answer",
+   "prefill",
+   "sign"
+  ],
+  "max_steps": 16,
+  "samples": 2000,
+  "seed": "1"
+ },
  "traces": [
   {
    "init": {
@@ -30,6 +60,7 @@
      "who": "p"
     },
     "appended": 0,
+    "label": "init",
     "leaked": false,
     "live": {
      "p": true,
@@ -59,6 +90,7 @@
        "who": "q"
       },
       "appended": 0,
+      "label": "ask_unreadable",
       "leaked": false,
       "live": {
        "p": true,
@@ -87,6 +119,7 @@
        "who": "q"
       },
       "appended": 0,
+      "label": "revoke_mid_answer",
       "leaked": false,
       "live": {
        "p": true,
@@ -115,6 +148,7 @@
        "who": "q"
       },
       "appended": 0,
+      "label": "tool_denied_session",
       "leaked": false,
       "live": {
        "p": true,
@@ -143,6 +177,7 @@
        "who": "q"
       },
       "appended": 0,
+      "label": "revoke_mid_answer",
       "leaked": false,
       "live": {
        "p": true,
@@ -161,7 +196,7 @@
      "args": {
       "who": "p"
      },
-     "label": null,
+     "label": "revoke",
      "state": {
       "answer": {
        "active": true,
@@ -171,6 +206,7 @@
        "who": "q"
       },
       "appended": 0,
+      "label": "revoke",
       "leaked": false,
       "live": {
        "p": false,
@@ -199,6 +235,7 @@
        "who": "q"
       },
       "appended": 0,
+      "label": "revoke_mid_answer",
       "leaked": false,
       "live": {
        "p": false,
@@ -227,6 +264,7 @@
        "who": "q"
       },
       "appended": 0,
+      "label": "finish_refused_session",
       "leaked": false,
       "live": {
        "p": false,
@@ -245,7 +283,7 @@
      "args": {
       "who": "q"
      },
-     "label": null,
+     "label": "revoke",
      "state": {
       "answer": {
        "active": false,
@@ -255,6 +293,7 @@
        "who": "q"
       },
       "appended": 0,
+      "label": "revoke",
       "leaked": false,
       "live": {
        "p": false,
@@ -273,7 +312,7 @@
      "args": {
       "who": "p"
      },
-     "label": null,
+     "label": "revoke",
      "state": {
       "answer": {
        "active": false,
@@ -283,6 +322,7 @@
        "who": "q"
       },
       "appended": 0,
+      "label": "revoke",
       "leaked": false,
       "live": {
        "p": false,
@@ -301,7 +341,7 @@
      "args": {
       "who": "q"
      },
-     "label": null,
+     "label": "revoke",
      "state": {
       "answer": {
        "active": false,
@@ -311,6 +351,7 @@
        "who": "q"
       },
       "appended": 0,
+      "label": "revoke",
       "leaked": false,
       "live": {
        "p": false,
@@ -329,7 +370,7 @@
      "args": {
       "who": "q"
      },
-     "label": null,
+     "label": "revoke",
      "state": {
       "answer": {
        "active": false,
@@ -339,6 +380,7 @@
        "who": "q"
       },
       "appended": 0,
+      "label": "revoke",
       "leaked": false,
       "live": {
        "p": false,
@@ -357,7 +399,7 @@
      "args": {
       "who": "q"
      },
-     "label": null,
+     "label": "revoke",
      "state": {
       "answer": {
        "active": false,
@@ -367,6 +409,7 @@
        "who": "q"
       },
       "appended": 0,
+      "label": "revoke",
       "leaked": false,
       "live": {
        "p": false,
@@ -385,7 +428,7 @@
      "args": {
       "who": "q"
      },
-     "label": null,
+     "label": "revoke",
      "state": {
       "answer": {
        "active": false,
@@ -395,6 +438,7 @@
        "who": "q"
       },
       "appended": 0,
+      "label": "revoke",
       "leaked": false,
       "live": {
        "p": false,
@@ -413,7 +457,7 @@
      "args": {
       "who": "p"
      },
-     "label": null,
+     "label": "revoke",
      "state": {
       "answer": {
        "active": false,
@@ -423,6 +467,7 @@
        "who": "q"
       },
       "appended": 0,
+      "label": "revoke",
       "leaked": false,
       "live": {
        "p": false,
@@ -441,7 +486,7 @@
      "args": {
       "who": "p"
      },
-     "label": null,
+     "label": "revoke",
      "state": {
       "answer": {
        "active": false,
@@ -451,6 +496,7 @@
        "who": "q"
       },
       "appended": 0,
+      "label": "revoke",
       "leaked": false,
       "live": {
        "p": false,
@@ -469,7 +515,7 @@
      "args": {
       "who": "p"
      },
-     "label": null,
+     "label": "revoke",
      "state": {
       "answer": {
        "active": false,
@@ -479,6 +525,7 @@
        "who": "q"
       },
       "appended": 0,
+      "label": "revoke",
       "leaked": false,
       "live": {
        "p": false,
@@ -504,6 +551,7 @@
      "who": "p"
     },
     "appended": 0,
+    "label": "init",
     "leaked": false,
     "live": {
      "p": true,
@@ -523,7 +571,7 @@
       "w": "w1",
       "who": "p"
      },
-     "label": null,
+     "label": "ask",
      "state": {
       "answer": {
        "active": true,
@@ -533,6 +581,7 @@
        "who": "p"
       },
       "appended": 0,
+      "label": "ask",
       "leaked": false,
       "live": {
        "p": true,
@@ -563,6 +612,7 @@
        "who": "p"
       },
       "appended": 0,
+      "label": "tool_granted",
       "leaked": false,
       "live": {
        "p": true,
@@ -593,6 +643,7 @@
        "who": "p"
       },
       "appended": 0,
+      "label": "tool_granted",
       "leaked": false,
       "live": {
        "p": true,
@@ -625,6 +676,7 @@
        "who": "p"
       },
       "appended": 0,
+      "label": "finish_released",
       "leaked": false,
       "live": {
        "p": true,
@@ -646,7 +698,7 @@
       "w": "w2",
       "who": "q"
      },
-     "label": null,
+     "label": "ask",
      "state": {
       "answer": {
        "active": true,
@@ -656,6 +708,7 @@
        "who": "q"
       },
       "appended": 0,
+      "label": "ask",
       "leaked": false,
       "live": {
        "p": true,
@@ -686,6 +739,7 @@
        "who": "q"
       },
       "appended": 0,
+      "label": "prefill",
       "leaked": false,
       "live": {
        "p": true,
@@ -720,6 +774,7 @@
        "who": "q"
       },
       "appended": 0,
+      "label": "finish_refused_unverified",
       "leaked": false,
       "live": {
        "p": true,
@@ -742,7 +797,7 @@
      "args": {
       "who": "q"
      },
-     "label": null,
+     "label": "revoke",
      "state": {
       "answer": {
        "active": false,
@@ -752,6 +807,7 @@
        "who": "q"
       },
       "appended": 0,
+      "label": "revoke",
       "leaked": false,
       "live": {
        "p": true,
@@ -774,7 +830,7 @@
      "args": {
       "who": "q"
      },
-     "label": null,
+     "label": "revoke",
      "state": {
       "answer": {
        "active": false,
@@ -784,6 +840,7 @@
        "who": "q"
       },
       "appended": 0,
+      "label": "revoke",
       "leaked": false,
       "live": {
        "p": true,
@@ -807,7 +864,7 @@
       "w": "w1",
       "who": "p"
      },
-     "label": null,
+     "label": "ask",
      "state": {
       "answer": {
        "active": true,
@@ -817,6 +874,7 @@
        "who": "p"
       },
       "appended": 0,
+      "label": "ask",
       "leaked": false,
       "live": {
        "p": true,
@@ -850,6 +908,7 @@
        "who": "p"
       },
       "appended": 1,
+      "label": "sign",
       "leaked": false,
       "live": {
        "p": true,
@@ -883,6 +942,7 @@
        "who": "p"
       },
       "appended": 1,
+      "label": "finish_refused_unverified",
       "leaked": false,
       "live": {
        "p": true,
@@ -904,7 +964,7 @@
       "w": "w1",
       "who": "p"
      },
-     "label": null,
+     "label": "ask",
      "state": {
       "answer": {
        "active": true,
@@ -914,6 +974,7 @@
        "who": "p"
       },
       "appended": 1,
+      "label": "ask",
       "leaked": false,
       "live": {
        "p": true,
@@ -946,6 +1007,7 @@
        "who": "p"
       },
       "appended": 1,
+      "label": "tool_granted",
       "leaked": false,
       "live": {
        "p": true,
@@ -978,6 +1040,7 @@
        "who": "p"
       },
       "appended": 1,
+      "label": "revoke_mid_answer",
       "leaked": false,
       "live": {
        "p": false,
@@ -998,7 +1061,7 @@
      "args": {
       "who": "q"
      },
-     "label": null,
+     "label": "revoke",
      "state": {
       "answer": {
        "active": true,
@@ -1010,6 +1073,7 @@
        "who": "p"
       },
       "appended": 1,
+      "label": "revoke",
       "leaked": false,
       "live": {
        "p": false,
@@ -1037,6 +1101,7 @@
      "who": "p"
     },
     "appended": 0,
+    "label": "init",
     "leaked": false,
     "live": {
      "p": true,
@@ -1055,7 +1120,7 @@
      "args": {
       "who": "p"
      },
-     "label": null,
+     "label": "revoke",
      "state": {
       "answer": {
        "active": false,
@@ -1065,6 +1130,7 @@
        "who": "p"
       },
       "appended": 0,
+      "label": "revoke",
       "leaked": false,
       "live": {
        "p": false,
@@ -1094,6 +1160,7 @@
        "who": "q"
       },
       "appended": 0,
+      "label": "ask_unreadable",
       "leaked": false,
       "live": {
        "p": false,
@@ -1125,6 +1192,7 @@
        "who": "q"
       },
       "appended": 0,
+      "label": "finish_refused_unverified",
       "leaked": false,
       "live": {
        "p": false,
@@ -1143,7 +1211,7 @@
      "args": {
       "who": "p"
      },
-     "label": null,
+     "label": "revoke",
      "state": {
       "answer": {
        "active": false,
@@ -1153,6 +1221,7 @@
        "who": "q"
       },
       "appended": 0,
+      "label": "revoke",
       "leaked": false,
       "live": {
        "p": false,
@@ -1172,7 +1241,7 @@
       "w": "w2",
       "who": "q"
      },
-     "label": null,
+     "label": "ask",
      "state": {
       "answer": {
        "active": true,
@@ -1182,6 +1251,7 @@
        "who": "q"
       },
       "appended": 0,
+      "label": "ask",
       "leaked": false,
       "live": {
        "p": false,
@@ -1212,6 +1282,7 @@
        "who": "q"
       },
       "appended": 0,
+      "label": "tool_granted",
       "leaked": false,
       "live": {
        "p": false,
@@ -1242,6 +1313,7 @@
        "who": "q"
       },
       "appended": 0,
+      "label": "tool_granted",
       "leaked": false,
       "live": {
        "p": false,
@@ -1274,6 +1346,7 @@
        "who": "q"
       },
       "appended": 0,
+      "label": "finish_released",
       "leaked": false,
       "live": {
        "p": false,
@@ -1294,7 +1367,7 @@
      "args": {
       "who": "p"
      },
-     "label": null,
+     "label": "revoke",
      "state": {
       "answer": {
        "active": false,
@@ -1306,6 +1379,7 @@
        "who": "q"
       },
       "appended": 0,
+      "label": "revoke",
       "leaked": false,
       "live": {
        "p": false,
@@ -1338,6 +1412,7 @@
        "who": "q"
       },
       "appended": 0,
+      "label": "prefill",
       "leaked": false,
       "live": {
        "p": false,
@@ -1373,6 +1448,7 @@
        "who": "q"
       },
       "appended": 1,
+      "label": "sign",
       "leaked": false,
       "live": {
        "p": false,
@@ -1393,7 +1469,7 @@
      "args": {
       "who": "p"
      },
-     "label": null,
+     "label": "revoke",
      "state": {
       "answer": {
        "active": false,
@@ -1405,6 +1481,7 @@
        "who": "q"
       },
       "appended": 1,
+      "label": "revoke",
       "leaked": false,
       "live": {
        "p": false,
@@ -1436,6 +1513,7 @@
        "who": "q"
       },
       "appended": 1,
+      "label": "ask_unreadable",
       "leaked": false,
       "live": {
        "p": false,
@@ -1466,6 +1544,7 @@
        "who": "q"
       },
       "appended": 1,
+      "label": "finish_released_empty",
       "leaked": false,
       "live": {
        "p": false,
@@ -1496,6 +1575,7 @@
        "who": "q"
       },
       "appended": 1,
+      "label": "prefill",
       "leaked": false,
       "live": {
        "p": false,
@@ -1518,7 +1598,7 @@
      "args": {
       "who": "p"
      },
-     "label": null,
+     "label": "revoke",
      "state": {
       "answer": {
        "active": false,
@@ -1528,6 +1608,7 @@
        "who": "q"
       },
       "appended": 1,
+      "label": "revoke",
       "leaked": false,
       "live": {
        "p": false,
@@ -1557,6 +1638,7 @@
      "who": "p"
     },
     "appended": 0,
+    "label": "init",
     "leaked": false,
     "live": {
      "p": true,
@@ -1576,7 +1658,7 @@
       "w": "w2",
       "who": "q"
      },
-     "label": null,
+     "label": "ask",
      "state": {
       "answer": {
        "active": true,
@@ -1586,6 +1668,7 @@
        "who": "q"
       },
       "appended": 0,
+      "label": "ask",
       "leaked": false,
       "live": {
        "p": true,
@@ -1616,6 +1699,7 @@
        "who": "q"
       },
       "appended": 0,
+      "label": "tool_granted",
       "leaked": false,
       "live": {
        "p": true,
@@ -1648,6 +1732,7 @@
        "who": "q"
       },
       "appended": 0,
+      "label": "finish_released",
       "leaked": false,
       "live": {
        "p": true,
@@ -1680,6 +1765,7 @@
        "who": "q"
       },
       "appended": 0,
+      "label": "prefill",
       "leaked": false,
       "live": {
        "p": true,
@@ -1713,6 +1799,7 @@
        "who": "q"
       },
       "appended": 0,
+      "label": "ask_unreadable",
       "leaked": false,
       "live": {
        "p": true,
@@ -1745,6 +1832,7 @@
        "who": "q"
       },
       "appended": 0,
+      "label": "tool_denied_acl",
       "leaked": false,
       "live": {
        "p": true,
@@ -1778,6 +1866,7 @@
        "who": "q"
       },
       "appended": 1,
+      "label": "sign",
       "leaked": false,
       "live": {
        "p": true,
@@ -1808,6 +1897,7 @@
        "who": "q"
       },
       "appended": 1,
+      "label": "tool_denied_acl",
       "leaked": false,
       "live": {
        "p": true,
@@ -1838,6 +1928,7 @@
        "who": "q"
       },
       "appended": 1,
+      "label": "prefill",
       "leaked": false,
       "live": {
        "p": true,
@@ -1860,7 +1951,7 @@
      "args": {
       "who": "p"
      },
-     "label": null,
+     "label": "revoke",
      "state": {
       "answer": {
        "active": true,
@@ -1870,6 +1961,7 @@
        "who": "q"
       },
       "appended": 1,
+      "label": "revoke",
       "leaked": false,
       "live": {
        "p": false,
@@ -1904,6 +1996,7 @@
        "who": "q"
       },
       "appended": 1,
+      "label": "finish_refused_unverified",
       "leaked": false,
       "live": {
        "p": false,
@@ -1936,6 +2029,7 @@
        "who": "q"
       },
       "appended": 1,
+      "label": "prefill",
       "leaked": false,
       "live": {
        "p": false,
@@ -1969,6 +2063,7 @@
        "who": "q"
       },
       "appended": 1,
+      "label": "ask_unreadable",
       "leaked": false,
       "live": {
        "p": false,
@@ -2001,6 +2096,7 @@
        "who": "q"
       },
       "appended": 1,
+      "label": "revoke_mid_answer",
       "leaked": false,
       "live": {
        "p": false,
@@ -2033,6 +2129,7 @@
        "who": "q"
       },
       "appended": 1,
+      "label": "tool_denied_session",
       "leaked": false,
       "live": {
        "p": false,
@@ -2065,6 +2162,7 @@
        "who": "q"
       },
       "appended": 1,
+      "label": "revoke_mid_answer",
       "leaked": false,
       "live": {
        "p": false,
@@ -2094,6 +2192,7 @@
      "who": "p"
     },
     "appended": 0,
+    "label": "init",
     "leaked": false,
     "live": {
      "p": true,
@@ -2113,7 +2212,7 @@
       "w": "w1",
       "who": "p"
      },
-     "label": null,
+     "label": "ask",
      "state": {
       "answer": {
        "active": true,
@@ -2123,6 +2222,7 @@
        "who": "p"
       },
       "appended": 0,
+      "label": "ask",
       "leaked": false,
       "live": {
        "p": true,
@@ -2151,6 +2251,7 @@
        "who": "p"
       },
       "appended": 0,
+      "label": "revoke_mid_answer",
       "leaked": false,
       "live": {
        "p": false,
@@ -2182,6 +2283,7 @@
        "who": "p"
       },
       "appended": 0,
+      "label": "finish_refused_unverified",
       "leaked": false,
       "live": {
        "p": false,
@@ -2211,6 +2313,7 @@
        "who": "q"
       },
       "appended": 0,
+      "label": "ask_unreadable",
       "leaked": false,
       "live": {
        "p": false,
@@ -2239,6 +2342,7 @@
        "who": "q"
       },
       "appended": 0,
+      "label": "tool_denied_acl",
       "leaked": false,
       "live": {
        "p": false,
@@ -2267,6 +2371,7 @@
        "who": "q"
       },
       "appended": 0,
+      "label": "finish_released_empty",
       "leaked": false,
       "live": {
        "p": false,
@@ -2285,7 +2390,7 @@
      "args": {
       "who": "p"
      },
-     "label": null,
+     "label": "revoke",
      "state": {
       "answer": {
        "active": false,
@@ -2295,6 +2400,7 @@
        "who": "q"
       },
       "appended": 0,
+      "label": "revoke",
       "leaked": false,
       "live": {
        "p": false,
@@ -2313,7 +2419,7 @@
      "args": {
       "who": "p"
      },
-     "label": null,
+     "label": "revoke",
      "state": {
       "answer": {
        "active": false,
@@ -2323,6 +2429,7 @@
        "who": "q"
       },
       "appended": 0,
+      "label": "revoke",
       "leaked": false,
       "live": {
        "p": false,
@@ -2342,7 +2449,7 @@
       "w": "w2",
       "who": "q"
      },
-     "label": null,
+     "label": "ask",
      "state": {
       "answer": {
        "active": true,
@@ -2352,6 +2459,7 @@
        "who": "q"
       },
       "appended": 0,
+      "label": "ask",
       "leaked": false,
       "live": {
        "p": false,
@@ -2370,7 +2478,7 @@
      "args": {
       "who": "p"
      },
-     "label": null,
+     "label": "revoke",
      "state": {
       "answer": {
        "active": true,
@@ -2380,6 +2488,7 @@
        "who": "q"
       },
       "appended": 0,
+      "label": "revoke",
       "leaked": false,
       "live": {
        "p": false,
@@ -2410,6 +2519,7 @@
        "who": "q"
       },
       "appended": 0,
+      "label": "tool_granted",
       "leaked": false,
       "live": {
        "p": false,
@@ -2440,6 +2550,7 @@
        "who": "q"
       },
       "appended": 0,
+      "label": "revoke_mid_answer",
       "leaked": false,
       "live": {
        "p": false,
@@ -2470,6 +2581,7 @@
        "who": "q"
       },
       "appended": 0,
+      "label": "tool_denied_session",
       "leaked": false,
       "live": {
        "p": false,
@@ -2488,7 +2600,7 @@
      "args": {
       "who": "p"
      },
-     "label": null,
+     "label": "revoke",
      "state": {
       "answer": {
        "active": true,
@@ -2500,6 +2612,7 @@
        "who": "q"
       },
       "appended": 0,
+      "label": "revoke",
       "leaked": false,
       "live": {
        "p": false,
@@ -2532,6 +2645,7 @@
        "who": "q"
       },
       "appended": 0,
+      "label": "finish_refused_session",
       "leaked": false,
       "live": {
        "p": false,
@@ -2550,7 +2664,7 @@
      "args": {
       "who": "p"
      },
-     "label": null,
+     "label": "revoke",
      "state": {
       "answer": {
        "active": false,
@@ -2562,6 +2676,7 @@
        "who": "q"
       },
       "appended": 0,
+      "label": "revoke",
       "leaked": false,
       "live": {
        "p": false,
@@ -2587,6 +2702,7 @@
      "who": "p"
     },
     "appended": 0,
+    "label": "init",
     "leaked": false,
     "live": {
      "p": true,
@@ -2606,7 +2722,7 @@
       "w": "w2",
       "who": "q"
      },
-     "label": null,
+     "label": "ask",
      "state": {
       "answer": {
        "active": true,
@@ -2616,6 +2732,7 @@
        "who": "q"
       },
       "appended": 0,
+      "label": "ask",
       "leaked": false,
       "live": {
        "p": true,
@@ -2646,6 +2763,7 @@
        "who": "q"
       },
       "appended": 0,
+      "label": "tool_granted",
       "leaked": false,
       "live": {
        "p": true,
@@ -2676,6 +2794,7 @@
        "who": "q"
       },
       "appended": 0,
+      "label": "revoke_mid_answer",
       "leaked": false,
       "live": {
        "p": true,
@@ -2706,6 +2825,7 @@
        "who": "q"
       },
       "appended": 0,
+      "label": "tool_denied_session",
       "leaked": false,
       "live": {
        "p": true,
@@ -2736,6 +2856,7 @@
        "who": "q"
       },
       "appended": 0,
+      "label": "revoke_mid_answer",
       "leaked": false,
       "live": {
        "p": true,
@@ -2768,6 +2889,7 @@
        "who": "q"
       },
       "appended": 0,
+      "label": "finish_refused_session",
       "leaked": false,
       "live": {
        "p": true,
@@ -2797,6 +2919,7 @@
        "who": "p"
       },
       "appended": 0,
+      "label": "ask_unreadable",
       "leaked": false,
       "live": {
        "p": true,
@@ -2825,6 +2948,7 @@
        "who": "p"
       },
       "appended": 0,
+      "label": "tool_denied_acl",
       "leaked": false,
       "live": {
        "p": true,
@@ -2855,6 +2979,7 @@
        "who": "p"
       },
       "appended": 0,
+      "label": "finish_refused_unverified",
       "leaked": false,
       "live": {
        "p": true,
@@ -2873,7 +2998,7 @@
      "args": {
       "who": "q"
      },
-     "label": null,
+     "label": "revoke",
      "state": {
       "answer": {
        "active": false,
@@ -2883,6 +3008,7 @@
        "who": "p"
       },
       "appended": 0,
+      "label": "revoke",
       "leaked": false,
       "live": {
        "p": true,
@@ -2912,6 +3038,7 @@
        "who": "p"
       },
       "appended": 0,
+      "label": "ask_unreadable",
       "leaked": false,
       "live": {
        "p": true,
@@ -2930,7 +3057,7 @@
      "args": {
       "who": "q"
      },
-     "label": null,
+     "label": "revoke",
      "state": {
       "answer": {
        "active": true,
@@ -2940,6 +3067,7 @@
        "who": "p"
       },
       "appended": 0,
+      "label": "revoke",
       "leaked": false,
       "live": {
        "p": true,
@@ -2968,6 +3096,7 @@
        "who": "p"
       },
       "appended": 0,
+      "label": "finish_released_empty",
       "leaked": false,
       "live": {
        "p": true,
@@ -2986,7 +3115,7 @@
      "args": {
       "who": "q"
      },
-     "label": null,
+     "label": "revoke",
      "state": {
       "answer": {
        "active": false,
@@ -2996,6 +3125,7 @@
        "who": "p"
       },
       "appended": 0,
+      "label": "revoke",
       "leaked": false,
       "live": {
        "p": true,
@@ -3014,7 +3144,7 @@
      "args": {
       "who": "q"
      },
-     "label": null,
+     "label": "revoke",
      "state": {
       "answer": {
        "active": false,
@@ -3024,6 +3154,7 @@
        "who": "p"
       },
       "appended": 0,
+      "label": "revoke",
       "leaked": false,
       "live": {
        "p": true,
@@ -3042,7 +3173,7 @@
      "args": {
       "who": "p"
      },
-     "label": null,
+     "label": "revoke",
      "state": {
       "answer": {
        "active": false,
@@ -3052,6 +3183,7 @@
        "who": "p"
       },
       "appended": 0,
+      "label": "revoke",
       "leaked": false,
       "live": {
        "p": false,

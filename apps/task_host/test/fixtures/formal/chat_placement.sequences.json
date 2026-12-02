@@ -1,7 +1,6 @@
 {
- "config": "OperationsChat.cfg",
  "edges": 62,
- "generator": "formal/tla/paths.py",
+ "generator": "formal/link/link.py",
  "init": {
   "chatAt": "none",
   "expanded": [],
@@ -10,12 +9,22 @@
   "slots": [],
   "snapshot": true
  },
- "model": "formal/tla/OperationsChat.tla",
+ "link": "task_host.chat_placement",
+ "model": {
+  "check": "formal/tla/check.sh",
+  "config": "formal/tla/OperationsChat.cfg",
+  "file": "formal/tla/OperationsChat.tla"
+ },
+ "parameters": {
+  "max_steps": 24
+ },
  "paths": [
   [
    {
     "action": "Expand",
-    "place": "overdue",
+    "args": [
+     "overdue"
+    ],
     "state": {
      "chatAt": "none",
      "expanded": [
@@ -29,7 +38,9 @@
    },
    {
     "action": "Ask",
-    "place": "overdue",
+    "args": [
+     "overdue"
+    ],
     "state": {
      "chatAt": "overdue",
      "expanded": [
@@ -45,7 +56,9 @@
    },
    {
     "action": "Ask",
-    "place": "overdue",
+    "args": [
+     "overdue"
+    ],
     "state": {
      "chatAt": "overdue",
      "expanded": [
@@ -61,7 +74,9 @@
    },
    {
     "action": "Collapse",
-    "place": "overdue",
+    "args": [
+     "overdue"
+    ],
     "state": {
      "chatAt": "none",
      "expanded": [],
@@ -73,7 +88,9 @@
    },
    {
     "action": "Expand",
-    "place": "work",
+    "args": [
+     "work"
+    ],
     "state": {
      "chatAt": "none",
      "expanded": [
@@ -87,7 +104,9 @@
    },
    {
     "action": "Ask",
-    "place": "work",
+    "args": [
+     "work"
+    ],
     "state": {
      "chatAt": "work",
      "expanded": [
@@ -103,7 +122,9 @@
    },
    {
     "action": "Ask",
-    "place": "work",
+    "args": [
+     "work"
+    ],
     "state": {
      "chatAt": "work",
      "expanded": [
@@ -119,7 +140,9 @@
    },
    {
     "action": "Collapse",
-    "place": "work",
+    "args": [
+     "work"
+    ],
     "state": {
      "chatAt": "none",
      "expanded": [],
@@ -131,7 +154,7 @@
    },
    {
     "action": "RefreshWith",
-    "place": null,
+    "args": [],
     "state": {
      "chatAt": "none",
      "expanded": [],
@@ -143,7 +166,7 @@
    },
    {
     "action": "RefreshWithout",
-    "place": null,
+    "args": [],
     "state": {
      "chatAt": "none",
      "expanded": [],
@@ -155,7 +178,7 @@
    },
    {
     "action": "RefreshWith",
-    "place": null,
+    "args": [],
     "state": {
      "chatAt": "none",
      "expanded": [],
@@ -167,7 +190,9 @@
    },
    {
     "action": "Expand",
-    "place": "overdue",
+    "args": [
+     "overdue"
+    ],
     "state": {
      "chatAt": "none",
      "expanded": [
@@ -181,7 +206,9 @@
    },
    {
     "action": "Collapse",
-    "place": "overdue",
+    "args": [
+     "overdue"
+    ],
     "state": {
      "chatAt": "none",
      "expanded": [],
@@ -193,7 +220,9 @@
    },
    {
     "action": "Expand",
-    "place": "overdue",
+    "args": [
+     "overdue"
+    ],
     "state": {
      "chatAt": "none",
      "expanded": [
@@ -207,7 +236,9 @@
    },
    {
     "action": "Expand",
-    "place": "work",
+    "args": [
+     "work"
+    ],
     "state": {
      "chatAt": "none",
      "expanded": [
@@ -222,7 +253,9 @@
    },
    {
     "action": "Ask",
-    "place": "overdue",
+    "args": [
+     "overdue"
+    ],
     "state": {
      "chatAt": "overdue",
      "expanded": [
@@ -239,7 +272,9 @@
    },
    {
     "action": "Ask",
-    "place": "overdue",
+    "args": [
+     "overdue"
+    ],
     "state": {
      "chatAt": "overdue",
      "expanded": [
@@ -256,7 +291,9 @@
    },
    {
     "action": "Ask",
-    "place": "work",
+    "args": [
+     "work"
+    ],
     "state": {
      "chatAt": "work",
      "expanded": [
@@ -273,7 +310,9 @@
    },
    {
     "action": "Ask",
-    "place": "overdue",
+    "args": [
+     "overdue"
+    ],
     "state": {
      "chatAt": "overdue",
      "expanded": [
@@ -290,7 +329,9 @@
    },
    {
     "action": "Collapse",
-    "place": "overdue",
+    "args": [
+     "overdue"
+    ],
     "state": {
      "chatAt": "none",
      "expanded": [
@@ -304,7 +345,9 @@
    },
    {
     "action": "Collapse",
-    "place": "work",
+    "args": [
+     "work"
+    ],
     "state": {
      "chatAt": "none",
      "expanded": [],
@@ -316,7 +359,9 @@
    },
    {
     "action": "Expand",
-    "place": "overdue",
+    "args": [
+     "overdue"
+    ],
     "state": {
      "chatAt": "none",
      "expanded": [
@@ -330,7 +375,7 @@
    },
    {
     "action": "RefreshWith",
-    "place": null,
+    "args": [],
     "state": {
      "chatAt": "none",
      "expanded": [
@@ -344,7 +389,7 @@
    },
    {
     "action": "RefreshWithout",
-    "place": null,
+    "args": [],
     "state": {
      "chatAt": "none",
      "expanded": [
@@ -360,7 +405,9 @@
   [
    {
     "action": "Expand",
-    "place": "work",
+    "args": [
+     "work"
+    ],
     "state": {
      "chatAt": "none",
      "expanded": [
@@ -374,7 +421,9 @@
    },
    {
     "action": "Expand",
-    "place": "overdue",
+    "args": [
+     "overdue"
+    ],
     "state": {
      "chatAt": "none",
      "expanded": [
@@ -389,7 +438,9 @@
    },
    {
     "action": "Ask",
-    "place": "work",
+    "args": [
+     "work"
+    ],
     "state": {
      "chatAt": "work",
      "expanded": [
@@ -406,7 +457,9 @@
    },
    {
     "action": "Ask",
-    "place": "work",
+    "args": [
+     "work"
+    ],
     "state": {
      "chatAt": "work",
      "expanded": [
@@ -423,7 +476,9 @@
    },
    {
     "action": "Collapse",
-    "place": "overdue",
+    "args": [
+     "overdue"
+    ],
     "state": {
      "chatAt": "work",
      "expanded": [
@@ -439,7 +494,7 @@
    },
    {
     "action": "Dock",
-    "place": null,
+    "args": [],
     "state": {
      "chatAt": "none",
      "expanded": [
@@ -453,7 +508,7 @@
    },
    {
     "action": "RefreshWith",
-    "place": null,
+    "args": [],
     "state": {
      "chatAt": "none",
      "expanded": [
@@ -467,7 +522,7 @@
    },
    {
     "action": "RefreshWithout",
-    "place": null,
+    "args": [],
     "state": {
      "chatAt": "none",
      "expanded": [
@@ -481,7 +536,7 @@
    },
    {
     "action": "RefreshWith",
-    "place": null,
+    "args": [],
     "state": {
      "chatAt": "none",
      "expanded": [
@@ -495,7 +550,9 @@
    },
    {
     "action": "Ask",
-    "place": "work",
+    "args": [
+     "work"
+    ],
     "state": {
      "chatAt": "work",
      "expanded": [
@@ -511,7 +568,9 @@
    },
    {
     "action": "Expand",
-    "place": "overdue",
+    "args": [
+     "overdue"
+    ],
     "state": {
      "chatAt": "work",
      "expanded": [
@@ -528,7 +587,9 @@
    },
    {
     "action": "Collapse",
-    "place": "work",
+    "args": [
+     "work"
+    ],
     "state": {
      "chatAt": "none",
      "expanded": [
@@ -542,7 +603,9 @@
    },
    {
     "action": "Ask",
-    "place": "overdue",
+    "args": [
+     "overdue"
+    ],
     "state": {
      "chatAt": "overdue",
      "expanded": [
@@ -558,7 +621,7 @@
    },
    {
     "action": "Dock",
-    "place": null,
+    "args": [],
     "state": {
      "chatAt": "none",
      "expanded": [
@@ -572,7 +635,9 @@
    },
    {
     "action": "Ask",
-    "place": "overdue",
+    "args": [
+     "overdue"
+    ],
     "state": {
      "chatAt": "overdue",
      "expanded": [
@@ -588,7 +653,9 @@
    },
    {
     "action": "Expand",
-    "place": "work",
+    "args": [
+     "work"
+    ],
     "state": {
      "chatAt": "overdue",
      "expanded": [
@@ -605,7 +672,9 @@
    },
    {
     "action": "Collapse",
-    "place": "work",
+    "args": [
+     "work"
+    ],
     "state": {
      "chatAt": "overdue",
      "expanded": [
@@ -621,7 +690,7 @@
    },
    {
     "action": "RefreshWith",
-    "place": null,
+    "args": [],
     "state": {
      "chatAt": "overdue",
      "expanded": [
@@ -637,7 +706,7 @@
    },
    {
     "action": "RefreshWithout",
-    "place": null,
+    "args": [],
     "state": {
      "chatAt": "overdue",
      "expanded": [
@@ -651,7 +720,7 @@
    },
    {
     "action": "RefreshWith",
-    "place": null,
+    "args": [],
     "state": {
      "chatAt": "overdue",
      "expanded": [
@@ -667,7 +736,9 @@
    },
    {
     "action": "Expand",
-    "place": "work",
+    "args": [
+     "work"
+    ],
     "state": {
      "chatAt": "overdue",
      "expanded": [
@@ -684,7 +755,7 @@
    },
    {
     "action": "Dock",
-    "place": null,
+    "args": [],
     "state": {
      "chatAt": "none",
      "expanded": [
@@ -699,7 +770,9 @@
    },
    {
     "action": "Collapse",
-    "place": "overdue",
+    "args": [
+     "overdue"
+    ],
     "state": {
      "chatAt": "none",
      "expanded": [
@@ -715,7 +788,7 @@
   [
    {
     "action": "RefreshWithout",
-    "place": null,
+    "args": [],
     "state": {
      "chatAt": "none",
      "expanded": [],
@@ -727,7 +800,7 @@
    },
    {
     "action": "RefreshWithout",
-    "place": null,
+    "args": [],
     "state": {
      "chatAt": "none",
      "expanded": [],
@@ -739,7 +812,7 @@
    },
    {
     "action": "RefreshWith",
-    "place": null,
+    "args": [],
     "state": {
      "chatAt": "none",
      "expanded": [],
@@ -751,7 +824,9 @@
    },
    {
     "action": "Expand",
-    "place": "overdue",
+    "args": [
+     "overdue"
+    ],
     "state": {
      "chatAt": "none",
      "expanded": [
@@ -765,7 +840,9 @@
    },
    {
     "action": "Expand",
-    "place": "work",
+    "args": [
+     "work"
+    ],
     "state": {
      "chatAt": "none",
      "expanded": [
@@ -780,7 +857,9 @@
    },
    {
     "action": "Collapse",
-    "place": "work",
+    "args": [
+     "work"
+    ],
     "state": {
      "chatAt": "none",
      "expanded": [
@@ -794,7 +873,9 @@
    },
    {
     "action": "Expand",
-    "place": "work",
+    "args": [
+     "work"
+    ],
     "state": {
      "chatAt": "none",
      "expanded": [
@@ -809,7 +890,7 @@
    },
    {
     "action": "RefreshWith",
-    "place": null,
+    "args": [],
     "state": {
      "chatAt": "none",
      "expanded": [
@@ -824,7 +905,7 @@
    },
    {
     "action": "RefreshWithout",
-    "place": null,
+    "args": [],
     "state": {
      "chatAt": "none",
      "expanded": [
@@ -839,7 +920,7 @@
    },
    {
     "action": "RefreshWith",
-    "place": null,
+    "args": [],
     "state": {
      "chatAt": "none",
      "expanded": [
@@ -854,7 +935,9 @@
    },
    {
     "action": "Ask",
-    "place": "overdue",
+    "args": [
+     "overdue"
+    ],
     "state": {
      "chatAt": "overdue",
      "expanded": [
@@ -871,7 +954,7 @@
    },
    {
     "action": "RefreshWith",
-    "place": null,
+    "args": [],
     "state": {
      "chatAt": "overdue",
      "expanded": [
@@ -888,7 +971,7 @@
    },
    {
     "action": "RefreshWithout",
-    "place": null,
+    "args": [],
     "state": {
      "chatAt": "overdue",
      "expanded": [
@@ -903,7 +986,7 @@
    },
    {
     "action": "RefreshWith",
-    "place": null,
+    "args": [],
     "state": {
      "chatAt": "overdue",
      "expanded": [
@@ -920,7 +1003,9 @@
    },
    {
     "action": "Ask",
-    "place": "work",
+    "args": [
+     "work"
+    ],
     "state": {
      "chatAt": "work",
      "expanded": [
@@ -937,7 +1022,7 @@
    },
    {
     "action": "Dock",
-    "place": null,
+    "args": [],
     "state": {
      "chatAt": "none",
      "expanded": [
@@ -952,7 +1037,9 @@
    },
    {
     "action": "Ask",
-    "place": "work",
+    "args": [
+     "work"
+    ],
     "state": {
      "chatAt": "work",
      "expanded": [
@@ -969,7 +1056,7 @@
    },
    {
     "action": "RefreshWith",
-    "place": null,
+    "args": [],
     "state": {
      "chatAt": "work",
      "expanded": [
@@ -986,7 +1073,7 @@
    },
    {
     "action": "RefreshWithout",
-    "place": null,
+    "args": [],
     "state": {
      "chatAt": "work",
      "expanded": [
@@ -1001,7 +1088,7 @@
    },
    {
     "action": "RefreshWith",
-    "place": null,
+    "args": [],
     "state": {
      "chatAt": "work",
      "expanded": [
@@ -1018,7 +1105,9 @@
    },
    {
     "action": "Collapse",
-    "place": "overdue",
+    "args": [
+     "overdue"
+    ],
     "state": {
      "chatAt": "work",
      "expanded": [
@@ -1034,7 +1123,7 @@
    },
    {
     "action": "RefreshWith",
-    "place": null,
+    "args": [],
     "state": {
      "chatAt": "work",
      "expanded": [
@@ -1050,7 +1139,7 @@
    },
    {
     "action": "RefreshWithout",
-    "place": null,
+    "args": [],
     "state": {
      "chatAt": "work",
      "expanded": [
@@ -1064,7 +1153,7 @@
    },
    {
     "action": "RefreshWith",
-    "place": null,
+    "args": [],
     "state": {
      "chatAt": "work",
      "expanded": [
@@ -1082,7 +1171,9 @@
   [
    {
     "action": "Expand",
-    "place": "overdue",
+    "args": [
+     "overdue"
+    ],
     "state": {
      "chatAt": "none",
      "expanded": [
@@ -1096,7 +1187,7 @@
    },
    {
     "action": "RefreshWithout",
-    "place": null,
+    "args": [],
     "state": {
      "chatAt": "none",
      "expanded": [
@@ -1110,7 +1201,7 @@
    },
    {
     "action": "RefreshWith",
-    "place": null,
+    "args": [],
     "state": {
      "chatAt": "none",
      "expanded": [
@@ -1124,7 +1215,7 @@
    },
    {
     "action": "RefreshWithout",
-    "place": null,
+    "args": [],
     "state": {
      "chatAt": "none",
      "expanded": [
@@ -1138,7 +1229,7 @@
    },
    {
     "action": "RefreshWithout",
-    "place": null,
+    "args": [],
     "state": {
      "chatAt": "none",
      "expanded": [
@@ -1152,7 +1243,7 @@
    },
    {
     "action": "RefreshWith",
-    "place": null,
+    "args": [],
     "state": {
      "chatAt": "none",
      "expanded": [
@@ -1166,7 +1257,9 @@
    },
    {
     "action": "Ask",
-    "place": "overdue",
+    "args": [
+     "overdue"
+    ],
     "state": {
      "chatAt": "overdue",
      "expanded": [
@@ -1182,7 +1275,7 @@
    },
    {
     "action": "RefreshWithout",
-    "place": null,
+    "args": [],
     "state": {
      "chatAt": "overdue",
      "expanded": [
@@ -1196,7 +1289,7 @@
    },
    {
     "action": "RefreshWithout",
-    "place": null,
+    "args": [],
     "state": {
      "chatAt": "overdue",
      "expanded": [
@@ -1210,7 +1303,7 @@
    },
    {
     "action": "RefreshWith",
-    "place": null,
+    "args": [],
     "state": {
      "chatAt": "overdue",
      "expanded": [
@@ -1226,7 +1319,9 @@
    },
    {
     "action": "Expand",
-    "place": "work",
+    "args": [
+     "work"
+    ],
     "state": {
      "chatAt": "overdue",
      "expanded": [
@@ -1243,7 +1338,7 @@
    },
    {
     "action": "RefreshWithout",
-    "place": null,
+    "args": [],
     "state": {
      "chatAt": "overdue",
      "expanded": [
@@ -1258,7 +1353,7 @@
    },
    {
     "action": "RefreshWithout",
-    "place": null,
+    "args": [],
     "state": {
      "chatAt": "overdue",
      "expanded": [
@@ -1273,7 +1368,7 @@
    },
    {
     "action": "RefreshWith",
-    "place": null,
+    "args": [],
     "state": {
      "chatAt": "overdue",
      "expanded": [
@@ -1290,7 +1385,9 @@
    },
    {
     "action": "Ask",
-    "place": "work",
+    "args": [
+     "work"
+    ],
     "state": {
      "chatAt": "work",
      "expanded": [
@@ -1307,7 +1404,7 @@
    },
    {
     "action": "RefreshWithout",
-    "place": null,
+    "args": [],
     "state": {
      "chatAt": "work",
      "expanded": [
@@ -1322,7 +1419,7 @@
    },
    {
     "action": "RefreshWithout",
-    "place": null,
+    "args": [],
     "state": {
      "chatAt": "work",
      "expanded": [
@@ -1337,7 +1434,7 @@
    },
    {
     "action": "RefreshWith",
-    "place": null,
+    "args": [],
     "state": {
      "chatAt": "work",
      "expanded": [
@@ -1354,7 +1451,9 @@
    },
    {
     "action": "Collapse",
-    "place": "overdue",
+    "args": [
+     "overdue"
+    ],
     "state": {
      "chatAt": "work",
      "expanded": [
@@ -1370,7 +1469,7 @@
    },
    {
     "action": "RefreshWithout",
-    "place": null,
+    "args": [],
     "state": {
      "chatAt": "work",
      "expanded": [
@@ -1384,7 +1483,7 @@
    },
    {
     "action": "RefreshWithout",
-    "place": null,
+    "args": [],
     "state": {
      "chatAt": "work",
      "expanded": [
@@ -1400,7 +1499,9 @@
   [
    {
     "action": "Expand",
-    "place": "work",
+    "args": [
+     "work"
+    ],
     "state": {
      "chatAt": "none",
      "expanded": [
@@ -1414,7 +1515,7 @@
    },
    {
     "action": "RefreshWithout",
-    "place": null,
+    "args": [],
     "state": {
      "chatAt": "none",
      "expanded": [
@@ -1428,7 +1529,7 @@
    },
    {
     "action": "RefreshWithout",
-    "place": null,
+    "args": [],
     "state": {
      "chatAt": "none",
      "expanded": [
@@ -1442,7 +1543,7 @@
    },
    {
     "action": "RefreshWith",
-    "place": null,
+    "args": [],
     "state": {
      "chatAt": "none",
      "expanded": [
@@ -1456,7 +1557,9 @@
    },
    {
     "action": "Expand",
-    "place": "overdue",
+    "args": [
+     "overdue"
+    ],
     "state": {
      "chatAt": "none",
      "expanded": [
@@ -1471,7 +1574,7 @@
    },
    {
     "action": "RefreshWithout",
-    "place": null,
+    "args": [],
     "state": {
      "chatAt": "none",
      "expanded": [
@@ -1486,7 +1589,7 @@
    },
    {
     "action": "RefreshWithout",
-    "place": null,
+    "args": [],
     "state": {
      "chatAt": "none",
      "expanded": [
