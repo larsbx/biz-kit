@@ -162,7 +162,10 @@ defmodule ScfHost.MCPTest do
 
     # An exact retry is the original, not a second écriture.
     head = Log.head()
-    assert %{"structuredContent" => %{"status" => "admitted"}} = tool("scf_post_entry", entry)
+
+    assert %{"structuredContent" => %{"status" => "admitted", "sequence" => ^seq}} =
+             tool("scf_post_entry", entry)
+
     assert Log.head() == head
 
     assert %{"structuredContent" => %{"journal" => [%{"sequence" => ^seq, "journal" => "OD"}]}} =
@@ -243,6 +246,161 @@ defmodule ScfHost.MCPTest do
 
     assert %{"structuredContent" => %{"closures" => [%{"year" => 2026, "piece" => "PV"}]}} =
              tool("scf_book", %{})
+  end
+
+  defp receipt_args do
+    %{"structuredContent" => %{"sha256" => sha}} =
+      tool("scf_upload_piece", %{content_base64: Base.encode64("receipt regression fixture")})
+
+    %{
+      "command_id" => "receipt-a",
+      "journal" => "OD",
+      "date" => "2026-03-05",
+      "label" => "Capital",
+      "piece" => "PV",
+      "document_sha256" => sha,
+      "lines" => [
+        %{"side" => "debit", "account" => "512", "amount_minor" => 100},
+        %{"side" => "credit", "account" => "101", "amount_minor" => 100}
+      ]
+    }
+  end
+
+  defp admitted(id), do: Scf.state(Log.gate()).commands[{@chapter, @entity, id}]
+
+  defp context do
+    c = conn(:post, "/mcp") |> Plug.Conn.put_req_header("authorization", "Bearer " <> @api_token)
+    {:ok, ctx} = ScfHost.Auth.api_context(c)
+    ctx
+  end
+
+  test "shared stale snapshot, concurrent postings and retry cannot misattribute reversal target" do
+    a = receipt_args()
+    b = %{a | "command_id" => "receipt-b"}
+    ctx = context()
+    {:ok, snapshot} = Scf.book(ctx)
+    parent = self()
+
+    tasks =
+      for args <- [a, b] do
+        Task.async(fn ->
+          send(parent, {:ready, self()})
+
+          receive do
+            :go -> ScfHost.MCP.Tools.call("scf_post_entry", args, ctx, snapshot)
+          end
+        end)
+      end
+
+    for task <- tasks do
+      pid = task.pid
+      assert_receive {:ready, ^pid}, 5_000
+    end
+
+    Enum.each(tasks, &send(&1.pid, :go))
+    [ra, rb] =
+      Enum.map(tasks, fn task ->
+        {:ok, r} = Task.await(task, 10_000)
+        r
+      end)
+
+    sa = admitted("receipt-a").global_seq
+    sb = admitted("receipt-b").global_seq
+    assert sa != sb
+    assert ra["sequence"] == sa and ra["event_sequence"] == sa
+    assert rb["sequence"] == sb and rb["event_sequence"] == sb
+
+    {:ok, retry_snapshot} = Scf.book(ctx)
+    c = %{a | "command_id" => "receipt-c"}
+    assert %{"structuredContent" => %{"sequence" => sc}} = tool("scf_post_entry", c)
+    assert sc == admitted("receipt-c").global_seq
+    head = Log.head()
+
+    # Deterministic lost-response interleaving: snapshot misses C, but A is
+    # already admitted. The old diff returned C as A's sequence.
+    assert {:ok, ^ra} = ScfHost.MCP.Tools.call("scf_post_entry", a, ctx, retry_snapshot)
+    assert Log.head() == head
+
+    assert %{"isError" => true, "content" => [%{"text" => "scf_idempotency_conflict" <> _}]} =
+             tool("scf_post_entry", %{a | "label" => "altered"})
+
+    assert Log.head() == head
+
+    rev = %{
+      "command_id" => "receipt-reversal",
+      "sequence" => ra["sequence"],
+      "date" => "2026-03-06",
+      "piece" => "AV",
+      "document_sha256" => a["document_sha256"]
+    }
+
+    assert %{"structuredContent" => reversal} = tool("scf_reverse_entry", rev)
+    sr = reversal["sequence"]
+    assert sr == admitted("receipt-reversal").global_seq
+    assert admitted("receipt-reversal").payload["target"]["sequence"] == sa
+    head = Log.head()
+    assert %{"structuredContent" => ^reversal} = tool("scf_reverse_entry", rev)
+
+    assert %{"isError" => true, "content" => [%{"text" => "scf_idempotency_conflict" <> _}]} =
+             tool("scf_reverse_entry", %{rev | "sequence" => sb})
+
+    assert %{"isError" => true, "content" => [%{"text" => "entry_already_reversed" <> _}]} =
+             tool("scf_reverse_entry", %{rev | "command_id" => "new-reversal"})
+
+    assert Log.head() == head
+    {:ok, book} = Scf.book(ctx)
+    assert book.reversed == MapSet.new([sa])
+    assert book.postings[sr].reverses.sequence == sa
+    assert :ok = Log.verify_chains()
+  end
+
+  test "closure lost response after later closure, conflicts and current authority" do
+    a = receipt_args()
+    assert %{"structuredContent" => entry_receipt} = tool("scf_post_entry", a)
+
+    close = %{
+      "command_id" => "close-2026",
+      "year" => 2026,
+      "piece" => "PV",
+      "document_sha256" => a["document_sha256"]
+    }
+
+    assert %{"structuredContent" => original} = tool("scf_close_year", close)
+    assert original["event_sequence"] == admitted("close-2026").global_seq
+    assert original["sequence"] == nil
+    assert original["open_year"] == 2027
+    assert original["closed_through"] == "2026-12-31"
+    head = Log.head()
+    assert %{"structuredContent" => ^original} = tool("scf_close_year", close)
+    assert Log.head() == head
+
+    assert %{"isError" => true, "content" => [%{"text" => "scf_idempotency_conflict" <> _}]} =
+             tool("scf_close_year", %{close | "year" => 2027})
+
+    assert %{"isError" => true, "content" => [%{"text" => "scf_idempotency_conflict" <> _}]} =
+             tool("scf_close_year", %{close | "piece" => "altered"})
+
+    assert %{"isError" => true, "content" => [%{"text" => "not_open_year" <> _}]} =
+             tool("scf_close_year", %{close | "command_id" => "new-old-year"})
+
+    assert Log.head() == head
+
+    assert %{"structuredContent" => %{"open_year" => 2028}} =
+             tool("scf_close_year", %{close | "command_id" => "close-2027", "year" => 2027})
+
+    head = Log.head()
+    assert %{"structuredContent" => ^original} = tool("scf_close_year", close)
+    assert %{"structuredContent" => ^entry_receipt} = tool("scf_post_entry", a)
+    assert %{"structuredContent" => %{"open_year" => 2028}} = tool("scf_book", %{})
+    assert Log.head() == head
+
+    # Exact retries are not bearer receipts: current grant remains necessary.
+    ProcurementTestClock.set(@now + 7_200_000)
+
+    assert %{"isError" => true, "content" => [%{"text" => "scf_authority_expired_or_replaced" <> _}]} =
+             tool("scf_close_year", close)
+
+    assert Log.head() == head
   end
 
   test "unknown tools and invalid arguments are JSON-RPC errors" do

@@ -199,7 +199,8 @@ defmodule ScfHost.MCP.Tools do
   def instructions,
     do: """
     Algerian SCF double-entry accounting (Loi 07-11) for one entity, on a signed, append-only ledger. Amounts are integer centimes of DZD (100 = 1 DA). Accounts are SCF chart numbers, classes 1–7, or sub-accounts of a listed account (41100012 under 411).
-    Every write needs a pièce justificative: call scf_upload_piece with the file first, then pass its piece number and sha256. Entries are never edited or deleted: correct with scf_reverse_entry, then post the right entry. Dates must fall in the open exercice (scf_book). scf_close_year is irreversible.
+    Every write needs a pièce justificative: call scf_upload_piece with the file first, then pass its piece number and sha256. Entries are never edited or deleted: correct with scf_reverse_entry, then post the right entry. New writes must fall in the open exercice (scf_book). scf_close_year is irreversible.
+    Write receipts identify the admitted event (event_sequence) and its standing at admission; sequence is the journal posting position, or null for a closure. Exact retries return the original receipt under current authority. Use scf_book for current standing.
     """
 
   defp tool(name, title, description, props, required, annotations) do
@@ -383,10 +384,10 @@ defmodule ScfHost.MCP.Tools do
       tool(
         "scf_close_year",
         "Close the open exercice",
-        "IRREVERSIBLE: close the open exercice at 31 December; no entry dated in it is admitted afterwards and the next year opens. `year` must equal the open exercice. Requires the procès-verbal as pièce.",
+        "IRREVERSIBLE: close the open exercice at 31 December; no entry dated in it is admitted afterwards and the next year opens. For a new closure, `year` must equal the open exercice. Exact retries use the original year and command ID. Requires the procès-verbal as pièce.",
         %{
           command_id: @command_id,
-          year: %{type: "integer", description: "The open exercice, as a check"},
+          year: %{type: "integer", description: "The exercice to close (original year on retry)"},
           piece: @piece,
           document_sha256: @sha
         },
@@ -477,45 +478,55 @@ defmodule ScfHost.MCP.Tools do
            })
          )
 
-  defp run("scf_close_year", %{"year" => year} = a, ctx, book) when is_integer(year) do
-    if year == book.open_year,
-      do:
-        write(
-          ctx,
-          book,
-          Map.merge(take(a, ~w(command_id piece document_sha256)), %{
-            "kind" => "close",
-            "through" => "#{year}-12-31"
-          })
-        ),
-      else: {:error, {:not_open_year, book.open_year}}
+  defp run("scf_close_year", %{"year" => year} = a, ctx, book)
+       when is_integer(year) and year in 1..9999 do
+    # Never preempt the Log's duplicate check with mutable book standing.
+    params =
+      Map.merge(take(a, ~w(command_id piece document_sha256)), %{
+        "kind" => "close",
+        "through" => Date.to_iso8601(Date.new!(year, 12, 31))
+      })
+
+    case write(ctx, book, params) do
+      {:error, :invalid_fiscal_close} ->
+        # Preserve the MCP refusal code only after canonical refusal. This
+        # read is for diagnostics, never for admission or receipt identity.
+        with {:ok, current} <- CoopSubstrate.Scf.book(ctx, ScfHost.Auth.server()) do
+          {:error, {:not_open_year, current.open_year}}
+        end
+
+      result ->
+        result
+    end
   end
 
   defp run(_, _, _, _), do: {:error, :invalid_arguments}
 
-  # The admitted posting is reported back by its log position.
   defp write(ctx, book, params) do
-    before = Map.keys(book.postings) |> MapSet.new()
-
-    with :ok <- Router.submit(ctx, book, params),
-         {:ok, after_book} <- CoopSubstrate.Scf.book(ctx, ScfHost.Auth.server()) do
-      new = after_book.postings |> Map.keys() |> Enum.reject(&MapSet.member?(before, &1))
-
-      sequence =
-        case new do
-          [seq] -> seq
-          # An exact retry admits nothing new; a clôture posts no entry.
-          _ -> nil
-        end
-
-      ok(%{
-        status: "admitted",
-        command_id: params["command_id"],
-        sequence: sequence,
-        open_year: after_book.open_year,
-        closed_through: after_book.ledger.closed_through
-      })
+    with {:ok, event} <- Router.submit_with_receipt(ctx, book, params) do
+      receipt(event, book.first_year)
     end
+  end
+
+  # A receipt is historical, not a second observation of mutable standing.
+  # SignedProjection admits a posting only in its open year, and every
+  # closure advances exactly one year. first_year is immutable per book.
+  defp receipt(event, first_year) do
+    close? = event.type == "ScfFiscalYearClosedV1"
+    date = Date.from_iso8601!(event.payload[if(close?, do: "through", else: "date")])
+    open_year = if close?, do: date.year + 1, else: date.year
+
+    closed_through =
+      if open_year > first_year, do: Date.new!(open_year - 1, 12, 31), else: nil
+
+    ok(%{
+      status: "admitted",
+      command_id: event.payload["command_id"],
+      event_sequence: event.global_seq,
+      sequence: if(close?, do: nil, else: event.global_seq),
+      open_year: open_year,
+      closed_through: closed_through
+    })
   end
 
   defp take(a, keys), do: for(k <- keys, is_map_key(a, k), into: %{}, do: {k, a[k]})

@@ -63,13 +63,12 @@ defmodule ScfHost.Commands do
     end
   end
 
-  # A recognition cites an invoice of this book by log position; its digest
-  # comes from the signed book. The fold supports only full-amount service
-  # revenue without TVA, so that treatment is the one declared.
+  # Resolve the immutable invoice reference even if already recognized.
+  # The Log decides exact retry versus a new, forbidden recognition.
+  # The fold supports only full-amount service revenue without TVA.
   defp attrs("recognition", p, book) do
     with {seq, ""} <- target(p["invoice"]),
-         %{digest: digest, recognized_by: nil} <-
-           Enum.find(Map.get(book, :invoices, []), &(&1.sequence == seq)) do
+         %{digest: digest} <- Enum.find(Map.get(book, :invoices, []), &(&1.sequence == seq)) do
       {:ok,
        %{
          "invoice" => %{"sequence" => seq, "digest" => {:bytes, digest}},
@@ -78,7 +77,6 @@ defmodule ScfHost.Commands do
          "tva_treatment" => "no_tva"
        }}
     else
-      %{recognized_by: _} -> {:error, :invoice_already_recognized}
       _ -> {:error, :unknown_invoice}
     end
   end
