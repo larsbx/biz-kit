@@ -4,10 +4,10 @@
 import { useRef, useState } from "react";
 import { ask, emit, focusTask, openSection, prefill } from "./actions.js";
 
-const Button = ({ label, detail, className }) => {
+const Button = ({ label, detail, className, title }) => {
   const ref = useRef(null);
   return (
-    <button ref={ref} type="button" className={className} onClick={() => emit(ref.current, detail)}>
+    <button ref={ref} type="button" className={className} title={title} onClick={() => emit(ref.current, detail)}>
       {label}
     </button>
   );
@@ -37,7 +37,6 @@ const Metric = ({ props, renderNode }) => {
     <div className="bk-metric bk-expandable">
       <button type="button" className="bk-metric-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
         {body}
-        <span className="bk-more">{open ? "Hide tasks" : `Show ${tasks.length} task${tasks.length === 1 ? "" : "s"}`}</span>
       </button>
       {open ? <Rows rows={tasks} renderNode={renderNode} /> : null}
     </div>
@@ -61,16 +60,17 @@ const TaskRow = ({ props }) => {
       {open ? (
         <tr className="bk-row-detail">
           <td colSpan={3} ref={ref}>
-            <span className="bk-note">{props.task_id}</span>
-            <button type="button" className="bk-open" onClick={() => emit(ref.current, focusTask(props.task_id))}>
-              Show on page
+            <button type="button" className="bk-open" aria-label="Show on page" title="Show on page" onClick={() => emit(ref.current, focusTask(props.task_id))}>
+              Show
             </button>
             <button
               type="button"
               className="bk-open"
+              aria-label="Ask about this task"
+              title="Ask about this task"
               onClick={() => ask(ref.current, `Tell me more about task ${props.task_id} (“${props.title}”): where it stands and what to do next.`)}
             >
-              Ask about this
+              Ask
             </button>
           </td>
         </tr>
@@ -101,6 +101,6 @@ export const renderers = {
   ),
   OpenSection: ({ props }) => <Button className="bk-open" label={props.label} detail={openSection(props.section)} />,
   Prefill: ({ props }) => (
-    <Button className="bk-prefill" label={`${props.label} — review and sign`} detail={prefill(props.task_id, props.action, props.text)} />
+    <Button className="bk-prefill" label={`${props.label} ↗`} title="Opens the task to review and sign" detail={prefill(props.task_id, props.action, props.text)} />
   ),
 };

@@ -93,8 +93,10 @@ function flip(key) {
   render();
 }
 
-function toggleButton(key, label, className = "drill-toggle") {
-  const button = el("button", { type: "button", className, textContent: label });
+// A chevron; `label` is its accessible name. Rows pass their visible text.
+function toggleButton(key, label, className = "drill-toggle", text = "") {
+  const button = el("button", { type: "button", className, textContent: text, title: label });
+  if (!text) button.setAttribute("aria-label", label);
   button.dataset.toggle = key;
   button.setAttribute("aria-expanded", String(expanded.has(key)));
   button.addEventListener("click", () => flip(key));
@@ -106,9 +108,10 @@ function askAssistant(text) {
   $("assistant-root").dispatchEvent(new CustomEvent("bizkit:assistant-ask", { detail: { text } }));
 }
 
-function detailNode(row, timeZone) {
+// In a list, a task also gets its due and "Open"; a card shows both already.
+function detailNode(row, timeZone, { inList = false } = {}) {
   const d = taskDetail(row, {
-    timingLabel: (r) => timingLabel(r, timeZone),
+    timingLabel: inList ? (r) => timingLabel(r, timeZone) : null,
     link: (taskId) => projectLink(row.workspace, { taskId, provider }),
   });
   const list = (title, items) =>
@@ -119,15 +122,15 @@ function detailNode(row, timeZone) {
     el("dl", {}, ...d.facts.flatMap(([k, v]) => [el("dt", { textContent: k }), el("dd", { textContent: v })])),
     list("Todos", d.todos.map((t) =>
       el("li", { className: t.state === "open" ? "" : "muted", textContent:
-        `${t.title} · ${t.state}${t.waiting.length ? ` · waits on ${t.waiting.join(", ")}` : ""}` }))),
-    list("Comes after", d.predecessors.map((p) => el("li", { textContent: `${p.title} · ${p.state}` }))),
+        `${t.state === "done" ? "✓" : t.state === "open" ? "○" : "–"} ${t.title}${t.waiting.length ? ` (after ${t.waiting.join(", ")})` : ""}` }))),
+    list("After", d.predecessors.map((p) => el("li", { textContent: `${p.title} (${p.state})` }))),
     el(
       "div",
       { className: "drill-actions" },
-      ...d.actions.map((a) => el("a", { className: "button quiet", href: a.href, textContent: a.label })),
+      ...d.actions.slice(inList ? 0 : 1).map((a) => el("a", { className: "button quiet", href: a.href, textContent: a.label })),
       $("assistant-panel").hidden
         ? null
-        : Object.assign(el("button", { type: "button", className: "button quiet", textContent: "Ask the assistant" }), {
+        : Object.assign(el("button", { type: "button", className: "button quiet", textContent: "Ask", title: "Ask the assistant about this task" }), {
             onclick: () => askAssistant(d.ask),
           }),
     ),
@@ -154,17 +157,16 @@ function renderMetricDrills(rows, timeZone) {
     box.querySelector(".metric-drill")?.remove();
     const members = metricMembers(rows, id);
     const key = `metric:${id}`;
-    const drill = el("div", { className: "metric-drill" },
-      toggleButton(key, expanded.has(key) ? "Hide tasks" : `Show ${members.length} task${members.length === 1 ? "" : "s"}`));
+    const drill = el("div", { className: "metric-drill" }, toggleButton(key, "Tasks counted here"));
     if (expanded.has(key))
       drill.append(members.length
         ? el("ul", { className: "metric-list" }, ...members.map((row) => {
             const taskKey = `task:${row.key}`;
             return el("li", {},
-              toggleButton(taskKey, `${row.task.title || row.id} · ${timingLabel(row, timeZone)}`, "drill-row"),
-              expanded.has(taskKey) ? detailNode(row, timeZone) : null);
+              toggleButton(taskKey, "Details", "drill-row", row.task.title || row.id),
+              expanded.has(taskKey) ? detailNode(row, timeZone, { inList: true }) : null);
           }))
-        : el("p", { className: "metric-note", textContent: "Nothing here right now." }));
+        : el("p", { className: "metric-note", textContent: "None" }));
     box.append(drill);
   }
 }
@@ -279,7 +281,7 @@ function card(row, timeZone) {
     el(
       "div",
       { className: "card-actions" },
-      toggleButton(`task:${row.key}`, expanded.has(`task:${row.key}`) ? "Hide details" : "Details & next steps"),
+      toggleButton(`task:${row.key}`, "Details"),
       el("a", {
         className: "button",
         href: projectLink(workspace, { taskId: row.id, provider }),
@@ -322,7 +324,7 @@ function workflowCard(row) {
     el(
       "div",
       { className: "card-actions" },
-      toggleButton(key, expanded.has(key) ? "Hide steps" : "Steps"),
+      toggleButton(key, "Steps"),
       el("a", {
         className: "button",
         href: projectLink(row.workspace, {

@@ -44,7 +44,7 @@ const say = obj => process.stdout.write(JSON.stringify(obj) + '\n');
     await tile.getByRole('button', { name: 'Show on page' }).click();
     const all = page.locator('[data-section="view-all"]');
     await all.waitFor({ state: 'visible' });
-    await all.locator('.task-card .drill', { hasText: 'Open task' }).first().waitFor();
+    await all.locator('.task-card .drill .drill-actions').first().waitFor();
 
     // A number on the page expands into its tasks, a task into details and
     // next steps, and "Ask the assistant" asks the chat as the person.
@@ -52,10 +52,10 @@ const say = obj => process.stdout.write(JSON.stringify(obj) + '\n');
     await overdue.locator('.drill-toggle').click();
     await overdue.locator('.drill-row', { hasText: 'Chase late invoice' }).click();
     const detail = overdue.locator('.drill');
-    await detail.locator('dt', { hasText: 'State' }).waitFor();
-    assert.equal(await detail.locator('a', { hasText: 'Open task' }).count(), 1);
-    assert.equal(await detail.locator('a', { hasText: 'Cancel… in the project' }).count(), 1);
-    await detail.getByRole('button', { name: 'Ask the assistant' }).click();
+    await detail.locator('dt', { hasText: 'Due' }).waitFor();
+    assert.equal(await detail.locator('a', { hasText: 'Open' }).count(), 1);
+    assert.equal(await detail.locator('a', { hasText: 'Cancel…' }).count(), 1);
+    await detail.getByRole('button', { name: 'Ask' }).click();
     await tile.getByText('It is a day late.').waitFor({ timeout: 20_000 });
     if (screenshot) await page.screenshot({ path: screenshot.replace(/\.png$/, '-expanded.png') });
 

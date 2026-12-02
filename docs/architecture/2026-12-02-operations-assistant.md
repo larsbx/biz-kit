@@ -129,6 +129,11 @@ behind each expansion comes from the snapshot the page already holds
 What is open is a set kept across the page's 15-second refresh, and focus
 returns to the toggle that was used.
 
+Copy is kept short. Toggles are chevrons with accessible names. Actions are
+verbs (Open, Cancel…, Send back…, Add todo…, Ask, Show). An expansion shows
+only what its card does not already show: a card's detail omits state,
+timing and Open, while a task in a number's list adds its due date and Open.
+
 ## Browser island and supply chain
 
 `assets/assistant` pins exact versions: `@openuidev/react-ui` and

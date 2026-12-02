@@ -27,13 +27,15 @@ test("a task expands into facts, todos, predecessors and its next actions", () =
     pack: { state: "in_progress", title: "Pack" },
   };
   const d = taskDetail(row("ship", tasks.ship, { stage: "Queued for work" }, ws(tasks)), { timingLabel: () => "No date", link: (id) => `/app?focus=${id}` });
-  assert.deepEqual(d.facts, [["State", "Queued"], ["Timing", "No date"], ["Stage", "Queued for work"], ["Version", "4"], ["Definition of done", "Signed POD"]]);
+  // Only what a card does not already show: due (where asked for) and done-when.
+  assert.deepEqual(d.facts, [["Due", "No date"], ["Done when", "Signed POD"]]);
+  assert.deepEqual(taskDetail(row("ship", tasks.ship, {}, ws(tasks)), { link: () => "" }).facts, [["Done when", "Signed POD"]]);
   assert.deepEqual(d.todos, [{ title: "Call", state: "done", waiting: [] }, { title: "Load", state: "open", waiting: ["Weigh"] }, { title: "Weigh", state: "open", waiting: [] }]);
   assert.deepEqual(d.predecessors, [{ id: "pack", title: "Pack", state: "In progress" }, { id: "gone", title: "gone", state: "Not visible" }]);
   assert.deepEqual(d.actions, [
-    { label: "Open task", href: "/app?focus=ship" },
-    { label: "Cancel… in the project", href: "/app?focus=ship" },
-    { label: "Add todo… in the project", href: "/app?focus=ship" },
+    { label: "Open", href: "/app?focus=ship" },
+    { label: "Cancel…", href: "/app?focus=ship" },
+    { label: "Add todo…", href: "/app?focus=ship" },
   ]);
   assert.match(d.ask, /ship/);
   assert.match(d.ask, /Ship/);
@@ -41,8 +43,8 @@ test("a task expands into facts, todos, predecessors and its next actions", () =
 
 test("finished tasks offer only opening, and in-progress ones send back", () => {
   const opts = { timingLabel: () => "", link: () => "/x" };
-  assert.deepEqual(taskDetail(row("t", { state: "completed", title: "T" }), opts).actions.map((a) => a.label), ["Open task"]);
-  assert.deepEqual(taskDetail(row("t", { state: "in_progress", title: "T" }), opts).actions.map((a) => a.label), ["Open task", "Send back… in the project", "Add todo… in the project"]);
+  assert.deepEqual(taskDetail(row("t", { state: "completed", title: "T" }), opts).actions.map((a) => a.label), ["Open"]);
+  assert.deepEqual(taskDetail(row("t", { state: "in_progress", title: "T" }), opts).actions.map((a) => a.label), ["Open", "Send back…", "Add todo…"]);
 });
 
 test("a workflow expands into its steps, and toggling is a pure set change", () => {

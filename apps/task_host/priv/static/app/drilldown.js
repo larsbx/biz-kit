@@ -19,10 +19,11 @@ export const askAbout = (row) =>
   `Tell me about task ${row.id} (“${row.task.title || row.id}”) in ${row.workspace.label}: where it stands and what to do next.`;
 
 /**
- * A task's expansion: facts, todos (with what each waits on), predecessors,
- * and next actions. `timingLabel(row)` and `link(taskId)` come from the page.
+ * A task's expansion: what a card does not already show (due, where
+ * `timingLabel(row)` is given, and done-when), todos with what each waits on,
+ * predecessors, and next actions. `link(taskId)` comes from the page.
  */
-export function taskDetail(row, { timingLabel, link }) {
+export function taskDetail(row, { timingLabel = null, link }) {
   const { id, task, workspace } = row;
   const tasks = workspace.view?.tasks ?? {};
   const todos = Array.isArray(task.todos) ? task.todos : [];
@@ -34,11 +35,8 @@ export function taskDetail(row, { timingLabel, link }) {
 
   return {
     facts: [
-      ["State", lifecycleLabel(task.state)],
-      ["Timing", timingLabel(row)],
-      ["Stage", row.stage],
-      ["Version", task.version == null ? null : String(task.version)],
-      ["Definition of done", task.definition_of_done],
+      ["Due", timingLabel?.(row)],
+      ["Done when", task.definition_of_done],
     ].filter(([, value]) => value),
     todos: todos.map((t) => ({
       title: t.title,
@@ -51,9 +49,9 @@ export function taskDetail(row, { timingLabel, link }) {
       state: tasks[p] ? lifecycleLabel(tasks[p].state) : "Not visible",
     })),
     actions: [
-      { label: "Open task", href },
-      ...otherSteps(id, { tasks: { [id]: task } }).map((s) => ({ label: `${s.label} in the project`, href })),
-      ...(live ? [{ label: "Add todo… in the project", href }] : []),
+      { label: "Open", href },
+      ...otherSteps(id, { tasks: { [id]: task } }).map((s) => ({ label: s.label, href })),
+      ...(live ? [{ label: "Add todo…", href }] : []),
     ],
     ask: askAbout(row),
   };
