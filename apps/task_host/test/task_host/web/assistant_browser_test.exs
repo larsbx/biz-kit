@@ -30,6 +30,8 @@ defmodule TaskHost.Web.AssistantBrowserTest do
     grant = grant!(w, "TaskOperatorGrantedV1", device, person, "project-1")
     create!(w, grant, "release", "project-1", device)
     late!(w, grant, device)
+    other_grant = grant!(w, "TaskOperatorGrantedV1", device, person, "project-2")
+    create!(w, other_grant, "release", "project-2", device)
 
     put!(:operations, %{
       "schema_version" => 1,
@@ -43,6 +45,14 @@ defmodule TaskHost.Web.AssistantBrowserTest do
           "chapter_id" => w.chapter,
           "tenant_id" => tenant(),
           "project_id" => "project-1"
+        },
+        %{
+          "id" => "other",
+          "label" => "Other",
+          "category" => "general",
+          "chapter_id" => w.chapter,
+          "tenant_id" => tenant(),
+          "project_id" => "project-2"
         }
       ]
     })
@@ -77,22 +87,26 @@ defmodule TaskHost.Web.AssistantBrowserTest do
            "content" => [
              %{"type" => "text", "text" => ~s|root = Reply([Text("It is a day late.")])|}
            ]
-         }},
-        {:ok,
-         %{
-           "stop_reason" => "tool_use",
-           "content" => [
+         }}
+      ] ++
+        Enum.flat_map(2..4, fn round ->
+          [
+            {:ok,
              %{
-               "type" => "tool_use",
-               "id" => "tu2",
-               "name" => "get_operations_view",
-               "input" => %{}
-             }
-           ]
-         }},
-        {:ok,
-         %{"stop_reason" => "end_turn", "content" => [%{"type" => "text", "text" => program}]}}
-      ])
+               "stop_reason" => "tool_use",
+               "content" => [
+                 %{
+                   "type" => "tool_use",
+                   "id" => "tu-#{round}",
+                   "name" => "get_operations_view",
+                   "input" => %{}
+                 }
+               ]
+             }},
+            {:ok,
+             %{"stop_reason" => "end_turn", "content" => [%{"type" => "text", "text" => program}]}}
+          ]
+        end))
 
     put!(:assistant, %{model: {Scripted, %{script: agent}}})
     base = serve!()
@@ -102,7 +116,7 @@ defmodule TaskHost.Web.AssistantBrowserTest do
     assert %{"stage" => "done"} = read!(port)
     assert_exit!(port)
     assert Log.head() == head
-    assert [_, _, asked, _, _] = Scripted.requests(agent)
+    assert [_, _, asked, _, _, _, _, _, _] = Scripted.requests(agent)
     assert List.last(asked["messages"])["content"] =~ "Where does late-1"
   end
 
