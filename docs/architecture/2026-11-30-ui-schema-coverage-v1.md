@@ -49,15 +49,20 @@ cd ../.. && python scripts/ui-schema-coverage.py --write
 
 ## Baseline
 
-At this increment: 156 event types with 834 fields, 176 schema modules
-(119 in dispatch, 34 in spruce_goose), and 22 applications with no discovered
-schema. All 1,188 items are pending; none excluded, none mapped.
+At this increment: 156 event types with 834 fields, 161 schema modules
+(104 in dispatch, 34 in spruce_goose), and 22 applications with no discovered
+schema. All 1,173 items are pending; none excluded, none mapped. The original count
+included 15 Dispatch validation/change callbacks; those are not resource
+schemas.
 
 ## Limits
 
 The module scan is syntactic. It finds `use Ash.Resource`, `schema "…" do`,
 `embedded_schema do`, `defstruct` and `OpenApiSpex.schema(` at module-body
-indentation; a shape built by a macro it does not know is not found, and a
+indentation. `use Ash.Resource` must terminate at a comma, comment, or
+end of line (optional horizontal whitespace); dotted callback modules do
+not count as resources, but independently discovered shapes still count.
+A shape built by a macro it does not know is not found, and a
 struct that is process state is found and has to be excluded with a reason.
 Changes inside an already-classified module's fields are not detected until
 that module has an adapter with field-level correspondence. No renderer,
