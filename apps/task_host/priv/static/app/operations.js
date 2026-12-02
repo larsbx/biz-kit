@@ -85,10 +85,12 @@ function el(tag, attrs = {}, ...children) {
 // Which numbers, tasks and workflows are open. Kept across the 15-second
 // refresh, which rebuilds the cards; focus returns to the toggle used.
 let expanded = new Set();
+let chatAt = null; // where the chat is open: { place, key } (placeChat)
 let refocus = null;
 
 function flip(key) {
   expanded = toggle(expanded, key);
+  if (chatAt?.key === key && !expanded.has(key)) chatAt = null; // collapsing the task docks its chat
   refocus = key;
   render();
 }
@@ -103,13 +105,63 @@ function toggleButton(key, label, className = "drill-toggle", text = "") {
   return button;
 }
 
-function askAssistant(text) {
+// The chat opens in the panel it is asked from: one conversation, moved
+// under the task that asked (`chatAt`), until it is docked back in its tile
+// or that task is collapsed.
+// Held directly: a re-render detaches it, and lookup by id would then miss it.
+const chatRootNode = $("assistant-root");
+const chatRoot = () => chatRootNode;
+
+function askAssistant(text, place, key) {
+  chatAt = { place, key };
+  render();
+  // A panel too short for the chat is zoomed to fill the page (Esc restores).
+  const slot = chatRoot().closest("[data-chat-slot]");
+  const panel = slot?.closest(".section-tile-body");
+  if (panel && panel.clientHeight < slot.offsetHeight + 80) operationsTiles.zoom(panelOf(place));
+  slot?.scrollIntoView({ block: "nearest" });
+  chatRoot().dispatchEvent(new CustomEvent("bizkit:assistant-ask", { detail: { text } }));
+}
+
+const panelOf = (place) => (place.startsWith("metric-") ? place.slice("metric-".length) : place);
+
+function dockChat() {
+  chatAt = null;
+  operationsTiles.zoom(null);
+  render();
   operationsTiles.open("assistant");
-  $("assistant-root").dispatchEvent(new CustomEvent("bizkit:assistant-ask", { detail: { text } }));
+}
+
+function chatSlot() {
+  const close = el("button", { type: "button", className: "drill-toggle chat-dock", title: "Back to the Assistant tile" });
+  close.setAttribute("aria-label", "Back to the Assistant tile");
+  close.addEventListener("click", dockChat);
+  const slot = el("div", { className: "inline-chat" }, el("div", { className: "inline-chat-bar" }, el("span", { textContent: "Assistant" }), close));
+  slot.dataset.chatSlot = "";
+  return slot;
+}
+
+// Moves the chat's root node (React keeps its state) and keeps the caret
+// where it was, so the 15-second refresh never interrupts typing.
+function placeChat() {
+  const root = chatRoot();
+  // Without its slot (a refresh in flight, a filter hiding the task) the chat
+  // waits in its tile and returns when the slot does.
+  const slot = chatAt && document.querySelector("[data-chat-slot]");
+  const home = slot ?? $("assistant-panel");
+  $("assistant-away").hidden = !slot;
+  if (root.parentElement === home) return;
+  const active = root.contains(document.activeElement) ? document.activeElement : null;
+  const range = active && "selectionStart" in active ? [active.selectionStart, active.selectionEnd] : null;
+  home.append(root);
+  if (active) {
+    active.focus({ preventScroll: true });
+    if (range) active.setSelectionRange(...range);
+  }
 }
 
 // In a list, a task also gets its due and "Open"; a card shows both already.
-function detailNode(row, timeZone, { inList = false } = {}) {
+function detailNode(row, timeZone, { inList = false, place } = {}) {
   const d = taskDetail(row, {
     timingLabel: inList ? (r) => timingLabel(r, timeZone) : null,
     link: (taskId) => projectLink(row.workspace, { taskId, provider }),
@@ -131,9 +183,10 @@ function detailNode(row, timeZone, { inList = false } = {}) {
       $("assistant-panel").hidden
         ? null
         : Object.assign(el("button", { type: "button", className: "button quiet", textContent: "Ask", title: "Ask the assistant about this task" }), {
-            onclick: () => askAssistant(d.ask),
+            onclick: () => askAssistant(d.ask, place, `task:${row.key}`),
           }),
     ),
+    chatAt?.place === place && chatAt.key === `task:${row.key}` ? chatSlot() : null,
   );
 }
 
@@ -164,7 +217,7 @@ function renderMetricDrills(rows, timeZone) {
             const taskKey = `task:${row.key}`;
             return el("li", {},
               toggleButton(taskKey, "Details", "drill-row", row.task.title || row.id),
-              expanded.has(taskKey) ? detailNode(row, timeZone, { inList: true }) : null);
+              expanded.has(taskKey) ? detailNode(row, timeZone, { inList: true, place: `metric-${id}` }) : null);
           }))
         : el("p", { className: "metric-note", textContent: "None" }));
     box.append(drill);
@@ -222,7 +275,7 @@ function workspaceButton(label, id, count) {
   return button;
 }
 
-function card(row, timeZone) {
+function card(row, timeZone, place) {
   const { task, workspace } = row;
   const badges = [
     el("span", {
@@ -289,7 +342,7 @@ function card(row, timeZone) {
       }),
     ),
     knowledgeSuggestions.disclosure(workspace, { task_id: row.id }),
-    expanded.has(`task:${row.key}`) ? detailNode(row, timeZone) : null,
+    expanded.has(`task:${row.key}`) ? detailNode(row, timeZone, { place }) : null,
   );
   node.dataset.taskKey = row.key;
   return node;
@@ -341,7 +394,7 @@ function workflowCard(row) {
   );
 }
 
-function viewNodes(snapshot, tab, rows = taskRows(snapshot)) {
+function viewNodes(snapshot, tab, rows = taskRows(snapshot), place = `view-${tab}`) {
   let nodes;
   if (tab === "workflows") {
     const query = options.query.trim().toLocaleLowerCase();
@@ -362,7 +415,7 @@ function viewNodes(snapshot, tab, rows = taskRows(snapshot)) {
     nodes = workflows.map(workflowCard);
   } else
     nodes = selectRows(rows, { ...options, tab }).map((row) =>
-      card(row, snapshot.time_zone),
+      card(row, snapshot.time_zone, place),
     );
 
   return nodes;
@@ -411,9 +464,12 @@ function render() {
     $("result-count").textContent = "";
     $("date-label").textContent = "YOUR DAY, IN ONE PLACE";
     $("time-zone").textContent = "";
-    for (const id of ["today", "overdue", "review"])
+    for (const id of ["today", "overdue", "review"]) {
       $(`metric-${id}`).textContent = "—";
+      $(`metric-${id}`).parentElement.querySelector(".metric-drill")?.remove();
+    }
     knowledgeSuggestions.endRender();
+    placeChat();
     return;
   }
 
@@ -461,7 +517,7 @@ function render() {
   for (const id of ["today", "overdue", "review"])
     $(`metric-${id}`).textContent = String(counts[id]);
   renderMetricDrills(scoped, snapshot.time_zone);
-  const nodes = viewNodes(snapshot, options.tab, rows);
+  const nodes = viewNodes(snapshot, options.tab, rows, "work");
 
   $("result-count").textContent =
     `${nodes.length} ${options.tab === "workflows" ? "workflows" : "tasks"}`;
@@ -522,7 +578,8 @@ function render() {
       ),
   );
   knowledgeSuggestions.endRender();
-  share($("assistant-root"), snapshot?.workspaces ?? [], options.workspace);
+  share(chatRoot(), snapshot?.workspaces ?? [], options.workspace);
+  placeChat();
   if (refocus) {
     document.querySelector(`[data-toggle="${CSS.escape(refocus)}"]`)?.focus();
     refocus = null;
@@ -703,7 +760,7 @@ poll = setInterval(refresh, 15_000);
 // The assistant tile (assistant-host.js): shown, and its 3.6 MB island
 // loaded, only when this host has a model configured.
 connect({
-  root: $("assistant-root"),
+  root: chatRoot(),
   tiles: operationsTiles,
   focusTask,
   selected: () => effectiveWorkspace(state.value?.workspaces ?? [], options.workspace),

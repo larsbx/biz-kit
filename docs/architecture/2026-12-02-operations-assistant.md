@@ -129,6 +129,14 @@ behind each expansion comes from the snapshot the page already holds
 What is open is a set kept across the page's 15-second refresh, and focus
 returns to the toggle that was used.
 
+**The chat opens where it is asked.** Choosing Ask on a task moves the
+one conversation into that panel, under the task. The chat's root node is
+moved, not re-created, so React keeps the thread. If the panel is too short,
+it is zoomed (Esc restores). The chat stays through the 15-second refresh,
+keeping its caret, and waits in its tile whenever the task is briefly
+missing. × (back to the Assistant tile) and collapsing the task return it to
+its tile, where it otherwise says "Open beside a task."
+
 Copy is kept short. Toggles are chevrons with accessible names. Actions are
 verbs (Open, Cancel…, Send back…, Add todo…, Ask, Show). An expansion shows
 only what its card does not already show: a card's detail omits state,

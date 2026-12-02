@@ -54,6 +54,7 @@ createRoot(root).render(
     llm={llm}
     componentLibrary={library}
     agentName="Operations assistant"
+    scrollVariant="always"
     disableThemeProvider={false}
     starters={[
       { displayText: "What is past due?", prompt: "What is past due in this workspace?" },

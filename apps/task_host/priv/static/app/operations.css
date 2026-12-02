@@ -806,5 +806,16 @@ dialog p {
 .drill ul, ol.drill { margin: 0; padding-left: 1.2rem; }
 .drill .muted { color: var(--muted); }
 .drill-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-@media (prefers-reduced-motion: no-preference) { .drill { animation: drill-in 0.18s ease-out; } }
-@keyframes drill-in { from { opacity: 0; transform: translateY(-4px); } }
+
+/* The chat, opened in the panel it was asked from (operations.js placeChat). */
+.inline-chat {
+  display: flex; flex-direction: column; height: min(480px, 70vh); margin-top: 4px;
+  border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--paper);
+}
+.inline-chat-bar {
+  display: flex; justify-content: space-between; align-items: center; padding: 2px 4px 2px 12px;
+  border-bottom: 1px solid var(--line); color: var(--muted); font-size: 0.85rem;
+}
+.inline-chat #assistant-root { flex: 1; min-height: 0; }
+.chat-dock::after { content: "×"; }
+.assistant-away { color: var(--muted); padding: 12px; margin: 0; }

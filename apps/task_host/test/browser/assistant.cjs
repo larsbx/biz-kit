@@ -56,7 +56,24 @@ const say = obj => process.stdout.write(JSON.stringify(obj) + '\n');
     assert.equal(await detail.locator('a', { hasText: 'Open' }).count(), 1);
     assert.equal(await detail.locator('a', { hasText: 'Cancel…' }).count(), 1);
     await detail.getByRole('button', { name: 'Ask' }).click();
-    await tile.getByText('It is a day late.').waitFor({ timeout: 20_000 });
+
+    // The chat opens in the panel it was asked from, under that task.
+    const inline = overdue.locator('.inline-chat');
+    await inline.getByText('It is a day late.').waitFor({ timeout: 20_000 });
+    assert.equal(await inline.locator('#assistant-root').count(), 1);
+    assert.equal(await page.locator('#assistant-away').getAttribute('hidden'), null);
+    // Past due is too short for the chat, so it fills the page until docked.
+    assert.equal(await page.locator('[data-section="overdue"]').getAttribute('class').then((c) => c.includes('tile-zoomed')), true);
+    if (screenshot) await page.screenshot({ path: screenshot.replace(/\.png$/, '-inline.png') });
+
+    // It survives the page's refresh, and docks back into its tile.
+    await page.locator('#refresh').dispatchEvent('click'); // its tile is behind the zoom
+    await page.waitForTimeout(500);
+    await inline.getByText('It is a day late.').waitFor();
+    await inline.getByRole('button', { name: 'Back to the Assistant tile' }).click();
+    await tile.getByText('It is a day late.').waitFor();
+    assert.equal(await page.locator('.inline-chat').count(), 0);
+    assert.equal(await page.locator('.tile-zoomed').count(), 0);
     if (screenshot) await page.screenshot({ path: screenshot.replace(/\.png$/, '-expanded.png') });
 
     // OpenSection opens the page's own section.
