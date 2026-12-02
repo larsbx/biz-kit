@@ -23,3 +23,4 @@ formal/lean/.lake/
 # Reproducible spatial acceptance evidence is uploaded by CI.
 /.artifacts/dispatch-spatial/
 /.artifacts/dispatch-spatial-runtime/
+__pycache__/
