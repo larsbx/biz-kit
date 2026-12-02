@@ -181,12 +181,21 @@ defmodule ScfHost.Router do
   end
 
   @doc false
-  # Shared by the console and the API: parse, sign, append.
+  # Preserve the console and JSON API's status-only contract.
   def submit(ctx, book, params) do
+    case submit_with_receipt(ctx, book, params) do
+      {:ok, _event} -> :ok
+      {:error, _} = error -> error
+    end
+  end
+
+  @doc false
+  # The Log returns the admitted event, including on exact retries.
+  def submit_with_receipt(ctx, book, params) do
     with {:ok, params} <- Pieces.from_upload(params),
          {:ok, type, id, attrs} <- Commands.build(params, book),
-         {:ok, _} <- Scf.post(ctx, type, id, attrs, Auth.server()) do
-      :ok
+         {:ok, event} <- Scf.post(ctx, type, id, attrs, Auth.server()) do
+      {:ok, event}
     else
       {:error, {:reject, _, reason}} -> {:error, reason}
       {:error, _} = error -> error

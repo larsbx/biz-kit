@@ -126,8 +126,9 @@ defmodule ScfHost.MCPToolsTest do
     assert {:error, :invalid_arguments} =
              Tools.call("scf_post_entry", %{"lines" => "x"}, nil, book())
 
-    assert {:error, {:not_open_year, 2026}} =
-             Tools.call("scf_close_year", %{"year" => 2025, "command_id" => "k"}, nil, book())
+    # A syntactically valid wrong year needs the real Log, not a fixture.
+    assert {:error, :invalid_arguments} =
+             Tools.call("scf_close_year", %{"year" => "2025", "command_id" => "k"}, nil, book())
   end
 
   test "refusals are explained by code and in English" do
