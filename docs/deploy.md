@@ -322,8 +322,8 @@ bin/restaurant eval 'CoopSubstrate.ReleaseTasks.audit_keys()'
 
 It prints a JSON report and exits non-zero while any finding is open and not
 accepted. Run the new release copy's audit once per ledger (restaurant,
-procurement, any other) before upgrading, against the live database or a
-restored copy, and remediate what it finds first: once the fence runs,
+procurement, scf, any other) before upgrading, against the live database or
+a restored copy, and remediate what it finds first: once the fence runs,
 renewing a colliding procurement route or operator grant is refused until its
 key is rotated. Run it again after the fenced release is the only appender,
 and after each remediation. A dispatcher grant is never revoked, so once only

@@ -5,15 +5,17 @@ defmodule CoopSubstrate.RestaurantKeyAuditTest do
     Canonical,
     LegacyDb,
     Log,
+    Procurement,
     ProcurementTestClock,
     ReleaseTasks,
     RestaurantKeyAudit,
+    Scf,
     ULID
   }
 
   alias CoopSubstrate.HistoryArchive.LedgerReader
   alias CoopSubstrate.Projections.Membership
-  alias CoopSubstrate.Protocol.Envelope
+  alias CoopSubstrate.Protocol.{Envelope, TypeRegistry}
 
   @chapter "chapter-genesis"
   @other_chapter "chapter-two"
@@ -780,6 +782,76 @@ defmodule CoopSubstrate.RestaurantKeyAuditTest do
     end
   end
 
+  test "audit_keys reads a ledger holding procurement and SCF events with only the types it registers itself" do
+    ProcurementTestClock.set(@now)
+    gov = new_member("governance")
+    assert {:ok, _} = Log.append(role(gov, "governance", gov.signer.key_id, gov))
+    assert {:ok, _} = Log.append(scf_book(gov, "e1"))
+    assert {:ok, _} = Log.append(scf_grant(gov, "e1", "a1", new_member(), 0))
+    assert {:ok, _} = Log.append(operator(gov, "c1", "o1", new_member(), 0))
+    extras = Application.get_env(:coop_substrate, :extra_event_types, %{})
+    procurement = Map.keys(Procurement.event_types())
+    scf = Map.keys(Scf.event_types())
+
+    # As in a VM where no appender registered either domain's event types,
+    # the reader registers them itself: beside the node's EventStore client,
+    # and with none running, as under `bin/scf eval`. Then as in a VM that
+    # registered one domain's alone: the reader still registers the other's.
+    # Each audit leaves registered what the VM held plus exactly the types
+    # the appender registers, all of SCF's, not only those this ledger holds.
+    audit = fn dropped ->
+      Application.put_env(:coop_substrate, :extra_event_types, Map.drop(extras, dropped))
+      refute Enum.any?(dropped, &TypeRegistry.registered?/1)
+      assert Enum.all?((procurement ++ scf) -- dropped, &TypeRegistry.registered?/1)
+      result = ReleaseTasks.audit_keys(puts: fn _ -> :ok end)
+
+      assert Application.get_env(:coop_substrate, :extra_event_types) ==
+               Map.merge(Map.drop(extras, dropped), Log.event_types())
+
+      result
+    end
+
+    try do
+      assert {:ok, %{as_of: %{global_seq: 4}, violation_count: 0}} = audit.(procurement ++ scf)
+      :ok = Supervisor.terminate_child(CoopSubstrate.Supervisor, CoopSubstrate.Log)
+      :ok = Supervisor.terminate_child(CoopSubstrate.Supervisor, CoopSubstrate.EventStore)
+      assert {:ok, %{as_of: %{global_seq: 4}, violation_count: 0}} = audit.(procurement ++ scf)
+      assert {:ok, %{as_of: %{global_seq: 4}, violation_count: 0}} = audit.(scf)
+      assert {:ok, %{as_of: %{global_seq: 4}, violation_count: 0}} = audit.(procurement)
+
+      # HistoryArchive's start_reader path (coop.preflight_writer) runs the
+      # reader without audit_keys/1: it must register both domains itself.
+      Application.put_env(
+        :coop_substrate,
+        :extra_event_types,
+        Map.drop(extras, procurement ++ scf)
+      )
+
+      assert {:ok, %{global_seq: 4}} =
+               LedgerReader.run(fn ->
+                 {:ok, head} = Log.stored_head()
+                 Log.replay_verified(CoopSubstrate.HistoryArchive.Governance, head)
+               end)
+
+      # A VM holding a conflicting SCF declaration makes the reader fail closed.
+      conflicting = Map.update!(extras, "ScfBookOpenedV1", &%{&1 | required_roles: ["steward"]})
+      Application.put_env(:coop_substrate, :extra_event_types, conflicting)
+
+      assert_raise RuntimeError, ~r/^conflicting SCF event registration: ScfBookOpenedV1$/, fn ->
+        ReleaseTasks.audit_keys(puts: fn _ -> :ok end)
+      end
+    after
+      Application.put_env(:coop_substrate, :extra_event_types, extras)
+
+      case Supervisor.restart_child(CoopSubstrate.Supervisor, CoopSubstrate.EventStore) do
+        {:ok, _} -> :ok
+        {:error, :running} -> :ok
+      end
+
+      restart_log()
+    end
+  end
+
   defp assert_evidence(ref, event, revoked) do
     assert_ref(ref, event)
 
@@ -939,6 +1011,31 @@ defmodule CoopSubstrate.RestaurantKeyAuditTest do
 
   defp procurement(gov, type, chapter, payload),
     do: signed_event(gov, type, payload, chapter_id: chapter, timestamp_ms: @now)
+
+  defp scf_book(gov, entity) do
+    signed_event(gov, "ScfBookOpenedV1", %{"entity_id" => entity, "first_year" => 2026},
+      chapter_id: @chapter,
+      timestamp_ms: @now
+    )
+  end
+
+  defp scf_grant(gov, entity, id, key, version) do
+    signed_event(
+      gov,
+      "ScfAccountantGrantedV1",
+      %{
+        "entity_id" => entity,
+        "accountant_id" => id,
+        "key_id" => "accountant-" <> id,
+        "pubkey" => {:bytes, key.signer.pubkey},
+        "active" => true,
+        "expires_at_ms" => @now + 3_600_000,
+        "expected_version" => version
+      },
+      chapter_id: @chapter,
+      timestamp_ms: @now
+    )
+  end
 
   defp revoke_role(gov, role, id),
     do: signed_event(gov, "RoleKeyRevoked", %{"role" => role, "key_id" => id})

@@ -19,14 +19,17 @@ keys. The module keeps its original name, `CoopSubstrate.RestaurantKeyAudit`.
 
 Every release that carries the ledger has the entrypoint. It runs read-only
 and never needs the appender: only EventStore's read client starts, in
-read-only PostgreSQL sessions. Give it the release's runtime environment and
-`EVENTSTORE_*` settings, and direct the output to a location appropriate for
-chapter, merchant, tenant, cooperative and key identifiers.
+read-only PostgreSQL sessions. It registers the event types of every domain
+the appender boots with, Procurement's and SCF's, so it verifies a ledger
+holding events of either or both. Give it the release's runtime environment
+and `EVENTSTORE_*` settings, and direct the output to a location appropriate
+for chapter, merchant, tenant, cooperative and key identifiers.
 
 ```sh
 # From a release copy, beside a running node or with none:
 bin/restaurant eval 'CoopSubstrate.ReleaseTasks.audit_keys()'
 bin/procurement eval 'CoopSubstrate.ReleaseTasks.audit_keys()'
+bin/scf eval 'CoopSubstrate.ReleaseTasks.audit_keys()'
 
 # On a host that runs from a checkout:
 mix run --no-start -e 'CoopSubstrate.ReleaseTasks.audit_keys()'
@@ -68,8 +71,8 @@ release beside its running node by `scripts/restaurant-release-smoke.sh`.
 
 ## Run order
 
-Run it once per ledger: restaurant, procurement, and any other ledger with
-these keys.
+Run it once per ledger: restaurant, procurement, scf, and any other ledger
+with these keys.
 
 1. Before upgrading, run the new release copy's `eval` against the live
    database, or against a restored copy for a large ledger. It applies the new
