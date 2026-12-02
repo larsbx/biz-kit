@@ -223,7 +223,8 @@ defmodule ScfHost.ReleaseTasksTest do
     page = File.read!(view)
     assert page =~ ~s(<meta name="htmlclay-helper" content="scf-assistant")
     assert page =~ ~s(data-program-folder="#{opts.helper_dir}" data-program-file="scf-assistant")
-    assert page =~ "https://clayjs.com/v1/clay.js?plugins=sync,wire"
+    # wire only: HTML Clay turns live sync off for a document that runs programs.
+    assert page =~ "https://clayjs.com/v1/clay.js?plugins=wire\""
     assert page =~ ~s(opens-in="edit")
     [_, json] = Regex.run(~r{<pre id="scf-layout"[^>]*>(.*?)</pre>}s, page)
     # The page reads it through textContent, which decodes the HTML escaping.

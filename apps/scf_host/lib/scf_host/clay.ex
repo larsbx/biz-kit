@@ -12,8 +12,9 @@ defmodule ScfHost.Clay do
   * `chat` — `{messages, layout}` → the assistant's reply, the (possibly new)
     layout and its rendered panels. Opt-in: off unless `SCF_ASSISTANT=on`.
 
-  The page applies the layout to itself and saves it; HTML Clay's live sync
-  carries it to other open tabs. Panels are data rendered by
+  The page applies the layout to itself at once and saves it into the file.
+  HTML Clay keeps live sync off for a document that runs programs, so other
+  open tabs show a new layout when reloaded. Panels are data rendered by
   `ScfHost.Layout`; nothing here returns markup or script. Only a local
   process may call: a request with an `Origin` header (a browser) is refused.
   """

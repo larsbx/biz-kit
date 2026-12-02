@@ -19,6 +19,7 @@ defmodule ScfHost.Layout do
   @fields ~w(id type title width du au mois compte journal limit)
   @max_panels 8
   @default_limit 50
+  @max_half_columns 5
   @max_limit 200
 
   @tcr ~w(production consommation valeur_ajoutee ebe resultat_operationnel resultat_financier
@@ -201,7 +202,8 @@ defmodule ScfHost.Layout do
     Map.merge(view, %{
       "id" => p["id"],
       "type" => p["type"],
-      "width" => p["width"],
+      # Wide tables span the row: half-width they scroll and hide their amounts.
+      "width" => if(length(view["columns"]) > @max_half_columns, do: "full", else: p["width"]),
       "title" => p["title"] || view["title"]
     })
   end
@@ -252,7 +254,7 @@ defmodule ScfHost.Layout do
           ]
 
     %{
-      "title" => I18n.t(l, :title_grand_livre) <> " · " <> account(g.account),
+      "title" => I18n.t(l, :title_grand_livre) <> " · " <> account(l, g.account),
       "columns" =>
         cols(l,
           col_date: false,
@@ -388,7 +390,11 @@ defmodule ScfHost.Layout do
   defp money(l, centimes), do: Money.format(centimes, l)
   defp blank_zero(_, 0), do: ""
   defp blank_zero(l, m), do: money(l, m)
-  defp account(a), do: a <> " · " <> (Chart.label(a) || "")
+  defp account(a), do: account(:fr, a)
+
+  # A class (one digit) is named by its translated class; an account by its SCF libellé.
+  defp account(l, <<c>> = a) when c in ?1..?7, do: I18n.t(l, :"class_#{a}")
+  defp account(_, a), do: Enum.join(Enum.reject([a, Chart.label(a)], &is_nil/1), " · ")
 
   defp window_note(l, from: from, to: to),
     do:

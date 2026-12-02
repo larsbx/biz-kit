@@ -120,6 +120,14 @@ defmodule ScfHost.LayoutTest do
     assert t["title"] == "Résultat"
     assert Enum.any?(j["rows"], &("2 500 000,00 DA" in &1))
     assert hd(g["rows"]) |> Enum.member?("714 000,00 DA")
+    # A wide table (grand livre: 8 columns) takes the full row even when asked for half:
+    # half-width, it scrolls and hides its amounts (in RTL, the credit and balance first).
+    assert g["width"] == "full"
+    assert t["width"] == "half"
+
+    # A bare class prefix is titled with its class name, never a dangling separator.
+    refute String.ends_with?(g["title"], " · ")
+    assert g["title"] =~ ScfHost.I18n.t(:fr, :class_4)
     assert Enum.any?(t["rows"], &("IX. Résultat net de l'exercice" in &1))
     assert Enum.any?(v["rows"], &("114 000,00 DA" in &1))
     assert bg["footer"] |> Enum.member?("3 214 000,00 DA")
