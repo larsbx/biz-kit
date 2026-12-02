@@ -20,7 +20,9 @@ defmodule ScfHost.MixProject do
         {:bandit, "~> 1.14"},
         {:jason, "~> 1.4"},
         # Authenticator (TOTP) console sign-in; already locked via ash_authentication.
-        {:nimble_totp, "~> 1.0"}
+        {:nimble_totp, "~> 1.0"},
+        # The assistant's Claude Messages API client (raw HTTP; already locked).
+        {:req, "~> 0.5"}
       ]
     ]
   end

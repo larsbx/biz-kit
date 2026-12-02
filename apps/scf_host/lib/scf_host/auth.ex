@@ -19,6 +19,7 @@ defmodule ScfHost.Auth do
     seed = hex.("SCF_SIGNING_SEED_HEX")
     login = hex.("SCF_LOGIN_SHA256")
     api = if env["SCF_API_SHA256"] in [nil, ""], do: nil, else: hex.("SCF_API_SHA256")
+    clay = if env["SCF_CLAY_SHA256"] in [nil, ""], do: nil, else: hex.("SCF_CLAY_SHA256")
     secret = fetch.("SCF_SECRET_KEY_BASE")
 
     totp =
@@ -27,7 +28,8 @@ defmodule ScfHost.Auth do
         b32 -> Base.decode32!(b32, padding: false)
       end
 
-    if byte_size(seed) != 32 or byte_size(login) != 32 or (api && byte_size(api) != 32) or
+    if byte_size(seed) != 32 or byte_size(login) != 32 or (api != nil and byte_size(api) != 32) or
+         (clay != nil and byte_size(clay) != 32) or
          byte_size(secret) < 64 or (totp && byte_size(totp) < 20),
        do: raise("invalid SCF secret lengths")
 
@@ -40,12 +42,40 @@ defmodule ScfHost.Auth do
       seed: seed,
       login_digest: login,
       api_digest: api,
+      clay_digest: clay,
+      # The chat assistant sends book data to the Claude API: opt-in only.
+      assistant: env["SCF_ASSISTANT"] == "on" and env["ANTHROPIC_API_KEY"] not in [nil, ""],
+      assistant_key: env["ANTHROPIC_API_KEY"],
       totp_secret: totp,
       secret_key_base: secret
     }
   end
 
   def settings, do: Application.fetch_env!(:scf_host, :settings)
+
+  @doc "The Claude API key, when the operator opted into the assistant; else nil."
+  def assistant_key do
+    s = settings()
+    if Map.get(s, :assistant), do: s.assistant_key
+  end
+
+  @doc """
+  The signing context of the HTML Clay helper (`Authorization: Bearer` with
+  its own token, `SCF_CLAY_SHA256`). It may read the book and run the
+  assistant; it reaches no write route.
+  """
+  def clay_context(conn) do
+    config = settings()
+
+    with %{clay_digest: digest} when digest != nil <- config,
+         ["Bearer " <> token] <- get_req_header(conn, "authorization"),
+         true <- matches?(token, digest) do
+      {:ok, context(config, Scf.clock_ms() + @api_ms)}
+    else
+      _ -> {:error, :authentication_required}
+    end
+  end
+
   def server, do: Application.get_env(:scf_host, :log_server, Log.server())
 
   @doc """

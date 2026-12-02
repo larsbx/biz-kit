@@ -29,7 +29,10 @@ defmodule ScfHost.ReleaseTasks do
   alias CoopSubstrate.{Crypto, Log, Scf}
   alias CoopSubstrate.Protocol.Envelope
 
-  @passthrough ~w(EVENTSTORE_HOST EVENTSTORE_PORT EVENTSTORE_USERNAME EVENTSTORE_PASSWORD EVENTSTORE_DATABASE)
+  # The assistant's opt-in and key travel with the other settings into the
+  # 0600 env file, next to the signing seeds already kept there.
+  @passthrough ~w(EVENTSTORE_HOST EVENTSTORE_PORT EVENTSTORE_USERNAME EVENTSTORE_PASSWORD EVENTSTORE_DATABASE
+                  SCF_ASSISTANT ANTHROPIC_API_KEY)
 
   def migrate, do: CoopSubstrate.ReleaseTasks.init_event_stores()
 
@@ -99,6 +102,8 @@ defmodule ScfHost.ReleaseTasks do
         env |> Map.get("SCF_FIRST_YEAR", to_string(Date.utc_today().year)) |> String.to_integer(),
       grant_days: env |> Map.get("SCF_GRANT_DAYS", "365") |> String.to_integer(),
       port: env |> Map.get("SCF_PORT", "4090") |> String.to_integer(),
+      clay_dir: Map.get(env, "SCF_CLAY_DIR") || Path.join(System.user_home!(), "SCF"),
+      helper_dir: Map.get(env, "SCF_HELPER_DIR") || Path.join(System.user_home!(), "apps/bin"),
       passthrough: Map.take(env, @passthrough)
     }
   end
@@ -126,8 +131,11 @@ defmodule ScfHost.ReleaseTasks do
          {:ok, acct} <- seed(keys, "scf_accountant"),
          :ok <- genesis(o.chapter_id, gov),
          :ok <- open_book(o, gov),
-         {:ok, version} <- grant(o, gov, acct) do
-      write_env(o, acct, version)
+         {:ok, version} <- grant(o, gov, acct),
+         {:ok, clay_digest} <- ScfHost.ClayView.helper_token(o.data_dir),
+         {:ok, result} <- write_env(Map.put(o, :clay_digest, clay_digest), acct, version),
+         {:ok, view} <- ScfHost.ClayView.install(o) do
+      {:ok, Map.put(result, :clay_view, view)}
     end
   end
 
@@ -284,7 +292,8 @@ defmodule ScfHost.ReleaseTasks do
         "SCF_ACCOUNTANT" => o.accountant_id,
         "SCF_KEY_ID" => acct.key_id,
         "SCF_SIGNING_SEED_HEX" => Base.encode16(acct.seed, case: :lower),
-        "SCF_GRANT_VERSION" => to_string(version)
+        "SCF_GRANT_VERSION" => to_string(version),
+        "SCF_CLAY_SHA256" => o.clay_digest
       })
 
     body = Enum.map_join(Enum.sort(settings), fn {k, v} -> "#{k}=#{quote_value(v)}\n" end)

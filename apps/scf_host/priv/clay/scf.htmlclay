@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="fr" dir="ltr" opens-in="edit">
+<head>
+<meta charset="utf-8">
+<meta name="htmlclay-helper" content="scf-assistant" data-program-folder="{{PROGRAM_FOLDER}}" data-program-file="scf-assistant">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SCF · {{ENTITY}}</title>
+<style>
+  :root { --ink:#18232b; --muted:#5b6770; --line:#e3e7ea; --card:#fff; --bg:#f6f7f8; --accent:#1f5f8b; --chat-h:11.5rem; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.45 system-ui,'Noto Sans Arabic','Segoe UI',sans-serif; color:var(--ink); background:var(--bg); }
+  #scf-view { display:grid; gap:1rem; padding:1rem 1rem calc(var(--chat-h) + 1.5rem); max-width:1400px; margin:0 auto; }
+  #scf-view[data-columns="2"] { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  #scf-view section { background:var(--card); border:1px solid #d8dfe3; border-radius:8px; padding:.8rem 1rem; min-width:0; }
+  #scf-view section[data-width="full"] { grid-column:1 / -1; }
+  #scf-view h2 { margin:.1rem 0 .3rem; font-size:1.05rem; }
+  #scf-view .note { color:var(--muted); font-size:.85rem; margin:0 0 .4rem; }
+  #scf-view .scroll { overflow-x:auto; }
+  #scf-view table { width:100%; border-collapse:collapse; }
+  #scf-view th, #scf-view td { padding:.3rem .45rem; border-bottom:1px solid var(--line); text-align:start; vertical-align:top; }
+  #scf-view td.n, #scf-view th.n { text-align:end; white-space:nowrap; font-variant-numeric:tabular-nums; }
+  #scf-view tfoot td { font-weight:600; }
+  #scf-chat { position:fixed; inset-inline:0; bottom:0; height:var(--chat-h); background:var(--card); border-top:1px solid #cfd6db;
+              box-shadow:0 -4px 16px rgba(0,0,0,.06); display:flex; flex-direction:column; padding:.5rem 1rem .6rem; gap:.35rem; }
+  #scf-chat .log { flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:.25rem; }
+  #scf-chat .msg { max-width:80%; padding:.3rem .6rem; border-radius:10px; white-space:pre-wrap; }
+  #scf-chat .msg.user { align-self:flex-end; background:#e6f0f7; }
+  #scf-chat .msg.assistant { align-self:flex-start; background:#f1f2f3; }
+  #scf-chat .msg.error { align-self:flex-start; background:#fbeaea; color:#7a1f1f; }
+  #scf-chat form { display:flex; gap:.5rem; }
+  #scf-chat input { flex:1; font:inherit; padding:.45rem .6rem; border:1px solid #c4ccd2; border-radius:6px; }
+  #scf-chat button { font:inherit; padding:.45rem .9rem; border:0; border-radius:6px; background:var(--accent); color:#fff; cursor:pointer; }
+  #scf-chat button[disabled] { opacity:.5; cursor:progress; }
+  #scf-chat .notice { color:var(--muted); font-size:.78rem; margin:0; }
+  @media (max-width:800px) { #scf-view[data-columns="2"] { grid-template-columns:1fr; } }
+</style>
+<script src="https://clayjs.com/v1/clay.js?plugins=sync,wire"></script>
+</head>
+<body>
+<!-- The view's only saved state: its layout (validated by the SCF host; see ScfHost.Layout). -->
+<pre id="scf-layout" data-id="scf-layout" hidden>{{LAYOUT}}</pre>
+<script id="scf-strings" type="application/json">{{STRINGS}}</script>
+<script>
+(() => {
+  "use strict";
+  const strings = JSON.parse(document.getElementById("scf-strings").textContent);
+  const store = document.getElementById("scf-layout");
+  let layout = JSON.parse(store.textContent);
+  const history = [];            // the conversation stays in this tab, never in the file
+  const t = (key) => (strings[layout.lang] || strings.fr)[key];
+
+  // Runtime chrome: never authored into the file, always kept out of saves.
+  const chrome = (tag, attrs = {}) => {
+    const node = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+    node.setAttribute("clay", "no-save no-snapshot no-watch");
+    for (const a of ["no-save", "no-snapshot", "no-watch"]) node.setAttribute(a, "");
+    return node;
+  };
+  const el = (tag, text, cls) => {
+    const node = document.createElement(tag);
+    if (text !== undefined && text !== null) node.textContent = text;
+    if (cls) node.className = cls;
+    return node;
+  };
+
+  const view = chrome("main", { id: "scf-view" });
+  const panel = chrome("div", { id: "scf-chat" });
+  const log = el("div", null, "log");
+  const form = document.createElement("form");
+  const input = document.createElement("input");
+  const send = document.createElement("button");
+  const notice = el("p", null, "notice");
+  input.autocomplete = "off";
+  input.dir = "auto";
+  form.append(input, send);
+  panel.append(log, form, notice);
+  document.body.append(view, panel);
+
+  // Amounts stay a left-to-right unit; the Arabic sign stays in the flow.
+  const amount = (text) => {
+    const frag = document.createDocumentFragment();
+    const sign = " د.ج";
+    const bdi = document.createElement("bdi");
+    bdi.dir = "ltr";
+    if (text.endsWith(sign)) {
+      bdi.textContent = text.slice(0, -sign.length);
+      frag.append(bdi, document.createTextNode(sign));
+    } else {
+      bdi.textContent = text;
+      frag.append(bdi);
+    }
+    return frag;
+  };
+
+  const paint = (v) => {
+    document.documentElement.lang = v.lang;
+    document.documentElement.dir = v.dir;
+    view.dataset.columns = String(v.columns);
+    input.placeholder = t("chat_placeholder");
+    send.textContent = t("chat_send");
+    notice.textContent = t("chat_notice");
+    view.replaceChildren(...v.panels.map((p) => {
+      const s = document.createElement("section");
+      s.dataset.id = p.id;
+      s.dataset.width = p.width;
+      s.append(el("h2", p.title));
+      if (p.note) s.append(el("p", p.note, "note"));
+      if (p.truncated) s.append(el("p", t("truncated_note"), "note"));
+      const table = document.createElement("table");
+      if (p.columns.some((c) => c.label)) {
+        const tr = document.createElement("tr");
+        for (const c of p.columns) tr.append(el("th", c.label, c.numeric ? "n" : ""));
+        table.createTHead().append(tr);
+      }
+      const row = (cells, parent) => {
+        const tr = document.createElement("tr");
+        cells.forEach((cell, i) => {
+          const numeric = p.columns[i] && p.columns[i].numeric;
+          const td = el("td", null, numeric ? "n" : "");
+          if (numeric && cell) td.append(amount(cell)); else td.textContent = cell;
+          tr.append(td);
+        });
+        parent.append(tr);
+      };
+      const body = table.createTBody();
+      for (const cells of p.rows) row(cells, body);
+      if (p.footer) row(p.footer, table.createTFoot());
+      const scroll = el("div", null, "scroll");
+      scroll.append(table);
+      s.append(scroll);
+      return s;
+    }));
+  };
+
+  const say = (role, text) => {
+    log.append(el("div", text, "msg " + role));
+    log.scrollTop = log.scrollHeight;
+  };
+
+  // One structured wire request to the local helper; never rejects.
+  const ask = async (payload) => {
+    if (!window.clay || !clay.wire) return { state: "error", error: { message: t("chat_helper_missing") } };
+    const request = clay.wire.send(payload, { helper: "scf-assistant", document: "none" });
+    return request.done;
+  };
+  const failure = (outcome) => (outcome.error && outcome.error.message) || t("chat_helper_missing");
+
+  // Apply a validated layout: store it (the page saves itself), then paint.
+  const apply = (next, rendered) => {
+    layout = next;
+    const json = JSON.stringify(next);
+    if (store.textContent !== json) {
+      store.textContent = json;
+      if (window.clay && clay.isEditMode && clay.save) clay.save.soon();
+    }
+    paint(rendered);
+  };
+
+  const refresh = async () => {
+    const outcome = await ask({ op: "view", layout });
+    if (outcome.state === "done") apply(outcome.result.layout, outcome.result.view);
+    else say("error", failure(outcome));
+  };
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const text = input.value.trim();
+    if (!text) return;
+    input.value = "";
+    say("user", text);
+    history.push({ role: "user", text });
+    send.disabled = true;
+    const working = el("div", t("chat_working"), "msg assistant");
+    log.append(working);
+    const outcome = await ask({ op: "chat", messages: history, layout });
+    working.remove();
+    send.disabled = false;
+    if (outcome.state === "done") {
+      const { reply, layout: next, view: rendered } = outcome.result;
+      if (reply) { say("assistant", reply); history.push({ role: "assistant", text: reply }); }
+      apply(next, rendered);
+    } else {
+      history.pop();             // a failed turn is not part of the conversation
+      say("error", failure(outcome));
+    }
+    input.focus();
+  });
+
+  // Another tab (or HTML Clay's version restore) changed the stored layout: follow it.
+  new MutationObserver(() => {
+    try {
+      const stored = JSON.parse(store.textContent);
+      if (JSON.stringify(stored) !== JSON.stringify(layout)) { layout = stored; refresh(); }
+    } catch (_) { /* a half-applied merge: the next mutation completes it */ }
+  }).observe(store, { childList: true, characterData: true, subtree: true });
+
+  paint({ lang: layout.lang, dir: layout.lang === "ar" ? "rtl" : "ltr", columns: layout.columns, panels: [] });
+  (window.clay ? clay.ready : Promise.resolve()).then(refresh);
+})();
+</script>
+</body>
+</html>

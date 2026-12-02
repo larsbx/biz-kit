@@ -20,6 +20,8 @@ defmodule ScfHost.ReleaseTasksTest do
       first_year: 2026,
       grant_days: 365,
       port: 4090,
+      clay_dir: Path.join(dir, "SCF"),
+      helper_dir: Path.join(dir, "apps/bin"),
       passthrough: %{"EVENTSTORE_DATABASE" => "scf_eventstore"}
     }
 
@@ -194,5 +196,64 @@ defmodule ScfHost.ReleaseTasksTest do
 
     assert Log.head() == head
     File.rm_rf!(fresh.data_dir)
+  end
+
+  test "the HTML Clay view: a helper token, a relay helper and a view created once", %{opts: opts} do
+    assert {:ok, %{clay_view: view}} = ReleaseTasks.setup(opts)
+    assert view == Path.join(opts.clay_dir, "scf.htmlclay")
+
+    header = Path.join(opts.data_dir, "clay/helper.header")
+    assert Bitwise.band(File.stat!(header).mode, 0o777) == 0o600
+    "authorization: Bearer " <> token = String.trim(File.read!(header))
+    env = ReleaseTasks.read_env(Path.join(opts.data_dir, "scf.env"))
+    assert env["SCF_CLAY_SHA256"] == Base.encode16(:crypto.hash(:sha256, token), case: :lower)
+    assert ScfHost.Auth.from_env!(env).clay_digest == :crypto.hash(:sha256, token)
+
+    # The helper holds no secret, reads the header file, and talks only to this machine.
+    # It lives in a program folder, never beside the document: HTML Clay warns that a
+    # program in a document's own folder could have come with a downloaded document.
+    helper = Path.join(opts.helper_dir, "scf-assistant")
+    refute File.exists?(Path.join(opts.clay_dir, "scf-assistant"))
+    script = File.read!(helper)
+    assert Bitwise.band(File.stat!(helper).mode, 0o777) == 0o755
+    refute script =~ token
+    assert script =~ header and script =~ "http://127.0.0.1:4090/clay/wire"
+
+    # The view declares its helper, saves only its layout, and loads ClayJS with wire + sync.
+    page = File.read!(view)
+    assert page =~ ~s(<meta name="htmlclay-helper" content="scf-assistant")
+    assert page =~ ~s(data-program-folder="#{opts.helper_dir}" data-program-file="scf-assistant")
+    assert page =~ "https://clayjs.com/v1/clay.js?plugins=sync,wire"
+    assert page =~ ~s(opens-in="edit")
+    [_, json] = Regex.run(~r{<pre id="scf-layout"[^>]*>(.*?)</pre>}s, page)
+    # The page reads it through textContent, which decodes the HTML escaping.
+    decoded =
+      Enum.reduce(
+        [{"&quot;", "\""}, {"&#39;", "'"}, {"&lt;", "<"}, {"&gt;", ">"}, {"&amp;", "&"}],
+        json,
+        fn {e, c}, acc ->
+          String.replace(acc, e, c)
+        end
+      )
+
+    assert {:ok, _} = ScfHost.Layout.validate(Jason.decode!(decoded))
+    refute page =~ "innerHTML"
+
+    # A rerun keeps the token and never overwrites the accountant's view.
+    File.write!(view, "my layout")
+    assert {:ok, _} = ReleaseTasks.setup(opts)
+    assert File.read!(view) == "my layout"
+    assert File.read!(header) =~ token
+  end
+
+  test "the relay helper turns an unreachable host into a wire error record", %{opts: opts} do
+    {:ok, _} = ReleaseTasks.setup(%{opts | port: 1})
+    helper = Path.join(opts.helper_dir, "scf-assistant")
+
+    {out, 0} =
+      System.cmd("sh", ["-c", ~s(printf '%s' '{"type":"wire/describe"}' | "$1"), "_", helper])
+
+    assert %{"type" => "error", "code" => "host_unavailable"} = Jason.decode!(String.trim(out))
+    assert length(String.split(String.trim(out), "\n")) == 1
   end
 end

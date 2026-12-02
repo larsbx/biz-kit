@@ -685,6 +685,61 @@ defmodule ScfHost.I18n do
       en: "No VAT rate is known at that date."
     },
     err_other: %{fr: "Refusé : %{reason}", ar: "مرفوض: %{reason}", en: "Refused: %{reason}"},
+    # -- HTML Clay view and its chat -----------------------------------------------------
+    clay_invalid_layout: %{
+      fr: "Cette disposition de la vue n'est pas valide.",
+      ar: "تخطيط العرض هذا غير صالح.",
+      en: "This view layout is not valid."
+    },
+    clay_assistant_disabled: %{
+      fr: "L'assistant est désactivé sur ce poste (SCF_ASSISTANT=on et une clé API sont requis).",
+      ar: "المساعد معطّل على هذا الجهاز (يلزم SCF_ASSISTANT=on ومفتاح API).",
+      en: "The assistant is off on this machine (it needs SCF_ASSISTANT=on and an API key)."
+    },
+    clay_refused: %{
+      fr: "L'assistant a refusé cette demande.",
+      ar: "رفض المساعد هذا الطلب.",
+      en: "The assistant declined this request."
+    },
+    clay_invalid_request: %{
+      fr: "Demande invalide.",
+      ar: "طلب غير صالح.",
+      en: "Invalid request."
+    },
+    clay_assistant_unavailable: %{
+      fr: "L'assistant est indisponible pour le moment ; la vue est inchangée.",
+      ar: "المساعد غير متاح حاليًا؛ لم يتغير العرض.",
+      en: "The assistant is unavailable right now; the view is unchanged."
+    },
+    chat_placeholder: %{
+      fr: "Posez une question sur les comptes, ou demandez une autre vue…",
+      ar: "اطرح سؤالًا عن الحسابات، أو اطلب عرضًا آخر…",
+      en: "Ask about the books, or ask for a different view…"
+    },
+    chat_send: %{fr: "Envoyer", ar: "إرسال", en: "Send"},
+    chat_working: %{
+      fr: "L'assistant travaille…",
+      ar: "المساعد يعمل…",
+      en: "The assistant is working…"
+    },
+    chat_notice: %{
+      fr:
+        "Vos messages et les données comptables que lit l'assistant sont envoyés à l'API Claude (Anthropic).",
+      ar:
+        "تُرسل رسائلك والبيانات المحاسبية التي يقرؤها المساعد إلى واجهة Claude البرمجية (Anthropic).",
+      en:
+        "Your messages and the book data the assistant reads are sent to the Claude API (Anthropic)."
+    },
+    chat_helper_missing: %{
+      fr: "Ouvrez ce fichier dans HTML Clay et autorisez le programme scf-assistant.",
+      ar: "افتح هذا الملف في HTML Clay واسمح لبرنامج scf-assistant.",
+      en: "Open this file in HTML Clay and allow the scf-assistant program."
+    },
+    truncated_note: %{
+      fr: "Liste tronquée : affinez la période ou le filtre.",
+      ar: "القائمة مختصرة: ضيّق الفترة أو عامل التصفية.",
+      en: "List truncated: narrow the window or filter."
+    },
     piece_not_found: %{
       fr: "Pièce introuvable",
       ar: "الوثيقة غير موجودة",
