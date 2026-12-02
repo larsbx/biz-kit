@@ -450,6 +450,7 @@ function render() {
   }
   $("task-list").setAttribute("aria-busy", "false");
   if (!snapshot) {
+    share(chatRoot(), [], "");
     renderWorkViews(null);
     $("operations-title").textContent = "Operations";
     document.title = "Operations · Biz-kit";

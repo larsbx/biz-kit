@@ -1,10 +1,17 @@
 // The Operations assistant's page-side gate and prefill hand-off.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { admit, connect, share, PREFILL_KEY, PREFILL_TTL_MS, ACTION_EVENT, CONTEXT_EVENT } from "../../priv/static/app/assistant-host.js";
+import { admit, connect, share, beginAnswer, acceptAnswer, PREFILL_KEY, PREFILL_TTL_MS, ACTION_EVENT, CONTEXT_EVENT } from "../../priv/static/app/assistant-host.js";
 import { takePrefill, prefilled } from "../../priv/static/app/prefill.js";
 
 const workspace = { id: "w", label: "W", chapter_id: "c", tenant_id: "t", project_id: "p" };
+const answerId = "a".repeat(32);
+const receipt = (action = "cancel", text = "duplicate") => ({
+  answer_id: answerId,
+  answer_scope: { id: "w", chapter_id: "c", tenant_id: "t", project_id: "p" },
+  prefills: [{ task_id: "t1", action, text }],
+});
+const bound = { answer_id: answerId, scope: workspace, at: 0, prefills: receipt().prefills };
 const memory = (initial = {}) => {
   const data = new Map(Object.entries(initial));
   return { getItem: (k) => data.get(k) ?? null, setItem: (k, v) => data.set(k, v), removeItem: (k) => data.delete(k), data };
@@ -28,8 +35,8 @@ test("admits focusing a task by its identifier only", () => {
   assert.equal(admit({ type: "focus-task", task_id: "t1", open: true }, workspace, 0), null);
 });
 
-test("admits a prefill for the selected workspace with bounded text", () => {
-  assert.deepEqual(admit({ type: "prefill", task_id: "t1", action: "cancel", text: "duplicate" }, workspace, 5), {
+test("admits an answer-bound prefill with bounded text", () => {
+  assert.deepEqual(admit({ type: "prefill", answer_id: answerId, task_id: "t1", action: "cancel", text: "duplicate" }, workspace, 5, bound), {
     kind: "prefill",
     record: { chapter: "c", tenant: "t", project: "p", task_id: "t1", action: "cancel", text: "duplicate", at: 5 },
   });
@@ -40,8 +47,8 @@ test("admits a prefill for the selected workspace with bounded text", () => {
     { type: "prefill", task_id: "t1", action: "cancel", text: "x".repeat(2001) },
     { type: "prefill", task_id: "t1", action: "cancel", text: "x", submit: true },
   ])
-    assert.equal(admit(detail, workspace, 0), null);
-  assert.equal(admit({ type: "prefill", task_id: "t1", action: "cancel", text: "x" }, null, 0), null);
+    assert.equal(admit({ ...detail, answer_id: answerId }, workspace, 0, bound), null);
+  assert.equal(admit({ type: "prefill", answer_id: answerId, task_id: "t1", action: "cancel", text: "duplicate" }, null, 0, bound), null);
 });
 
 test("connect opens sections and hands prefills to the project page", () => {
@@ -51,7 +58,9 @@ test("connect opens sections and hands prefills to the project page", () => {
   connect({ root, tiles: { open: (id) => opened.push(id) }, selected: () => workspace, storage, go: (h) => went.push(h), focusTask: (id) => focused.push(id), projectLink: (w, id) => `/app?project=${w.project_id}&focus=${id}` });
   root.dispatchEvent(new CustomEvent(ACTION_EVENT, { detail: { type: "focus-task", task_id: "t9" } }));
   root.dispatchEvent(new CustomEvent(ACTION_EVENT, { detail: { type: "open-section", section: "today" } }));
-  root.dispatchEvent(new CustomEvent(ACTION_EVENT, { detail: { type: "prefill", task_id: "t1", action: "add_todo", text: "Call the carrier" } }));
+  const ticket = beginAnswer(root);
+  assert.equal(acceptAnswer(root, ticket, receipt("add_todo", "Call the carrier")), true);
+  root.dispatchEvent(new CustomEvent(ACTION_EVENT, { detail: { type: "prefill", answer_id: answerId, task_id: "t1", action: "add_todo", text: "Call the carrier" } }));
   root.dispatchEvent(new CustomEvent(ACTION_EVENT, { detail: { type: "submit", command: "cancel" } }));
   assert.deepEqual(opened, ["today"]);
   assert.deepEqual(focused, ["t9"]);
@@ -93,4 +102,37 @@ test("a prefill is taken once, for its own project, while fresh", () => {
   assert.equal(prefilled(holder, "t1", "reopen"), "");
   assert.equal(prefilled(holder, "t1", "cancel"), "dup");
   assert.equal(prefilled(holder, "t1", "cancel"), "");
+});
+
+test("scope switches invalidate pending and accepted answers, including round trips", () => {
+  const root = new EventTarget();
+  root.dataset = {};
+  const other = { ...workspace, id: "other", project_id: "other" };
+  let selected = workspace;
+  const storage = memory(), went = [];
+  connect({ root, tiles: { open() {} }, selected: () => selected, storage,
+    go: (href) => went.push(href), projectLink: (w) => w.project_id });
+  const select = (w) => { selected = w; share(root, [workspace, other], w.id); };
+  const click = (patch = {}) => root.dispatchEvent(new CustomEvent(ACTION_EVENT, { detail: {
+    type: "prefill", answer_id: answerId, ...receipt().prefills[0], ...patch } }));
+  select(workspace);
+  let ticket = beginAnswer(root);
+  select(other);
+  assert.equal(acceptAnswer(root, ticket, receipt()), false);
+  click();
+  select(workspace);
+  ticket = beginAnswer(root);
+  assert.equal(acceptAnswer(root, ticket, receipt()), true);
+  select(other);
+  select(workspace);
+  click();
+  assert.deepEqual(went, []);
+  assert.equal(storage.getItem(PREFILL_KEY), null);
+  ticket = beginAnswer(root);
+  assert.equal(acceptAnswer(root, ticket, receipt()), true);
+  for (const patch of [{ task_id: "t2" }, { action: "reopen" }, { text: "substituted" }, { answer_id: "b".repeat(32) }]) click(patch);
+  assert.deepEqual(went, []);
+  click();
+  click();
+  assert.deepEqual(went, ["p"]);
 });

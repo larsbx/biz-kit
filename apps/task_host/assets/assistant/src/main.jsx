@@ -11,26 +11,33 @@ import "./assistant.css";
 import spec from "../../../priv/assistant/library.json";
 import { buildLibrary } from "./library.js";
 import { renderers } from "./components.jsx";
-import { ASK_EVENT, CONTEXT_EVENT } from "./actions.js";
+import { ASK_EVENT } from "./actions.js";
+import { beginAnswer, acceptResponse } from "/app/assistant-host.js";
 
 const root = document.getElementById("assistant-root");
-const library = buildLibrary(spec, renderers);
-
-// The host page keeps the person's workspace selection on the root node.
-let context = JSON.parse(root.dataset.context || "{}");
-root.addEventListener(CONTEXT_EVENT, (event) => { context = event.detail; });
-const workspace = () => context.selected || context.workspaces?.[0]?.id || "";
+const transportSpec = {
+  ...spec,
+  components: spec.components.map((c) => c.name === "Prefill"
+    ? { ...c, props: [...c.props, { name: "answer_id", type: "identifier" }] }
+    : c),
+};
+const library = buildLibrary(transportSpec, renderers);
 
 const llm = fetchLLM({
   url: "/api/v1/assistant",
   streamAdapter: openAIAdapter(),
   messageFormat: openAIMessageFormat,
-  fetch: (url, init) =>
-    fetch(url, {
+  fetch: async (url, init) => {
+    const ticket = beginAnswer(root);
+    if (!ticket) throw new Error("No readable workspace selected");
+    const response = await fetch(url, {
       ...init,
       credentials: "same-origin",
-      body: JSON.stringify({ ...JSON.parse(init.body), workspace_id: workspace() }),
-    }),
+      body: JSON.stringify({ ...JSON.parse(init.body), workspace_id: ticket.scope.id }),
+    });
+    await acceptResponse(root, ticket, response);
+    return response;
+  },
 });
 
 // "Ask the assistant" from the page, or "Ask about this" in a reply, sends

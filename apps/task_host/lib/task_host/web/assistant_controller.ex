@@ -17,7 +17,9 @@ defmodule TaskHost.Web.AssistantController do
   require Logger
 
   alias BizKit.Identity
-  alias TaskHost.Assistant
+  alias CoopSubstrate.Log
+  alias TaskHost.{Assistant, Operations}
+  alias TaskHost.Assistant.Lang
   alias TaskHost.Web.{AuthController, Requests}
 
   @doc "Whether this host answers at all, so the page can hide the chat tile."
@@ -39,15 +41,18 @@ defmodule TaskHost.Web.AssistantController do
          {:ok, principal, session} <- authenticated(conn),
          {:ok, body} <- Requests.json_body(conn),
          {:ok, workspace} <- workspace(body["workspace_id"]),
+         {:ok, scope} <- Assistant.configured_scope(workspace),
          {:ok, messages} <- messages(body["messages"]) do
       input = %{
         principal: principal,
         workspace_id: workspace,
+        answer_scope: scope,
         messages: messages,
         reauthenticate: fn -> current(session, principal) end
       }
 
-      with {:ok, program} <- Assistant.answer(input, config),
+      with {:ok, _program, tree} <- Assistant.answer_checked(input, config),
+           {:ok, program} <- bind_answer(input, tree),
            # A session ended while answering must not release the answer.
            :ok <- current(session, principal) do
         stream(conn, program)
@@ -106,10 +111,40 @@ defmodule TaskHost.Web.AssistantController do
 
   defp messages(_), do: {:error, :bad_request}
 
-  defp stream(conn, program) do
+  # Preserve the existing ability to answer a task-free question without a read
+  # grant, but release task-bearing answers only for the original readable scope.
+  defp bind_answer(input, tree) do
+    with {:ok, scope} <- Assistant.configured_scope(input.workspace_id),
+         true <- scope == input.answer_scope or {:error, :stale_source},
+         :ok <- check_task_scope(input, tree) do
+      answer_id = :crypto.strong_rand_bytes(16) |> Base.encode16(case: :lower)
+      {program, prefills} = Lang.bind_prefills(tree, answer_id)
+      receipt = %{"answer_id" => answer_id, "answer_scope" => scope, "prefills" => prefills}
+      {:ok, {program, receipt}}
+    end
+  end
+
+  defp check_task_scope(input, tree) do
+    if MapSet.size(Lang.task_ids(tree)) == 0 do
+      :ok
+    else
+      {gate, _revision} = Log.read_snapshot()
+      config = Application.get_env(:task_host, :operations, Operations.default_config())
+
+      with {:ok, workspace, _reader} <-
+             Operations.workspace(gate, input.principal, config, input.workspace_id),
+           true <- Map.take(workspace, ~w(id chapter_id tenant_id project_id)) == input.answer_scope or
+                     {:error, :stale_source} do
+        :ok
+      end
+    end
+  end
+
+  defp stream(conn, {program, receipt}) do
     events = [
       %{
-        "choices" => [%{"index" => 0, "delta" => %{"role" => "assistant", "content" => program}}]
+        "choices" => [%{"index" => 0, "delta" => %{"role" => "assistant", "content" => program}}],
+        "bizkit_answer" => receipt
       },
       %{"choices" => [%{"index" => 0, "delta" => %{}, "finish_reason" => "stop"}]}
     ]

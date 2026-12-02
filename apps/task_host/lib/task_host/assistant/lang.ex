@@ -310,6 +310,22 @@ defmodule TaskHost.Assistant.Lang do
   defp trim_nulls(values),
     do: values |> Enum.reverse() |> Enum.drop_while(&is_nil/1) |> Enum.reverse()
 
+  @doc "Bind checked Prefill nodes to a host-issued answer ID, outside the model grammar."
+  def bind_prefills({"Reply", [blocks]}, answer_id) do
+    prefills =
+      for {"Prefill", [_label, task, action, text]} <- blocks do
+        %{"task_id" => task, "action" => action, "text" => text}
+      end
+
+    bound =
+      Enum.map(blocks, fn
+        {"Prefill", args} -> {"Prefill", args ++ [answer_id]}
+        block -> block
+      end)
+
+    {"root = " <> serialize({"Reply", [bound]}), prefills}
+  end
+
   # -- output ------------------------------------------------------------------
 
   defp serialize({name, args}), do: "#{name}(#{Enum.map_join(args, ", ", &serialize_value/1)})"

@@ -81,8 +81,16 @@ const say = obj => process.stdout.write(JSON.stringify(obj) + '\n');
     await tile.getByRole('button', { name: 'Show past-due work' }).click();
     await page.locator('[data-section="overdue"]').waitFor({ state: 'visible' });
 
-    // Prefill hands the text to the project page; nothing is submitted.
+    // A new answer invalidates the old prefill even in the same workspace.
     await tile.locator('.bk-prefill').click();
+    assert.equal(new URL(page.url()).pathname, '/operations');
+    assert.equal(await page.evaluate(() => sessionStorage.getItem('biz-kit.assistant.prefill.v1')), null);
+    await composer.fill('What should I do now?');
+    await composer.press('Enter');
+    await tile.locator('.bk-prefill').nth(1).waitFor({ timeout: 20_000 });
+
+    // A fresh prefill hands the text to the project page; nothing is submitted.
+    await tile.locator('.bk-prefill').last().click();
     await page.waitForURL(/\/app\?.*focus=release/);
     const notice = page.locator('.assistant-prefill');
     await notice.waitFor();

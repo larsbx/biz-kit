@@ -77,7 +77,21 @@ defmodule TaskHost.Web.AssistantBrowserTest do
            "content" => [
              %{"type" => "text", "text" => ~s|root = Reply([Text("It is a day late.")])|}
            ]
-         }}
+         }},
+        {:ok,
+         %{
+           "stop_reason" => "tool_use",
+           "content" => [
+             %{
+               "type" => "tool_use",
+               "id" => "tu2",
+               "name" => "get_operations_view",
+               "input" => %{}
+             }
+           ]
+         }},
+        {:ok,
+         %{"stop_reason" => "end_turn", "content" => [%{"type" => "text", "text" => program}]}}
       ])
 
     put!(:assistant, %{model: {Scripted, %{script: agent}}})
@@ -88,7 +102,7 @@ defmodule TaskHost.Web.AssistantBrowserTest do
     assert %{"stage" => "done"} = read!(port)
     assert_exit!(port)
     assert Log.head() == head
-    assert [_, _, asked] = Scripted.requests(agent)
+    assert [_, _, asked, _, _] = Scripted.requests(agent)
     assert List.last(asked["messages"])["content"] =~ "Where does late-1"
   end
 

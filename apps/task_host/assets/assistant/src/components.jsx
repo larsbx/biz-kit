@@ -101,6 +101,6 @@ export const renderers = {
   ),
   OpenSection: ({ props }) => <Button className="bk-open" label={props.label} detail={openSection(props.section)} />,
   Prefill: ({ props }) => (
-    <Button className="bk-prefill" label={`${props.label} ↗`} title="Opens the task to review and sign" detail={prefill(props.task_id, props.action, props.text)} />
+    <Button className="bk-prefill" label={`${props.label} ↗`} title="Opens the task to review and sign" detail={prefill(props.task_id, props.action, props.text, props.answer_id)} />
   ),
 };

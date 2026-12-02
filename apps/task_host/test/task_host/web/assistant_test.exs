@@ -101,6 +101,15 @@ defmodule TaskHost.Web.AssistantTest do
            } =
              Jason.decode!(first)
 
+    assert %{
+             "bizkit_answer" => %{
+               "answer_id" => answer_id,
+               "answer_scope" => %{"id" => "warehouse", "project_id" => "project-1"},
+               "prefills" => []
+             }
+           } = Jason.decode!(first)
+
+    assert answer_id =~ ~r/\A[0-9a-f]{32}\z/
     assert %{"choices" => [%{"delta" => %{}, "finish_reason" => "stop"}]} = Jason.decode!(last)
     # Answering records nothing.
     assert Log.head() == head
