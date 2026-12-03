@@ -153,10 +153,29 @@ defmodule CoopSubstrate.Feed.View do
          json(%{
            name: tree && tree.name,
            owner: TaskCore.Projects.owner(o, scope),
-           roadmaps: roadmaps
+           roadmaps: roadmaps,
+           legacy: legacy_hierarchy(TaskCore.LegacyImport.hierarchy(o, scope))
          })}
     end
   end
+
+  # Imported structure (SpruceGoose handover M2): inert, so shown apart from
+  # the blueprint hierarchy that can be run.
+  defp legacy_hierarchy(nil), do: nil
+
+  defp legacy_hierarchy(tree),
+    do: %{
+      project_name: tree.project_name,
+      roadmaps:
+        for {key, roadmap} <- Enum.sort(tree.roadmaps) do
+          %{
+            roadmap_key: key,
+            name: roadmap.name,
+            workflows:
+              for({id, name} <- Enum.sort(roadmap.workflows), do: %{workflow_id: id, name: name})
+          }
+        end
+    }
 
   @doc "Direct predecessor and successor edges, with the events that defined them."
   def dependencies(gate, {chapter, tenant, project}, task_id) do
@@ -266,6 +285,7 @@ defmodule CoopSubstrate.Feed.View do
     |> Map.put(:dod, dod(t.dod))
     |> Map.put(:readiness, readiness(t[:readiness]))
     |> Map.put(:blueprint, t[:blueprint])
+    |> Map.put(:legacy_import, t[:legacy_import])
     |> Map.put(
       :todos,
       Enum.map(
