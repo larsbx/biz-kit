@@ -391,6 +391,7 @@
         "boundary": true,
         "surface": [
           "CoopSubstrate.Procurement.live_check/2",
+          "CoopSubstrate.Scf.live_check/2",
           "CoopSubstrate.Protocol.Validity.check/2",
           "CoopSubstrate.Projections.AdmissionGate.handle_event/2",
           "CoopSubstrate.KeyFence.conflicts/2"
@@ -459,7 +460,7 @@
         "SCF accountant grants: KeyFence holds an active ScfAccountantGrantedV1's key for {:scf_accountant, accountant_id} (holdings from Scf.key_events/3), but the committed vectors hold no SCF event and P has none, so no vector exercises that holder",
         "procurement domain refusals (stale expected_version, expiry, unknown cooperative): γ never produces them",
         "the Log append path beyond Validity.check: signatures, duplicates, global and stream chains, batches, EventStore",
-        "the Log's other live checks, Scf.live_check/2 (#471) and GroupBuys.live_check/2, which return :ok on every type of γ's image: the adapter judges with Procurement.live_check/2 and Validity.check/2",
+        "the Log's GroupBuys.live_check/2, which the adapter's judge runs where the Log does and which returns :ok on every type of γ's image",
         "concurrency and serialization by the single appender; Postgres",
         "ghost freshness against code: `fresh` is fixed by provenance (judged versus unfenced), never read from the gate",
         "cryptography: keys are fixed keypairs; signature bytes are not varied"

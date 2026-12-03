@@ -355,10 +355,10 @@ the reader is the canonical one; and once, that `BizKitConformance.lean`
 imports exactly the other vector libraries.
 
 `apps/coop_substrate/test/formal/key_fence_vectors_test.exs` replays its file
-against the append gate: the code's judge (`Procurement.live_check/2`, then
-`Validity.check/2`; the Log also runs `Scf.live_check/2` and
-`GroupBuys.live_check/2`, `:ok` on every type of the adapter's image, between
-them) and fold (`AdmissionGate.handle_event/2`), one test per vector by
+against the append gate: the code's judge (the Log's live checks in the Log's
+order, `Procurement.live_check/2`, `Scf.live_check/2` and
+`GroupBuys.live_check/2`, then `Validity.check/2`) and fold
+(`AdmissionGate.handle_event/2`), one test per vector by
 `FormalVectors.replay/2`, every step's verdict, rule by rule, and state
 compared, the probed states on the whole alphabet, and frame events of two types
 the fence does not read, each admitted and folded. The adapter in that file
@@ -486,13 +486,12 @@ It does not establish refinement for other histories, inputs outside the
 adapter's image, keys bound by event types the fence does not hold (member keys,
 task grants, group-buy keys, interview consents), SCF accountant grants (the
 fence holds their keys, but no vector holds one), constants beyond ι₀ and ι₁,
-the Log's other live checks (`Scf.live_check/2`, `GroupBuys.live_check/2`) and
-its append path beyond `Validity.check/2` (signatures, chains, batches,
-EventStore), concurrency, Postgres, cryptography, time (clocks are injected),
-host duties such as serialization by the single appender, liveness, the
-correctness of the tools in the Trusted base column, or that a model states its
-obligation's business intent; each obligation's `not_established` lists its own
-gaps.
+the refusals of the Log's live checks, which γ never produces, the Log's append
+path beyond `Validity.check/2` (signatures, chains, batches, EventStore),
+concurrency, Postgres, cryptography, time (clocks are injected), host duties
+such as serialization by the single appender, liveness, the correctness of the
+tools in the Trusted base column, or that a model states its obligation's
+business intent; each obligation's `not_established` lists its own gaps.
 
 **Phase 4b — fault injection, crash and restart, concurrency (open).** For
 every Lean transition of the consumer, provide a named Elixir/SQL operation and
