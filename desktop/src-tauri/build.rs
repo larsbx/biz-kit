@@ -23,6 +23,10 @@ fn main() {
         "operations_place",
         "operations_hide",
         "operations_reload",
+        "orders_status",
+        "orders_place",
+        "orders_hide",
+        "orders_reload",
     ];
     tauri_build::try_build(
         tauri_build::Attributes::new()
