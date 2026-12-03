@@ -271,6 +271,7 @@
         "apps/coop_substrate/lib/coop_substrate/restaurant_delivery_work.ex",
         "apps/coop_substrate/lib/coop_substrate/restaurant_key_audit.ex",
         "apps/coop_substrate/lib/coop_substrate/run_readiness.ex",
+        "apps/coop_substrate/lib/coop_substrate/scf.ex",
         "apps/coop_substrate/lib/coop_substrate/scf_replay_source.ex",
         "apps/coop_substrate/lib/coop_substrate/self_test.ex",
         "apps/coop_substrate/lib/coop_substrate/signed_consumer_source.ex",
@@ -783,6 +784,26 @@
         "apps/scf_core/lib/scf_core/statements.ex",
         "apps/scf_core/lib/scf_core/tva.ex",
         "apps/scf_core/mix.exs"
+      ]
+    },
+    {
+      "app": "scf_host",
+      "disposition": "host",
+      "target": "SCF accounting console, JSON API and pièces justificatives",
+      "mapping_status": "pending",
+      "source_files": [
+        "apps/scf_host/lib/scf_host/application.ex",
+        "apps/scf_host/lib/scf_host/auth.ex",
+        "apps/scf_host/lib/scf_host/commands.ex",
+        "apps/scf_host/lib/scf_host/html.ex",
+        "apps/scf_host/lib/scf_host/i18n.ex",
+        "apps/scf_host/lib/scf_host/login_guard.ex",
+        "apps/scf_host/lib/scf_host/mcp.ex",
+        "apps/scf_host/lib/scf_host/pieces.ex",
+        "apps/scf_host/lib/scf_host/release_tasks.ex",
+        "apps/scf_host/lib/scf_host/reports.ex",
+        "apps/scf_host/lib/scf_host/web.ex",
+        "apps/scf_host/mix.exs"
       ]
     },
     {

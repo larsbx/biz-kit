@@ -5963,6 +5963,10 @@
    "status": "pending"
   },
   {
+   "app": "scf_host",
+   "status": "pending"
+  },
+  {
    "app": "school_ops",
    "status": "pending"
   },
