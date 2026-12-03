@@ -13,6 +13,7 @@ no agent on the far side, nothing listening on a port.
 | Panel | What it does |
 |---|---|
 | **Operations** | the task host's Operations workspace (`/operations`): today, upcoming, review, unscheduled, closed and workflows across the projects you are authorized for, running inside the app |
+| **Orders** | the restaurant host's kitchen board (`/board`, the rebuilt eatsbot): open orders and the steps each can take, a separate page from Operations and Dispatch, running inside the app |
 | **Dispatch** | the carrier's dispatch board over dispatch's `/v1/operations`: create loads, add stops, plan trips with a driver and equipment, and start, complete or cancel them |
 | **Procurement** | opens the private coordinator console for requests, quotes, orders and evidence |
 | **Hosts** | housekeeping for the machines, as four tabs in one tile (each keeps its state when you switch): |
@@ -26,6 +27,10 @@ no agent on the far side, nothing listening on a port.
 ### Operations
 
 The Operations tile shows the task host's own page in a child webview laid over the tile and moved with it, as the Crew Deck lays the game over its tile. The page signs in and authorizes on its own (cookie session, the host's grants); the app adds no authority and the page gets no access to the app's commands. Its address is `operationsUrl` in `config.json`, or `<dispatch.auth>/operations?provider=<dispatch.provider>` when Dispatch is configured. Plain `http` is accepted only for a loopback host; navigation stays on that origin and new windows are refused. Only one tile shows it at a time, and it is hidden while another tile is zoomed. A task host that uses Operations as its home page sets `config :task_host, :after_login_path, "/operations"` so sign-in returns to it. On Linux the page lives in a GTK overlay layer (`src-tauri/src/operations.rs`), because Tauri stacks GTK child webviews in a box instead of overlapping them.
+
+### Orders
+
+The Orders tile shows the restaurant host's kitchen board the same way, in a webview of its own: its own origin, cookie session and board pairing, never the task host's or Dispatch's. Its address is `ordersUrl` in `config.json` (for example `https://orders.example.org/board`); there is no default, because the restaurant host is a different service. To pair the tile as a board, set `ordersUrl` once to the board's pairing link (`/board/pair/<board>/<secret>`): it keeps the pairing in the page's session and redirects to `/board`. Then set it back to `/board`, so the secret does not stay in `config.json`. The address rules are Operations': plain `http` only on loopback, navigation stays on that origin, new windows are refused, and the page reaches none of the app's commands (`src-tauri/src/orders.rs`).
 
 **Composable Operations and TaskHost:** the page inside the Operations tile now
 has its own tiling surface, using the desktop's layout model and divider controls.

@@ -538,6 +538,14 @@ if config_env() == :prod and task_host_released? do
   end
 end
 
+# SpruceGoose handover M4: decide `verify_artifact` permits on a schedule, with
+# the `derivation_executor` key in HARNESS_KEYS_DIR. Off unless the chapter is set.
+if chapter = System.get_env("COOP_DERIVATIONS_CHAPTER") do
+  config :coop_substrate, :derivations,
+    chapter: chapter,
+    interval_ms: integer_env.("COOP_DERIVATIONS_INTERVAL_MS", 60_000)
+end
+
 # ── coop_substrate ──────────────────────────────────────────────────────────
 # The common ledger's event store. SpruceGoose's release starts the ledger to
 # serve its change feed. apps/coop_substrate/config/config.exs reads these at

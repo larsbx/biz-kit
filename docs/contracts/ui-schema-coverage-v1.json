@@ -1,6 +1,6 @@
 {
  "version": 1,
- "event_schema_snapshot_sha256": "34e4612f17c9f5d2e1260d359657eac85b6b468b90063787ad06400b700c0104",
+ "event_schema_snapshot_sha256": "d30d68523d3fb7ca965f4e521ded92bcca38556975c709dcf7f74bf2cb0ea597",
  "event_types": [
   {
    "type": "AccrualRuleActivated",
@@ -444,6 +444,60 @@
     },
     {
      "name": "reason",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "DerivationOutcomeRecordedV1",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "evidence_digest",
+     "status": "pending"
+    },
+    {
+     "name": "failure_reason",
+     "status": "pending"
+    },
+    {
+     "name": "outcome",
+     "status": "pending"
+    },
+    {
+     "name": "permit_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "DerivationPermitAdmittedV1",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "action",
+     "status": "pending"
+    },
+    {
+     "name": "commit_sha",
+     "status": "pending"
+    },
+    {
+     "name": "input_artifact_digest",
+     "status": "pending"
+    },
+    {
+     "name": "permit_id",
+     "status": "pending"
+    },
+    {
+     "name": "repository",
+     "status": "pending"
+    },
+    {
+     "name": "task_id",
      "status": "pending"
     }
    ]
@@ -3400,6 +3454,76 @@
    ]
   },
   {
+   "type": "TaskLegacyHierarchyRecordedV1",
+   "app": "task_core",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "project_id",
+     "status": "pending"
+    },
+    {
+     "name": "project_name",
+     "status": "pending"
+    },
+    {
+     "name": "roadmaps",
+     "status": "pending"
+    },
+    {
+     "name": "source_digest",
+     "status": "pending"
+    },
+    {
+     "name": "tenant_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "TaskLegacyStateAttestedV1",
+   "app": "task_core",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "description",
+     "status": "pending"
+    },
+    {
+     "name": "legacy_row_id",
+     "status": "pending"
+    },
+    {
+     "name": "project_id",
+     "status": "pending"
+    },
+    {
+     "name": "roadmap_key",
+     "status": "pending"
+    },
+    {
+     "name": "source_digest",
+     "status": "pending"
+    },
+    {
+     "name": "state",
+     "status": "pending"
+    },
+    {
+     "name": "task_id",
+     "status": "pending"
+    },
+    {
+     "name": "tenant_id",
+     "status": "pending"
+    },
+    {
+     "name": "workflow_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
    "type": "TaskOperatorGrantedV1",
    "app": "task_core",
    "status": "pending",
@@ -5960,6 +6084,10 @@
   },
   {
    "app": "sales_core",
+   "status": "pending"
+  },
+  {
+   "app": "scf_host",
    "status": "pending"
   },
   {

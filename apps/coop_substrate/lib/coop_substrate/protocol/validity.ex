@@ -131,6 +131,10 @@ defmodule CoopSubstrate.Protocol.Validity do
   @commercial_types Map.keys(CoopSubstrate.CommercialAdmission.event_types())
   @writer_fence_types Map.keys(CoopSubstrate.WriterFence.event_types())
   @history_archive_types Map.keys(CoopSubstrate.HistoryArchive.event_types())
+  @derivation_types Map.keys(CoopSubstrate.Derivations.event_types())
+
+  defp type_check(%Envelope{type: type} = env, gate) when type in @derivation_types,
+    do: CoopSubstrate.Derivations.check(env, gate)
 
   defp type_check(%Envelope{type: type} = env, gate) when type in @commercial_admission_types do
     CommercialSetoffAdmission.check(env, gate)

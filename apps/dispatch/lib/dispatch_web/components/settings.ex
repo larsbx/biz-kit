@@ -10,10 +10,10 @@ defmodule DispatchWeb.Components.Settings do
 
   use Phoenix.Component
 
-  attr :view, :map, required: true
-  attr :actor, :any, required: true
-  attr :message, :string, default: nil
-  attr :step_up_seconds, :integer, required: true
+  attr(:view, :map, required: true)
+  attr(:actor, :any, required: true)
+  attr(:message, :string, default: nil)
+  attr(:step_up_seconds, :integer, required: true)
 
   @doc "The organization's people, their roles, and the grant form."
   @spec users_page(map()) :: Phoenix.LiveView.Rendered.t()

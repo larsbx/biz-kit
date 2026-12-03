@@ -70,3 +70,11 @@ export const operationsStatus = () => invoke("operations_status"); // { url, con
 export const operationsPlace = (rect) => invoke("operations_place", rect);
 export const operationsHide = () => invoke("operations_hide");
 export const operationsReload = () => invoke("operations_reload");
+
+// --- Orders (src-tauri/src/orders.rs) -----------------------------------------
+// The restaurant host's kitchen board, a separate page in its own webview.
+
+export const ordersStatus = () => invoke("orders_status"); // { url, problem }
+export const ordersPlace = (rect) => invoke("orders_place", rect);
+export const ordersHide = () => invoke("orders_hide");
+export const ordersReload = () => invoke("orders_reload");

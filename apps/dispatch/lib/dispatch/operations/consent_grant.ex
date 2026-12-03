@@ -21,64 +21,67 @@ defmodule Dispatch.Operations.ConsentGrant do
   alias Dispatch.Access.Checks.{ActingOnSelf, HasCapability, OwnRecords}
 
   postgres do
-    table "consent_grants"
-    repo Dispatch.Repo
+    table("consent_grants")
+    repo(Dispatch.Repo)
 
     custom_indexes do
-      index [:participant_id, :granted_at]
+      index([:participant_id, :granted_at])
     end
   end
 
   multitenancy do
-    strategy :attribute
-    attribute :tenant_id
+    strategy(:attribute)
+    attribute(:tenant_id)
   end
 
   attributes do
-    uuid_v7_primary_key :id
+    uuid_v7_primary_key(:id)
 
-    attribute :tenant_id, :uuid, allow_nil?: false, public?: true
-    attribute :participant_id, :uuid, allow_nil?: false, public?: true
-    attribute :role_assignment_id, :uuid, allow_nil?: false, public?: true
+    attribute(:tenant_id, :uuid, allow_nil?: false, public?: true)
+    attribute(:participant_id, :uuid, allow_nil?: false, public?: true)
+    attribute(:role_assignment_id, :uuid, allow_nil?: false, public?: true)
 
     attribute :kind, :atom do
-      constraints one_of: [:LOCATION_SHARING]
-      allow_nil? false
-      public? true
+      constraints(one_of: [:LOCATION_SHARING])
+      allow_nil?(false)
+      public?(true)
     end
 
-    attribute :scope_json, :map, allow_nil?: false, public?: true
-    attribute :granted_at, :utc_datetime_usec, allow_nil?: false, public?: true
+    attribute(:scope_json, :map, allow_nil?: false, public?: true)
+    attribute(:granted_at, :utc_datetime_usec, allow_nil?: false, public?: true)
 
     attribute :expires_at, :utc_datetime_usec do
-      description "The end of the sharing window: the assignment's end plus its grace period."
-      public? true
+      description("The end of the sharing window: the assignment's end plus its grace period.")
+      public?(true)
     end
 
-    attribute :revoked_at, :utc_datetime_usec, public?: true
+    attribute(:revoked_at, :utc_datetime_usec, public?: true)
   end
 
   actions do
-    defaults [:read]
+    defaults([:read])
 
     create :begin_location_consent do
-      accept [:tenant_id, :participant_id, :role_assignment_id, :scope_json, :expires_at]
-      change set_attribute(:kind, :LOCATION_SHARING)
-      change set_attribute(:granted_at, &DateTime.utc_now/0)
+      accept([:tenant_id, :participant_id, :role_assignment_id, :scope_json, :expires_at])
+      change(set_attribute(:kind, :LOCATION_SHARING))
+      change(set_attribute(:granted_at, &DateTime.utc_now/0))
     end
 
     update :close_location_consent do
-      description "Brings the expiry forward to the trip's end plus grace (Section 6.1). System work."
-      accept [:expires_at]
-      require_atomic? false
+      description(
+        "Brings the expiry forward to the trip's end plus grace (Section 6.1). System work."
+      )
+
+      accept([:expires_at])
+      require_atomic?(false)
     end
 
     update :revoke_location_consent do
-      description "Ends the consent at once. A revoked grant is never reinstated."
-      accept []
-      require_atomic? false
-      validate attribute_equals(:revoked_at, nil), message: "is already revoked"
-      change set_attribute(:revoked_at, &DateTime.utc_now/0)
+      description("Ends the consent at once. A revoked grant is never reinstated.")
+      accept([])
+      require_atomic?(false)
+      validate(attribute_equals(:revoked_at, nil), message: "is already revoked")
+      change(set_attribute(:revoked_at, &DateTime.utc_now/0))
     end
   end
 
@@ -86,14 +89,14 @@ defmodule Dispatch.Operations.ConsentGrant do
     # Section 23.2 attaches `self_only` and `requires_consent` to
     # `location.share.self`: the consent is the participant's own to give.
     policy action([:begin_location_consent, :revoke_location_consent]) do
-      forbid_unless HasCapability.of("location.share.self")
-      authorize_if ActingOnSelf.on(:participant_id)
+      forbid_unless(HasCapability.of("location.share.self"))
+      authorize_if(ActingOnSelf.on(:participant_id))
     end
 
     policy action_type(:read) do
-      authorize_if HasCapability.of("operations.participant.read")
-      forbid_unless HasCapability.of("location.share.self")
-      authorize_if OwnRecords.on(:participant_id)
+      authorize_if(HasCapability.of("operations.participant.read"))
+      forbid_unless(HasCapability.of("location.share.self"))
+      authorize_if(OwnRecords.on(:participant_id))
     end
   end
 

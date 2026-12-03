@@ -23,7 +23,8 @@ defmodule UIContract.RegistryExport do
     {CoopSubstrate.CommercialAdmission, "coop_substrate"},
     {CoopSubstrate.CommercialSetoffAdmission, "coop_substrate"},
     {CoopSubstrate.WriterFence, "coop_substrate"},
-    {CoopSubstrate.HistoryArchive, "coop_substrate"}
+    {CoopSubstrate.HistoryArchive, "coop_substrate"},
+    {CoopSubstrate.Derivations, "coop_substrate"}
   ]
   @field_types ~w(any bool bytes hash int pubkey string)a
 
