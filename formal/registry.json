@@ -420,7 +420,7 @@
           "RestaurantMenuPublishedV1",
           "ProcurementBusinessEnrolledV1"
         ],
-        "types_reviewed_sha256": "70ae7c59b5ba38cbdd4bb7493f711d1a6de7130c776c07024b1e58ba73db181f",
+        "types_reviewed_sha256": "7bfec4aed36591503324068fab169e0fee9bc0f18e004bebb3c19a533557df03",
         "min": {
           "vectors": 1100,
           "steps": 7000,
