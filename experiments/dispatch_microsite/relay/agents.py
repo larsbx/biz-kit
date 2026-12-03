@@ -9,6 +9,7 @@ I/O; the triage step is injectable so Claude can stand in for the rules.
 from __future__ import annotations
 
 import re
+from functools import lru_cache
 from dataclasses import asdict, dataclass, replace
 from typing import Callable, Iterable
 
@@ -16,16 +17,23 @@ from .catalog import SAFETY_RULES, TRADE_PRIORITY, TRADES, URGENCY_CUES, URGENCY
 from .geo import Point, km, locate
 from .ledger import Event
 from .network import NETWORK, Provider, unit
+from .services import FALLBACK, SERVICES, Service
 
 HAZARD_RANK = {"none": 0, "advise": 1, "halt": 2}
+URGENCY_RANK = {"scheduled": 0, "urgent": 1, "emergency": 2}
 VEHICLE_CUES = ("car", "truck", "vehicle", "suv", "van", "motorcycle", "rv")
 MAX_OFFERS = 3
 DRIVE_KMH = 45.0
 PREP_MIN = 8
 
 
+@lru_cache(maxsize=None)
+def _pattern(cue: str) -> re.Pattern:
+    return re.compile(rf"(?<![\w]){re.escape(cue)}(?![\w])")
+
+
 def _has(text: str, cue: str) -> bool:
-    return re.search(rf"(?<![\w]){re.escape(cue)}(?![\w])", text) is not None
+    return _pattern(cue).search(text) is not None
 
 
 def _hits(text: str, cues: Iterable[str]) -> tuple[str, ...]:
@@ -35,13 +43,14 @@ def _hits(text: str, cues: Iterable[str]) -> tuple[str, ...]:
 # ── triage ────────────────────────────────────────────────────────────────
 @dataclass(frozen=True)
 class Triage:
+    service: str                 # slug in SERVICES
     trade: str
     urgency: str                 # emergency | urgent | scheduled
     hazard: str                  # none | advise | halt
     hazard_notes: tuple[str, ...]
     summary: str
     confidence: str              # high | medium | low
-    source: str                  # rules | claude | claude→rules
+    source: str                  # rules | claude | rules (claude unavailable …) | site
 
 
 def safety_screen(text: str) -> tuple[str, tuple[str, ...]]:
@@ -52,22 +61,45 @@ def safety_screen(text: str) -> tuple[str, tuple[str, ...]]:
     return level, tuple(r.note for r in fired)
 
 
-def triage_rules(text: str) -> Triage:
+def _score(text: str, svc: Service) -> int:
+    return sum(1 + c.count(" ") for c in _hits(text, svc.cues))
+
+
+def classify_service(text: str) -> tuple[Service, int]:
+    """Best service by cue weight; ties → trade priority, then catalog order."""
     t = text.lower()
-    score = {k: sum(1 + c.count(" ") for c in _hits(t, tr.keywords)) for k, tr in TRADES.items()}
-    best = max(TRADE_PRIORITY, key=lambda k: (score[k], -TRADE_PRIORITY.index(k)))
-    top = score[best]
-    trade = "roadside" if best == "locksmith" and _hits(t, VEHICLE_CUES) else best
-    urgency = next((u for u, cues in URGENCY_CUES.items() if _hits(t, cues)), "scheduled")
+    order = {slug: i for i, slug in enumerate(SERVICES)}
+    best = max(SERVICES.values(),
+               key=lambda s: (_score(t, s), -TRADE_PRIORITY.index(s.trade), -order[s.slug]))
+    top = _score(t, best)
+    if best.trade == "locksmith" and _hits(t, VEHICLE_CUES):
+        best = SERVICES["car-lockout"]
+    return (best, top) if top else (SERVICES[FALLBACK], 0)
+
+
+def text_urgency(text: str) -> str:
+    t = text.lower()
+    return next((u for u, cues in URGENCY_CUES.items() if _hits(t, cues)), "scheduled")
+
+
+def triage_rules(text: str) -> Triage:
+    svc, top = classify_service(text)
     hazard, notes = safety_screen(text)
     return Triage(
-        trade=trade if top else "handyman",
-        urgency="emergency" if hazard == "halt" else urgency,
+        service=svc.slug, trade=svc.trade,
+        urgency="emergency" if hazard == "halt" else max(svc.urgency, text_urgency(text), key=URGENCY_RANK.__getitem__),
         hazard=hazard, hazard_notes=notes,
         summary=" ".join(text.split())[:140],
         confidence="high" if top >= 2 else "medium" if top == 1 else "low",
         source="rules",
     )
+
+
+def pin(tri: Triage, slug: str) -> Triage:
+    """A service microsite fixes the service; triage still sets urgency and hazard."""
+    svc = SERVICES[slug]
+    return replace(tri, service=slug, trade=svc.trade, confidence="high", source=f"site ({tri.source})",
+                   urgency=max(svc.urgency, tri.urgency, key=URGENCY_RANK.__getitem__))
 
 
 def guarded(classify: Callable[[str], Triage]) -> Callable[[str], Triage]:
@@ -88,16 +120,21 @@ def _r5(x: float) -> int:
 
 
 def quote(tri: Triage) -> dict:
-    tr, m = TRADES[tri.trade], URGENCY_MULTIPLIER[tri.urgency]
-    labour = tr.hourly * tr.est_hours
-    lo = (tr.callout + 0.75 * labour + tr.per_mile * 5) * m
-    hi = (tr.callout + 1.5 * labour + tr.per_mile * 25) * m
-    hi = max(hi, 1.25 * lo)                    # flat-rate trades still quote a band
-    return {"low": _r5(lo), "high": _r5(hi), "currency": "USD",
-            "basis": f"{tr.label}: ${tr.callout} call-out"
-                     + (f" + ${tr.hourly}/h × ~{tr.est_hours}h" if tr.hourly else "")
-                     + (f" + ${tr.per_mile}/mi" if tr.per_mile else "")
-                     + (f", ×{m} {tri.urgency}" if m != 1 else "")}
+    svc, tr, m = SERVICES[tri.service], TRADES[tri.trade], URGENCY_MULTIPLIER[tri.urgency]
+    if svc.flat:
+        lo, hi = svc.flat * m, (svc.flat * 1.25 + tr.per_mile * 25) * m
+        basis = f"{svc.name}: ${svc.flat} flat" + (f" + ${tr.per_mile}/mi beyond 10 mi" if tr.per_mile else "")
+    else:
+        labour = tr.hourly * svc.hours
+        lo, hi = (tr.callout + 0.75 * labour) * m, (tr.callout + 1.5 * labour) * m
+        basis = f"{svc.name}: ${tr.callout} call-out + ${tr.hourly}/h × ~{svc.hours:g}h"
+    return {"low": _r5(lo), "high": _r5(max(hi, 1.25 * lo)), "currency": "USD",
+            "basis": basis + (f", ×{m} {tri.urgency}" if m != 1 else "")}
+
+
+def list_price(svc: Service) -> dict:
+    """The published, scheduled (no uplift) band: what a microsite advertises."""
+    return quote(Triage(svc.slug, svc.trade, "scheduled", "none", (), "", "high", "site"))
 
 
 # ── match ─────────────────────────────────────────────────────────────────
@@ -121,16 +158,22 @@ def match(trade: str, state: str, at: Point, network: Iterable[Provider] = NETWO
 # ── plan: compose everything into an event history ────────────────────────
 def plan(job_id: str, text: str, zip_code: str, now: float,
          classify: Callable[[str], Triage] = triage_rules,
-         network: Iterable[Provider] = NETWORK, minute: float = 1.0) -> tuple[Event, ...]:
-    """``minute`` is real seconds per simulated minute (1.0 ⇒ a 30-min ETA plays in 30 s)."""
+         network: Iterable[Provider] = NETWORK, minute: float = 1.0,
+         service: str | None = None) -> tuple[Event, ...]:
+    """``minute`` is real seconds per simulated minute (1.0 ⇒ a 30-min ETA plays in 30 s).
+    ``service`` pins the slug when the request came from that service's microsite."""
     out: list[Event] = []
 
     def emit(agent: str, kind: str, offset_min: float = 0, **data) -> None:
         out.append(Event(job_id, len(out), kind, agent, now + offset_min * minute, data))
 
-    emit("intake", "received", text=text[:500], zip=zip_code)
-    tri = guarded(classify)(text)
-    emit("triage", "triaged", **asdict(tri) | {"hazard_notes": list(tri.hazard_notes)})
+    emit("intake", "received", text=text[:500], zip=zip_code, site=service)
+    free = guarded(classify)(text)
+    tri = pin(free, service) if service else free
+    emit("triage", "triaged", **asdict(tri) | {"hazard_notes": list(tri.hazard_notes),
+                                               "service_name": SERVICES[tri.service].name,
+                                               "suggested": free.service if free.service != tri.service
+                                               and free.confidence != "low" else None})
     if tri.hazard == "halt":
         emit("safety", "safety_hold", notes=list(tri.hazard_notes))
         return tuple(out)
@@ -154,7 +197,7 @@ def plan(job_id: str, text: str, zip_code: str, now: float,
             emit("dispatch", "declined", t + 0.5, provider=c["id"], name=c["name"])
             continue
         eta = round(PREP_MIN + c["km"] / DRIVE_KMH * 60)
-        work = round(TRADES[tri.trade].est_hours * 60)
+        work = round(max(SERVICES[tri.service].hours, 0.5) * 60)
         t0 = t + 0.5
         emit("dispatch", "assigned", t0, provider=c["id"], name=c["name"], rating=c["rating"], eta_min=eta)
         emit("field", "en_route", t0 + 1, provider=c["id"])

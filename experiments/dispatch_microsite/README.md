@@ -1,26 +1,49 @@
-# Relay: dispatch microsite spike (POC)
+# Relay: dispatch microsites spike (POC)
 
-A one-page site sits in front of a pipeline of dispatch agents for a
-coast-to-coast managed service: roadside assistance, towing, plumbing, electrical,
-HVAC, locksmith and handyman work. The customer describes the problem in plain
-words. The agents triage it, screen it for safety, quote it, match a licensed
-partner, offer the job down a ranked list, and play out the field timeline.
-The customer watches each decision in an **agent trace**.
+A coast-to-coast managed service for roadside assistance, towing, plumbing,
+electrical, HVAC, locksmith and handyman work. Each trade is broken down into
+the specific problems it fixes, and **every service is its own microsite**:
+**156 services across 7 trades**, listed in [CATALOG.md](CATALOG.md). A hub
+page links them all and takes free-text requests.
+
+On any site, the customer describes the problem in plain words. A pipeline of
+dispatch agents triages it, screens it for safety, quotes it, matches a
+licensed partner, offers the job down a ranked list, and plays out the field
+timeline. The customer watches each decision in an **agent trace**.
 
 It runs on Python 3.11+ with the standard library only. The `anthropic` SDK is
 optional and is only needed for Claude triage.
 
 ```sh
-python3 -m relay                        # http://localhost:8080   (ops board: /ops)
+python3 -m relay                        # hub http://localhost:8080 · sites /s/<slug> · ops /ops
+python3 -m relay build dist --api https://api.example.com                         # static export, sibling dirs
+python3 -m relay build dist --api https://api.example.com --domain example.com    # one subdomain per service + sitemap
+python3 -m relay catalog                # regenerate CATALOG.md after editing the service table
 python3 -m relay --minute 0.2 --log events.jsonl   # faster clock, persisted log
 pip install anthropic && python3 -m relay --claude # Claude triage (ant auth login, or set ANTHROPIC_API_KEY)
 python3 -m unittest discover -s tests -t .
 ```
 
+## One site per service
+
+| | |
+| --- | --- |
+| Source of truth | `TABLE` in `relay/services.py`: one row per service (`name \| hours or $flat \| urgency \| blurb \| cues`). The slug, site, triage cues, list price and catalog entry are all derived from that row |
+| Template | `templates/service.html` (plus the shared `base.html`, `_intake.html` and `_track.html`); `relay/sites.py` renders it |
+| Each site has | An H1 and blurb, a list-price band, licensing and 24/7 ticks, an intake form pinned to the service, the live tracker, the trade's safety notes, an FAQ, related services in the trade, and schema.org `Service` JSON-LD |
+| Served | `/s/<slug>`, or `Host: <slug>.<any-domain>` (subdomain routing) |
+| Exported | `build` writes `dist/<slug>/{index.html,site.css,app.js}`. Each directory deploys on its own; `sites.json` lists them, and with `--domain` a `sitemap.xml` too |
+| Pinning | A site sends `service=<slug>`. The service is fixed, but triage still sets the urgency and the safety screen still runs. If the text clearly describes another service, the trace notes it (`suggested`) |
+
+Adding a service is one row in the table. The tests then check that it
+triages to itself from its own name, that its copy can't trip the safety
+stop, that it quotes a valid band and renders completely, and that
+`CATALOG.md` is up to date.
+
 ## Shape
 
 ```
-POST /api/requests {text, zip}
+POST /api/requests {text, zip, service?}
   └─ plan(job, text, zip, now)  — pure; returns the job's whole event history
        intake ─► triage ─► safety ─► locate ─► quote ─► match ─► dispatch ─► field
   └─ Ledger.append(events)      — append-only, optional JSONL mirror
@@ -29,14 +52,16 @@ GET /api/jobs/<id>  = fold(job, events | at ≤ now)
 
 | Module | Role |
 | --- | --- |
-| `relay/catalog.py` | Declarative data: trades and the rate card, urgency cues, safety rules, 20 coverage metros |
+| `relay/services.py` | The service catalog (156 rows) |
+| `relay/catalog.py` | Declarative data: the per-trade rate card, urgency cues, safety rules (tagged by trade), 20 coverage metros |
 | `relay/geo.py` | ZIP3 → metro → point, plus haversine distance |
 | `relay/network.py` | A synthetic partner roster: 3 per trade per metro, 420 in all, derived from a hash so it is the same every run |
-| `relay/agents.py` | `triage_rules`, `safety_screen`, `guarded`, `quote`, `match`, `plan`. All are pure functions |
+| `relay/agents.py` | `triage_rules` (text → service), `safety_screen`, `guarded`, `pin`, `quote`, `list_price`, `match`, `plan`. All are pure functions |
+| `relay/sites.py` | Renders the hub, service and ops pages; `build` for static export; `catalog_markdown` |
 | `relay/llm.py` | Optional Claude classifier using structured JSON output, with server-side refusal fallback. Any failure falls back to the rules |
 | `relay/ledger.py` | `Event`, the `Ledger` store, and `fold`, which projects a job's state from its events |
-| `relay/server.py` | A stdlib HTTP server for the microsite and JSON API |
-| `static/index.html` | The microsite (intake, live tracker, agent trace) and the ops board |
+| `relay/server.py` | A stdlib HTTP server for every page and the JSON API (with CORS for exported sites) |
+| `templates/`, `static/` | The page templates; the shared `site.css` and `app.js` |
 
 ### Design invariants (pinned by tests)
 
@@ -57,7 +82,8 @@ GET /api/jobs/<id>  = fold(job, events | at ≤ now)
 | --- | --- |
 | Partner roster, acceptance and ETA | Vetted partner onboarding (licence and insurance verification), live offers by SMS or app, real GPS ETAs |
 | ZIP3 → metro centroid | Geocoding, service polygons, rural coverage by radius |
-| Keyword triage | Claude triage as the default, with rules as the offline fallback; photo intake |
+| Keyword triage over the service cues | Claude triage over the same catalog as the default, with rules as the offline fallback; photo intake |
+| One template, generic FAQ | Per-service copy and photos, local landing pages (service × metro), reviews |
 | Rate card | Per-metro pricing, partner rate cards, a towing mileage quote from the route |
 | No payments or identity | Card pre-authorisation at dispatch, customer verification, B2B accounts (fleets, property managers, insurers) |
 | In-memory log and JSONL | The biz-kit signed ledger (`coop_substrate`); the dispatch domain in `apps/dispatch` / `dispatch_core` |

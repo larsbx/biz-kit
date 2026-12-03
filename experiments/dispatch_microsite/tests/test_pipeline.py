@@ -5,7 +5,13 @@ import urllib.request
 from dataclasses import replace
 from http.server import ThreadingHTTPServer
 
-from relay.agents import guarded, match, plan, quote, triage_rules
+import re
+
+from relay.agents import guarded, match, pin, plan, quote, safety_screen, triage_rules
+from relay.catalog import TRADES
+from relay.services import SERVICES, by_trade
+from relay.sites import build, catalog_markdown, render_hub, render_service
+from html import escape
 from relay.geo import locate, metro_for_zip
 from relay.ledger import Ledger, fold
 from relay.network import NETWORK
@@ -44,12 +50,45 @@ class Triage(unittest.TestCase):
         t = triage_rules("I smell gas near the water heater")
         self.assertEqual((t.hazard, t.urgency), ("halt", "emergency"))
 
-    def test_unknown_is_low_confidence_handyman(self):
-        self.assertEqual((lambda t: (t.trade, t.confidence))(triage_rules("help please")), ("handyman", "low"))
+    def test_unknown_is_low_confidence_general_repair(self):
+        t = triage_rules("help please")
+        self.assertEqual((t.service, t.trade, t.confidence), ("general-repair", "handyman", "low"))
 
     def test_guard_floor_cannot_be_lowered(self):
         careless = lambda text: replace(triage_rules("faucet drip"), hazard="none")  # noqa: E731
         self.assertEqual(guarded(careless)("there is smoke coming from the panel").hazard, "halt")
+
+
+class Catalog(unittest.TestCase):
+    def test_every_trade_is_broadly_enumerated(self):
+        for trade in TRADES:
+            with self.subTest(trade=trade):
+                self.assertGreaterEqual(len(by_trade(trade)), 15)
+
+    def test_slugs_unique_and_urlsafe(self):
+        self.assertEqual(len(SERVICES), sum(len(by_trade(t)) for t in TRADES))
+        self.assertTrue(all(re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", s) for s in SERVICES))
+
+    def test_each_service_triages_to_itself_from_its_name(self):
+        for svc in SERVICES.values():
+            with self.subTest(svc=svc.slug):
+                self.assertEqual(triage_rules(svc.name).service, svc.slug)
+
+    def test_service_copy_never_trips_the_safety_halt(self):
+        for svc in SERVICES.values():
+            with self.subTest(svc=svc.slug):
+                self.assertNotEqual(safety_screen(f"{svc.name}. {svc.blurb}")[0], "halt")
+
+    def test_every_service_quotes_a_positive_band(self):
+        for svc in SERVICES.values():
+            with self.subTest(svc=svc.slug):
+                q = quote(pin(triage_rules(svc.name), svc.slug))
+                self.assertTrue(0 < q["low"] < q["high"])
+
+    def test_pinned_site_keeps_service_but_not_safety(self):
+        free = triage_rules("I smell gas by the stove")
+        pinned = pin(free, "gas-line-installation")
+        self.assertEqual((pinned.service, pinned.trade, pinned.hazard), ("gas-line-installation", "plumbing", "halt"))
 
 
 class Geo(unittest.TestCase):
@@ -99,6 +138,14 @@ class Plan(unittest.TestCase):
     def test_out_of_coverage(self):
         self.assertEqual(types(plan("j4", "clogged drain", "59001", T0))[-1], "out_of_coverage")
 
+    def test_site_pins_service_and_records_suggestion(self):
+        ev = plan("j6", "toilet clogged and overflowing", "30303", T0, service="faucet-repair")
+        tri = ev[1].data
+        self.assertEqual((ev[0].data["site"], tri["service"], tri["suggested"]), ("faucet-repair", "faucet-repair", "clogged-toilet"))
+
+    def test_vague_text_on_a_site_suggests_nothing(self):
+        self.assertIsNone(plan("j7", "it's making a weird noise", "30303", T0, service="furnace-repair")[1].data["suggested"])
+
     def test_no_partners_escalates(self):
         self.assertEqual(types(plan("j5", "clogged drain", "10001", T0, network=()))[-1], "escalated")
 
@@ -128,6 +175,48 @@ class Fold(unittest.TestCase):
             self.assertEqual(Ledger(path).events, plan("r1", "burst pipe", "02134", T0))
 
 
+class Sites(unittest.TestCase):
+    def test_every_service_page_renders_completely(self):
+        for svc in SERVICES.values():
+            with self.subTest(svc=svc.slug):
+                html = render_service(svc)
+                self.assertNotIn("{{", html)
+                self.assertIn(f'data-service="{svc.slug}"', html)
+                self.assertIn(f"<h1>{escape(svc.name)}</h1>", html)
+                self.assertIn('"@type": "Service"', html)
+
+    def test_hub_links_every_service(self):
+        html = render_hub()
+        self.assertTrue(all(f'href="/s/{s}"' in html for s in SERVICES))
+
+    def test_catalog_doc_is_current(self):
+        import pathlib
+        doc = pathlib.Path(__file__).resolve().parent.parent / "CATALOG.md"
+        self.assertEqual(doc.read_text(), catalog_markdown(), "run: python3 -m relay catalog")
+
+    def test_static_export_is_self_contained(self):
+        import tempfile, pathlib
+        with tempfile.TemporaryDirectory() as d:
+            dist = pathlib.Path(d)
+            manifest = build(dist, "https://api.example")
+            self.assertEqual(len(manifest), len(SERVICES))
+            for m in manifest:
+                site = dist / m["path"]
+                self.assertTrue(all((site / f).is_file() for f in ("index.html", "site.css", "app.js")))
+                html = (site / "index.html").read_text()
+                self.assertIn('data-api="https://api.example"', html)
+                for href in re.findall(r'href="\.\./([^"/]+)/"', html):     # sibling links resolve
+                    self.assertTrue((dist / href / "index.html").is_file(), href)
+            self.assertFalse((dist / "sitemap.xml").exists())
+
+    def test_domain_export_writes_hosts_and_sitemap(self):
+        import tempfile, pathlib
+        with tempfile.TemporaryDirectory() as d:
+            manifest = build(pathlib.Path(d), "https://api.example", domain="relay.example")
+            self.assertEqual(manifest[0]["host"], f"{manifest[0]['slug']}.relay.example")
+            self.assertEqual((pathlib.Path(d) / "sitemap.xml").read_text().count("<loc>"), len(SERVICES) + 1)
+
+
 class Http(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -150,10 +239,31 @@ class Http(unittest.TestCase):
         except urllib.error.HTTPError as e:
             return e.code, e.read()
 
-    def test_page_and_catalog(self):
-        self.assertEqual(self.call("/")[0], 200)
-        code, body = self.call("/api/catalog")
-        self.assertEqual((code, json.loads(body)["partners"]), (200, len(NETWORK)))
+    def test_pages_and_catalog(self):
+        for path in ("/", "/ops", "/s/burst-pipe-repair", "/static/app.js", "/static/site.css"):
+            with self.subTest(path=path):
+                self.assertEqual(self.call(path)[0], 200)
+        self.assertEqual(self.call("/s/not-a-service")[0], 404)
+        code, body = self.call("/api/services")
+        self.assertEqual((code, len(json.loads(body))), (200, len(SERVICES)))
+
+    def test_subdomain_routes_to_its_microsite(self):
+        req = urllib.request.Request(self.base + "/", headers={"Host": "ev-charger-installation.relay.example"})
+        with urllib.request.urlopen(req) as r:
+            self.assertIn('data-service="ev-charger-installation"', r.read().decode())
+
+    def test_microsite_request_is_pinned(self):
+        code, body = self.call("/api/requests", {"text": "it's making a weird noise", "zip": "77002", "service": "furnace-repair"})
+        job = json.loads(body)
+        self.assertEqual((code, job["service"], job["site"]), (201, "furnace-repair", "furnace-repair"))
+        self.assertEqual(self.call("/api/requests", {"text": "help me", "zip": "77002", "service": "nope"})[0], 400)
+
+    def test_api_allows_cross_origin_sites(self):
+        with urllib.request.urlopen(self.base + "/api/services") as r:
+            self.assertEqual(r.headers["Access-Control-Allow-Origin"], "*")
+        req = urllib.request.Request(self.base + "/api/requests", method="OPTIONS")
+        with urllib.request.urlopen(req) as r:
+            self.assertEqual(r.status, 204)
 
     def test_submit_and_track(self):
         code, body = self.call("/api/requests", {"text": "toilet clogged and overflowing", "zip": "30303"})

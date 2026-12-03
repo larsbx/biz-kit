@@ -38,9 +38,9 @@ def _step(view: dict, e: Event) -> dict:
     patch: dict = {"status": STATUS.get(e.type, view["status"]),
                    "trace": view["trace"] + [{"agent": e.agent, "type": e.type, "at": e.at, "data": d}]}
     if e.type == "received":
-        patch |= {"created_at": e.at, "zip": d["zip"]}
+        patch |= {"created_at": e.at, "zip": d["zip"], "site": d.get("site")}
     elif e.type == "triaged":
-        patch |= {k: d[k] for k in ("trade", "urgency", "hazard", "summary")}
+        patch |= {k: d.get(k) for k in ("service", "service_name", "trade", "urgency", "hazard", "summary")}
     elif e.type == "located":
         patch |= {"metro": d["metro"], "state": d["state"]}
     elif e.type == "quoted":

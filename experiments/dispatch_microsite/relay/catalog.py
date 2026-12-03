@@ -12,54 +12,31 @@ from types import MappingProxyType
 @dataclass(frozen=True)
 class Trade:
     label: str
-    keywords: tuple[str, ...]
     callout: int          # USD, flat dispatch / trip fee
     hourly: int           # USD per labour hour (0 = flat-rate service)
-    est_hours: float      # typical job length
     licensed: bool        # needs a state licence (plumbing, electrical, HVAC)
     radius_km: int        # max provider distance
     per_mile: int = 0     # towing only
 
 
 TRADES = MappingProxyType({
-    "roadside": Trade("Roadside assist",
-                      ("flat tire", "flat", "jump", "jump start", "dead battery", "battery",
-                       "out of gas", "fuel", "car lockout", "locked keys in car", "won't start",
-                       "spare tire"),
-                      callout=79, hourly=0, est_hours=0.5, licensed=False, radius_km=80),
-    "towing": Trade("Towing",
-                    ("tow", "towing", "accident", "stuck", "ditch", "broke down", "breakdown",
-                     "winch", "won't move", "transmission"),
-                    callout=99, hourly=0, est_hours=1.0, licensed=False, radius_km=100, per_mile=4),
-    "plumbing": Trade("Plumbing",
-                      ("leak", "leaking", "pipe", "burst", "clog", "clogged", "toilet", "drain",
-                       "water heater", "sewer", "faucet", "flooding", "sump pump"),
-                      callout=89, hourly=125, est_hours=1.5, licensed=True, radius_km=60),
-    "electrical": Trade("Electrical",
-                        ("outlet", "breaker", "sparks", "sparking", "no power", "power out",
-                         "wiring", "panel", "light fixture", "shock", "gfci", "ev charger"),
-                        callout=99, hourly=135, est_hours=1.5, licensed=True, radius_km=60),
-    "hvac": Trade("Heating & cooling",
-                  ("furnace", "no heat", "heater", "air conditioning", "a/c", "ac unit",
-                   "heat pump", "thermostat", "boiler"),
-                  callout=99, hourly=130, est_hours=2.0, licensed=True, radius_km=60),
-    "locksmith": Trade("Locksmith",
-                       ("locked out", "lockout", "lock", "rekey", "deadbolt", "lost key", "keys"),
-                       callout=79, hourly=90, est_hours=0.75, licensed=False, radius_km=50),
-    "handyman": Trade("Handyman",
-                      ("mount", "drywall", "door", "shelf", "assemble", "patch", "fence",
-                       "caulk", "install", "repair", "fix", "hang"),
-                      callout=59, hourly=75, est_hours=2.0, licensed=False, radius_km=50),
+    "roadside": Trade("Roadside assist", callout=79, hourly=0, licensed=False, radius_km=80),
+    "towing": Trade("Towing", callout=99, hourly=0, licensed=False, radius_km=100, per_mile=4),
+    "plumbing": Trade("Plumbing", callout=89, hourly=125, licensed=True, radius_km=60),
+    "electrical": Trade("Electrical", callout=99, hourly=135, licensed=True, radius_km=60),
+    "hvac": Trade("Heating & cooling", callout=99, hourly=130, licensed=True, radius_km=60),
+    "locksmith": Trade("Locksmith", callout=79, hourly=90, licensed=False, radius_km=50),
+    "handyman": Trade("Handyman", callout=59, hourly=75, licensed=False, radius_km=50),
 })
 
-# Tie-break order when keyword scores are equal: the more specific trade wins.
+# Tie-break order when cue scores are equal: the more specific trade wins.
 TRADE_PRIORITY = ("towing", "roadside", "electrical", "plumbing", "hvac", "locksmith", "handyman")
 
 URGENCY_MULTIPLIER = MappingProxyType({"emergency": 1.25, "urgent": 1.1, "scheduled": 1.0})
 
 URGENCY_CUES = MappingProxyType({
     "emergency": ("burst", "flooding", "sparks", "sparking", "stranded", "highway", "shoulder",
-                  "freeway", "interstate", "no heat", "accident", "baby", "locked out"),
+                  "freeway", "interstate", "no heat", "accident", "baby inside", "child inside", "locked out"),
     "urgent": ("asap", "today", "tonight", "urgent", "right now", "immediately", "no power"),
 })
 
@@ -69,23 +46,33 @@ class SafetyRule:
     cues: tuple[str, ...]
     action: str           # "halt": do not dispatch, send to 911/utility; "advise": dispatch + guidance
     note: str
+    trades: tuple[str, ...] = ()   # trades whose microsites show this note up front
 
 
 SAFETY_RULES = (
     SafetyRule(("smell gas", "gas smell", "gas leak", "smells like gas", "rotten egg"),
-               "halt", "Possible gas leak: leave the building now and call 911 or your gas utility from outside."),
-    SafetyRule(("carbon monoxide", "co alarm", "co detector"),
-               "halt", "Possible carbon monoxide: get everyone outside and call 911."),
-    SafetyRule(("fire", "smoke", "burning smell", "melting"),
-               "halt", "Fire or smoke: get out and call 911. We dispatch once the fire service clears the site."),
+               "halt", "Possible gas leak: leave the building now and call 911 or your gas utility from outside.",
+               trades=("plumbing", "hvac")),
+    SafetyRule(("carbon monoxide leak", "co leak", "co alarm going off", "co alarm is going off",
+                "carbon monoxide alarm going off", "co poisoning"),
+               "halt", "Possible carbon monoxide: get everyone outside and call 911.",
+               trades=("hvac",)),
+    SafetyRule(("on fire", "caught fire", "flames", "smoke coming", "smoke from", "smoke in the",
+                "smoking outlet", "smoking panel", "burning smell", "smell burning", "melting"),
+               "halt", "Fire or smoke: get out and call 911. We dispatch once the fire service clears the site.",
+               trades=("electrical",)),
     SafetyRule(("injured", "injury", "bleeding", "unconscious", "hurt"),
-               "halt", "Someone may be hurt: call 911 first. We can tow once responders are on scene."),
+               "halt", "Someone may be hurt: call 911 first. We can tow once responders are on scene.",
+               trades=("towing", "roadside")),
     SafetyRule(("downed line", "power line down", "wire down"),
-               "halt", "Downed line: stay 35 ft away and call 911 and the electric utility."),
+               "halt", "Downed line: stay 35 ft away and call 911 and the electric utility.",
+               trades=("electrical",)),
     SafetyRule(("highway", "shoulder", "freeway", "interstate"),
-               "advise", "On a highway: hazards on, stay belted in the vehicle unless it is unsafe, and keep off the travel lane."),
+               "advise", "On a highway: hazards on, stay belted in the vehicle unless it is unsafe, and keep off the travel lane.",
+               trades=("roadside", "towing")),
     SafetyRule(("water near", "standing water", "flooding"),
-               "advise", "Keep clear of standing water near outlets or appliances. Shut the main water valve if you can do so safely."),
+               "advise", "Keep clear of standing water near outlets or appliances. Shut the main water valve if you can do so safely.",
+               trades=("plumbing", "electrical")),
 )
 
 
