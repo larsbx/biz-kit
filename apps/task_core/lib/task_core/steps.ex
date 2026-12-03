@@ -3,6 +3,11 @@ defmodule TaskCore.Steps do
   A person's lifecycle step on a task, as the command they sign
   (docs/architecture/2026-10-19-lifecycle.md). Pure.
 
+    * create → `TaskCreatedV1`, a new task in `inbox` with a title, timing and
+      optional description, under the person's operator grant
+      (docs/architecture/2026-10-18-task-timing-and-suggestions.md, "Task
+      creation"). The same event an accepted create suggestion makes, without
+      the citation;
     * propose → `TaskProposedV1` (inbox → proposed);
     * acknowledge the SOP → `TaskSOPAcknowledgedV1`, citing a custody
       receipt of the SOP the readiness definition names;
@@ -58,7 +63,8 @@ defmodule TaskCore.Steps do
   """
 
   @type action ::
-          {:propose, String.t()}
+          {:create, String.t(), String.t(), map(), String.t() | nil}
+          | {:propose, String.t()}
           | {:acknowledge_sop, String.t(), String.t()}
           | {:queue, String.t()}
           | {:ready, String.t(), %{String.t() => String.t()}}
@@ -112,6 +118,26 @@ defmodule TaskCore.Steps do
          "catalogue" => normal
        })}
     end
+  end
+
+  # A new task, as an operator adds it. Whether the ID is free, the title
+  # nonempty and the timing valid is the ledger's check, before anyone signs.
+  def command(
+        _o,
+        {_chapter, tenant, project},
+        {:create, task_id, title, timing, description},
+        actor
+      ) do
+    {:ok, "TaskCreatedV1",
+     actor
+     |> Map.merge(%{
+       "tenant_id" => tenant,
+       "project_id" => project,
+       "task_id" => task_id,
+       "title" => title,
+       "timing" => timing
+     })
+     |> then(&if(is_binary(description), do: Map.put(&1, "description", description), else: &1))}
   end
 
   # A workflow run under its current revision: `task_ids` names a new task

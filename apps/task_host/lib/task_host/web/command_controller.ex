@@ -9,7 +9,9 @@ defmodule TaskHost.Web.CommandController do
       POST /api/v1/chapters/:c/tenants/:t/projects/:p/commands
            {"decision": "accept" | "amend" | "decline", "suggestion_event_id", "key_id",
             "edits"? (amend: the fields the person changed), "reason"? (decline)}
-        or {"action": "propose" | "queue", "task_id", "key_id"}
+        or {"action": "create", "task_id", "title", "timing", "description"?, "key_id"}
+             (an operator adds a task to the inbox; docs/architecture/2026-10-18-task-timing-and-suggestions.md)
+           {"action": "propose" | "queue", "task_id", "key_id"}
            {"action": "acknowledge_sop", "task_id", "custody_receipt_id", "key_id"}
            {"action": "ready", "task_id", "custody_receipts": {name: receipt id}, "key_id"}
            {"action": "revoke_delegation", "delegation_event_id", "key_id"}
@@ -93,6 +95,20 @@ defmodule TaskHost.Web.CommandController do
 
   defp command(%{"action" => _} = body), do: action(body)
   defp command(body), do: decision(body)
+
+  # A new task's ID becomes one segment of its stream key: never empty, never a path.
+  @new_task_id ~r/\A[A-Za-z0-9][A-Za-z0-9._-]{0,127}\z/
+
+  defp action(
+         %{"action" => "create", "task_id" => t, "title" => title, "timing" => timing} = body
+       )
+       when is_binary(t) and is_binary(title) and is_map(timing) do
+    case {Regex.match?(@new_task_id, t), Map.fetch(body, "description")} do
+      {true, :error} -> {:ok, {:create, t, title, timing, nil}}
+      {true, {:ok, d}} when is_binary(d) -> {:ok, {:create, t, title, timing, d}}
+      _ -> {:error, :bad_action}
+    end
+  end
 
   defp action(%{"action" => a, "task_id" => t})
        when a in ~w(propose queue start) and is_binary(t),
