@@ -479,19 +479,20 @@ obligation, have no vector link yet. For the key fences it establishes exactly:
 | Freshness (`formal/vectors/check.sh`) | Each file is byte for byte the generator's output | The Lean compiler | – |
 | ExUnit replay | The adapter reads every envelope it built back as its event (`[SEC]`); on those envelopes the real surface gives every verdict rule by rule, domain atoms included, and folds exactly the admitted events (`[VC_T]`), reaches the model's state after every step (`[ST]`), judges the probe alphabet at every probed state (`[VC_P]`) and (coop) admits frame events without effect (`[FR]`) | The adapter (γ, α_ev, α, ρ, π; mutation-tested, it decides nothing), the reader and driver `formal_vectors.ex`, ExUnit and the BEAM | Finite: the committed histories |
 | Receipts (`--check-receipts`) | The replay ran at the head on the committed file and met the registry's minimums, frame types and reviewed type inventory | The receipt checker | – |
-| Mutants (`run.py`) | Each of the 99 code, adapter, Quint, conjunct and Lean mutants behaves as recorded: 98 killed by the named check, one equivalent that every check passes | The mutant list and the runner | Finite |
+| Mutants (`run.py`) | Each of the 106 code, adapter, Quint, conjunct and Lean mutants behaves as recorded: 98 killed by the named check, and one equivalent and seven model gaps (the SCF accountant code mutants, which no vector reaches yet) that every check passes | The mutant list and the runner | Finite |
 | The audit and ratchet | Every level is the computed one, names resolve in scope, no evidence shrinks against the base | `scripts/formal_registry*.py` | Static |
 
 It does not establish refinement for other histories, inputs outside the
 adapter's image, keys bound by event types the fence does not hold (member keys,
-task grants, group-buy keys, interview consents, SCF accountant grants),
-constants beyond ι₀ and ι₁, the Log's other live checks (`Scf.live_check/2`,
-`GroupBuys.live_check/2`) and its append path beyond `Validity.check/2`
-(signatures, chains, batches, EventStore), concurrency, Postgres, cryptography,
-time (clocks are injected), host duties such as serialization by the single
-appender, liveness, the correctness of the tools in the Trusted base column, or
-that a model states its obligation's business intent; each obligation's
-`not_established` lists its own gaps.
+task grants, group-buy keys, interview consents), SCF accountant grants (the
+fence holds their keys, but no vector holds one), constants beyond ι₀ and ι₁,
+the Log's other live checks (`Scf.live_check/2`, `GroupBuys.live_check/2`) and
+its append path beyond `Validity.check/2` (signatures, chains, batches,
+EventStore), concurrency, Postgres, cryptography, time (clocks are injected),
+host duties such as serialization by the single appender, liveness, the
+correctness of the tools in the Trusted base column, or that a model states its
+obligation's business intent; each obligation's `not_established` lists its own
+gaps.
 
 **Phase 4b — fault injection, crash and restart, concurrency (open).** For
 every Lean transition of the consumer, provide a named Elixir/SQL operation and

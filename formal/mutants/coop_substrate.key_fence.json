@@ -450,6 +450,76 @@
       }
     },
     {
+      "id": "E-SCF-1",
+      "kind": "code",
+      "target": "apps/coop_substrate/lib/coop_substrate/key_fence.ex",
+      "anchor": "  def holder(%{type: @accountant, payload: %{\"active\" => true} = p}),\n    do: {:scf_accountant, p[\"accountant_id\"]}\n",
+      "replacement": "  def holder(%{type: @accountant, payload: %{\"active\" => true}}),\n    do: :scf_accountant\n",
+      "expect": {
+        "model_gap": "SCF accountant grants: KeyFence holds an active ScfAccountantGrantedV1's key for {:scf_accountant, accountant_id} (holdings from Scf.key_events/3), but the committed vectors hold no SCF event and P has none, so no vector exercises that holder"
+      }
+    },
+    {
+      "id": "E-SCF-2",
+      "kind": "code",
+      "target": "apps/coop_substrate/lib/coop_substrate/key_fence.ex",
+      "anchor": "    do: {:scf_accountant, p[\"accountant_id\"]}\n",
+      "replacement": "    do: {:scf_accountant, p[\"entity_id\"], p[\"accountant_id\"]}\n",
+      "expect": {
+        "model_gap": "SCF accountant grants: KeyFence holds an active ScfAccountantGrantedV1's key for {:scf_accountant, accountant_id} (holdings from Scf.key_events/3), but the committed vectors hold no SCF event and P has none, so no vector exercises that holder"
+      }
+    },
+    {
+      "id": "E-SCF-3",
+      "kind": "code",
+      "target": "apps/coop_substrate/lib/coop_substrate/key_fence.ex",
+      "anchor": "  def holder(%{type: @accountant, payload: %{\"active\" => true} = p}),\n",
+      "replacement": "  def holder(%{type: @accountant, payload: p}),\n",
+      "expect": {
+        "model_gap": "SCF accountant grants: KeyFence holds an active ScfAccountantGrantedV1's key for {:scf_accountant, accountant_id} (holdings from Scf.key_events/3), but the committed vectors hold no SCF event and P has none, so no vector exercises that holder"
+      }
+    },
+    {
+      "id": "E-SCF-4",
+      "kind": "code",
+      "target": "apps/coop_substrate/lib/coop_substrate/key_fence.ex",
+      "anchor": "    restaurant ++ dispatchers ++ procurement ++ accountants\n",
+      "replacement": "    _ = accountants\n    restaurant ++ dispatchers ++ procurement\n",
+      "expect": {
+        "model_gap": "SCF accountant grants: KeyFence holds an active ScfAccountantGrantedV1's key for {:scf_accountant, accountant_id} (holdings from Scf.key_events/3), but the committed vectors hold no SCF event and P has none, so no vector exercises that holder"
+      }
+    },
+    {
+      "id": "E-SCF-5",
+      "kind": "code",
+      "target": "apps/coop_substrate/lib/coop_substrate/scf.ex",
+      "anchor": "        if p[\"active\"],\n          do: update_in(s.keys",
+      "replacement": "        if is_boolean(p[\"active\"]),\n          do: update_in(s.keys",
+      "expect": {
+        "model_gap": "SCF accountant grants: KeyFence holds an active ScfAccountantGrantedV1's key for {:scf_accountant, accountant_id} (holdings from Scf.key_events/3), but the committed vectors hold no SCF event and P has none, so no vector exercises that holder"
+      }
+    },
+    {
+      "id": "E-SCF-6",
+      "kind": "code",
+      "target": "apps/coop_substrate/lib/coop_substrate/scf.ex",
+      "anchor": "  def key_events(state, chapter, pubkey), do: Map.get(state.keys, {chapter, pubkey}, [])\n",
+      "replacement": "  def key_events(state, chapter, pubkey) do\n    for {{^chapter, entity, accountant}, %{active: true, pubkey: ^pubkey}} <- state.grants,\n        do: %{\n          type: @grant,\n          payload: %{\"active\" => true, \"entity_id\" => entity, \"accountant_id\" => accountant}\n        }\n  end\n",
+      "expect": {
+        "model_gap": "SCF accountant grants: KeyFence holds an active ScfAccountantGrantedV1's key for {:scf_accountant, accountant_id} (holdings from Scf.key_events/3), but the committed vectors hold no SCF event and P has none, so no vector exercises that holder"
+      }
+    },
+    {
+      "id": "E-SCF-7",
+      "kind": "code",
+      "target": "apps/coop_substrate/lib/coop_substrate/scf.ex",
+      "anchor": "  def key_events(state, chapter, pubkey), do: Map.get(state.keys, {chapter, pubkey}, [])\n",
+      "replacement": "  def key_events(state, _chapter, pubkey),\n    do: for({{_, ^pubkey}, envs} <- state.keys, env <- envs, do: env)\n",
+      "expect": {
+        "model_gap": "SCF accountant grants: KeyFence holds an active ScfAccountantGrantedV1's key for {:scf_accountant, accountant_id} (holdings from Scf.key_events/3), but the committed vectors hold no SCF event and P has none, so no vector exercises that holder"
+      }
+    },
+    {
       "id": "A1",
       "kind": "adapter",
       "target": "apps/coop_substrate/test/formal/key_fence_vectors_test.exs",

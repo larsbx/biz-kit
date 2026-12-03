@@ -324,11 +324,13 @@ It prints a JSON report and exits non-zero while any finding is open and not
 accepted. Run the new release copy's audit once per ledger (restaurant,
 procurement, scf, any other) before upgrading, against the live database or
 a restored copy, and remediate what it finds first: once the fence runs,
-renewing a colliding procurement route or operator grant is refused until its
-key is rotated. Run it again after the fenced release is the only appender,
-and after each remediation. A dispatcher grant is never revoked, so once only
-findings that dispatchers alone hold open remain, retire each seed off the
-ledger, record that in the key custody records, and pass the findings' IDs:
+renewing a colliding procurement route or operator grant, or an SCF
+accountant grant, is refused until its key is rotated. Only the new release
+copy audits SCF accountant keys. Run it again after the fenced release is the
+only appender, and after each remediation. A dispatcher grant is never
+revoked, so once only findings that dispatchers alone hold open remain,
+retire each seed off the ledger, record that in the key custody records, and
+pass the findings' IDs:
 `audit_keys(accept: ["EVENT_ID/RULE", ...])` then exits 0.
 [The key-collision audit](architecture/restaurant-key-collision-audit.md)
 gives the other recipes, the report and the remediation for each finding.

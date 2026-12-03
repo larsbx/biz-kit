@@ -26,13 +26,14 @@ defmodule CoopSubstrate.Formal.KeyFenceVectorsTest do
   folds as P, rule by rule. Not: other histories, envelopes outside γ's image, the Log's
   other live checks and its path beyond `Validity.check/2`, signatures, keys bound by event
   types the fence does not hold (`@unfenced`: member keys, task grants, group-buy keys,
-  interview consents, an SCF accountant's).
+  interview consents), SCF accountant grants (the fence holds their keys; no vector holds an
+  SCF event).
   """
   use ExUnit.Case, async: true
 
   require FormalVectors
 
-  alias CoopSubstrate.{Crypto, KeyFence, Log, LogCase, Procurement, ProcurementDispatch, Scf}
+  alias CoopSubstrate.{Crypto, KeyFence, Log, LogCase, Procurement, ProcurementDispatch}
   alias CoopSubstrate.Projections.AdmissionGate
   alias CoopSubstrate.Protocol.{TypeRegistry, Validity}
   alias RestaurantCore.Admission, as: Restaurant
@@ -71,12 +72,13 @@ defmodule CoopSubstrate.Formal.KeyFenceVectorsTest do
   }
   # The production types with a :pubkey field, by whether the fence holds the key they bind.
   @fenced ~w(DispatchDispatcherGrantedV1 ProcurementDispatchRouteV1 ProcurementOperatorGrantedV1
-             RestaurantDeviceGrantedV1 RestaurantDispatchGrantedV1 RoleKeyDeclared)
+             RestaurantDeviceGrantedV1 RestaurantDispatchGrantedV1 RoleKeyDeclared
+             ScfAccountantGrantedV1)
   @unfenced ~w(GroupBuyEscrowProviderAuthorizedV1 GroupBuyEscrowProviderPinnedV1
                GroupBuyMemberAuthorizedV1 GroupBuyPrivateReadV1 GroupBuySellerAuthorizedV1
                InterviewConsentGranted KeyRecoveryRotated KeyRotated MemberRegistered
-               ScfAccountantGrantedV1 TaskDelegationGrantedV1 TaskOperatorGrantedV1
-               TaskReviewerGrantedV1 TaskSuggesterGrantedV1)
+               TaskDelegationGrantedV1 TaskOperatorGrantedV1 TaskReviewerGrantedV1
+               TaskSuggesterGrantedV1)
   # A payload field's value by its kind: every flag true, so a slot is active.
   @samples %{
     string: "s",
@@ -120,8 +122,8 @@ defmodule CoopSubstrate.Formal.KeyFenceVectorsTest do
     assert TypeRegistry.types() == registered
   end
 
-  # The moduledoc's Not: item of that name, whose types are @unfenced: this test and the next pin
-  # them. Of the production types with a :pubkey field, the fence holds the key of exactly @fenced
+  # The moduledoc's Not: item of that name, whose types are @unfenced: this test pins them. Of
+  # the production types with a :pubkey field, the fence holds the key of exactly @fenced
   # (KeyFence.holder/1 of an active event); a new key-binding type, or a fenced one of @unfenced,
   # fails here until @unfenced names it. Nothing here reads registry.json: its not_established
   # item of that name is kept equal to @unfenced and the Not: item by review.
@@ -137,31 +139,6 @@ defmodule CoopSubstrate.Formal.KeyFenceVectorsTest do
 
     {held, unheld} = Enum.split_with(holders, &elem(&1, 1))
     assert {Enum.map(held, &elem(&1, 0)), Enum.map(unheld, &elem(&1, 0))} == {@fenced, @unfenced}
-  end
-
-  test "keys bound by event types the fence does not hold: no holder holds an SCF accountant's" do
-    ctx = __MODULE__.setup(%{})
-    key = ctx.keys["k1"]
-
-    grant =
-      sign(ctx, "a", "ScfAccountantGrantedV1", %{
-        "entity_id" => "e1",
-        "accountant_id" => "a1",
-        "key_id" => "accountant-a1",
-        "pubkey" => {:bytes, key},
-        "active" => true,
-        "expires_at_ms" => @now + 3_600_000,
-        "expected_version" => 0
-      })
-
-    book = sign(ctx, "a", "ScfBookOpenedV1", %{"entity_id" => "e1", "first_year" => 2026})
-    gate = Enum.reduce([book, grant], genesis("plain", "I0", ctx), &fold/2)
-    declare = gamma(["declare", "a", "steward", "k1"], gate, 0, ctx)
-
-    assert [%{pubkey: ^key, active: true}] = Map.values(Scf.state(gate).grants)
-    assert KeyFence.holder(grant) == nil
-    assert KeyFence.holdings(gate, chapter("a"), key) == []
-    assert KeyFence.conflicts(declare, gate) == []
   end
 
   test "the dispatcher table is the header's, one entry per atom, for every instance" do

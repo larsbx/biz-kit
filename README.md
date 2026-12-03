@@ -113,9 +113,14 @@ Chromium or Firefox: the session cookie is `Secure`, which they honour for
 `http://localhost`.
 
 * `setup` is safe to rerun. It never re-issues tokens. It renews a lapsed
-  accountant grant (`SCF_GRANT_DAYS`, default 365). It refuses a chapter
-  (`SCF_CHAPTER`, default `local`) that is governed by another key. Its
-  signing keys are `0600` files in `SCF_DATA_DIR/keys`.
+  accountant grant (`SCF_GRANT_DAYS`, default 365); the chapter key fence
+  refuses a grant, renewal included, on a key another holder or another
+  accountant id holds in the chapter (`key_not_separate`). `setup` then stops
+  with the chapter and the book in place: remove
+  `SCF_DATA_DIR/keys/scf_accountant.seed` and rerun it. One data directory
+  holds one accountant seed, so it serves one accountant id per chapter. It
+  refuses a chapter (`SCF_CHAPTER`, default `local`) that is governed by
+  another key. Its signing keys are `0600` files in `SCF_DATA_DIR/keys`.
 * The console offers the journal (with contrepassation), saisie d'écriture,
   balance générale, compte de résultat and bilan (with clôture), and the TVA
   position for the G50. Every écriture needs its pièce: the file is stored
