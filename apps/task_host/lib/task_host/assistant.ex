@@ -215,7 +215,11 @@ defmodule TaskHost.Assistant do
     do: MapSet.new(for %{"task_id" => id} <- tasks, is_binary(id), do: id)
 
   defp source_task_ids(%{"kind" => kind, "task" => %{"task_id" => id}})
-       when kind in ["approved_project_knowledge", "ledger_evidence_metadata", "task_due_date_proposal"] and
+       when kind in [
+              "approved_project_knowledge",
+              "ledger_evidence_metadata",
+              "task_due_date_proposal"
+            ] and
               is_binary(id),
        do: MapSet.new([id])
 

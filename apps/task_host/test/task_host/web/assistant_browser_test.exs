@@ -65,48 +65,53 @@ defmodule TaskHost.Web.AssistantBrowserTest do
         ~s|Prefill("Cancel it", "release", "cancel", "Duplicate of another task")])|
 
     agent =
-      Scripted.start([
-        {:ok,
-         %{
-           "stop_reason" => "tool_use",
-           "content" => [
-             %{
-               "type" => "tool_use",
-               "id" => "tu1",
-               "name" => "get_operations_view",
-               "input" => %{}
-             }
-           ]
-         }},
-        {:ok,
-         %{"stop_reason" => "end_turn", "content" => [%{"type" => "text", "text" => program}]}},
-        # The page's "Ask the assistant" on the late task.
-        {:ok,
-         %{
-           "stop_reason" => "end_turn",
-           "content" => [
-             %{"type" => "text", "text" => ~s|root = Reply([Text("It is a day late.")])|}
-           ]
-         }}
-      ] ++
-        Enum.flat_map(2..4, fn round ->
-          [
-            {:ok,
-             %{
-               "stop_reason" => "tool_use",
-               "content" => [
-                 %{
-                   "type" => "tool_use",
-                   "id" => "tu-#{round}",
-                   "name" => "get_operations_view",
-                   "input" => %{}
-                 }
-               ]
-             }},
-            {:ok,
-             %{"stop_reason" => "end_turn", "content" => [%{"type" => "text", "text" => program}]}}
-          ]
-        end))
+      Scripted.start(
+        [
+          {:ok,
+           %{
+             "stop_reason" => "tool_use",
+             "content" => [
+               %{
+                 "type" => "tool_use",
+                 "id" => "tu1",
+                 "name" => "get_operations_view",
+                 "input" => %{}
+               }
+             ]
+           }},
+          {:ok,
+           %{"stop_reason" => "end_turn", "content" => [%{"type" => "text", "text" => program}]}},
+          # The page's "Ask the assistant" on the late task.
+          {:ok,
+           %{
+             "stop_reason" => "end_turn",
+             "content" => [
+               %{"type" => "text", "text" => ~s|root = Reply([Text("It is a day late.")])|}
+             ]
+           }}
+        ] ++
+          Enum.flat_map(2..4, fn round ->
+            [
+              {:ok,
+               %{
+                 "stop_reason" => "tool_use",
+                 "content" => [
+                   %{
+                     "type" => "tool_use",
+                     "id" => "tu-#{round}",
+                     "name" => "get_operations_view",
+                     "input" => %{}
+                   }
+                 ]
+               }},
+              {:ok,
+               %{
+                 "stop_reason" => "end_turn",
+                 "content" => [%{"type" => "text", "text" => program}]
+               }}
+            ]
+          end)
+      )
 
     put!(:assistant, %{model: {Scripted, %{script: agent}}})
     base = serve!()
