@@ -44,7 +44,8 @@ doctrine — in **`offboarding_index.md`**, which owns that family.
   `seed_slip.html` → `interview_notes_template` → `interview_debrief_template`
 - Exit anytime: `revocation_ceremony_script` (terminal, honored on the spot)
 - Cadence: `recruitment_tracker_template` *(private dir, never committed)* ·
-  `weekly_status_template` · `field_faq`
+  `weekly_status_template` · `field_faq` · `coop_page_onboarding_payments`
+  *(public co-op page segment: joining + dues/payments, zero numbers until chartered)*
 - Closing the phase: `synthesis_day_checklist` → `fixtures_day_checklist`
   → gate(D) evaluation (the runbook, in `docs/`) → `field_closeout_checklist`
   *(both branches; hands a true gate to the D-build kickoff)*
