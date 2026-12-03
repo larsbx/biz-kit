@@ -1,7 +1,7 @@
 // The project page's side of an assistant prefill (see assistant-host.js):
 // taken once on load, only for this project and only while fresh. It fills
 // the text of the person's own prompt for that task and action; the command
-// is still decoded, shown and signed in the usual confirmation.
+// is still decoded, checked and signed when the person chooses it.
 import { PREFILL_KEY, PREFILL_TTL_MS, PREFILL_ACTIONS } from "./assistant-host.js";
 
 export function takePrefill(storage, scope, now) {
