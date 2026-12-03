@@ -130,9 +130,9 @@ class FixtureTest(unittest.TestCase):
         self.assertEqual(("key_fence_spec", "key_fence", "key_fence_control"),
                          tuple(fence["quint"][k] for k in ("spec", "main", "control")))
         # v1's subject, every key the gate binds, was always wider than the fence's holders: no
-        # KeyFence holder claims member keys, task grants, group-buy keys or interview consents, and
-        # #471 adds SCF accountant grants. The statement keeps v1's rule for the holders holder/1
-        # names, and the committed registry states it.
+        # KeyFence holder claims member keys, task grants, group-buy keys or interview consents. The
+        # migration's statement keeps v1's rule for the holders holder/1 named then; the committed
+        # registry's adds the SCF accountant grants it has held since (#471), and nothing else.
         stale, rule = V1["covered"]["coop_substrate"][1]["note"].split(": ", 1)
         subject, narrowed = fence["statement"].split(": ", 1)
         self.assertEqual(("A key the append gate binds is bound by no other holder in its chapter", rule),
@@ -141,8 +141,16 @@ class FixtureTest(unittest.TestCase):
                          "procurement route or an active procurement operator grant is bound by no other of these "
                          "holders in its chapter", subject)
         committed = lib.parse((ROOT / lib.REGISTRY).read_text(encoding="utf-8"))["obligations"]
-        self.assertEqual((migrate.STATEMENTS["coop_substrate.key_fence"],) * 2,
-                         (fence["statement"], committed["coop_substrate.key_fence"]["statement"]))
+        self.assertEqual(migrate.STATEMENTS["coop_substrate.key_fence"], fence["statement"])
+        self.assertEqual(
+            migrate.STATEMENTS["coop_substrate.key_fence"]
+            .replace("an active procurement route or an active procurement operator grant",
+                     "an active procurement route, an active procurement operator grant or an active SCF "
+                     "accountant grant")
+            .replace("and the procurement operators, who may share one key across cooperatives",
+                     "the procurement operators, who may share one key across cooperatives, and each SCF "
+                     "accountant, who may hold one key across the chapter's entities"),
+            committed["coop_substrate.key_fence"]["statement"])
         self.assertEqual(("additional", None), (fence["catalog_role"], fence.get("catalog_obligation_sha256")))
         self.assertEqual(("first_formal_obligation", lib.digest(RECORDS["coop_substrate"])),
                          (log["catalog_role"], log["catalog_obligation_sha256"]))

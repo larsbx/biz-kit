@@ -33,14 +33,15 @@ open BizKitVectors
 /-! ## P at ι₀ and ι₁
 
 The kernel compares string literals cheaply and builds strings slowly, so every token the specs
-return is a literal: a holder or slot with an atom is two tokens (`route c1`), never one built
-from both. -/
+return is a literal: a holder or slot with atoms is a token for its kind and one per atom (`route
+c1`, `accountant e1 a1`), never one built from them. -/
 
-abbrev PS := P.State String String String String String String String String String
-abbrev PE := P.Event String String String String String String String String String
+abbrev PS := P.State String String String String String String String String String String String
+abbrev PE := P.Event String String String String String String String String String String String
 
 /-- An instance of `P`'s atoms, each its own token. A dispatcher names the (tenant, key id) whose
-`DispatchDispatcherGrantedV1` the adapter builds for it. -/
+`DispatchDispatcherGrantedV1` the adapter builds for it; an entity an SCF book, open in both
+chapters from the adapter's genesis. -/
 structure Inst where
   name : String
   chapters : List String
@@ -52,17 +53,20 @@ structure Inst where
   dispatchers : List (String × String × String)
   coops : List String
   operators : List String
+  entities : List String
+  accountants : List String
 
-/-- ι₀: Quint's constants, with a third key. -/
+/-- ι₀: Quint's constants, with a third key, and two SCF entities with one accountant id. -/
 def i0 : Inst :=
   ⟨"I0", ["a", "b"], ["k1", "k2", "k3"], ["m1", "m2"], ["i1", "i2"], ["t1", "t2"], ["governance", "steward"],
-   [("x1", "t1", "x1"), ("x2", "t2", "x2")], ["c1", "c2"], ["o1"]⟩
+   [("x1", "t1", "x1"), ("x2", "t2", "x2")], ["c1", "c2"], ["o1"], ["e1", "e2"], ["a1"]⟩
 
 /-- ι₁: ι₀ with a fourth key, a second key id of tenant t1's dispatchers and a second operator id,
-which the code tells apart from ι₀'s and `P` does not. -/
+which the code tells apart from ι₀'s and `P` does not, and a second accountant id, which both tell
+apart. -/
 def i1 : Inst :=
   { i0 with name := "I1", keys := i0.keys ++ ["k4"], dispatchers := i0.dispatchers ++ [("x3", "t1", "x3")],
-            operators := ["o1", "o2"] }
+            operators := ["o1", "o2"], accountants := ["a1", "a2"] }
 
 def inst? (name : String) : Option Inst := [i0, i1].find? (·.name == name)
 
@@ -92,6 +96,7 @@ def eventToks : PE → List String
   | .dispatcher c k x => ["dispatcher", c, k, x]
   | .route c p k a => ["route", c, p, k, onOff a]
   | .operator c p o k a => ["operator", c, p, o, k, onOff a]
+  | .accountant c e a k b => ["accountant", c, e, a, k, onOff b]
   | .frame f => ["frame", frames.getD f "?"]
 
 /-- The event an instance's tokens name; every atom must be the instance's. -/
@@ -117,10 +122,15 @@ def decode (i : Inst) : List String → Option PE
     (onOff? a).bind fun b =>
       if i.chapters.contains c && i.coops.contains p && i.operators.contains o && i.keys.contains k then
         some (.operator c p o k b) else none
+  | ["accountant", c, e, a, k, on] =>
+    (onOff? on).bind fun b =>
+      if i.chapters.contains c && i.entities.contains e && i.accountants.contains a && i.keys.contains k then
+        some (.accountant c e a k b) else none
   | ["frame", f] => (frame? f).map .frame
   | _ => none
 
-/-- The instance's events but the frames, in canonical order: the coop link's probe alphabet. -/
+/-- The instance's events but the frames, in canonical order: the coop link's probe alphabet. The
+accountant grants come last, so every other event keeps its index. -/
 def events (i : Inst) : List PE :=
   (i.chapters.flatMap fun c => i.slots.flatMap fun s => i.keys.map (.declare c s ·)) ++
     (i.chapters.flatMap fun c => i.slots.map (.revokeRole c ·)) ++
@@ -131,7 +141,9 @@ def events (i : Inst) : List PE :=
     (i.chapters.flatMap fun c => i.keys.flatMap fun k => i.xs.map (.dispatcher c k ·)) ++
     (i.chapters.flatMap fun c => i.coops.flatMap fun p => i.keys.flatMap fun k => [true, false].map (.route c p k ·)) ++
     (i.chapters.flatMap fun c => i.coops.flatMap fun p => i.operators.flatMap fun o => i.keys.flatMap fun k =>
-      [true, false].map (.operator c p o k ·))
+      [true, false].map (.operator c p o k ·)) ++
+    (i.chapters.flatMap fun c => i.entities.flatMap fun e => i.accountants.flatMap fun a => i.keys.flatMap fun k =>
+      [true, false].map (.accountant c e a k ·))
 
 def frameEvents : List PE := [.frame 0, .frame 1]
 
@@ -189,18 +201,20 @@ def code : P.Verdict → String
   | .domain .deviceNotActive => "N"
   | .domain .grantKeyIdUsed => "I"
 
-def holderToks : P.Holder String String → List String
+def holderToks : P.Holder String String String → List String
   | .core => ["core"]
   | .dispatcher x => ["dispatcher", x]
   | .route p => ["route", p]
   | .operator => ["operator"]
+  | .accountant a => ["accountant", a]
 
-def slotToks : P.Slot String String → List String
+def slotToks : P.Slot String String String String → List String
   | .role => ["role"]
   | .grant => ["grant"]
   | .dispatcher x => ["dispatcher", x]
   | .route p => ["route", p]
   | .operator p => ["operator", p]
+  | .accountant e a => ["accountant", e, a]
 
 /-- `K`'s lines: `k <chapter> <key> <holder> <slot> fresh|seed`, the ghosts `d <chapter> <slot>`
 (deactivated) and `kx <chapter> <key>` (revoked role keys). -/
@@ -221,7 +235,7 @@ def renderR (σ : PS) : Lines :=
     σ.revoked.map fun (c, m, n) => ["x", "revoked", c, m, n]
 
 /-- Quint `PRE_FENCE` in `P`'s holders: chapter a's k1 is route c1's and an operator's of c1. -/
-def preFence : List (K.Bind String String (P.Holder String String) (P.Slot String String)) :=
+def preFence : List (K.Bind String String (P.Holder String String String) (P.Slot String String String String)) :=
   [⟨"a", "k1", .route "c1", .route "c1", false⟩, ⟨"a", "k1", .operator, .operator "c1", false⟩]
 
 def plain : PS := ⟨⟨[], [], []⟩, ⟨[], [], []⟩, []⟩
@@ -230,8 +244,8 @@ def seeded : PS := { plain with k := ⟨preFence, [], []⟩ }
 example : P.Init plain := ⟨by decide, by decide, rfl⟩
 example : P.Init seeded := ⟨by decide, by decide, rfl⟩
 
-/-- The coop link: `P` on every event `Procurement.live_check` and `Validity.check` judge, from
-both initial states, probed on every event but the frames. -/
+/-- The coop link: `P` on every event the Log's live checks and `Validity.check` judge, from both
+initial states, probed on every event but the frames. -/
 def coopSpec : VectorSpec where
   State := PS
   Event := PE
@@ -275,8 +289,14 @@ def restaurantSpec : VectorSpec where
 example : ∀ σ : PS, coopSpec.inv σ = [decide (K.Obligation σ.k), decide (R.Obligation σ.r)] := fun _ => rfl
 example : ∀ σ : PS, restaurantSpec.inv σ = [decide (K.Obligation σ.k), decide (R.Obligation σ.r)] := fun _ => rfl
 
-#guard (events i0).length == 156 && (events i1).length == 244
+#guard (events i0).length == 180 && (events i1).length == 308
 #guard [i0, i1].all fun i => (events i ++ frameEvents).all fun e => decode i (eventToks e) == some e
+-- An accountant event's atoms are the instance's: ι₀ has no chapter c, entity e3, id a2 or key k4;
+-- atoms keep their positions and the flag is on or off.
+#guard [["accountant", "c", "e1", "a1", "k1", "on"], ["accountant", "a", "e3", "a1", "k1", "on"],
+  ["accountant", "a", "e1", "a2", "k1", "on"], ["accountant", "a", "e1", "a1", "k4", "on"],
+  ["accountant", "a", "a1", "e1", "k1", "on"], ["accountant", "a", "e1", "a1", "k1", "of"]].all
+  fun t => (decode i0 t).isNone
 
 /-! ## The generator (compiled; `formal_vectors gen`)
 
@@ -297,13 +317,31 @@ def walk (choices : PS → List PE) (g : Bool) : Nat → PS → StdGen → List 
 def after (g : Bool) (σ : PS) (es : List PE) : PS := es.foldl (fun σ e => (P.pstep g σ e).2) σ
 
 /-- Claims the code tells apart by an atom of ι₁ and `P` does not, or the converse: one chapter's
-two operator ids on one key, or two key ids of one tenant's dispatchers on one key. -/
+two operator ids on one key, or two key ids of one tenant's dispatchers on one key; and two active
+accountant grants on one key, of one accountant id in two entities (one holder) or of two ids in
+one entity (two holders). -/
 def twins (i : Inst) : List (PE × PE) :=
   i.chapters.flatMap fun c => i.keys.flatMap fun k =>
     (i.operators.flatMap fun o => i.operators.flatMap fun o' => i.coops.flatMap fun p => i.coops.filterMap fun p' =>
       if o != o' then some (.operator c p o k true, .operator c p' o' k true) else none) ++
     (i.dispatchers.flatMap fun (x, t, _) => i.dispatchers.filterMap fun (x', t', _) =>
-      if x != x' && t == t' then some (.dispatcher c k x, .dispatcher c k x') else none)
+      if x != x' && t == t' then some (.dispatcher c k x, .dispatcher c k x') else none) ++
+    (i.accountants.flatMap fun a => (i.entities.zip i.entities.tail).map fun (e, e') =>
+      (.accountant c e a k true, .accountant c e' a k true)) ++
+    ((i.accountants.zip i.accountants.tail).flatMap fun (a, a') => i.entities.map fun e =>
+      (.accountant c e a k true, .accountant c e a' k true))
+
+-- ι₁'s 112 twins are distinct and hold 32 accountant pairs, each two active grants on one chapter's
+-- key: 16 of one id in two entities, 16 of two ids in one entity. This pins the list only: that
+-- the ι₁ walks draw from it (`paired`), the coop adapter's test (key_fence_vectors_test.exs) pins
+-- by counting the ι₁ vectors that hold each shape, which random walks hold a few of as well.
+#guard
+  let acct := (twins i1).filterMap fun
+    | (.accountant c e a k true, .accountant c' e' a' k' true) =>
+      if c == c' && k == k' then some (e != e', a != a') else none
+    | _ => none
+  (twins i1).length == 112 && (twins i1).eraseDups.length == 112 && acct.length == 32 &&
+    acct.count (true, false) == 16 && acct.count (false, true) == 16
 
 /-- A part of a link's file: `count` walks of `len` events at `inst`, from the link's initial states
 in turn, after `pre` unfenced events. `probes` walks, every `count / probes`-th, each probe the
@@ -588,8 +626,9 @@ def kLeanAction (a : KA) : String :=
   " ".intercalate (s!"BizKitKeyFence.K.Action.{name}" :: args)
 
 /-- A holder or slot of `P` as Quint names it: a dispatcher by its tenant and key id (the
-instance tables), a route and an operator slot by the cooperative. -/
-def kPlace : P.Slot String String → Except String String
+instance tables), a route and an operator slot by the cooperative, an accountant's slot by its
+entity and accountant id and its holder by the id. -/
+def kPlace : P.Slot String String String String → Except String String
   | .role => pure "role"
   | .grant => pure "grant"
   | .dispatcher x => match Conformance.i1.dispatchers.find? (·.1 == x) with
@@ -597,20 +636,31 @@ def kPlace : P.Slot String String → Except String String
     | none => throw s!"no instance names the dispatcher {x}"
   | .route p => pure s!"route:{p}"
   | .operator p => pure s!"operator:{p}"
+  | .accountant e a => pure s!"accountant:{e}:{a}"
 
-def kHolder : P.Holder String String → Except String String
+def kHolder : P.Holder String String String → Except String String
   | .core => pure "core"
   | .dispatcher x => kPlace (.dispatcher x)
   | .route p => kPlace (.route p)
   | .operator => pure "operator"
+  | .accountant a => pure s!"accountant:{a}"
+
+-- The accountant's strings, pinned without `P`: a `#guard` here or in `kVectorEdges`'s pin that
+-- applied `P.kproj` to an accountant event would turn a Lean mutant of that projection into a
+-- runner error of the kernel link (this module is in its import closure), not a kill. The kernel
+-- check and S1 check the projection on the committed vectors' accountant events instead.
+#guard match kPlace (.accountant "e1" "a1"), kPlace (.accountant "e2" "a1"), kHolder (.accountant "a1") with
+  | .ok s, .ok s', .ok h => s == "accountant:e1:a1" && s' == "accountant:e2:a1" && h == "accountant:a1"
+  | _, _, _ => false
 
 /-- `P`'s `K` component as the codec's state. -/
-def kOfP (σ : P.KS String String String String) : Except String KS := do
+def kOfP (σ : P.KS String String String String String String) : Except String KS := do
   let binds ← σ.binds.mapM fun b => return ⟨b.chapter, b.key, ← kHolder b.holder, ← kPlace b.slot, b.fresh⟩
   let deactivated ← σ.deactivated.mapM fun (c, s) => return (c, ← kPlace s)
   return ⟨binds, deactivated, σ.revoked⟩
 
-def kActOfP : K.Action String String (P.Holder String String) (P.Slot String String) → Except String KA
+def kActOfP : K.Action String String (P.Holder String String String) (P.Slot String String String String) →
+    Except String KA
   | .bind c k h s => return .bind c k (← kHolder h) (← kPlace s)
   | .revokeRole c k => pure (.revokeRole c k)
   | .deactivate c s => return .deactivate c (← kPlace s)

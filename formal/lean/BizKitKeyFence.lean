@@ -11,9 +11,10 @@ up to set equality, `forall`/`exists` are bounded `∀ x ∈ l`/`∃ x ∈ l`, a
   holder binds a key in a chapter.
 * `R` transliterates Quint `restaurant_key_fence_spec` (formal/quint/obligations/restaurant_core.qnt):
   RestaurantCore's relation between grants, which carry key ids, and declared role keys.
-* `P` is the fence the append gate implements on its holders' key events
-  (`Procurement.live_check`, then `Validity.check`, folded by `AdmissionGate.handle_event`; the
-  Log's other live checks are `:ok` on them): a domain refusal first, then RestaurantCore's most
+* `P` is the fence the append gate implements on its holders' key events, SCF accountant grants
+  included (the Log's live checks `Procurement.live_check`, `Scf.live_check` and
+  `GroupBuys.live_check`, then `Validity.check`, folded by `AdmissionGate.handle_event`; the live
+  checks' own refusals are not modelled): a domain refusal first, then RestaurantCore's most
   decisive rule, then `:holder_key_reuse`; frame events are envelopes the fence does not read.
   Every `P` step is a `K` step or stutter and an `R` step or stutter (`reachable_proj`), so both
   Quint obligations hold on every state the fenced gate reaches.
@@ -688,26 +689,33 @@ end R
 /-! ## P — the fence the append gate implements on its holders' key events
 
 Events are shaped like the envelopes `CoopSubstrate.KeyFence` judges, with the key ids, operator
-ids and envelope types it reads. `pstep` decides as `Procurement.live_check` then `Validity.check`
-do (the Log's other live checks, `Scf.live_check` and `GroupBuys.live_check`, are `:ok` on these
-events): a domain refusal first (`type_check`, `admit/3`), then RestaurantCore's most decisive
+ids, SCF entities and accountant ids and envelope types it reads. `pstep` decides as the Log's live
+checks (`Procurement.live_check`, `Scf.live_check`, `GroupBuys.live_check`) then `Validity.check`
+do, the live checks' own refusals aside (a stale version, an expiry, an SCF book not open: none
+is modelled): a domain refusal first (`type_check`, `admit/3`), then RestaurantCore's most decisive
 rule (`RestaurantCore.Admission.check/2` for grants, `role_key_conflicts/3` for role keys), then
-`:holder_key_reuse`. A refused event does not fold; `guarded = false` (an appender without the
-fence, or history before it) keeps the domain refusals and drops the fence. -/
+`:holder_key_reuse`. An active accountant grant binds its key for its accountant id in its
+entity's slot, and an inactive one deactivates the slot, as a procurement version does. A refused
+event does not fold; `guarded = false` (an appender without the fence, or history before it) keeps
+the domain refusals and drops the fence. -/
 
 namespace P
 
-inductive Holder (X Pc : Type) where
-  | core | dispatcher (x : X) | route (p : Pc) | operator
+/-- `accountant a`: an SCF accountant id: one holder in every entity of the chapter, so the id may
+hold one key across the chapter's entities. -/
+inductive Holder (X Pc A : Type) where
+  | core | dispatcher (x : X) | route (p : Pc) | operator | accountant (a : A)
   deriving DecidableEq, Repr
 
-inductive Slot (X Pc : Type) where
-  | role | grant | dispatcher (x : X) | route (p : Pc) | operator (p : Pc)
+/-- `accountant e a`: accountant `a`'s grant in entity `e`. -/
+inductive Slot (X Pc E A : Type) where
+  | role | grant | dispatcher (x : X) | route (p : Pc) | operator (p : Pc) | accountant (e : E) (a : A)
   deriving DecidableEq, Repr
 
 /-- A dispatcher `x` names a (tenant, key id) of the instance; a cooperative `p` a route and an
-operator slot; `o` an operator id; a frame event is an envelope type the fence does not read. -/
-inductive Event (C Key M I T Sl X Pc O : Type) where
+operator slot; `o` an operator id; an SCF entity `e` and accountant id `a` an accountant grant
+(`ScfAccountantGrantedV1`); a frame event is an envelope type the fence does not read. -/
+inductive Event (C Key M I T Sl X Pc O E A : Type) where
   | declare (c : C) (s : Sl) (k : Key)
   | revokeRole (c : C) (s : Sl)
   | device (c : C) (m : M) (i : I) (k : Key)
@@ -716,10 +724,11 @@ inductive Event (C Key M I T Sl X Pc O : Type) where
   | dispatcher (c : C) (k : Key) (x : X)
   | route (c : C) (p : Pc) (k : Key) (active : Bool)
   | operator (c : C) (p : Pc) (o : O) (k : Key) (active : Bool)
+  | accountant (c : C) (e : E) (a : A) (k : Key) (active : Bool)
   | frame (f : Nat)
   deriving DecidableEq, Repr
 
-def Event.isFrame {C Key M I T Sl X Pc O : Type} : Event C Key M I T Sl X Pc O → Bool
+def Event.isFrame {C Key M I T Sl X Pc O E A : Type} : Event C Key M I T Sl X Pc O E A → Bool
   | .frame _ => true
   | _ => false
 
@@ -741,14 +750,15 @@ inductive Verdict where
   | frame
   deriving DecidableEq, Repr
 
-variable {C Key M I T Sl X Pc O : Type} [DecidableEq C] [DecidableEq Key] [DecidableEq M] [DecidableEq I]
-  [DecidableEq T] [DecidableEq Sl] [DecidableEq X] [DecidableEq Pc] [DecidableEq O] [Inhabited T]
+variable {C Key M I T Sl X Pc O E A : Type} [DecidableEq C] [DecidableEq Key] [DecidableEq M] [DecidableEq I]
+  [DecidableEq T] [DecidableEq Sl] [DecidableEq X] [DecidableEq Pc] [DecidableEq O] [DecidableEq E]
+  [DecidableEq A] [Inhabited T]
 
-abbrev KS (C Key X Pc : Type) := K.State C Key (Holder X Pc) (Slot X Pc)
+abbrev KS (C Key X Pc E A : Type) := K.State C Key (Holder X Pc A) (Slot X Pc E A)
 abbrev RS (C M I Key T Sl : Type) := R.State C M I Key T Sl
 
-structure State (C Key M I T Sl X Pc O : Type) where
-  k : KS C Key X Pc
+structure State (C Key M I T Sl X Pc O E A : Type) where
+  k : KS C Key X Pc E A
   r : RS C M I Key T Sl
   /-- Ghost: the revoked grants, as `(chapter, merchant, key id)`; both models keep revoked
   grants, and only the domain refusal of a second revocation asks. -/
@@ -769,8 +779,8 @@ instance (σ : RS C M I Key T Sl) (c s k) : Decidable (OtherSlot σ c s k) := by
 /-- The `K` action an event is, `none` for a `K` stutter. Revoking one of two slots that declare
 one key leaves its role binding: `K` forgets every role binding of a key, the code one
 declaration. -/
-def kproj (σ : State C Key M I T Sl X Pc O) : Event C Key M I T Sl X Pc O →
-    Option (K.Action C Key (Holder X Pc) (Slot X Pc))
+def kproj (σ : State C Key M I T Sl X Pc O E A) : Event C Key M I T Sl X Pc O E A →
+    Option (K.Action C Key (Holder X Pc A) (Slot X Pc E A))
   | .declare c _ k => some (.bind c k .core .role)
   | .revokeRole c s =>
     match slotKey σ.r c s with
@@ -785,10 +795,13 @@ def kproj (σ : State C Key M I T Sl X Pc O) : Event C Key M I T Sl X Pc O →
   | .operator c p _ k true => some (.bind c k .operator (.operator p))
   | .operator c p _ _ false =>
     if K.SlotBound σ.k c (.operator p) then some (.deactivate c (.operator p)) else none
+  | .accountant c e a k true => some (.bind c k (.accountant a) (.accountant e a))
+  | .accountant c e a _ false =>
+    if K.SlotBound σ.k c (.accountant e a) then some (.deactivate c (.accountant e a)) else none
   | .frame _ => none
 
 /-- The `R` action an event is, `none` for an `R` stutter. -/
-def rproj : Event C Key M I T Sl X Pc O → Option (R.Action C M I Key T Sl)
+def rproj : Event C Key M I T Sl X Pc O E A → Option (R.Action C M I Key T Sl)
   | .declare c s k => some (.declareRole c s k)
   | .revokeRole c s => some (.revokeRole c s)
   | .device c m i k => some (.grant c m i k false default)
@@ -796,14 +809,14 @@ def rproj : Event C Key M I T Sl X Pc O → Option (R.Action C M I Key T Sl)
   | _ => none
 
 /-- A dispatcher `x` of `c` is granted (dispatchers are never revoked). -/
-def DispatcherGranted (σ : KS C Key X Pc) (c : C) (x : X) : Prop :=
+def DispatcherGranted (σ : KS C Key X Pc E A) (c : C) (x : X) : Prop :=
   ∃ b ∈ σ.binds, b.chapter = c ∧ b.holder = .dispatcher x
 
-instance (σ : KS C Key X Pc) (c x) : Decidable (DispatcherGranted σ c x) := by
+instance (σ : KS C Key X Pc E A) (c x) : Decidable (DispatcherGranted σ c x) := by
   unfold DispatcherGranted; infer_instance
 
 /-- The domain refusals of key events, decided before the fence. -/
-def domain (σ : State C Key M I T Sl X Pc O) : Event C Key M I T Sl X Pc O → Option Domain
+def domain (σ : State C Key M I T Sl X Pc O E A) : Event C Key M I T Sl X Pc O E A → Option Domain
   | .declare c s _ => if R.SlotUsed σ.r c s then some .roleKeyAlreadyDeclared else none
   | .revokeRole c s => if R.SlotUsed σ.r c s then none else some .unknownRoleKey
   | .device c m i _ => if R.IdUsed σ.r c m i then some .grantKeyIdUsed else none
@@ -820,7 +833,7 @@ def firstRule : List (Bool × Rule) → Option Rule
 
 /-- RestaurantCore's most decisive rule against a claim on `k` in `c` (`key_conflicts/2` and
 `role_key_conflicts/3`, sorted by rank); `none` for an event it does not judge. -/
-def rrule (σ : RS C M I Key T Sl) : Event C Key M I T Sl X Pc O → Option Rule
+def rrule (σ : RS C M I Key T Sl) : Event C Key M I T Sl X Pc O E A → Option Rule
   | .declare c _ k =>
     firstRule [(decide (∃ h ∈ R.held σ c k, h.dispatch = false), .deviceRole),
                (decide (∃ h ∈ R.held σ c k, h.dispatch = true), .dispatchRole)]
@@ -836,35 +849,35 @@ def rrule (σ : RS C M I Key T Sl) : Event C Key M I T Sl X Pc O → Option Rule
                (decide (∃ h ∈ R.held σ c k, h.merchant = m), .merchantReuse)]
   | _ => none
 
-def kstep (g : Bool) (σ : State C Key M I T Sl X Pc O) (e : Event C Key M I T Sl X Pc O) :
-    KS C Key X Pc :=
+def kstep (g : Bool) (σ : State C Key M I T Sl X Pc O E A) (e : Event C Key M I T Sl X Pc O E A) :
+    KS C Key X Pc E A :=
   match kproj σ e with
   | some a => (K.step g .role σ.k a).getD σ.k
   | none => σ.k
 
-def rstep (g : Bool) (σ : State C Key M I T Sl X Pc O) (e : Event C Key M I T Sl X Pc O) :
+def rstep (g : Bool) (σ : State C Key M I T Sl X Pc O E A) (e : Event C Key M I T Sl X Pc O E A) :
     RS C M I Key T Sl :=
   match rproj e with
   | some a => (R.step g σ.r a).getD σ.r
   | none => σ.r
 
 /-- The fenced `K` model refuses the event's `K` action. -/
-def kRefuses (σ : State C Key M I T Sl X Pc O) (e : Event C Key M I T Sl X Pc O) : Bool :=
+def kRefuses (σ : State C Key M I T Sl X Pc O E A) (e : Event C Key M I T Sl X Pc O E A) : Bool :=
   match kproj σ e with
   | some a => (K.step true .role σ.k a).isNone
   | none => false
 
 /-- The fold of an admitted event. -/
-def apply (g : Bool) (σ : State C Key M I T Sl X Pc O) (e : Event C Key M I T Sl X Pc O) :
-    State C Key M I T Sl X Pc O :=
+def apply (g : Bool) (σ : State C Key M I T Sl X Pc O E A) (e : Event C Key M I T Sl X Pc O E A) :
+    State C Key M I T Sl X Pc O E A :=
   { k := kstep g σ e, r := rstep g σ e,
     revoked := match e with
       | .revokeGrant c m i => σ.revoked.insert (c, m, i)
       | _ => σ.revoked }
 
 /-- One append-gate decision and the state after it. -/
-def pstep (g : Bool) (σ : State C Key M I T Sl X Pc O) (e : Event C Key M I T Sl X Pc O) :
-    Verdict × State C Key M I T Sl X Pc O :=
+def pstep (g : Bool) (σ : State C Key M I T Sl X Pc O E A) (e : Event C Key M I T Sl X Pc O E A) :
+    Verdict × State C Key M I T Sl X Pc O E A :=
   if e.isFrame then (.frame, σ) else
   match domain σ e with
   | some d => (.domain d, σ)
@@ -873,14 +886,14 @@ def pstep (g : Bool) (σ : State C Key M I T Sl X Pc O) (e : Event C Key M I T S
     | some r => (.fence r, σ)
     | none => if g ∧ kRefuses σ e then (.fence .holderReuse, σ) else (.ok, apply g σ e)
 
-def Init (σ : State C Key M I T Sl X Pc O) : Prop := K.Init σ.k ∧ R.Init σ.r ∧ σ.revoked = []
+def Init (σ : State C Key M I T Sl X Pc O E A) : Prop := K.Init σ.k ∧ R.Init σ.r ∧ σ.revoked = []
 
-inductive Reachable (g : Bool) : State C Key M I T Sl X Pc O → Prop
+inductive Reachable (g : Bool) : State C Key M I T Sl X Pc O E A → Prop
   | init {σ} : Init σ → Reachable g σ
   | step {σ e} : Reachable g σ → Reachable g (pstep g σ e).2
 
 /-- A refused event, and a frame event, leave the state unchanged. -/
-theorem refused_stutters (g : Bool) (σ : State C Key M I T Sl X Pc O) (e : Event C Key M I T Sl X Pc O) :
+theorem refused_stutters (g : Bool) (σ : State C Key M I T Sl X Pc O E A) (e : Event C Key M I T Sl X Pc O E A) :
     (pstep g σ e).1 ≠ .ok → (pstep g σ e).2 = σ := by
   unfold pstep
   split
@@ -893,11 +906,11 @@ theorem refused_stutters (g : Bool) (σ : State C Key M I T Sl X Pc O) (e : Even
         · intro; rfl
         · intro h; exact absurd rfl h
 
-theorem frame_stutters (g : Bool) (σ : State C Key M I T Sl X Pc O) (f : Nat) :
+theorem frame_stutters (g : Bool) (σ : State C Key M I T Sl X Pc O E A) (f : Nat) :
     pstep g σ (.frame f) = (.frame, σ) := by
   simp [pstep, Event.isFrame]
 
-theorem kstep_is_step (g : Bool) (σ : State C Key M I T Sl X Pc O) (e : Event C Key M I T Sl X Pc O) :
+theorem kstep_is_step (g : Bool) (σ : State C Key M I T Sl X Pc O E A) (e : Event C Key M I T Sl X Pc O E A) :
     kstep g σ e = σ.k ∨ ∃ a, K.step g .role σ.k a = some (kstep g σ e) := by
   unfold kstep
   split
@@ -907,7 +920,7 @@ theorem kstep_is_step (g : Bool) (σ : State C Key M I T Sl X Pc O) (e : Event C
     | some σ' => exact .inr ⟨a, by simp [h]⟩
   · exact .inl rfl
 
-theorem rstep_is_step (g : Bool) (σ : State C Key M I T Sl X Pc O) (e : Event C Key M I T Sl X Pc O) :
+theorem rstep_is_step (g : Bool) (σ : State C Key M I T Sl X Pc O E A) (e : Event C Key M I T Sl X Pc O E A) :
     rstep g σ e = σ.r ∨ ∃ a, R.step g σ.r a = some (rstep g σ e) := by
   unfold rstep
   split
@@ -918,7 +931,7 @@ theorem rstep_is_step (g : Bool) (σ : State C Key M I T Sl X Pc O) (e : Event C
   · exact .inl rfl
 
 /-- Every product step is a `K` step or stutter and an `R` step or stutter. -/
-theorem reachable_proj {g : Bool} {σ : State C Key M I T Sl X Pc O} (h : Reachable g σ) :
+theorem reachable_proj {g : Bool} {σ : State C Key M I T Sl X Pc O E A} (h : Reachable g σ) :
     K.Reachable g .role σ.k ∧ R.Reachable g σ.r := by
   induction h with
   | init hi => exact ⟨.init hi.1, .init hi.2.1⟩
@@ -947,11 +960,11 @@ theorem reachable_proj {g : Bool} {σ : State C Key M I T Sl X Pc O} (h : Reacha
 
 /-- **The pilot obligation, unbounded**: every state the fenced append gate reaches satisfies
 `key_fence`'s obligation. -/
-theorem reachable_key_fence {σ : State C Key M I T Sl X Pc O} (h : Reachable true σ) : K.Obligation σ.k :=
+theorem reachable_key_fence {σ : State C Key M I T Sl X Pc O E A} (h : Reachable true σ) : K.Obligation σ.k :=
   K.reachable_obligation .role (reachable_proj h).1
 
 /-- … and `restaurant_key_fence`'s. -/
-theorem reachable_restaurant_key_fence {σ : State C Key M I T Sl X Pc O} (h : Reachable true σ) :
+theorem reachable_restaurant_key_fence {σ : State C Key M I T Sl X Pc O E A} (h : Reachable true σ) :
     R.Obligation σ.r :=
   R.reachable_obligation (reachable_proj h).2
 
@@ -969,7 +982,7 @@ section
 variable (σ : RS C M I Key T Sl) (c : C) (m : M) (i : I) (k : Key) (t : T) (s : Sl)
 
 theorem rrule_declare :
-    rrule σ (.declare c s k : Event C Key M I T Sl X Pc O) = none ↔ ¬ R.GrantHolds σ c k := by
+    rrule σ (.declare c s k : Event C Key M I T Sl X Pc O E A) = none ↔ ¬ R.GrantHolds σ c k := by
   simp only [rrule, firstRule_none, List.mem_cons, List.mem_nil_iff, or_false, forall_eq_or_imp, forall_eq,
     decide_eq_false_iff_not]
   constructor
@@ -984,7 +997,7 @@ theorem rrule_declare :
     exact ⟨fun ⟨h, hm, _⟩ => hnil h hm, fun ⟨h, hm, _⟩ => hnil h hm⟩
 
 theorem rrule_device :
-    rrule σ (.device c m i k : Event C Key M I T Sl X Pc O) = none ↔
+    rrule σ (.device c m i k : Event C Key M I T Sl X Pc O E A) = none ↔
       (R.Apart σ c k false t ∧ R.Once σ c k m) := by
   simp only [rrule, firstRule_none, List.mem_cons, List.mem_nil_iff, or_false, forall_eq_or_imp, forall_eq,
     decide_eq_false_iff_not, R.Apart, R.Side, R.Once, Bool.false_eq_true, ite_false]
@@ -1000,7 +1013,7 @@ theorem rrule_device :
     simp [hd] at this
 
 theorem rrule_dispatch :
-    rrule σ (.dispatch c m i k t : Event C Key M I T Sl X Pc O) = none ↔
+    rrule σ (.dispatch c m i k t : Event C Key M I T Sl X Pc O E A) = none ↔
       (R.Apart σ c k true t ∧ R.Once σ c k m) := by
   simp only [rrule, firstRule_none, List.mem_cons, List.mem_nil_iff, or_false, forall_eq_or_imp, forall_eq,
     decide_eq_false_iff_not, R.Apart, R.Side, R.Once, ite_true]
@@ -1020,7 +1033,7 @@ theorem rrule_dispatch :
 
 end
 
-theorem rrule_none_iff (σ : State C Key M I T Sl X Pc O) (e : Event C Key M I T Sl X Pc O)
+theorem rrule_none_iff (σ : State C Key M I T Sl X Pc O E A) (e : Event C Key M I T Sl X Pc O E A)
     (a : R.Action C M I Key T Sl) (hd : domain σ e = none) (ha : rproj e = some a) :
     rrule σ.r e = none ↔ (R.step true σ.r a).isSome := by
   cases e with
@@ -1043,16 +1056,16 @@ theorem rrule_none_iff (σ : State C Key M I T Sl X Pc O) (e : Event C Key M I T
     have hu : ¬ R.IdUsed σ.r c m i := by simp only [domain] at hd; split at hd <;> simp_all
     rw [rrule_dispatch]
     by_cases hg : R.Apart σ.r c k true t ∧ R.Once σ.r c k m <;> simp [R.step, hu, hg]
-  | revokeGrant | dispatcher | route | operator | frame => simp [rproj] at ha
+  | revokeGrant | dispatcher | route | operator | accountant | frame => simp [rproj] at ha
 
-theorem rrule_none_of_rproj_none (σ : RS C M I Key T Sl) (e : Event C Key M I T Sl X Pc O)
+theorem rrule_none_of_rproj_none (σ : RS C M I Key T Sl) (e : Event C Key M I T Sl X Pc O E A)
     (h : rproj e = none) : rrule σ e = none := by
   cases e <;> simp_all [rproj, rrule]
 
 /-- **Exact composition**: the fenced gate admits an event iff it is no frame event, no domain
 rule refuses it, and its `R` and `K` actions are enabled in the fenced Quint-transliterated
 models. -/
-theorem ok_iff (σ : State C Key M I T Sl X Pc O) (e : Event C Key M I T Sl X Pc O) :
+theorem ok_iff (σ : State C Key M I T Sl X Pc O E A) (e : Event C Key M I T Sl X Pc O E A) :
     (pstep true σ e).1 = .ok ↔
       e.isFrame = false ∧ domain σ e = none ∧
       (∀ a, rproj e = some a → (R.step true σ.r a).isSome) ∧

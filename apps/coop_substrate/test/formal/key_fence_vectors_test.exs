@@ -30,9 +30,8 @@ defmodule CoopSubstrate.Formal.KeyFenceVectorsTest do
   folds as P, rule by rule. Not: other histories, envelopes outside γ's image, the live
   checks' refusals (γ never produces them), the Log's path beyond `Validity.check/2`,
   signatures, keys bound by event types the fence does not hold (`@unfenced`: member keys,
-  task grants, group-buy keys, interview consents), SCF accountant grants (the fence holds
-  their keys; no vector holds an SCF event, and the tests of the SCF clauses pin γ, α_ev, α,
-  genesis and the judge on them).
+  task grants, group-buy keys, interview consents), an expired SCF accountant grant (each
+  one γ builds expires an hour after the injected clock).
   """
   use ExUnit.Case, async: true
 
@@ -173,10 +172,140 @@ defmodule CoopSubstrate.Formal.KeyFenceVectorsTest do
     assert Enum.sort(named) == Enum.sort(Map.keys(@dispatchers))
   end
 
-  # The adapter's SCF clauses, which no committed vector reaches yet. run.py runs this file
-  # whole, and a failure here carries no driver tag; so these fold without judging, and
-  # judge only events a live check refuses first, or whose verdict no E-SCF mutant of
-  # formal/mutants/coop_substrate.key_fence.json moves.
+  # The walks draw accountant claims at random: this pins that the committed file holds, on
+  # fenced steps, the patterns that kill the SCF code mutants of
+  # formal/mutants/coop_substrate.key_fence.json. Each step is read with the model state before
+  # it (`binds`: the final state with the later steps' deltas undone) and each accountant
+  # slot's current key and flag (`rows`: the accountant grants admitted before it).
+  test "the committed coop vectors hold fenced accountant claims, admitted and refused, at both instances" do
+    steps = fenced_steps(FormalVectors.read!(@vectors))
+    at = &(steps |> Enum.filter(&1) |> Enum.map(fn step -> step.instance end) |> Enum.uniq())
+    on = &match?(%{event: ["accountant", _, _, _, _, "on"]}, &1)
+    ok = &(&1.verdict == ["ok"])
+    refused = &(&1.verdict == ["fence", "holder_key_reuse"])
+
+    assert Enum.sort(at.(&(on.(&1) and ok.(&1)))) == ~w(I0 I1)
+    assert Enum.sort(at.(&(on.(&1) and refused.(&1)))) == ~w(I0 I1)
+    assert at.(&match?(%{event: ["accountant", _, _, _, _, "off"], verdict: ["ok"]}, &1)) != []
+    # Another holder refused against an accountant.
+    assert at.(&(refused.(&1) and not on.(&1) and others(&1, :accountants) != [])) != []
+    # E-SCF-1: an accountant refused by other accountant ids alone.
+    assert at.(&(on.(&1) and refused.(&1) and others(&1, :all) == others(&1, :accountants))) != []
+    # E-SCF-2: an accountant admitted on a key it holds for another entity.
+    assert at.(&(on.(&1) and ok.(&1) and own_elsewhere?(&1))) != []
+    # E-SCF-6: refused by accountants alone, none of whose current versions is active on the
+    # key (each rotated away or gone off): a fence of the current rows admits it.
+    assert at.(&(refused.(&1) and stale_only?(&1))) != []
+    # E-SCF-7: admitted on a key an accountant of another holder holds in the other chapter:
+    # a fence blind to the chapter refuses it.
+    assert at.(&(ok.(&1) and others(&1, :other_chapter) != [])) != []
+    # The ι₁ walks each take a pair of `twins i1` (BizKitKeyFenceVectors.lean), whose #guard
+    # pins only the list: two active grants on one chapter's key, of one id in two entities or
+    # of two ids in one entity. Of the 150 ι₁ vectors, 23 and 29 hold each; walks without
+    # the accountant pairs hold 2 and 1.
+    assert twinned(steps, :entities) >= 15
+    assert twinned(steps, :ids) >= 15
+  end
+
+  defp fenced_steps(file) do
+    for %{mode: "guarded"} = vector <- file.vectors,
+        {step, before, rows} <- walk(vector),
+        step.fenced do
+      Map.merge(step, %{
+        vector: vector.id,
+        instance: vector.instance,
+        claim: claim(step.event),
+        binds: binds(before),
+        rows: rows
+      })
+    end
+  end
+
+  defp walk(vector) do
+    {befores, _} =
+      vector.steps
+      |> Enum.reverse()
+      |> Enum.map_reduce(MapSet.new(vector.state), fn step, state ->
+        before =
+          state
+          |> MapSet.difference(MapSet.new(step.added))
+          |> MapSet.union(MapSet.new(step.removed))
+
+        {before, before}
+      end)
+
+    {rows, _} = Enum.map_reduce(vector.steps, %{}, &{&2, row(&1, &2)})
+    Enum.zip([vector.steps, Enum.reverse(befores), rows])
+  end
+
+  defp row(%{event: ["accountant", c, e, a, k, on], verdict: ["ok"]}, rows),
+    do: Map.put(rows, {c, e, a}, {k, on})
+
+  defp row(_step, rows), do: rows
+
+  # A claim's chapter, key and holder, as the state's `k` lines name them; nil for none.
+  defp claim(["declare", c, _s, k]), do: {c, k, ["core"]}
+  defp claim(["device", c, _m, _i, k]), do: {c, k, ["core"]}
+  defp claim(["dispatch", c, _m, _i, k, _t]), do: {c, k, ["core"]}
+  defp claim(["dispatcher", c, k, x]), do: {c, k, ["dispatcher", x]}
+  defp claim(["route", c, p, k, "on"]), do: {c, k, ["route", p]}
+  defp claim(["operator", c, _p, _o, k, "on"]), do: {c, k, ["operator"]}
+  defp claim(["accountant", c, _e, a, k, "on"]), do: {c, k, ["accountant", a]}
+  defp claim(_event), do: nil
+
+  # The `k` lines as {chapter, key, holder, accountant slot or nil}.
+  defp binds(state) do
+    for ["k", c, k | rest] <- state do
+      case rest do
+        ["accountant", a, "accountant", e, a, _] -> {c, k, ["accountant", a], {c, e, a}}
+        [h, x | _] when h in ~w(dispatcher route) -> {c, k, [h, x], nil}
+        [h | _] -> {c, k, [h], nil}
+      end
+    end
+  end
+
+  # The binds of the claim's key that another holder holds: in its chapter (`:all`), the
+  # accountants' among them, or the accountants' in the other chapter.
+  defp others(%{claim: nil}, _which), do: []
+
+  defp others(%{claim: {c, k, holder}, binds: binds}, which) do
+    for {bc, ^k, other, _slot} = bind <- binds,
+        other != holder,
+        if(which == :other_chapter, do: bc != c, else: bc == c),
+        which == :all or match?(["accountant", _], other),
+        do: bind
+  end
+
+  defp own_elsewhere?(%{event: ["accountant", c, e, a, k, _], binds: binds}),
+    do: Enum.any?(binds, &match?({^c, ^k, ["accountant", ^a], {_, other, _}} when other != e, &1))
+
+  defp stale_only?(%{claim: {_c, k, _holder}, rows: rows} = step) do
+    others = others(step, :all)
+
+    others != [] and others == others(step, :accountants) and
+      Enum.all?(others, fn {_, _, _, slot} -> rows[slot] != {k, "on"} end)
+  end
+
+  defp stale_only?(_step), do: false
+
+  # The ι₁ vectors with two active accountant claims on one chapter's key, of one id in two
+  # entities (`:entities`) or of two ids in one entity (`:ids`).
+  defp twinned(steps, shape) do
+    pair = if shape == :entities, do: {true, false}, else: {false, true}
+
+    steps
+    |> Enum.filter(&match?(%{instance: "I1", event: ["accountant", _, _, _, _, "on"]}, &1))
+    |> Enum.group_by(& &1.vector, fn %{event: [_, c, e, a, k, _]} -> {c, k, e, a} end)
+    |> Enum.count(fn {_vector, claims} ->
+      shapes = for {c, k, e, a} <- claims, {^c, ^k, e2, a2} <- claims, do: {e != e2, a != a2}
+      pair in shapes
+    end)
+  end
+
+  # The adapter's SCF clauses, pinned apart from the vectors that reach them. run.py runs
+  # this file whole, and a failure here carries no driver tag; so these fold without
+  # judging, and judge only events a live check refuses first, or whose verdict no E-SCF
+  # mutant of formal/mutants/coop_substrate.key_fence.json moves.
   describe "SCF accountant clauses" do
     test "γ builds an accountant grant that α_ev reads back, at its next version", ctx do
       # In chapter b, a2 binds k3 for e2, rotates to k4, goes off and comes back on: γ reads

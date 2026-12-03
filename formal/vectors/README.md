@@ -130,12 +130,13 @@ With `BIZKIT_FORMAL_RECEIPTS=<dir>` the replay writes `<dir>/<obligation>.tsv`
 when the suite ends with every test run and passed (`BIZKIT_FORMAL=1` without
 the directory is an error). It is tab-separated `key value` lines: `obligation`,
 `head` (`git rev-parse HEAD`, else `GITHUB_SHA`), `vectors_sha256`, `vectors`,
-`steps`, `probe_states`, `verdict <class> <count>` for each class on fenced
-steps, `frames` (the steps of verdict `frame`), `frame_type <type> <count>` for
-each of the adapter's `frame_types` in order (its `frame <f>` steps), and
-`types_sha256`, the sha256 of the adapter's sorted type inventory joined by
-newlines (TY). `scripts/formal_registry_audit.py --check-receipts <dir> --head
-<sha> [--obligations <ids>]` compares each receipt with the registry: its head,
+`steps` (the file's `step` and `pre` records together), `probe_states`,
+`verdict <class> <count>` for each class on fenced steps, `frames` (the steps of
+verdict `frame`), `frame_type <type> <count>` for each of the adapter's
+`frame_types` in order (its `frame <f>` steps), and `types_sha256`, the sha256
+of the adapter's sorted type inventory joined by newlines (TY).
+`scripts/formal_registry_audit.py --check-receipts <dir> --head <sha>
+[--obligations <ids>]` compares each receipt with the registry: its head,
 the committed file's sha256, the minimum vectors, steps, probe states and
 verdict classes, the registry's `frame_types` in order with at least two frame
 events each and every frame event of one of them, and the reviewed type
@@ -176,34 +177,39 @@ state (`plain`, and for the coop link `seeded`, Quint's `PRE_FENCE`) alone,
 fenced and unfenced; walks of 12 events, every third probed after one of its
 steps; control walks; walks after 12 unfenced events; walks at ι₁, each of the
 coop link's with a pair of claims the code tells apart by an ι₁ atom (two
-operator ids, two key ids of one tenant's dispatchers). The generator fails if a
-required verdict class occurs on no fenced step; a `pre` step or a control
-vector's step does not count.
+operator ids, two key ids of one tenant's dispatchers) or by its SCF
+accountant's holder (two accountant ids in one entity, one accountant id in two
+entities). The generator fails if a required verdict class occurs on no fenced
+step; a `pre` step or a control vector's step does not count.
 
-The coop link replays every event kind of `P` and probes all but the
-frames (`frame 0`, `frame 1`: `RestaurantMenuPublishedV1` and
+The coop link replays every event kind of `P` and probes all but the frames
+(`frame 0`, `frame 1`: `RestaurantMenuPublishedV1` and
 `ProcurementBusinessEnrolledV1`, its adapter's and its registry's `frame_types`,
 which fold into the gate and which the fence does not read). The restaurant link
 replays role declarations on free slots, role revocations of declared ones,
 grants and grant revocations; it probes the grant events, which
 `Admission.check/2` judges in every state. Event tokens: `declare c s k`,
 `revoke_role c s`, `device c m i k`, `dispatch c m i k t`, `revoke_grant c m i`,
-`dispatcher c k x`, `route c p k on|off`, `operator c p o k on|off`. State
-lines: `k <chapter> <key> <holder> <slot> fresh|seed`, a holder or slot with an
-atom written as two tokens (`route c1`, `dispatcher x1`, `operator c2`), `r grant
-<chapter> <merchant> <key id> <key> device|dispatch <tenant>|-`, `r role <chapter>
-<slot> <key>`, `x revoked <chapter> <merchant> <key id>`; the ghosts `d <chapter>
-<slot>` (deactivated), `kx` and `rx <chapter> <key>` (revoked role keys of `K` and
-`R`), the `fresh|seed` token and `inv`, which an adapter's `pi` drops. The
+`dispatcher c k x`, `route c p k on|off`, `operator c p o k on|off`, `accountant
+c e a k on|off` (an SCF accountant grant of accountant id `a` in entity `e`; the
+coop link's instances hold entities e1 and e2, accountant a1 at ι₀ and a1 and a2
+at ι₁, and its adapter opens each entity's book in both chapters at genesis).
+State lines: `k <chapter> <key> <holder> <slot> fresh|seed`, a holder or slot
+with atoms written as a token each (`route c1`, `dispatcher x1`, `operator c2`,
+the holder `accountant a1` and its slot `accountant e1 a1`), `r grant <chapter>
+<merchant> <key id> <key> device|dispatch <tenant>|-`, `r role <chapter> <slot>
+<key>`, `x revoked <chapter> <merchant> <key id>`; the ghosts `d <chapter>
+<slot>` (deactivated), `kx` and `rx <chapter> <key>` (revoked role keys of `K`
+and `R`), the `fresh|seed` token and `inv`, which an adapter's `pi` drops. The
 restaurant link's state is `R`'s and the revoked grants. Its adapter judges a
 grant or its revocation by `Admission.check/2` and a role declaration by
 `Admission.role_key_conflicts/3`; role keys are the gate's environment, which
 its `fold` writes from the role events and its `pi` drops (`r role` lines), and
 it admits a role revocation, which no RestaurantCore function judges. The `inv`
 line is `K.Obligation` and `R.Obligation` of the final state.
-`formal/lean/BizKitKeyFenceCheck.lean` checks both files in parts of 50 vectors:
-187 s and 3.5 GB peak for both, against 13.5 GB with one declaration per file
-(measured).
+`formal/lean/BizKitKeyFenceCheck.lean` checks both files in parts of 50 vectors,
+in 154-158 s and 3.44 GiB peak for both (measured alone on 4 cores); one
+declaration per file took 13.5 GB when the files were first committed.
 
 ## Self-test
 
