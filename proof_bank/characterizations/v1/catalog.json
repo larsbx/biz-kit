@@ -300,7 +300,7 @@
       "proof_status": "not_proven",
       "runtime_conformance": "not_established",
       "evidence_git_blobs": {
-        "mix.exs": "8446c85ec5f3ec15d5be9cd522c3639fcc65a372",
+        "mix.exs": "f542232d8b4a29652c9676a7011a308b5e7fa0c7",
         "docs/architecture/2026-10-24-modular-business-platform.md": "2c6be683a48cbd269ace68383b6b9e5883466c6c"
       }
     },
@@ -877,7 +877,7 @@
         "apps/scf_core/lib/scf_core/chart.ex": "3d2090183387cd83db88fb2b53062c7b80b7aac9",
         "apps/scf_core/lib/scf_core/entry.ex": "765f244e718cf72240e72047af9ae29bbc2c8a34",
         "apps/scf_core/lib/scf_core/ledger.ex": "1ef284eb8f4774daf5b0182c295d5fdab5381382",
-        "apps/scf_core/lib/scf_core/money.ex": "ace3c184bdcf813c57e3d2eede650bfb7e9c466d",
+        "apps/scf_core/lib/scf_core/money.ex": "a1a7866dd58da0d815f59dc0ced033822f233b03",
         "apps/scf_core/lib/scf_core/statements.ex": "86b024910166bbc1e5dc3e6da61e3bbcde0d5916",
         "apps/scf_core/lib/scf_core/tva.ex": "a1b48a967748df3a7c911de21ea369c02bab170e",
         "apps/scf_core/test/invariants_test.exs": "17b2aa6bea93949f7f1a4e9bbe8a8fd7ea68df04"
@@ -1373,6 +1373,18 @@
       "registered": [],
       "refreshed_paths": [
         "apps/task_core/lib/task_core/admission.ex"
+      ],
+      "renamed": {},
+      "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"
+    },
+    {
+      "at_sha": "ffa4a1b4d3d163678379faa232ad44c90fa82a5e",
+      "date": "2026-12-03",
+      "decision": "owner: register and refresh; re-characterize at the next milestone",
+      "registered": [],
+      "refreshed_paths": [
+        "apps/scf_core/lib/scf_core/money.ex",
+        "mix.exs"
       ],
       "renamed": {},
       "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"

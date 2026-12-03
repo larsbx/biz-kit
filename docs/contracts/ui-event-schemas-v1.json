@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "sources": ["TaskCore.Admission","RestaurantCore.Admission","DispatchCore.Admission","CoopSubstrate.GroupBuys","CoopSubstrate.FederationAuthority","CoopSubstrate.CommercialAdmission","CoopSubstrate.CommercialSetoffAdmission","CoopSubstrate.WriterFence","CoopSubstrate.HistoryArchive"],
+  "sources": ["TaskCore.Admission","RestaurantCore.Admission","DispatchCore.Admission","CoopSubstrate.GroupBuys","CoopSubstrate.FederationAuthority","CoopSubstrate.CommercialAdmission","CoopSubstrate.CommercialSetoffAdmission","CoopSubstrate.WriterFence","CoopSubstrate.HistoryArchive","CoopSubstrate.Derivations"],
   "event_types": [
     {
       "type": "AccrualRuleActivated",
@@ -576,6 +576,76 @@
         },
         {
           "name": "reason",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "DerivationOutcomeRecordedV1",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.Derivations",
+      "required_roles": ["derivation_executor"],
+      "disclosure_class": "commons",
+      "stream": "{:payload_field, \"derivation-permits\", \"permit_id\"}",
+      "fields": [
+        {
+          "name": "outcome",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "permit_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "evidence_digest",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "failure_reason",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "type": "DerivationPermitAdmittedV1",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.Derivations",
+      "required_roles": ["governance"],
+      "disclosure_class": "commons",
+      "stream": "{:payload_field, \"derivation-permits\", \"permit_id\"}",
+      "fields": [
+        {
+          "name": "action",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "commit_sha",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "input_artifact_digest",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "permit_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "repository",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "task_id",
           "type": "string",
           "required": true
         }
@@ -4398,6 +4468,96 @@
           "name": "tenant_id",
           "type": "string",
           "required": true
+        }
+      ]
+    },
+    {
+      "type": "TaskLegacyHierarchyRecordedV1",
+      "app": "task_core",
+      "source": "TaskCore.Admission",
+      "required_roles": ["governance"],
+      "disclosure_class": "edges",
+      "stream": "{:payload_fields, \"task_hierarchy\", [\"tenant_id\", \"project_id\"]}",
+      "fields": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "project_name",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "roadmaps",
+          "type": "any",
+          "required": true
+        },
+        {
+          "name": "source_digest",
+          "type": "hash",
+          "required": true
+        },
+        {
+          "name": "tenant_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "TaskLegacyStateAttestedV1",
+      "app": "task_core",
+      "source": "TaskCore.Admission",
+      "required_roles": ["governance"],
+      "disclosure_class": "edges",
+      "stream": "{:payload_fields, \"tasks\", [\"tenant_id\", \"project_id\", \"task_id\"]}",
+      "fields": [
+        {
+          "name": "legacy_row_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "source_digest",
+          "type": "hash",
+          "required": true
+        },
+        {
+          "name": "state",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "task_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "tenant_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "description",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "roadmap_key",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "workflow_id",
+          "type": "string",
+          "required": false
         }
       ]
     },
