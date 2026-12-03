@@ -1,0 +1,23 @@
+{
+  "name": "biz-kit-operations-assistant",
+  "private": true,
+  "type": "module",
+  "description": "The Operations assistant chat island (docs/architecture/2026-12-02-operations-assistant.md)",
+  "scripts": {
+    "build": "node build.mjs",
+    "check": "node build.mjs --check",
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "@openuidev/react-headless": "0.20.2",
+    "@openuidev/react-lang": "1.2.0",
+    "@openuidev/react-ui": "0.20.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "zod": "4.6.7",
+    "zustand": "4.5.7"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

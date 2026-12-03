@@ -21,7 +21,12 @@ defmodule TaskHost.Web.RateLimitTest do
       Application.put_env(:task_host, RateLimit,
         limits:
           Map.merge(
-            %{sign_in: {100, 60_000}, capability: {100, 60_000}, api: {100, 60_000}},
+            %{
+              sign_in: {100, 60_000},
+              capability: {100, 60_000},
+              assistant: {100, 60_000},
+              api: {100, 60_000}
+            },
             limits
           ),
         trusted_proxies: proxies
@@ -143,7 +148,13 @@ defmodule TaskHost.Web.RateLimitTest do
 
   # With every limit at zero, any request not counted would answer otherwise.
   test "every route, and every other path, counts in a bucket" do
-    limits!(%{sign_in: {0, 60_000}, capability: {0, 60_000}, api: {0, 60_000}})
+    limits!(%{
+      sign_in: {0, 60_000},
+      capability: {0, 60_000},
+      assistant: {0, 60_000},
+      api: {0, 60_000}
+    })
+
     client = ip()
 
     paths =
@@ -168,6 +179,7 @@ defmodule TaskHost.Web.RateLimitTest do
           {"/api/v1/enrolments/AAAA-AAAA-AAAA", :capability},
           {"/api/v1/grants/x/revocation", :capability},
           {"/api/v1/principals/x/offboarding", :capability},
+          {"/api/v1/assistant", :assistant},
           {"/api/v1/commands/x", :api},
           {"/api/v1/chapters/c/tenants/t/projects/p/feed", :api},
           {"/app", :api},

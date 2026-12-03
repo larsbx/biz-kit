@@ -1,0 +1,1246 @@
+{
+  "schema": "biz-kit.formal-registry.v2",
+  "meaning": "Per obligation: lean = unbounded proof over a generic model; quint = bounded check at one instance; sameness = Lean/Quint agreement at that instance (method says exhaustive or sampled); conformance = the named Elixir surface replays finitely many committed, kernel-certified vectors. No artifact proves refinement for all histories.",
+  "refinement_claimed": false,
+  "budgets": {
+    "max_vectors": 400,
+    "max_kernel_seconds": 60,
+    "max_quint_edges": 6000,
+    "max_probe_states": 64,
+    "max_family_runs": 24000
+  },
+  "obligations": {
+    "agent_core.launch_authority": {
+      "app": "agent_core",
+      "catalog_role": "first_formal_obligation",
+      "catalog_obligation_sha256": "5dec376c2ae14f2d991db40383f870ebda9c150705dd4d7c13208660a70926dd",
+      "statement": "Every launch ran an approved profile whose current manifest revision equals the run's pinned digest (Profiles.resolve/3 approval and digest checks).",
+      "level": "modeled",
+      "model_fit": "abstracted",
+      "quint": {
+        "file": "formal/quint/obligations/agent_core.qnt",
+        "spec": "agent_core_spec",
+        "main": "agent_core",
+        "control": "agent_core_control",
+        "invariant": "obligation",
+        "witnesses": [
+          "obligationWitness"
+        ],
+        "max_steps": 6
+      },
+      "vacuous_conjuncts": [],
+      "not_established": [
+        "refinement: the model states and checks the obligation; no artifact links the Elixir implementation to the model",
+        "the model checks and launches in one step; TaskCore.Dispatcher.deliver/2 re-prepares after the claim and then launches, a check-then-act gap",
+        "approval is a flag in a host-supplied, trusted registry; digest equality assumes the host's hash_manifest covers every field and resists collisions"
+      ]
+    },
+    "agent_ops_store.lease_fencing": {
+      "app": "agent_ops_store",
+      "catalog_role": "first_formal_obligation",
+      "catalog_obligation_sha256": "7828c19821f19828ed5ecf247b34bb06900f8f9af0206f1d4e7e5652f84787e0",
+      "statement": "Competing and stale lease holders launch the external effect at most once.",
+      "level": "modeled",
+      "model_fit": "abstracted",
+      "quint": {
+        "file": "formal/quint/lease_fencing.qnt",
+        "spec": "lease_fencing",
+        "main": "lease_fencing",
+        "invariant": "singleExternalLaunch",
+        "witnesses": [
+          "noLaunchWitness"
+        ],
+        "max_steps": 6
+      },
+      "vacuous_conjuncts": [],
+      "not_established": [
+        "refinement: the model states and checks the obligation; no artifact links the Elixir implementation to the model",
+        "the model states a single external launch; gating competing business effects (candidate commits) is not modelled",
+        "validate_launch_lease is a pre-check, not atomic with the external call; the SQL CAS (agent_ops.claim_attempt) is not modelled",
+        "lease_fencing.qnt has no negative control module"
+      ]
+    },
+    "barter_core.preview": {
+      "app": "barter_core",
+      "catalog_role": "first_formal_obligation",
+      "catalog_obligation_sha256": "e0b487b2054df1e6b4ca30d7f1a777ac543d0fdd6435142243e5ad2dfb1b498b",
+      "statement": "Optimizer and brokerage previews leave ownership unchanged; an asset changes hands only through an admission its provider signed (the admission half is a host duty, not code in barter_core).",
+      "level": "modeled",
+      "model_fit": "by_construction",
+      "quint": {
+        "file": "formal/quint/obligations/barter_core.qnt",
+        "spec": "barter_core_spec",
+        "main": "barter_core",
+        "control": "barter_core_control",
+        "invariant": "obligation",
+        "witnesses": [
+          "obligationWitness"
+        ],
+        "max_steps": 6
+      },
+      "vacuous_conjuncts": [],
+      "not_established": [
+        "refinement: the model states and checks the obligation; no artifact links the Elixir implementation to the model",
+        "holds by absence of code: nothing transfers barter assets and no host calls BarterCore; the model's admit and owner have no code counterpart"
+      ]
+    },
+    "biz-kit.authenticated_admission": {
+      "app": "biz-kit",
+      "catalog_role": "first_formal_obligation",
+      "catalog_obligation_sha256": "66fcaf77756848f853c2879a1d3d9c557277b5d1469c181fd54b849f3915b31b",
+      "statement": "Every effect committed through Log.append/2 has a registered type, an authenticated signature, its owning type's admission check, and a unique event id.",
+      "level": "modeled",
+      "model_fit": "abstracted",
+      "quint": {
+        "file": "formal/quint/obligations/biz_kit_platform.qnt",
+        "spec": "biz_kit_platform_spec",
+        "main": "biz_kit_platform",
+        "control": "biz_kit_platform_control",
+        "invariant": "obligation",
+        "witnesses": [
+          "obligationWitness"
+        ],
+        "max_steps": 6
+      },
+      "vacuous_conjuncts": [],
+      "not_established": [
+        "refinement: the model states and checks the obligation; no artifact links the Elixir implementation to the model",
+        "only effects admitted through CoopSubstrate.Log.append/2: Dispatch Board and spruce_goose still write their own databases",
+        "the model's route has no code counterpart (the Log dispatches by type); role keys are enforced only once a role is declared; without a duplicate/2 rule, id uniqueness rests on the event store"
+      ]
+    },
+    "biz_kit_cluster.fenced_authority": {
+      "app": "biz_kit_cluster",
+      "catalog_role": "first_formal_obligation",
+      "catalog_obligation_sha256": "c7da9c1188ca196b7a70bc333af8655276eb75b439b0af204c2e5e57ca6ebf94",
+      "statement": "After a heal :global keeps one CoopSubstrate.Log, and every ledger append passes the appender's head as the event store's expected version (Log.persist/2), so the store admits one append per position and a stale appender is refused (:wrong_expected_version, then :ledger_moved).",
+      "level": "modeled",
+      "model_fit": "abstracted",
+      "quint": {
+        "file": "formal/quint/obligations/biz_kit_cluster.qnt",
+        "spec": "biz_kit_cluster_spec",
+        "main": "biz_kit_cluster",
+        "control": "biz_kit_cluster_control",
+        "invariant": "obligation",
+        "witnesses": [
+          "obligationWitness"
+        ],
+        "max_steps": 6
+      },
+      "vacuous_conjuncts": [],
+      "not_established": [
+        "refinement: the model states and checks the obligation; no artifact links the Elixir implementation to the model",
+        "the fence is CoopSubstrate.Log's expected-version append to the event store, not code in this app; effects means ledger appends only",
+        "other singletons' in-memory state (sessions, nonces, held commands, enrolments, quota) is not fenced and diverges per side during a partition"
+      ]
+    },
+    "biz_kit_composition.preview": {
+      "app": "biz_kit_composition",
+      "catalog_role": "first_formal_obligation",
+      "catalog_obligation_sha256": "d78130f02b974d8b93f5f297e05551d45533d93a258efbffd63f1860c33916c2",
+      "statement": "Composition.preview discards the reserved next state and returns unsigned candidates, so committed reservations, sales and handoffs never exceed admitted signed commands.",
+      "level": "modeled",
+      "model_fit": "by_construction",
+      "quint": {
+        "file": "formal/quint/obligations/biz_kit_composition.qnt",
+        "spec": "biz_kit_composition_spec",
+        "main": "biz_kit_composition",
+        "control": "biz_kit_composition_control",
+        "invariant": "obligation",
+        "witnesses": [
+          "obligationWitness"
+        ],
+        "max_steps": 6
+      },
+      "vacuous_conjuncts": [],
+      "not_established": [
+        "refinement: the model states and checks the obligation; no artifact links the Elixir implementation to the model",
+        "holds by construction: Elixir immutability discards the reserved state, the control is hypothetical, and sale and delivery have no state in this app"
+      ]
+    },
+    "biz_kit_extension.inert": {
+      "app": "biz_kit_extension",
+      "catalog_role": "first_formal_obligation",
+      "catalog_obligation_sha256": "b3bf2878056a2b48d4fa6458acb8755054177854bc3bc623b9c5807234dcc612",
+      "statement": "Catalog build, activation planning and registry visibility never grant permissions, invoke an extension or write authoritative state.",
+      "level": "modeled",
+      "model_fit": "by_construction",
+      "quint": {
+        "file": "formal/quint/obligations/biz_kit_extension.qnt",
+        "spec": "biz_kit_extension_spec",
+        "main": "biz_kit_extension",
+        "control": "biz_kit_extension_control",
+        "invariant": "obligation",
+        "witnesses": [
+          "obligationWitness"
+        ],
+        "max_steps": 6
+      },
+      "vacuous_conjuncts": [],
+      "not_established": [
+        "refinement: the model states and checks the obligation; no artifact links the Elixir implementation to the model",
+        "holds by absence of code; grants, invocations and writes are not state, so only a static check can show their absence",
+        "Catalog.build/1 calls each module's manifest/0 at startup, which the model does not count; the model has one dependency edge, the code any acyclic graph with min_version"
+      ]
+    },
+    "biz_kit_identity.revocation": {
+      "app": "biz_kit_identity",
+      "catalog_role": "first_formal_obligation",
+      "catalog_obligation_sha256": "ad0120a35060c42c7981834ac1f7a87d88f153fb21c17fcee1de56970344a964",
+      "statement": "Sessions restore tickets: a SessionStore read pending across revoke_principal cannot re-insert the session, so a revoked principal never acts.",
+      "level": "modeled",
+      "model_fit": "abstracted",
+      "quint": {
+        "file": "formal/quint/obligations/biz_kit_identity.qnt",
+        "spec": "biz_kit_identity_spec",
+        "main": "biz_kit_identity",
+        "control": "biz_kit_identity_control",
+        "invariant": "obligation",
+        "witnesses": [
+          "obligationWitness"
+        ],
+        "max_steps": 6
+      },
+      "vacuous_conjuncts": [],
+      "not_established": [
+        "refinement: the model states and checks the obligation; no artifact links the Elixir implementation to the model",
+        "a restart and revoke_token replace the epoch in code; the model's evict keeps it and has no restart action",
+        "browser TTL sessions, the sweep and several principals are not modelled; acting means authentication only; cross-host and live revocation on Postgres"
+      ]
+    },
+    "bizops_kb.manifest_pin": {
+      "app": "bizops_kb",
+      "catalog_role": "first_formal_obligation",
+      "catalog_obligation_sha256": "9fc765baa0c42e306eae5fd7520d615744561fb7ad98f52a57c64f32a767ae7e",
+      "statement": "Two-document abstraction of the compiled manifest pin and document identity checks. Removing the compiled pin admits a matching rewritten manifest and document.",
+      "level": "modeled",
+      "model_fit": "abstracted",
+      "quint": {
+        "file": "formal/quint/obligations/bizops_kb.qnt",
+        "spec": "bizops_kb_spec",
+        "main": "bizops_kb",
+        "control": "bizops_kb_control",
+        "invariant": "obligation",
+        "witnesses": [
+          "obligationWitness"
+        ],
+        "max_steps": 6,
+        "guard_const": "CHECK_COMPILED_PIN"
+      },
+      "vacuous_conjuncts": [],
+      "not_established": [
+        "refinement: the model states and checks the obligation; no artifact links the Elixir implementation to the model",
+        "SHA-256 collision freedom is assumed; two documents stand for the packaged set; load(root: R) skips the pin by design (a trusted caller)"
+      ]
+    },
+    "commerce_core.tax_shares": {
+      "app": "commerce_core",
+      "catalog_role": "first_formal_obligation",
+      "catalog_obligation_sha256": "1005536c2661fd86b843d53c6b6bdef72e44f15855871c0e2be77c9e17a13a3d",
+      "statement": "Tax.flat/allocate shares sum exactly to the half-up order total for every choice of the extra indices, and extra never exceeds the number of bases.",
+      "level": "modeled",
+      "model_fit": "abstracted",
+      "lean": {
+        "modules": [
+          "BizKitCommerce"
+        ],
+        "model_theorem": {
+          "name": "BizKitCommerce.obligation",
+          "statement": "∀ (num den : Nat) (bases : List Nat) (mask : List Bool), 0 < den → mask.length = bases.length → List.count true mask = BizKitCommerce.extra num den bases → (BizKitCommerce.shares num den bases mask).sum = BizKitCommerce.total num den bases ∧ BizKitCommerce.extra num den bases ≤ bases.length"
+        },
+        "witnesses": {}
+      },
+      "vacuous_conjuncts": [],
+      "not_established": [
+        "refinement: the model states and checks the obligation; no artifact links the Elixir implementation to the model",
+        "the currency-totals half (Pricing.price/3) and Tax.reverse/4; Decimal and Money conversion",
+        "the theorem holds for every mask, so the largest-remainder choice rests on the property test alone"
+      ]
+    },
+    "coop_substrate.key_fence": {
+      "app": "coop_substrate",
+      "catalog_role": "additional",
+      "statement": "A key bound by a role declaration, a restaurant grant, a dispatcher grant, an active procurement route or an active procurement operator grant is bound by no other of these holders in its chapter: role keys and restaurant grants, each dispatcher grant, each cooperative's procurement route, and the procurement operators, who may share one key across cooperatives (CoopSubstrate.KeyFence.check/2).",
+      "level": "boundary",
+      "model_fit": "abstracted",
+      "quint": {
+        "file": "formal/quint/obligations/coop_substrate.qnt",
+        "spec": "key_fence_spec",
+        "main": "key_fence",
+        "control": "key_fence_control",
+        "invariant": "obligation",
+        "witnesses": [
+          "obligationWitness",
+          "remediationWitness",
+          "crossChapterWitness",
+          "rotationWitness",
+          "revocationWitness"
+        ],
+        "max_steps": 6
+      },
+      "lean": {
+        "modules": [
+          "BizKitSetModel",
+          "BizKitVectors",
+          "BizKitKeyFence",
+          "BizKitKeyFenceVectors"
+        ],
+        "model_theorem": {
+          "name": "BizKitKeyFence.K.reachable_obligation",
+          "statement": "∀ {C Key H S : Type} [inst : DecidableEq C] [inst_1 : DecidableEq Key] [inst_2 : DecidableEq H] [inst_3 : DecidableEq S] (role : S) {σ : BizKitKeyFence.K.State C Key H S}, BizKitKeyFence.K.Reachable true role σ → BizKitKeyFence.K.Obligation σ"
+        },
+        "bridge_theorem": {
+          "name": "BizKitKeyFence.P.reachable_key_fence",
+          "statement": "∀ {C Key M I T Sl X Pc O : Type} [inst : DecidableEq C] [inst_1 : DecidableEq Key] [inst_2 : DecidableEq M] [inst_3 : DecidableEq I] [inst_4 : DecidableEq T] [inst_5 : DecidableEq Sl] [inst_6 : DecidableEq X] [inst_7 : DecidableEq Pc] [DecidableEq O] [inst_9 : Inhabited T] {σ : BizKitKeyFence.P.State C Key M I T Sl X Pc O}, BizKitKeyFence.P.Reachable true σ → BizKitKeyFence.K.Obligation σ.k"
+        },
+        "also": [
+          "BizKitKeyFence.P.reachable_proj",
+          "BizKitKeyFence.P.ok_iff",
+          "BizKitKeyFence.P.refused_stutters",
+          "BizKitKeyFence.P.frame_stutters",
+          "BizKitKeyFence.K.step_fence",
+          "BizKitVectors.checkAll_sound"
+        ],
+        "witnesses": {
+          "obligationWitness": "BizKitKeyFence.Instances.k_operator_share_reachable",
+          "remediationWitness": "BizKitKeyFence.Instances.k_remediation_reachable",
+          "crossChapterWitness": "BizKitKeyFence.Instances.k_cross_chapter_reachable",
+          "rotationWitness": "BizKitKeyFence.Instances.k_rotation_reachable",
+          "revocationWitness": "BizKitKeyFence.Instances.k_revocation_reachable"
+        },
+        "control": "BizKitKeyFence.Instances.k_control_violates",
+        "locality": {
+          "step": "BizKitKeyFence.K.step_shape",
+          "obligation": "BizKitKeyFence.K.obligation_local"
+        }
+      },
+      "sameness": {
+        "method": "local",
+        "instance": "I0",
+        "model": "K",
+        "quotes": [
+          {
+            "lean": "BizKitKeyFence.K.Free",
+            "quint": "free"
+          },
+          {
+            "lean": "BizKitKeyFence.K.step",
+            "quint": "bind"
+          },
+          {
+            "lean": "BizKitKeyFence.K.step",
+            "quint": "revokeRole"
+          },
+          {
+            "lean": "BizKitKeyFence.K.step",
+            "quint": "deactivate"
+          },
+          {
+            "lean": "BizKitKeyFence.K.Obligation",
+            "quint": "obligation"
+          },
+          {
+            "lean": "BizKitKeyFence.KW.OperatorShare",
+            "quint": "obligationWitness"
+          },
+          {
+            "lean": "BizKitKeyFence.KW.Remediation",
+            "quint": "remediationWitness"
+          },
+          {
+            "lean": "BizKitKeyFence.KW.CrossChapter",
+            "quint": "crossChapterWitness"
+          },
+          {
+            "lean": "BizKitKeyFence.KW.Rotated",
+            "quint": "rotated"
+          },
+          {
+            "lean": "BizKitKeyFence.KW.Rotation",
+            "quint": "rotationWitness"
+          },
+          {
+            "lean": "BizKitKeyFence.KW.Revocation",
+            "quint": "revocationWitness"
+          }
+        ],
+        "edges": {
+          "max": 6000
+        },
+        "itf": {
+          "seed": 1,
+          "traces": 1000,
+          "steps": 25,
+          "control_traces": 100
+        },
+        "predicates": [
+          "obligation",
+          "obligationWitness",
+          "remediationWitness",
+          "crossChapterWitness",
+          "rotationWitness",
+          "revocationWitness"
+        ],
+        "certificates": [
+          "witnesses",
+          "control"
+        ]
+      },
+      "conformance": {
+        "kind": "vectors",
+        "boundary": true,
+        "surface": [
+          "CoopSubstrate.Procurement.live_check/2",
+          "CoopSubstrate.Protocol.Validity.check/2",
+          "CoopSubstrate.Projections.AdmissionGate.handle_event/2",
+          "CoopSubstrate.KeyFence.conflicts/2"
+        ],
+        "test": "apps/coop_substrate/test/formal/key_fence_vectors_test.exs",
+        "vectors": "apps/coop_substrate/test/fixtures/formal/key_fence.vec",
+        "generator": [
+          "formal_vectors",
+          "gen",
+          "coop_substrate.key_fence"
+        ],
+        "kernel_check": {
+          "module": "BizKitKeyFenceCheck",
+          "theorem": "BizKitKeyFence.Conformance.coop_vectors_hold"
+        },
+        "instances": [
+          "I0",
+          "I1"
+        ],
+        "ghosts": [
+          "fresh",
+          "deactivated",
+          "revoked roles",
+          "inv"
+        ],
+        "frame_types": [
+          "RestaurantMenuPublishedV1",
+          "ProcurementBusinessEnrolledV1"
+        ],
+        "types_reviewed_sha256": "70ae7c59b5ba38cbdd4bb7493f711d1a6de7130c776c07024b1e58ba73db181f",
+        "min": {
+          "vectors": 1100,
+          "steps": 7000,
+          "probe_states": 64,
+          "verdict_classes": [
+            "ok",
+            "fence holder_key_reuse",
+            "fence device_dispatch_key_reuse",
+            "fence device_role_key_reuse",
+            "fence dispatch_role_key_reuse",
+            "fence dispatch_cross_tenant_key_reuse",
+            "fence merchant_key_reuse",
+            "domain role_key_already_declared",
+            "domain unknown_role_key",
+            "domain dispatcher_key_already_granted",
+            "domain restaurant_device_not_active",
+            "domain grant_key_id_used"
+          ]
+        },
+        "budget_override": {
+          "reason": "pilot: two instances and the full verdict-class inventory; measures the default budget",
+          "max_vectors": 1300,
+          "max_kernel_seconds": 150
+        },
+        "mutants": "formal/mutants/coop_substrate.key_fence.json"
+      },
+      "vacuous_conjuncts": [],
+      "not_established": [
+        "refinement for histories outside the committed vectors, and for constants beyond instances I0 and I1",
+        "the core holder lumps RestaurantCore's own rules together (restaurant_core.key_fence models them); signatures, key ids and admit/3's domain refusals are abstracted",
+        "revokeRole forgets every role binding of a key in a chapter; the code forgets one declaration",
+        "two chapters, two keys and two dispatchers",
+        "Lean ≡ Quint beyond Quint's instance ι₀: `local` is exhaustive there relative to the shape classifier (formal/sameness/shape.py); the ghost `revoked`, which no guard and not the invariant reads, is compared only on sampled walks and traces (S1 to S3), and the witnesses only on those of S2 and S3",
+        "envelope types outside γ's image and frame_types (only the production type inventory is pinned)",
+        "keys bound by event types the fence does not hold, whose KeyFence.holder/1 is nil: member keys (MemberRegistered, KeyRotated, KeyRecoveryRotated), task grants (TaskOperatorGrantedV1, TaskReviewerGrantedV1, TaskSuggesterGrantedV1, TaskDelegationGrantedV1), group-buy keys (GroupBuyMemberAuthorizedV1, GroupBuySellerAuthorizedV1, GroupBuyEscrowProviderAuthorizedV1, GroupBuyEscrowProviderPinnedV1, GroupBuyPrivateReadV1's encryption key), InterviewConsentGranted and ScfAccountantGrantedV1 (CoopSubstrate.Scf, #471); holdings/3 lists none of their bindings, so the fence neither refuses them nor counts their keys against its holders: the gate admits, for one, an SCF accountant key that a role key, restaurant grant, dispatcher or procurement slot holds in its chapter, and any of those on an accountant's key",
+        "procurement domain refusals (stale expected_version, expiry, unknown cooperative): γ never produces them",
+        "the Log append path beyond Validity.check: signatures, duplicates, global and stream chains, batches, EventStore",
+        "the Log's other live checks, Scf.live_check/2 (#471) and GroupBuys.live_check/2, which return :ok on every type of γ's image: the adapter judges with Procurement.live_check/2 and Validity.check/2",
+        "concurrency and serialization by the single appender; Postgres",
+        "ghost freshness against code: `fresh` is fixed by provenance (judged versus unfenced), never read from the gate",
+        "cryptography: keys are fixed keypairs; signature bytes are not varied"
+      ]
+    },
+    "coop_substrate.log": {
+      "app": "coop_substrate",
+      "catalog_role": "first_formal_obligation",
+      "catalog_obligation_sha256": "fa9725a5bf1256548b1212f235c72f3195880d9fb851f98df0816b249d026e72",
+      "statement": "Log append admits only signed, gate-authorized, non-replayed envelopes and assigns a derived stream and an unbroken sequence/hash chain.",
+      "level": "modeled",
+      "model_fit": "abstracted",
+      "quint": {
+        "file": "formal/quint/obligations/coop_substrate.qnt",
+        "spec": "coop_substrate_spec",
+        "main": "coop_substrate",
+        "control": "coop_substrate_control",
+        "invariant": "obligation",
+        "witnesses": [
+          "obligationWitness"
+        ],
+        "max_steps": 6
+      },
+      "vacuous_conjuncts": [],
+      "not_established": [
+        "refinement: the model states and checks the obligation; no artifact links the Elixir implementation to the model",
+        "derivedStream, seq and prev hold by construction in both main and control; only signed, authorized and unique are checked",
+        "one chain in the model, two in the code (global and per stream); signatures and the gate are booleans"
+      ]
+    },
+    "dispatch.exclusivity": {
+      "app": "dispatch",
+      "catalog_role": "first_formal_obligation",
+      "catalog_obligation_sha256": "96183417beb17417efed4eaca77b99fd28d2900bba39800f5766cb4e37063ba8",
+      "statement": "At most one active assignment per exclusive driver and per vehicle: the partial unique indexes one_active_per_operator, one_active_per_vehicle and one_active_per_trailer (Dispatch.Fleet.Assignment), which PostgreSQL enforces under concurrent commits, and on the ledger path DispatchCore.Admission's activate check.",
+      "level": "modeled",
+      "model_fit": "abstracted",
+      "quint": {
+        "file": "formal/quint/obligations/dispatch.qnt",
+        "spec": "dispatch_spec",
+        "main": "dispatch",
+        "control": "dispatch_control",
+        "invariant": "obligation",
+        "witnesses": [
+          "obligationWitness"
+        ],
+        "max_steps": 6
+      },
+      "vacuous_conjuncts": [],
+      "not_established": [
+        "refinement: the model states and checks the obligation; no artifact links the Elixir implementation to the model",
+        "the PostgreSQL partial unique indexes themselves; Dispatch Board does not use the ledger path (DispatchCore.Admission)",
+        "trailers follow the vehicle rule and are not modelled separately; the mixed-profile E2/E3 rules"
+      ]
+    },
+    "dispatch_core.last_mile": {
+      "app": "dispatch_core",
+      "catalog_role": "first_formal_obligation",
+      "catalog_obligation_sha256": "5fa10bd5fa3e7a707ff3d7c0ce4b0d09123d914ba130678805fafd787fc13f42",
+      "statement": "LastMile cancel_confirmed only before pickup; pickup and delivery refs are never fabricated or erased by cancellation.",
+      "level": "modeled",
+      "model_fit": "abstracted",
+      "quint": {
+        "file": "formal/quint/obligations/dispatch_core.qnt",
+        "spec": "dispatch_core_spec",
+        "main": "dispatch_core",
+        "control": "dispatch_core_control",
+        "invariant": "obligation",
+        "witnesses": [
+          "obligationWitness"
+        ],
+        "max_steps": 6
+      },
+      "vacuous_conjuncts": [],
+      "not_established": [
+        "refinement: the model states and checks the obligation; no artifact links the Elixir implementation to the model",
+        "the exception and held phases; refs are not authenticated evidence; LastMile has no operational writer"
+      ]
+    },
+    "federation_core.attribution": {
+      "app": "federation_core",
+      "catalog_role": "first_formal_obligation",
+      "catalog_obligation_sha256": "2a246596d8415a491457054cadcaba150291777e7a5a1009aeeebc8b76bce38f",
+      "statement": "Marketplace.decode_verified/2: claimed actor must equal the verified transport actor and all URLs share its origin, so remote input never speaks for local.",
+      "level": "modeled",
+      "model_fit": "abstracted",
+      "quint": {
+        "file": "formal/quint/obligations/federation_core.qnt",
+        "spec": "federation_core_spec",
+        "main": "federation_core",
+        "control": "federation_core_control",
+        "invariant": "obligation",
+        "witnesses": [
+          "obligationWitness"
+        ],
+        "max_steps": 6
+      },
+      "vacuous_conjuncts": [],
+      "not_established": [
+        "refinement: the model states and checks the obligation; no artifact links the Elixir implementation to the model",
+        "the core enforces attribution only: authority from a subscription is the host's (CoopSubstrate.FederationAuthority), and the approval_verifier pilot has no atomic revocation fence",
+        "transport authentication is assumed; an origin is a host"
+      ]
+    },
+    "federation_service.no_resurrection": {
+      "app": "federation_service",
+      "catalog_role": "first_formal_obligation",
+      "catalog_obligation_sha256": "ef6b829a7fe299aaaff39e122e2b263a1d1b7df05c09e2c1d3887edb41b7446c",
+      "statement": "Store.project/5: tombstones are permanent and updates need a strictly higher revision, so reorder/retry cannot resurrect stale or withdrawn listings.",
+      "level": "modeled",
+      "model_fit": "abstracted",
+      "quint": {
+        "file": "formal/quint/obligations/federation_service.qnt",
+        "spec": "federation_service_spec",
+        "main": "federation_service",
+        "control": "federation_service_control",
+        "invariant": "obligation",
+        "witnesses": [
+          "obligationWitness"
+        ],
+        "max_steps": 6
+      },
+      "vacuous_conjuncts": [],
+      "not_established": [
+        "refinement: the model states and checks the obligation; no artifact links the Elixir implementation to the model",
+        "blocking, owner substitution, moderation, gossip and the local publish path; one listing"
+      ]
+    },
+    "fulfillment_core.cancellation": {
+      "app": "fulfillment_core",
+      "catalog_role": "first_formal_obligation",
+      "catalog_obligation_sha256": "62f5106ef087d8a917dc1f272e9025f5a60890b3a5ba43708a4ab4a415b1d561",
+      "statement": "Only dispatch cancel_confirmed from cancel_requested reaches cancelled; terminal phases refuse events, so a delivery that wins the race is never erased.",
+      "level": "modeled",
+      "model_fit": "abstracted",
+      "quint": {
+        "file": "formal/quint/obligations/fulfillment_core.qnt",
+        "spec": "fulfillment_core_spec",
+        "main": "fulfillment_core",
+        "control": "fulfillment_core_control",
+        "invariant": "obligation",
+        "witnesses": [
+          "obligationWitness"
+        ],
+        "max_steps": 6
+      },
+      "vacuous_conjuncts": [],
+      "not_established": [
+        "refinement: the model states and checks the obligation; no artifact links the Elixir implementation to the model",
+        "no model action reaches failed, so dispatch :failed has no model step; transport and proof refs are abstracted; actor authentication is the host's"
+      ]
+    },
+    "group_buy_core.binding": {
+      "app": "group_buy_core",
+      "catalog_role": "first_formal_obligation",
+      "catalog_obligation_sha256": "ca6732def6f4faadd4310fec1d8d66cabfcbd2a6e235eba10321420621911a08",
+      "statement": "BindingRound sets activated once at the first threshold crossing, refuses withdrawal after it, and never moves stock or money.",
+      "level": "modeled",
+      "model_fit": "abstracted",
+      "quint": {
+        "file": "formal/quint/obligations/group_buy_core.qnt",
+        "spec": "group_buy_core_spec",
+        "main": "group_buy_core",
+        "control": "group_buy_core_control",
+        "invariant": "obligation",
+        "witnesses": [
+          "obligationWitness"
+        ],
+        "max_steps": 6
+      },
+      "vacuous_conjuncts": [],
+      "not_established": [
+        "refinement: the model states and checks the obligation; no artifact links the Elixir implementation to the model",
+        "no action writes stockMoved or moneyMoved, so that conjunct holds by construction; CoopSubstrate.GroupBuys.Stock reserves stock outside this module",
+        "pre-activation expiry"
+      ]
+    },
+    "hawala_capability.test_receipts": {
+      "app": "hawala_capability",
+      "catalog_role": "first_formal_obligation",
+      "catalog_obligation_sha256": "6e1eb0c6847504bfea42ed4d1f5a89b79c435a2208f1056050dbc63442d085ce",
+      "statement": "SignedTestPort.verify_response/3 accepts only TEST-domain frames with zero reserved bytes and the outbox view always reports paid/financial_authority false.",
+      "level": "modeled",
+      "model_fit": "loose",
+      "quint": {
+        "file": "formal/quint/obligations/hawala_capability.qnt",
+        "spec": "hawala_capability_spec",
+        "main": "hawala_capability",
+        "control": "hawala_capability_control",
+        "invariant": "obligation",
+        "witnesses": [
+          "obligationWitness"
+        ],
+        "max_steps": 6
+      },
+      "vacuous_conjuncts": [],
+      "not_established": [
+        "refinement: the model states and checks the obligation; no artifact links the Elixir implementation to the model",
+        "a test-only adapter with no production library; paid and authority are constants, so the property holds by construction; the model's stage choice ignores the fold's monotonicity"
+      ]
+    },
+    "inventory_core.stock": {
+      "app": "inventory_core",
+      "catalog_role": "first_formal_obligation",
+      "catalog_obligation_sha256": "83de99f049f9105f0cf9adc4451fbaa00b96bd65095d5f804709966e605e352c",
+      "statement": "Every state reachable by interleaved receive/reserve/commit/release keeps held <= onHand.",
+      "level": "modeled",
+      "model_fit": "abstracted",
+      "lean": {
+        "modules": [
+          "BizKitInventory"
+        ],
+        "model_theorem": {
+          "name": "BizKitInventory.reachable_safe",
+          "statement": "∀ {s : BizKitInventory.Stock}, BizKitInventory.Reachable s → BizKitInventory.Safe s"
+        },
+        "witnesses": {}
+      },
+      "vacuous_conjuncts": [],
+      "not_established": [
+        "refinement: the model states and checks the obligation; no artifact links the Elixir implementation to the model",
+        "under concurrency is the host's serialization duty (the single Log appender); the model is sequential with one location (BizKitInventoryLocations is not the registered theorem)"
+      ]
+    },
+    "keel.temporal_ownership": {
+      "app": "keel",
+      "catalog_role": "first_formal_obligation",
+      "catalog_obligation_sha256": "2c485256c0650b62de62722770e7efb2234937c255974e48869ffd115ba1e486",
+      "statement": "Every permission Org.can?/4 grants comes from an edge active at t of an organization valid at t: can?/4 calls Keel.Invariants.valid_at?/2 (since 117eec5), so an invalid or cyclic organization grants nothing.",
+      "level": "modeled",
+      "model_fit": "loose",
+      "quint": {
+        "file": "formal/quint/obligations/keel.qnt",
+        "spec": "keel_spec",
+        "main": "keel",
+        "control": "keel_control",
+        "invariant": "obligation",
+        "witnesses": [
+          "obligationWitness"
+        ],
+        "max_steps": 6
+      },
+      "vacuous_conjuncts": [],
+      "not_established": [
+        "refinement: the model states and checks the obligation; no artifact links the Elixir implementation to the model",
+        "two booleans stand for the organization graph, its intervals and cycles: the model is loosely related to Keel.Org"
+      ]
+    },
+    "marketing_core.eligibility": {
+      "app": "marketing_core",
+      "catalog_role": "first_formal_obligation",
+      "catalog_obligation_sha256": "a5bc07c174569e882b35a46777fef5b6e990319a6e1a0c2eecd13623a306c5b2",
+      "statement": "Attribution.eligible?/3: attribution only for confirmed delivery checked in within the window after delivery and after any prior attribution.",
+      "level": "modeled",
+      "model_fit": "loose",
+      "quint": {
+        "file": "formal/quint/obligations/marketing_core.qnt",
+        "spec": "marketing_core_spec",
+        "main": "marketing_core",
+        "control": "marketing_core_control",
+        "invariant": "obligation",
+        "witnesses": [
+          "obligationWitness"
+        ],
+        "max_steps": 6
+      },
+      "vacuous_conjuncts": [],
+      "not_established": [
+        "refinement: the model states and checks the obligation; no artifact links the Elixir implementation to the model",
+        "the core records no attribution (the model's state update is a host duty) and authenticates nothing (BizKit.MarketingBridge does)"
+      ]
+    },
+    "order_core.authorization": {
+      "app": "order_core",
+      "catalog_role": "first_formal_obligation",
+      "catalog_obligation_sha256": "92d2ff02f56ef6cb1a07f904f1e2f78e20a37026abb86da6006288865e00aa2f",
+      "statement": "Lifecycle.apply answers every unauthorized command with a uniform forbidden before reading version or state, and the reachable states contain no payment or settlement state.",
+      "level": "modeled",
+      "model_fit": "abstracted",
+      "quint": {
+        "file": "formal/quint/obligations/order_core.qnt",
+        "spec": "order_core_spec",
+        "main": "order_core",
+        "control": "order_core_control",
+        "invariant": "obligation",
+        "witnesses": [
+          "obligationWitness"
+        ],
+        "max_steps": 6
+      },
+      "vacuous_conjuncts": [],
+      "not_established": [
+        "refinement: the model states and checks the obligation; no artifact links the Elixir implementation to the model",
+        "finding: workflow/1 accepts any stage name outside @core_states (pay: :paid passes), so no payment state holds only for the built workflows; the model has four states and no stages"
+      ]
+    },
+    "procurement_host.retry": {
+      "app": "procurement_host",
+      "catalog_role": "first_formal_obligation",
+      "catalog_obligation_sha256": "717d4ad773c68faa1d44b2560c90938c847758f0dd133b731700d6b25dd51cc3",
+      "statement": "ProcurementHost.Admission.run/1 re-signs a command only after the stale admission-time refusal the Log returns before appending, at most three attempts; success, any other refusal, a timeout, an exit or an exception ends it, so an outcome that may have committed is never replayed.",
+      "level": "modeled",
+      "model_fit": "abstracted",
+      "quint": {
+        "file": "formal/quint/obligations/procurement_host.qnt",
+        "spec": "procurement_host_spec",
+        "main": "procurement_host",
+        "control": "procurement_host_control",
+        "invariant": "obligation",
+        "witnesses": [
+          "obligationWitness"
+        ],
+        "max_steps": 6
+      },
+      "vacuous_conjuncts": [],
+      "not_established": [
+        "refinement: the model states and checks the obligation; no artifact links the Elixir implementation to the model",
+        "that a stale refusal appended nothing is an assumed Log property; re-signing happens in the caller's closure"
+      ]
+    },
+    "proof_bank_core.no_self_promotion": {
+      "app": "proof_bank_core",
+      "catalog_role": "first_formal_obligation",
+      "catalog_obligation_sha256": "84b3fc5db14397b5f674cfbbd41d924caf07197774324eb5b45a58b2ab110686",
+      "statement": "Every compiled blueprint is unverified, unapproved and inert; candidates carrying self-promotion claims are refused by the closed field set (ProofBankCore.compile/1).",
+      "level": "modeled",
+      "model_fit": "by_construction",
+      "quint": {
+        "file": "formal/quint/obligations/proof_bank_core.qnt",
+        "spec": "proof_bank_core_spec",
+        "main": "proof_bank_core",
+        "control": "proof_bank_core_control",
+        "invariant": "obligation",
+        "witnesses": [
+          "obligationWitness"
+        ],
+        "max_steps": 6
+      },
+      "vacuous_conjuncts": [],
+      "not_established": [
+        "refinement: the model states and checks the obligation; no artifact links the Elixir implementation to the model",
+        "holds by construction: constant verification and activation states and a closed schema"
+      ]
+    },
+    "research_core.release_consent": {
+      "app": "research_core",
+      "catalog_role": "first_formal_obligation",
+      "catalog_obligation_sha256": "9e3ebe8bff281985c72f3f2a8df737f030ad2fabb19b9ed65417723e755e0c6f",
+      "statement": "Abstract per-record cultural consent: a sponsor or business operator cannot authorize release; revoking community consent immediately denies that material/audience. Elixir signature verification, current keys, host authority, and ledger refinement remain unproved.",
+      "level": "modeled",
+      "model_fit": "abstracted",
+      "lean": {
+        "modules": [
+          "BizKitResearchCore"
+        ],
+        "model_theorem": {
+          "name": "BizKitResearchCore.obligation",
+          "statement": "∀ (s : BizKitResearchCore.Record) (m : BizKitResearchCore.Material) (a : BizKitResearchCore.Audience) (sponsorId operatorId : Nat), (BizKitResearchCore.eligible (BizKitResearchCore.grant s (BizKitResearchCore.Actor.sponsor sponsorId) m a) m a ↔ BizKitResearchCore.eligible s m a) ∧ (BizKitResearchCore.eligible (BizKitResearchCore.grant s (BizKitResearchCore.Actor.operator operatorId) m a) m a ↔ BizKitResearchCore.eligible s m a) ∧ ¬BizKitResearchCore.eligible (BizKitResearchCore.revoke s BizKitResearchCore.Actor.community m a) m a"
+        },
+        "witnesses": {}
+      },
+      "vacuous_conjuncts": [],
+      "not_established": [
+        "refinement: the model states and checks the obligation; no artifact links the Elixir implementation to the model",
+        "Elixir signature verification, current keys, host authority, event ordering and ledger refinement (an abstract per-record model)"
+      ]
+    },
+    "restaurant_core.admission": {
+      "app": "restaurant_core",
+      "catalog_role": "first_formal_obligation",
+      "catalog_obligation_sha256": "4516f69829c8f0ca5f9bf1b971336e4525785a5e2cc98b09b2327e3f06e0325d",
+      "statement": "Device-signed restaurant events are admitted only for a key a governance-signed grant bound, with the action among the granted actions.",
+      "level": "modeled",
+      "model_fit": "abstracted",
+      "quint": {
+        "file": "formal/quint/obligations/restaurant_core.qnt",
+        "spec": "restaurant_core_spec",
+        "main": "restaurant_core",
+        "control": "restaurant_core_control",
+        "invariant": "obligation",
+        "witnesses": [
+          "obligationWitness"
+        ],
+        "max_steps": 6
+      },
+      "vacuous_conjuncts": [],
+      "not_established": [
+        "refinement: the model states and checks the obligation; no artifact links the Elixir implementation to the model",
+        "device revocation (RestaurantDeviceRevokedV1) and the delivery step (RestaurantDeliveryStepV1) are not modelled"
+      ]
+    },
+    "restaurant_core.key_fence": {
+      "app": "restaurant_core",
+      "catalog_role": "additional",
+      "statement": "A new grant or role key keeps a chapter's keys apart: no grant holds a declared role key, a Dispatch key is none of the chapter's device keys and serves one tenant, and a merchant grants each key once, revoked or not (RestaurantCore.Admission.key_conflicts/2, role_key_conflicts/3 via CoopSubstrate.KeyFence).",
+      "level": "conformant",
+      "model_fit": "abstracted",
+      "quint": {
+        "file": "formal/quint/obligations/restaurant_core.qnt",
+        "spec": "restaurant_key_fence_spec",
+        "main": "restaurant_key_fence",
+        "control": "restaurant_key_fence_control",
+        "invariant": "obligation",
+        "witnesses": [
+          "obligationWitness",
+          "revocationWitness"
+        ],
+        "max_steps": 6
+      },
+      "lean": {
+        "modules": [
+          "BizKitSetModel",
+          "BizKitVectors",
+          "BizKitKeyFence",
+          "BizKitKeyFenceVectors"
+        ],
+        "model_theorem": {
+          "name": "BizKitKeyFence.R.reachable_obligation",
+          "statement": "∀ {C M I Key T Sl : Type} [inst : DecidableEq C] [inst_1 : DecidableEq M] [inst_2 : DecidableEq I] [inst_3 : DecidableEq Key] [inst_4 : DecidableEq T] [inst_5 : DecidableEq Sl] {σ : BizKitKeyFence.R.State C M I Key T Sl}, BizKitKeyFence.R.Reachable true σ → BizKitKeyFence.R.Obligation σ"
+        },
+        "bridge_theorem": {
+          "name": "BizKitKeyFence.P.reachable_restaurant_key_fence",
+          "statement": "∀ {C Key M I T Sl X Pc O : Type} [inst : DecidableEq C] [inst_1 : DecidableEq Key] [inst_2 : DecidableEq M] [inst_3 : DecidableEq I] [inst_4 : DecidableEq T] [inst_5 : DecidableEq Sl] [inst_6 : DecidableEq X] [inst_7 : DecidableEq Pc] [DecidableEq O] [inst_9 : Inhabited T] {σ : BizKitKeyFence.P.State C Key M I T Sl X Pc O}, BizKitKeyFence.P.Reachable true σ → BizKitKeyFence.R.Obligation σ.r"
+        },
+        "also": [
+          "BizKitKeyFence.P.reachable_proj",
+          "BizKitKeyFence.P.rrule_declare",
+          "BizKitKeyFence.P.rrule_device",
+          "BizKitKeyFence.P.rrule_dispatch",
+          "BizKitKeyFence.P.refused_stutters",
+          "BizKitKeyFence.R.step_fence",
+          "BizKitKeyFence.Instances.r_control_violates_each",
+          "BizKitVectors.checkAll_sound"
+        ],
+        "witnesses": {
+          "obligationWitness": "BizKitKeyFence.Instances.r_dispatch_share_reachable",
+          "revocationWitness": "BizKitKeyFence.Instances.r_revocation_reachable"
+        },
+        "control": "BizKitKeyFence.Instances.r_control_violates",
+        "locality": {
+          "step": "BizKitKeyFence.R.step_shape",
+          "obligation": "BizKitKeyFence.R.obligation_local"
+        }
+      },
+      "sameness": {
+        "method": "local",
+        "instance": "I0",
+        "model": "R",
+        "quotes": [
+          {
+            "lean": "BizKitKeyFence.R.RoleKey",
+            "quint": "roleKey"
+          },
+          {
+            "lean": "BizKitKeyFence.R.step",
+            "quint": "grant"
+          },
+          {
+            "lean": "BizKitKeyFence.R.step",
+            "quint": "declareRole"
+          },
+          {
+            "lean": "BizKitKeyFence.R.step",
+            "quint": "revokeRole"
+          },
+          {
+            "lean": "BizKitKeyFence.R.Obligation",
+            "quint": "obligation"
+          },
+          {
+            "lean": "BizKitKeyFence.RW.DispatchShare",
+            "quint": "obligationWitness"
+          },
+          {
+            "lean": "BizKitKeyFence.RW.Revocation",
+            "quint": "revocationWitness"
+          }
+        ],
+        "edges": {
+          "max": 3000
+        },
+        "itf": {
+          "seed": 1,
+          "traces": 1000,
+          "steps": 25,
+          "control_traces": 100
+        },
+        "predicates": [
+          "obligation",
+          "obligationWitness",
+          "revocationWitness"
+        ],
+        "certificates": [
+          "witnesses",
+          "control"
+        ]
+      },
+      "conformance": {
+        "kind": "vectors",
+        "boundary": false,
+        "surface": [
+          "RestaurantCore.Admission.check/2",
+          "RestaurantCore.Admission.role_key_conflicts/3",
+          "RestaurantCore.Admission.fold/2"
+        ],
+        "test": "apps/restaurant_core/test/formal/key_fence_vectors_test.exs",
+        "vectors": "apps/restaurant_core/test/fixtures/formal/key_fence.vec",
+        "generator": [
+          "formal_vectors",
+          "gen",
+          "restaurant_core.key_fence"
+        ],
+        "kernel_check": {
+          "module": "BizKitKeyFenceCheck",
+          "theorem": "BizKitKeyFence.Conformance.restaurant_vectors_hold"
+        },
+        "instances": [
+          "I0",
+          "I1"
+        ],
+        "ghosts": [
+          "revoked roles",
+          "inv"
+        ],
+        "min": {
+          "vectors": 300,
+          "steps": 2500,
+          "probe_states": 32,
+          "verdict_classes": [
+            "ok",
+            "fence device_dispatch_key_reuse",
+            "fence device_role_key_reuse",
+            "fence dispatch_role_key_reuse",
+            "fence dispatch_cross_tenant_key_reuse",
+            "fence merchant_key_reuse",
+            "domain grant_key_id_used",
+            "domain restaurant_device_not_active"
+          ]
+        },
+        "mutants": "formal/mutants/restaurant_core.key_fence.json"
+      },
+      "vacuous_conjuncts": [],
+      "not_established": [
+        "refinement for histories outside the committed vectors, and for constants beyond instances I0 and I1",
+        "role keys are environment the adapter writes from the role events and never compares: role-slot occupancy and the role_keys fold are linked only in coop_substrate.key_fence (Validity, AdmissionGate), and this link's vectors hold only declarations on free slots, judged by role_key_conflicts/3, and revocations of declared slots, which the adapter admits: no RestaurantCore function judges one",
+        "signatures (governance signs every grant), device actions, RestaurantCore's other event types, and admit/3's refusals other than a used key id and the revocation of no active grant",
+        "revokeRole has no last-governance-key refusal; grant revocation is not an action",
+        "Lean ≡ Quint beyond Quint's instance ι₀: `local` is exhaustive there relative to the shape classifier (formal/sameness/shape.py); the ghost `revoked`, which no guard and not the invariant reads, is compared only on sampled walks and traces (S1 to S3), and the witnesses only on those of S2 and S3"
+      ]
+    },
+    "restaurant_host.signs_shown": {
+      "app": "restaurant_host",
+      "catalog_role": "first_formal_obligation",
+      "catalog_obligation_sha256": "0aa72c17e20590d1377e3c66806d5e40b4820a501f3d6bd27d644f18446620df",
+      "statement": "Against an adversarial host, the administrator signs held bytes only when they decode to the grant shown and replies with the signature alone.",
+      "level": "modeled",
+      "model_fit": "loose",
+      "quint": {
+        "file": "formal/quint/obligations/restaurant_host.qnt",
+        "spec": "restaurant_host_spec",
+        "main": "restaurant_host",
+        "control": "restaurant_host_control",
+        "invariant": "obligation",
+        "witnesses": [
+          "obligationWitness"
+        ],
+        "max_steps": 6
+      },
+      "vacuous_conjuncts": [],
+      "not_established": [
+        "refinement: the model states and checks the obligation; no artifact links the Elixir implementation to the model",
+        "no action sets seedSent, so the seed half holds by construction; only signing what was shown is guarded, and the decision sits inside IO code"
+      ]
+    },
+    "sales_core.consent": {
+      "app": "sales_core",
+      "catalog_role": "first_formal_obligation",
+      "catalog_obligation_sha256": "4acadd893cd439859c4949194ab6c45623a78b9963c94c657afcca46a5e94fe1",
+      "statement": "Consent.record/3: strictly newer events and single-use evidence receipts, so no stale or replayed grant restores consent after withdrawal.",
+      "level": "modeled",
+      "model_fit": "abstracted",
+      "quint": {
+        "file": "formal/quint/obligations/sales_core.qnt",
+        "spec": "sales_core_spec",
+        "main": "sales_core",
+        "control": "sales_core_control",
+        "invariant": "obligation",
+        "witnesses": [
+          "obligationWitness"
+        ],
+        "max_steps": 6
+      },
+      "vacuous_conjuncts": [],
+      "not_established": [
+        "refinement: the model states and checks the obligation; no artifact links the Elixir implementation to the model",
+        "the code accepts at_ms 0 on a fresh key while the model's time starts at 1; evidence receipts are tenant-wide, not per key"
+      ]
+    },
+    "scf_core.ledger_lean": {
+      "app": "scf_core",
+      "catalog_role": "first_formal_obligation",
+      "catalog_obligation_sha256": "f4fc9fccda7ae75cba8c88245c82422b9957e527b4a5141fd639f05f3fde871b",
+      "statement": "Unbounded validated-entry ledger model: reachable debit-credit equality, frozen closed-period prefixes and monotone closure, exact-retry idempotence, and accountwise cancellation for a fresh open-date reversal without line overrides. Separate income and balance-sheet equations over the admitted chart partition; balance-sheet equality requires a zero-sum trial balance. Includes checked admission witnesses and counterexamples. Elixir refinement, parsing, projection extraction and single-correction admission are not claimed.",
+      "level": "modeled",
+      "model_fit": "abstracted",
+      "lean": {
+        "modules": [
+          "BizKitScf"
+        ],
+        "model_theorem": {
+          "name": "BizKitScf.obligation",
+          "statement": "(∀ (s : BizKitScf.Ledger), BizKitScf.Reachable s → BizKitScf.ledgerDebits s.entries = BizKitScf.ledgerCredits s.entries) ∧ (∀ (s t : BizKitScf.Ledger), BizKitScf.Reachable s → BizKitScf.Step s t → BizKitScf.PreservesClosed s t) ∧ (∀ (s : BizKitScf.Ledger) (e : BizKitScf.Entry), BizKitScf.Admitted e → BizKitScf.lookup s.entries e.id = some e → BizKitScf.post s e = some s) ∧ (∀ (s : BizKitScf.Ledger) (original : BizKitScf.Entry) (attrs : BizKitScf.ReverseAttrs), BizKitScf.lookup s.entries original.id = some original → BizKitScf.lookup s.entries attrs.id = none → BizKitScf.Admitted original → BizKitScf.Open s attrs.date → attrs.lines = none → BizKitScf.reverse s original.id attrs = some { entries := BizKitScf.reversalEntry original attrs :: s.entries, closedThrough := s.closedThrough } ∧ ∀ (a : BizKitScf.Account), BizKitScf.ledgerMovement a (BizKitScf.reversalEntry original attrs :: s.entries) = BizKitScf.ledgerMovement a s.entries - BizKitScf.movement a original.lines) ∧ (∀ (bs : List BizKitScf.Balance), BizKitScf.resultNet bs = BizKitScf.products bs - BizKitScf.expenses bs) ∧ ∀ (bs : List BizKitScf.Balance), BizKitScf.trialNet bs = 0 → BizKitScf.totalAssets bs = BizKitScf.totalLiabilities bs"
+        },
+        "witnesses": {}
+      },
+      "vacuous_conjuncts": [],
+      "not_established": [
+        "refinement: the model states and checks the obligation; no artifact links the Elixir implementation to the model",
+        "Elixir refinement, parsing, projection extraction and single-correction admission (formal/lean/SCF.md)",
+        "the Lean and Quint abstractions differ (entry lines against signed two-account balances), so nothing shows that they state the same thing"
+      ]
+    },
+    "scf_core.ledger_quint": {
+      "app": "scf_core",
+      "catalog_role": "additional",
+      "statement": "Every reachable ledger of the two-account abstraction keeps debit-credit equality and its closed-period entries under posting, closure and reversal, an exact retry is a no-op, and a reversal without caller lines cancels its original (ScfCore.Ledger post/2, close/2, reverse/3).",
+      "level": "modeled",
+      "model_fit": "abstracted",
+      "quint": {
+        "file": "formal/quint/obligations/scf_core.qnt",
+        "spec": "scf_core_spec",
+        "main": "scf_core",
+        "control": "scf_core_control",
+        "invariant": "obligation",
+        "witnesses": [
+          "obligationWitness"
+        ],
+        "max_steps": 6
+      },
+      "vacuous_conjuncts": [],
+      "not_established": [
+        "refinement: the model states and checks the obligation; no artifact links the Elixir implementation to the model",
+        "the Lean and Quint abstractions differ (entry lines against signed two-account balances), so nothing shows that they state the same thing",
+        "the statement-projection half of the catalog obligation"
+      ]
+    },
+    "school_ops.no_mastery": {
+      "app": "school_ops",
+      "catalog_role": "first_formal_obligation",
+      "catalog_obligation_sha256": "115aa74ed89170df664f4a35ca12913ff70ab3e65d709a37e928099ab70c89e2",
+      "statement": "No planned school task carries a learner-result field or a learner-record reference (TaskCore.Blueprint.normalize/1 closed keys, curriculum-only catalog).",
+      "level": "modeled",
+      "model_fit": "loose",
+      "quint": {
+        "file": "formal/quint/obligations/school_ops.qnt",
+        "spec": "school_ops_spec",
+        "main": "school_ops",
+        "control": "school_ops_control",
+        "invariant": "obligation",
+        "witnesses": [
+          "obligationWitness"
+        ],
+        "max_steps": 6
+      },
+      "vacuous_conjuncts": [],
+      "not_established": [
+        "refinement: the model states and checks the obligation; no artifact links the Elixir implementation to the model",
+        "SchoolOps takes no proposal input (a fixed blueprint), so the model's propose stands for TaskCore's closed schema; free-text titles are unchecked and unmodelled"
+      ]
+    },
+    "spruce_goose.cutover": {
+      "app": "spruce_goose",
+      "catalog_role": "first_formal_obligation",
+      "catalog_obligation_sha256": "fa8d1dcf63ed191cb02c4295372ecbccf8be3d88a028838cc2c7040bce33359a",
+      "statement": "After cutover no legacy ledger import (require_tuxedo/0) or direct CLI write (host marker) succeeds, and the authority cutover cannot be reverted.",
+      "level": "modeled",
+      "model_fit": "loose",
+      "quint": {
+        "file": "formal/quint/obligations/spruce_goose.qnt",
+        "spec": "spruce_goose_spec",
+        "main": "spruce_goose",
+        "control": "spruce_goose_control",
+        "invariant": "obligation",
+        "witnesses": [
+          "obligationWitness"
+        ],
+        "max_steps": 6
+      },
+      "vacuous_conjuncts": [],
+      "not_established": [
+        "refinement: the model states and checks the obligation; no artifact links the Elixir implementation to the model",
+        "the marker is an operator file independent of the database mode, so the model's atomic cutover is not true of the code; psql and writers other than the two modelled paths"
+      ]
+    },
+    "task_core.runnable": {
+      "app": "task_core",
+      "catalog_role": "first_formal_obligation",
+      "catalog_obligation_sha256": "f659bc1b20ace5dd7def454be8d9855675cae9b99228e436de8a83300398a3ba",
+      "statement": "Every dispatch of an agent run held an active operator and suggester grant and the task still at the run's expected_task_version (AgentRuns.runnable?/2).",
+      "level": "modeled",
+      "model_fit": "abstracted",
+      "quint": {
+        "file": "formal/quint/obligations/task_core.qnt",
+        "spec": "task_core_spec",
+        "main": "task_core",
+        "control": "task_core_control",
+        "invariant": "obligation",
+        "witnesses": [
+          "obligationWitness"
+        ],
+        "max_steps": 6
+      },
+      "vacuous_conjuncts": [],
+      "not_established": [
+        "refinement: the model states and checks the obligation; no artifact links the Elixir implementation to the model",
+        "re-checking runnable? before the adapter acts is a host duty"
+      ]
+    },
+    "task_host.assistant_effects": {
+      "app": "task_host",
+      "catalog_role": "additional",
+      "statement": "The Operations assistant discloses only records of the person's selected, readable workspace, shows only task ids its tools returned while preparing that answer, releases no answer after the session ends, stays within its round bound, and appends nothing itself: a command reaches the ledger only by the person's signature (TaskHost.Assistant.answer/2, AssistantController.create, assistant-host.js and prefill.js).",
+      "level": "dual",
+      "model_fit": "abstracted",
+      "quint": {
+        "file": "formal/quint/obligations/task_host_assistant.qnt",
+        "spec": "task_host_assistant_spec",
+        "main": "task_host_assistant",
+        "control": "task_host_assistant_control",
+        "invariant": "obligation",
+        "witnesses": [
+          "obligationWitness"
+        ],
+        "max_steps": 6
+      },
+      "lean": {
+        "modules": [
+          "BizKitAssistantEffects"
+        ],
+        "model_theorem": {
+          "name": "BizKitAssistantEffects.reachable_obligation",
+          "statement": "∀ {s : BizKitAssistantEffects.State}, BizKitAssistantEffects.Reachable true s → BizKitAssistantEffects.Obligation s"
+        },
+        "also": [
+          "BizKitAssistantEffects.step_preserves"
+        ],
+        "witnesses": {
+          "obligationWitness": "BizKitAssistantEffects.Instances.witness_reachable"
+        },
+        "control": "BizKitAssistantEffects.Instances.control_violates"
+      },
+      "vacuous_conjuncts": [],
+      "not_established": [
+        "refinement: there is no proof that TaskHost implements the model for all histories. The Lean twin (BizKitAssistantEffects) proves the obligation for every reachable state of the model, unbounded; formal/link/lean/AssistantEffectsAgreement.lean shows Lean and Quint take the same steps on the committed traces; and the code is linked finitely (formal/link: task_host.assistant_effects): TaskHost.Formal.AssistantEffectsReplayTest replays the same traces through the real endpoint, plugin tools, sessions and ledger, and `link.py mutants task_host.assistant_effects` shows four rule-removing code mutants fail it. No sameness certificate (agreed) or kernel-certified vectors (conformant)",
+        "a program is abstracted to the set of task ids it names; the gate's grammar and bounds are checked by lang_test.exs and the OpenUI differential corpus, not here",
+        "the browser's admission of chat requests (assistant-host.js admit/3) is abstracted to Prefill filling a prompt; the project page's signing flow is CoopSubstrate.Commands, modelled by task_host.held_command"
+      ]
+    },
+    "task_host.held_command": {
+      "app": "task_host",
+      "catalog_role": "first_formal_obligation",
+      "catalog_obligation_sha256": "7bb4236cfc1bc664978333a9ad5682e265494024b31bade7eadbb63321e9d039",
+      "statement": "The host appends a held command only with its owner's signature over exactly the held bytes, once (a hold is single-use), before the hold expires (CoopSubstrate.Commands hold and submit).",
+      "level": "modeled",
+      "model_fit": "abstracted",
+      "quint": {
+        "file": "formal/quint/obligations/task_host.qnt",
+        "spec": "task_host_spec",
+        "main": "task_host",
+        "control": "task_host_control",
+        "invariant": "obligation",
+        "witnesses": [
+          "obligationWitness"
+        ],
+        "max_steps": 6
+      },
+      "vacuous_conjuncts": [],
+      "not_established": [
+        "refinement: the model states and checks the obligation; no artifact links the Elixir implementation to the model",
+        "a bad signature spends the hold in code (take precedes the append), while the model keeps a refused hold live; eviction and the sweep; the session owner stands for the signer key"
+      ]
+    }
+  },
+  "uncovered": []
+}

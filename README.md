@@ -44,6 +44,7 @@ Shared apps developed in this umbrella:
 | `inventory_core` | `apps/inventory_core` | Pure scoped stock, reservations, transfers and deterministic replay (no live writer) |
 | `order_core` | `apps/order_core` | Money-free order core: merchant-neutral lifecycle and placement (idempotency, one order per cart) |
 | `scf_core` | `apps/scf_core` | Pure Algerian accounting under the Système Comptable Financier: chart, ledger, TVA/G50, bilan and compte de résultat |
+| `scf_host` | `apps/scf_host` | The SCF accountant's console (French, Arabic, English) and JSON API; every écriture is a signed Log event (release `scf`) |
 | `restaurant_host` | `apps/restaurant_host` | The rebuilt eatsbot's host: cash-only LiveView storefront and kitchen board over the signed Log |
 | `restaurant_core` | `apps/restaurant_core` | Money-free restaurant layer: kitchen stages, signed-event admission and the pinned legacy order fixtures |
 | `fulfillment_core` | `apps/fulfillment_core` | Cross-domain transport handoff protocol with Eatsbot/Dispatch adapters |
@@ -67,6 +68,68 @@ repository; its reviewed Markdown snapshot is included as reference content.
 - Elixir 1.19, Erlang/OTP 27
 - Rust (for `coop_substrate`'s `canonical_v1` NIF)
 - PostgreSQL 16; PostGIS for `dispatch`'s integration tier
+
+## Quickstart: local accounting (SCF)
+
+Algerian accounting under the Système Comptable Financier, on your own
+machine: a console in French, Arabic (right-to-left) or English, and a JSON
+API, over the signed ledger. Books
+(`EVENTSTORE_*`) and pièces justificatives (`SCF_DATA_DIR`) stay local; see
+[the SCF host decision](docs/architecture/2026-11-16-scf-host.md#local-first).
+It needs the [toolchain](#toolchain) and a local PostgreSQL 16.
+
+```sh
+# 1. Where the books and pièces live (keep this directory, and back it up
+#    together with the database).
+export EVENTSTORE_USERNAME=postgres EVENTSTORE_PASSWORD=postgres EVENTSTORE_DATABASE=scf_eventstore
+export SCF_DATA_DIR="$HOME/.local/share/biz-kit/scf"
+export SCF_ENTITY=ma-sarl SCF_FIRST_YEAR=2026
+
+# 2. Build the release.
+MIX_ENV=prod mix deps.get --only prod
+MIX_ENV=prod mix release scf --overwrite
+
+# 3. With the server stopped: create the event store, then set up the book.
+_build/prod/rel/scf/bin/scf eval 'ScfHost.ReleaseTasks.migrate()'
+_build/prod/rel/scf/bin/scf eval 'ScfHost.ReleaseTasks.setup()'
+
+# 4. Start it with the settings setup wrote.
+set -a; . "$SCF_DATA_DIR/scf.env"; set +a
+_build/prod/rel/scf/bin/scf start      # or `daemon`; `stop` to stop
+```
+
+Open <http://localhost:4090/login> (add `?lang=ar` or `?lang=en`; otherwise
+the browser's language, then French) and sign in with the **console token**
+that `setup` printed. It is shown once, and only its digest is stored. If you
+lose it, stop the server, run
+`_build/prod/rel/scf/bin/scf eval 'ScfHost.ReleaseTasks.rotate_tokens()'` for
+new console and API tokens, and start again. To sign in with Google
+Authenticator (or any TOTP app) instead of the token, stop the server, run
+`_build/prod/rel/scf/bin/scf eval 'ScfHost.ReleaseTasks.enroll_totp()'`, add
+the setup key it prints once, and start again. The console then takes the
+6-digit code; wrong codes lock code sign-in for a doubling time (from one
+minute up to a day), while the token keeps working. Use
+Chromium or Firefox: the session cookie is `Secure`, which they honour for
+`http://localhost`.
+
+* `setup` is safe to rerun. It never re-issues tokens. It renews a lapsed
+  accountant grant (`SCF_GRANT_DAYS`, default 365). It refuses a chapter
+  (`SCF_CHAPTER`, default `local`) that is governed by another key. Its
+  signing keys are `0600` files in `SCF_DATA_DIR/keys`.
+* The console offers the journal (with contrepassation), saisie d'écriture,
+  balance générale, compte de résultat and bilan (with clôture), and the TVA
+  position for the G50. Every écriture needs its pièce: the file is stored
+  locally, and the ledger refuses an écriture whose pièce this machine does
+  not hold.
+* The API uses the **API token** as `Authorization: Bearer <token>`:
+  `PUT /api/v1/pieces` (bytes, `x-content-sha256`), `POST /api/v1/commands`,
+  `GET /api/v1/journal`, `GET /api/v1/statements?from=…&to=…` (or `mois=YYYY-MM`).
+* Tests: `(cd apps/scf_core && mix test)` needs nothing. For
+  `(cd apps/scf_host && mix test)`, first create the test event store with
+  `(cd apps/coop_substrate && MIX_ENV=test mix event_store.create && MIX_ENV=test mix event_store.init)`.
+
+The chart, TVA and closing rules have not yet been reviewed by an Algerian
+accountant; check them before relying on the figures.
 
 ## Build and test
 
@@ -143,6 +206,7 @@ The root [mix.exs](mix.exs) defines both profiles from the same source and lock:
 | --- | --- | --- |
 | `orchestration` | Ledger, identity, cluster, the task host and SpruceGoose; excludes Dispatch | `MIX_ENV=prod mix release orchestration` |
 | `biz_kit` | The above plus Dispatch and Keel | `MIX_ENV=prod mix release biz_kit` |
+| `scf` | Ledger and the SCF accounting host; see the [quickstart](#quickstart-local-accounting-scf) | `MIX_ENV=prod mix release scf --overwrite` |
 
 [docs/deploy.md](docs/deploy.md) describes settings, migration limits and
 `scripts/release-smoke.sh`, which builds, boots and exercises `orchestration`.

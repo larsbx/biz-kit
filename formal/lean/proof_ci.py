@@ -16,6 +16,18 @@ ALLOW = 'propext,Classical.choice,Quot.sound'
 MAX_MODULES = 4
 FIXTURES = ('dispatch-spatial', 'lineage-fixtures', 'inventory-fixtures')
 SCHEMA = 'bizkit-lean-shard/v2'
+# Lean sources that are no proof library: fixtures and their checks.
+HELPERS = {'CheckCommercialSourceFence.lean', 'CheckDispatchSpatial.lean',
+           'CommercialLineageFixtures.lean', 'InventoryFixtures.lean', 'UIFieldFixtures.lean'}
+# The libraries are the default targets and these, which import Lean or kernel-check vector files and
+# so stay out of `lake build` and the shards. The vectors job (formal/vectors/check.sh) covers them:
+# it builds them (--self-test the toy's), checks each registered kernel theorem against propext and
+# Quot.sound, and with --replay replays BizKitConformance fresh, which imports every other one (the
+# registry audit's conformance_root_problems requires it).
+VECTOR_LIBS = {'BizKitVectorFile', 'BizKitVectorsSelfTest', 'BizKitKeyFenceCheck', 'BizKitConformance'}
+# The roots of the lean_exe tools, which hold no proof: formal_vectors, which formal/sameness/check.sh
+# and formal/vectors/check.sh build and run, and whose output Quint or the kernel checks.
+EXE_ROOTS = {'FormalVectorsMain'}
 
 
 def digest(path):
@@ -35,15 +47,20 @@ def inventory(root=ROOT):
             'unsupported library name')
     require(len(targets) == len(set(targets)) and len(libs) == len(set(libs)),
             'duplicate target/library')
+    # A shard replays and audits the module a library names, so a library is that one module.
+    require(not any(key in lib for lib in config['lean_lib'] for key in ('roots', 'globs')),
+            'a library that sets roots or globs is not the one module it names')
+    exes = [exe.get('root', exe['name']) for exe in config.get('lean_exe', [])]  # Lake's default root
+    require(len(exes) == len(set(exes)) and set(exes) == EXE_ROOTS, 'lean_exe roots must be EXE_ROOTS')
     lean_sources = [p for p in root.rglob('*.lean') if '.lake' not in p.relative_to(root).parts]
     require(all(p.parent == root for p in lean_sources), 'nested Lean sources need explicit inventory policy')
     sources = [p for p in lean_sources if p.name.startswith('BizKit')]
-    require(bool(targets) and set(targets) == set(libs) == {p.stem for p in sources},
+    require(set(targets).isdisjoint(VECTOR_LIBS), 'a vector library is a default target')
+    require(bool(targets) and set(targets) | VECTOR_LIBS == set(libs) == {p.stem for p in sources},
             'Lake targets, libraries and proof sources must agree exactly')
     # Reject newly added Lean roots that evade the BizKit naming convention.
-    helpers = {'CheckCommercialSourceFence.lean', 'CheckDispatchSpatial.lean',
-               'CommercialLineageFixtures.lean', 'InventoryFixtures.lean', 'UIFieldFixtures.lean'}
-    require({p.name for p in root.glob('*.lean')} == {p.name for p in sources} | helpers,
+    require({p.name for p in root.glob('*.lean')} == {p.name for p in sources} | HELPERS
+            | {exe + '.lean' for exe in EXE_ROOTS},
             'unclassified or missing Lean source; review proof/fixture policy')
     return sorted(targets)
 

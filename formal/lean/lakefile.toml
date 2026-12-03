@@ -1,6 +1,6 @@
 name = "BizKitEventProofs"
 version = "0.1.0"
-defaultTargets = ["BizKitLeases", "BizKitBundles", "BizKitDispatch", "BizKitDispatchSpatial", "BizKitEventProofs", "BizKitOutcomeAdmission", "BizKitInventory", "BizKitInventoryLocations", "BizKitCommerce", "BizKitCommercialSetoff", "BizKitCommercialAdmission", "BizKitProcurementContract", "BizKitAgentTask", "BizKitDriverExclusivity", "BizKitDriverExclusivityE3", "BizKitDriverAuthorityTime", "BizKitScf", "BizKitCommercialLineage", "BizKitResearchCore", "BizKitUI", "BizKitUIValues", "BizKitUIQuantities", "BizKitUIComposition", "BizKitUIGeneratedAgent", "BizKitUIGeneration", "BizKitCommercialDecision"]
+defaultTargets = ["BizKitLeases", "BizKitBundles", "BizKitDispatch", "BizKitDispatchSpatial", "BizKitEventProofs", "BizKitOutcomeAdmission", "BizKitInventory", "BizKitInventoryLocations", "BizKitCommerce", "BizKitCommercialSetoff", "BizKitCommercialAdmission", "BizKitProcurementContract", "BizKitAgentTask", "BizKitDriverExclusivity", "BizKitDriverExclusivityE3", "BizKitDriverAuthorityTime", "BizKitScf", "BizKitCommercialLineage", "BizKitResearchCore", "BizKitUI", "BizKitUIValues", "BizKitUIQuantities", "BizKitUIComposition", "BizKitUIGeneratedAgent", "BizKitUIGeneration", "BizKitCommercialDecision", "BizKitSetModel", "BizKitVectors", "BizKitKeyFence", "BizKitKeyFenceVectors", "BizKitAssistantEffects", "BizKitOperationsChat"]
 
 [[lean_lib]]
 name = "BizKitLeases"
@@ -79,3 +79,60 @@ name = "BizKitUIGeneration"
 
 [[lean_lib]]
 name = "BizKitCommercialDecision"
+
+[[lean_lib]]
+name = "BizKitSetModel"
+
+[[lean_lib]]
+name = "BizKitVectors"
+
+[[lean_lib]]
+name = "BizKitKeyFence"
+
+[[lean_lib]]
+name = "BizKitKeyFenceVectors"
+
+# Not default targets, so that importing Lean and kernel-checking vector files stay out of
+# `lake build` and the CI shards: formal/lean/proof_ci.py classifies them as vector libraries,
+# which the vectors job (formal/vectors/check.sh) builds.
+[[lean_lib]]
+name = "BizKitVectorFile"
+
+[[lean_lib]]
+name = "BizKitVectorsSelfTest"
+needs = ["toy_vectors"]
+
+[[lean_lib]]
+name = "BizKitKeyFenceCheck"
+needs = ["coop_key_fence_vectors", "restaurant_key_fence_vectors"]
+
+[[lean_lib]]
+name = "BizKitConformance"
+
+# A module that reads a vector file needs it, so that a change to the file rebuilds the module.
+[[input_file]]
+name = "toy_vectors"
+path = "../vectors/toy.vec"
+text = true
+
+[[input_file]]
+name = "coop_key_fence_vectors"
+path = "../../apps/coop_substrate/test/fixtures/formal/key_fence.vec"
+text = true
+
+[[input_file]]
+name = "restaurant_key_fence_vectors"
+path = "../../apps/restaurant_core/test/fixtures/formal/key_fence.vec"
+text = true
+
+# The sameness links' tool (formal/sameness/check.sh): Init only, no default target.
+# formal/lean/proof_ci.py classifies its root as a tool, not a proof library.
+[[lean_exe]]
+name = "formal_vectors"
+root = "FormalVectorsMain"
+
+[[lean_lib]]
+name = "BizKitAssistantEffects"
+
+[[lean_lib]]
+name = "BizKitOperationsChat"

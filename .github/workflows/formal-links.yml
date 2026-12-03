@@ -1,0 +1,54 @@
+name: Formal links (module induction)
+
+# Every module link at its induction stage, with fresh sequences and, at I6,
+# its Lean twin agreeing with them (formal/link/README.md). The Lean shards
+# (lean-proof-shards.yml) kernel-replay and axiom-audit each twin as a default
+# target of formal/lean. Each module's replay and mutants run in its own
+# app's workflow; `link.py check` requires that they do (stage I5).
+on:
+  pull_request:
+    paths:
+      - 'formal/link/**'
+      - 'formal/quint/obligations/**'
+      - 'formal/tla/**'
+      - 'formal/lean/**'
+      - 'formal/registry.json'
+      - 'apps/*/test/fixtures/formal/**'
+      - 'apps/*/test/support/formal_link.ex'
+      - 'apps/*/test/*/formal/**'
+      - 'docs/architecture/**'
+      - 'scripts/quint-evaluator.sh'
+      - '.github/workflows/**'
+  push:
+    branches: [main]
+
+concurrency:
+  group: formal-links-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install version-pinned Quint
+        run: npm install --global --no-audit --no-fund @informalsystems/quint@0.32.0 && bash scripts/quint-evaluator.sh
+      - name: link.py unit tests
+        run: python3 -I -m unittest discover -s formal/link -p 'test_*.py' -v
+      - name: Every link at its stage; sequences fresh (Quint and pinned TLC regenerate them)
+        run: python3 -I formal/link/link.py check --fresh
+      - name: Install the pinned Lean toolchain (formal/lean/lean-toolchain, SHA-256 checked)
+        run: |
+          bash formal/lean/install-toolchain.sh "$RUNNER_TEMP/lean"
+          echo "$RUNNER_TEMP/lean/bin" >> "$GITHUB_PATH"
+      - name: I6 — each Lean twin builds, its theorems use only the allowed axioms, and it agrees with the committed sequences
+        run: python3 -I formal/link/link.py agree

@@ -203,8 +203,54 @@ defmodule ScfCoreTest do
     end
   end
 
-  test "Money formats DZD the Algerian way" do
+  test "Money parses typed DZD amounts to centimes, strictly" do
+    for {text, centimes} <- [
+          {"1 234 567,89", 123_456_789},
+          {"1234.5", 123_450},
+          {"0,05", 5},
+          {"  42 ", 4_200},
+          {"1 000,00 DA", 100_000},
+          # English grouping (dot decimal) and the Arabic currency sign.
+          {"1,234.56", 123_456},
+          {"DZD 1,234,567.89", 123_456_789},
+          {"1 000,00 د.ج", 100_000},
+          {"250 دج", 25_000},
+          {"12.5 DZD", 1_250}
+        ],
+        do: assert(Money.parse(text) == {:ok, centimes})
+
+    # Western (ASCII) digits only, as written in Algeria: Arabic-Indic and
+    # full-width digits are refused, never converted, and never crash.
+    for bad <- [
+          "",
+          "-5",
+          "1,234",
+          "1.2.3",
+          "abc",
+          "1 2 3",
+          "12,",
+          "١٢٣",
+          "١٢٣,٤٥",
+          "１２３",
+          "1,234,567",
+          "1.234,56",
+          nil,
+          5
+        ],
+        do: assert(Money.parse(bad) == {:error, :invalid_amount})
+  end
+
+  test "Money formats DZD the Algerian way, per console language" do
     assert Money.format(123_456_789) == "1 234 567,89 DA"
     assert Money.format(-5) == "-0,05 DA"
+    assert Money.format(123_456_789, :fr) == "1 234 567,89 DA"
+    assert Money.format(123_456_789, :ar) == "1 234 567,89 د.ج"
+    assert Money.format(123_456_789, :en) == "DZD 1,234,567.89"
+    assert Money.format(-5, :en) == "-DZD 0.05"
+
+    # Every formatted positive amount parses back, in every language.
+    for locale <- [:fr, :ar, :en],
+        c <- [1, 5, 100, 123_456_789],
+        do: assert(Money.parse(Money.format(c, locale)) == {:ok, c})
   end
 end

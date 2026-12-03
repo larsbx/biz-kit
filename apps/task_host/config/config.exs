@@ -16,7 +16,12 @@ config :task_host, TaskHost.Web.Endpoint,
 # Requests per client per window (TaskHost.Web.RateLimit). Behind a reverse
 # proxy, list its addresses in `trusted_proxies` so clients are told apart.
 config :task_host, TaskHost.Web.RateLimit,
-  limits: %{sign_in: {30, 60_000}, capability: {60, 60_000}, api: {600, 60_000}},
+  limits: %{
+    sign_in: {30, 60_000},
+    capability: {60, 60_000},
+    assistant: {20, 60_000},
+    api: {600, 60_000}
+  },
   trusted_proxies: []
 
 config :task_host, TaskHost.Repo,

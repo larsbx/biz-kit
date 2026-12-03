@@ -33,6 +33,8 @@ defmodule TaskHost.Web.Router do
     )
 
     get("/api/v1/operations", OperationsController, :index)
+    get("/api/v1/assistant", AssistantController, :show)
+    post("/api/v1/assistant", AssistantController, :create)
     get("/api/v1/projects", FeedController, :projects)
     get("/api/v1/operations/knowledge", KnowledgeController, :index)
     get("/api/v1/operations/knowledge/workflows/:id", KnowledgeController, :workflow)
