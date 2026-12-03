@@ -145,8 +145,11 @@ No command prints a seed.
   ```
 
   A run is safe to repeat or overlap with another: one that finds nothing to
-  decide records nothing. The worker's schedule on the production host is
-  part of handover step M1.
+  decide records nothing. To run passes on a schedule, set
+  `COOP_DERIVATIONS_CHAPTER=chapter-genesis` (and optionally
+  `COOP_DERIVATIONS_INTERVAL_MS`, default 60000) before starting the release:
+  one node in the cluster then decides pending permits every interval, and
+  logs a pass it could not run, such as one without the key.
 - **Key history.** `CoopSubstrate.ReleaseTasks.audit_keys/0`; see
   [docs/deploy.md](docs/deploy.md#audit-chapter-key-history).
 

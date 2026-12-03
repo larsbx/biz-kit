@@ -201,4 +201,74 @@ defmodule CoopSubstrate.DerivationsTest do
     {:ok, replayed} = Log.replay(Membership)
     assert replayed.derivations == Log.gate().derivations
   end
+
+  describe "the scheduler" do
+    alias CoopSubstrate.Derivations.Scheduler
+
+    test "decides pending permits on every interval, including ones admitted later", ctx do
+      signer = Map.put(ctx.executor.signer, :seed, ctx.executor.seed)
+      {:ok, input} = Artifacts.put("scheduled bytes #{System.unique_integer()}")
+      {:ok, _} = Log.append(permit(ctx.gov, "prm-a", hex(input)))
+
+      # As the application starts it: one per cluster.
+      start_supervised!(
+        {BizKit.Cluster.Singleton,
+         {Scheduler, chapter: @chapter, interval_ms: 20, signer: fn -> {:ok, signer} end}}
+      )
+
+      assert eventually(fn -> Derivations.outcome(Log.gate(), @chapter, "prm-a") end).outcome ==
+               "succeeded"
+
+      {:ok, _} = Log.append(permit(ctx.gov, "prm-b", hex(input)))
+
+      assert eventually(fn -> Derivations.outcome(Log.gate(), @chapter, "prm-b") end).outcome ==
+               "succeeded"
+    end
+
+    test "a pass that fails is logged and the next one still runs", ctx do
+      signer = Map.put(ctx.executor.signer, :seed, ctx.executor.seed)
+      {:ok, input} = Artifacts.put("retry bytes #{System.unique_integer()}")
+      {:ok, _} = Log.append(permit(ctx.gov, "prm-r", hex(input)))
+      {:ok, calls} = Agent.start_link(fn -> 0 end)
+
+      # The first pass has no key, the second raises, the third has the key.
+      flaky = fn ->
+        case Agent.get_and_update(calls, &{&1, &1 + 1}) do
+          0 -> {:error, {:key_missing, "derivation_executor"}}
+          1 -> raise "disk unreadable"
+          _ -> {:ok, signer}
+        end
+      end
+
+      log =
+        ExUnit.CaptureLog.capture_log(fn ->
+          pid = start_supervised!({Scheduler, chapter: @chapter, interval_ms: 20, signer: flaky})
+
+          assert eventually(fn -> Derivations.outcome(Log.gate(), @chapter, "prm-r") end).outcome ==
+                   "succeeded"
+
+          assert Process.alive?(pid)
+        end)
+
+      assert log =~ "key_missing"
+      assert log =~ "disk unreadable"
+    end
+
+    test "is not started unless configured" do
+      refute Enum.any?(Supervisor.which_children(CoopSubstrate.Supervisor), fn {id, _, _, _} ->
+               id == Scheduler
+             end)
+    end
+  end
+
+  defp eventually(fun, tries \\ 200) do
+    case fun.() do
+      nil when tries > 0 ->
+        Process.sleep(10)
+        eventually(fun, tries - 1)
+
+      result ->
+        result
+    end
+  end
 end

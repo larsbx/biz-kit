@@ -92,8 +92,11 @@ command. M6 retains and rechecks this evidence; it is not the first archive.
   durable intent, so two concurrent runs and a restarted one record exactly one
   outcome per permit (`derivations_test.exs`). Only a missing, altered or
   oversize input decides `failed`; any other error leaves the permit pending.
-  Still open: Mama's unconsumed permits arrive with the S2 import, and the
-  worker's schedule on the S1 host comes with M1.
+  `Derivations.Scheduler` runs a pass every `COOP_DERIVATIONS_INTERVAL_MS`
+  (default 60 s), one per cluster, once `COOP_DERIVATIONS_CHAPTER` is set; it
+  loads the key on each pass and logs a failed pass rather than stopping.
+  Still open: Mama's unconsumed permits arrive with the S2 import, and setting
+  those variables on the S1 host comes with M1.
 - **M0's check.** `scripts/sprucegoose-mama-readonly.sql`, run against a
   database migrated from `apps/spruce_goose`: every section resolves, and it
   ends in `ROLLBACK`.

@@ -197,6 +197,7 @@
         "apps/coop_substrate/lib/coop_substrate/crypto.ex",
         "apps/coop_substrate/lib/coop_substrate/database_url.ex",
         "apps/coop_substrate/lib/coop_substrate/derivations.ex",
+        "apps/coop_substrate/lib/coop_substrate/derivations/scheduler.ex",
         "apps/coop_substrate/lib/coop_substrate/derivations/worker.ex",
         "apps/coop_substrate/lib/coop_substrate/devices.ex",
         "apps/coop_substrate/lib/coop_substrate/devices/revoker.ex",
