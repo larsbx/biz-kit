@@ -1,5 +1,31 @@
 # Remaining dependency security correction (issue #157)
 
+## December 3 Ash advisory follow-up
+
+The hosted full-lock audit on main (Ash 3.38.1) reports three Ash advisories:
+[EEF-CVE-2026-126333 / GHSA-82c8-2w33-xggc](https://osv.dev/vulnerability/EEF-CVE-2026-126333) (high; `forbid_if`/`authorize_unless`),
+[EEF-CVE-2026-135701 / GHSA-85xv-49qm-66hh](https://osv.dev/vulnerability/EEF-CVE-2026-135701) (high; runtime checks on unselected attributes) and
+[EEF-CVE-2026-137159 / GHSA-hg4m-9gg5-r5hj](https://osv.dev/vulnerability/EEF-CVE-2026-137159) (medium; atomic bulk update/destroy skip related read policies).
+
+| Package | Affected lock | Corrected lock |
+| --- | --- | --- |
+| ash | 3.38.1 | 3.39.0 |
+| igniter | 0.8.6 | 0.9.0 (pulled by Ash 3.39.0; build-time tooling only) |
+
+Dispatch and SpruceGoose now require Ash `~> 3.39`. `mix hex.audit` on the
+corrected lock reports no retired or advisory packages. Each archive matches
+its Hex release checksum, and its inner checksum, recomputed from `VERSION`,
+`metadata.config` and `contents.tar.gz`, equals the lock record:
+
+| Replacement release | Archive SHA-256 (outer) | Recomputed inner checksum |
+| --- | --- | --- |
+| [Ash 3.39.0](https://hex.pm/api/packages/ash/releases/3.39.0) | `112793fd928151d4f4930b5a29744a14129b72008057d7f03e1763aaed4faa6c` | `b9895817f3faecdf14fca5abca3f36cada3052d8620dba3bf21f74a0056a45fd` |
+| [Igniter 0.9.0](https://hex.pm/api/packages/igniter/releases/0.9.0) | `ee6c8db6d3ddfe95e3d86a3533c9bea724ec8b7d9fb84ade69e199ec1290544f` | `b8969fc6fc9204efe019d0931cb9f068e1ed067437895bdab8634c40447eacd1` |
+
+Locally (Elixir 1.19 / OTP 27, PostgreSQL 16 with PostGIS), Dispatch passes
+2 doctests and 669 tests including `integration`, and SpruceGoose passes 330
+tests.
+
 ## November 24 shared-lock advisory follow-up
 
 The earlier #446 head `9200bcdc` passed its full-lock audit with Ash 3.38.0.
