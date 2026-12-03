@@ -16,6 +16,7 @@ mod dispatch;
 mod exec;
 mod health;
 mod operations;
+mod orders;
 mod procurement;
 mod procurement_settings;
 mod scripts;
@@ -53,14 +54,19 @@ pub fn run() {
             operations::operations_place,
             operations::operations_hide,
             operations::operations_reload,
+            orders::orders_status,
+            orders::orders_place,
+            orders::orders_hide,
+            orders::orders_reload,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }
 
 /// The window is built here rather than in tauri.conf.json because it holds
-/// two webviews: the app itself (`main`, filling the window) and, once its tile
-/// is open, the Operations page laid over that tile (`operations.rs`). Only
+/// several webviews: the app itself (`main`, filling the window) and, once
+/// their tiles are open, the Operations page (`operations.rs`) and the Orders
+/// page (`orders.rs`), each laid over its own tile. Only
 /// `main` is named by the capability, so only it reaches the commands.
 fn main_window(app: &tauri::AppHandle) -> Result<(), Box<dyn std::error::Error>> {
     use tauri::{LogicalPosition, LogicalSize, WebviewBuilder, WebviewUrl, WindowBuilder};

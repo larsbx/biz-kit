@@ -35,12 +35,13 @@
 
 import hosts from "../panels/hosts.js";
 import operations from "../panels/operations.js";
+import orders from "../panels/orders.js";
 import dispatch from "../panels/dispatch.js";
 import procurement from "../panels/procurement.js";
 
 // Business first: that is the work. Health, Services, Scripts and Configs are
 // tabs of the one Hosts panel (panels/hosts.js).
-export const PANELS = [operations, dispatch, procurement, hosts];
+export const PANELS = [operations, orders, dispatch, procurement, hosts];
 export const GROUPS = ["Business", "Hosts"];
 
 export const panelById = (id) => PANELS.find((p) => p.id === id) ?? PANELS[0];

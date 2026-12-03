@@ -5,6 +5,9 @@
 //! this module adds no authority and grants the page no IPC (the capability
 //! names only the `main` webview, and a remote origin gets none by default).
 //!
+//! The same code shows any such page by its webview label: `orders.rs`
+//! shows the restaurant host's kitchen board in its own tile and webview.
+//!
 //! The URL is `operationsUrl` in config.json, or
 //! `<dispatch.auth>/operations?provider=<dispatch.provider>` when Dispatch is
 //! configured: both are served by the task host, and the page then signs in
@@ -19,7 +22,6 @@ use tauri::webview::NewWindowResponse;
 use tauri::{LogicalPosition, LogicalSize, Manager, WebviewBuilder, WebviewUrl};
 use tauri::{AppHandle, Url};
 
-#[cfg(not(target_os = "linux"))]
 pub const LABEL: &str = "operations";
 
 #[derive(Serialize)]
@@ -44,13 +46,17 @@ fn acceptable(url: &Url) -> bool {
     scheme_ok && url.has_host() && url.username().is_empty() && url.password().is_none()
 }
 
-pub fn page_url(raw: &str) -> Result<Url, String> {
-    let invalid = "Set operationsUrl to the task host's Operations page, e.g. https://tasks.example.org/operations (plain http only on localhost).";
+/// `raw` as a page's address; `invalid` says which setting to fix and how.
+pub fn checked_url(raw: &str, invalid: &str) -> Result<Url, String> {
     let url = Url::parse(raw).map_err(|_| invalid.to_string())?;
     if !acceptable(&url) || url.fragment().is_some() {
         return Err(invalid.into());
     }
     Ok(url)
+}
+
+pub fn page_url(raw: &str) -> Result<Url, String> {
+    checked_url(raw, "Set operationsUrl to the task host's Operations page, e.g. https://tasks.example.org/operations (plain http only on localhost).")
 }
 
 /// Where the page is: the explicit setting wins; otherwise the task host that Dispatch signs in through.
@@ -71,34 +77,56 @@ fn same_origin(origin: &Url, target: &Url) -> bool {
     acceptable(target) && origin.origin() == target.origin()
 }
 
-#[tauri::command]
-pub fn operations_status() -> Status {
+/// The page a settings function names, as the panel reads it.
+pub fn status(configured: fn(&crate::settings::Settings) -> Result<Url, String>) -> Status {
     match crate::settings::load().and_then(|s| configured(&s)) {
         Ok(url) => Status { url: Some(url.to_string()), problem: None },
         Err(problem) => Status { url: None, problem: Some(problem) },
     }
 }
 
-/// Show the page at a rectangle of the main window, in CSS pixels, creating
-/// the webview the first time.
-#[tauri::command]
-pub async fn operations_place(app: AppHandle, x: f64, y: f64, w: f64, h: f64) -> Result<(), String> {
+/// Show the page `label` at a rectangle of the main window, in CSS pixels,
+/// creating its webview the first time.
+pub async fn show(
+    app: &AppHandle,
+    label: &'static str,
+    configured: fn(&crate::settings::Settings) -> Result<Url, String>,
+    (x, y, w, h): (f64, f64, f64, f64),
+) -> Result<(), String> {
     if !(x.is_finite() && y.is_finite() && w.is_finite() && h.is_finite()) || w < 1.0 || h < 1.0 {
-        return operations_hide(app).await;
+        return platform::hide(app, label).await;
     }
     let url = crate::settings::load().and_then(|s| configured(&s))?;
-    platform::place(&app, url, x, y, w, h).await
+    platform::place(app, label, url, x, y, w, h).await
 }
 
-/// Hide the page (its tile was closed, covered or emptied). It keeps its session.
+/// Hide the page `label` (its tile was closed, covered or emptied). It keeps its session.
+pub async fn hide(app: &AppHandle, label: &'static str) -> Result<(), String> {
+    platform::hide(app, label).await
+}
+
+pub async fn reload(app: &AppHandle, label: &'static str) -> Result<(), String> {
+    platform::reload(app, label).await
+}
+
+#[tauri::command]
+pub fn operations_status() -> Status {
+    status(configured)
+}
+
+#[tauri::command]
+pub async fn operations_place(app: AppHandle, x: f64, y: f64, w: f64, h: f64) -> Result<(), String> {
+    show(&app, LABEL, configured, (x, y, w, h)).await
+}
+
 #[tauri::command]
 pub async fn operations_hide(app: AppHandle) -> Result<(), String> {
-    platform::hide(&app).await
+    hide(&app, LABEL).await
 }
 
 #[tauri::command]
 pub async fn operations_reload(app: AppHandle) -> Result<(), String> {
-    platform::reload(&app).await
+    reload(&app, LABEL).await
 }
 
 /// macOS and Windows: Tauri places a child webview at its bounds, above the app's.
@@ -110,32 +138,32 @@ mod platform {
         Ok(())
     }
 
-    pub async fn place(app: &AppHandle, url: Url, x: f64, y: f64, w: f64, h: f64) -> Result<(), String> {
+    pub async fn place(app: &AppHandle, label: &'static str, url: Url, x: f64, y: f64, w: f64, h: f64) -> Result<(), String> {
         let position = LogicalPosition::new(x, y);
         let size = LogicalSize::new(w, h);
-        if let Some(webview) = app.get_webview(LABEL) {
+        if let Some(webview) = app.get_webview(label) {
             webview.set_position(position).map_err(|e| e.to_string())?;
             webview.set_size(size).map_err(|e| e.to_string())?;
             return webview.show().map_err(|e| e.to_string());
         }
         let window = app.get_window("main").ok_or("the main window is gone")?;
         let origin = url.clone();
-        let builder = WebviewBuilder::new(LABEL, WebviewUrl::External(url))
+        let builder = WebviewBuilder::new(label, WebviewUrl::External(url))
             .on_navigation(move |target| same_origin(&origin, target))
             .on_new_window(|_, _| NewWindowResponse::Deny);
         window.add_child(builder, position, size).map_err(|e| e.to_string())?;
         Ok(())
     }
 
-    pub async fn hide(app: &AppHandle) -> Result<(), String> {
-        match app.get_webview(LABEL) {
+    pub async fn hide(app: &AppHandle, label: &'static str) -> Result<(), String> {
+        match app.get_webview(label) {
             Some(webview) => webview.hide().map_err(|e| e.to_string()),
             None => Ok(()),
         }
     }
 
-    pub async fn reload(app: &AppHandle) -> Result<(), String> {
-        match app.get_webview(LABEL) {
+    pub async fn reload(app: &AppHandle, label: &'static str) -> Result<(), String> {
+        match app.get_webview(label) {
             Some(webview) => webview.reload().map_err(|e| e.to_string()),
             None => Ok(()),
         }
@@ -144,7 +172,7 @@ mod platform {
 
 /// Linux: Tauri packs every child webview into the window's vertical GtkBox,
 /// so they stack instead of overlapping. Here the app's webview is moved into
-/// a GtkOverlay, and the Operations page is a wry webview in an overlay layer
+/// a GtkOverlay, and each page is a wry webview in an overlay layer of its own
 /// positioned by margins. An overlay child adds nothing to the window's size
 /// request, and only its own rectangle takes input; the rest reaches the app.
 /// GTK is single-threaded, so every step runs on the main thread.
@@ -154,6 +182,7 @@ mod platform {
     use gtk::prelude::*;
     use wry::WebViewBuilderExtUnix;
     use std::cell::RefCell;
+    use std::collections::HashMap;
 
     struct Page {
         holder: gtk::Box,
@@ -162,7 +191,7 @@ mod platform {
 
     thread_local! {
         static OVERLAY: RefCell<Option<gtk::Overlay>> = const { RefCell::new(None) };
-        static PAGE: RefCell<Option<Page>> = const { RefCell::new(None) };
+        static PAGES: RefCell<HashMap<&'static str, Page>> = RefCell::new(HashMap::new());
     }
 
     /// Wrap the window's content (the app's webview) in an overlay. Called once, from setup.
@@ -198,9 +227,9 @@ mod platform {
         holder.set_size_request(w.round() as i32, h.round() as i32);
     }
 
-    pub async fn place(app: &AppHandle, url: Url, x: f64, y: f64, w: f64, h: f64) -> Result<(), String> {
+    pub async fn place(app: &AppHandle, label: &'static str, url: Url, x: f64, y: f64, w: f64, h: f64) -> Result<(), String> {
         on_main(app, move || {
-            let existing = PAGE.with(|p| p.borrow().as_ref().map(|p| p.holder.clone()));
+            let existing = PAGES.with(|p| p.borrow().get(label).map(|p| p.holder.clone()));
             if let Some(holder) = existing {
                 position(&holder, x, y, w, h);
                 holder.show();
@@ -208,7 +237,7 @@ mod platform {
             }
             let overlay = OVERLAY
                 .with(|o| o.borrow().clone())
-                .ok_or("the window has no overlay for Operations")?;
+                .ok_or("the window has no overlay for its pages")?;
             let holder = gtk::Box::new(gtk::Orientation::Vertical, 0);
             holder.set_halign(gtk::Align::Start);
             holder.set_valign(gtk::Align::Start);
@@ -224,16 +253,16 @@ mod platform {
                 .build_gtk(&holder)
                 .map_err(|e| e.to_string())?;
             holder.show_all();
-            PAGE.with(|p| *p.borrow_mut() = Some(Page { holder, webview }));
+            PAGES.with(|p| p.borrow_mut().insert(label, Page { holder, webview }));
             Ok(())
         })
         .await
     }
 
-    pub async fn hide(app: &AppHandle) -> Result<(), String> {
-        on_main(app, || {
-            PAGE.with(|p| {
-                if let Some(p) = p.borrow().as_ref() {
+    pub async fn hide(app: &AppHandle, label: &'static str) -> Result<(), String> {
+        on_main(app, move || {
+            PAGES.with(|p| {
+                if let Some(p) = p.borrow().get(label) {
                     p.holder.hide();
                 }
             });
@@ -242,9 +271,9 @@ mod platform {
         .await
     }
 
-    pub async fn reload(app: &AppHandle) -> Result<(), String> {
-        on_main(app, || {
-            PAGE.with(|p| match p.borrow().as_ref() {
+    pub async fn reload(app: &AppHandle, label: &'static str) -> Result<(), String> {
+        on_main(app, move || {
+            PAGES.with(|p| match p.borrow().get(label) {
                 Some(p) => p.webview.reload().map_err(|e| e.to_string()),
                 None => Ok(()),
             })
