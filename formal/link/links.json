@@ -164,6 +164,32 @@
         ],
         "agreement": "formal/link/lean/OperationsChatAgreement.lean"
       }
+    },
+    "task_host.click_signing": {
+      "app": "task_host",
+      "stage": "I0",
+      "kind": "quint",
+      "decision": "docs/architecture/2026-12-03-click-signing-correspondence.md",
+      "contract_tests": [],
+      "model": {
+        "file": "formal/quint/obligations/task_host_click_signing.qnt",
+        "main": "task_host_click_signing",
+        "invariant": "obligation"
+      },
+      "mutants": []
+    },
+    "task_host.click_signing_ui": {
+      "app": "task_host",
+      "stage": "I0",
+      "kind": "tla",
+      "decision": "docs/architecture/2026-12-03-click-signing-correspondence.md",
+      "contract_tests": [],
+      "model": {
+        "file": "formal/tla/ClickSigning.tla",
+        "config": "formal/tla/ClickSigning.cfg",
+        "check": "formal/tla/check.sh"
+      },
+      "mutants": []
     }
   }
 }

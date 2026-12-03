@@ -1,0 +1,11 @@
+Guarded: 100 states, 1400 labelled transitions, no invariant failure
+Witness signed_unrecorded : click(0,False) -> prepare(0) -> sign -> cancel
+Witness admit : click(0,False) -> prepare(0) -> sign -> admit
+Witness governance : click(0,True) -> prepare(0) -> confirm -> sign
+Killed click : prepare(0) -> sign
+Killed prepare : click(0,False) -> sign
+Killed match : click(0,False) -> prepare(1) -> sign
+Killed fresh : click(0,False) -> prepare(0) -> invalidate -> sign
+Killed confirmation : click(0,True) -> prepare(0) -> sign
+Killed once : click(0,False) -> prepare(0) -> sign -> sign
+Killed unsettled : click(0,False) -> prepare(0) -> cancel -> sign
