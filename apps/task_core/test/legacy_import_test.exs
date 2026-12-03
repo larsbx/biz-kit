@@ -65,6 +65,7 @@ defmodule TaskCore.LegacyImportTest do
                roadmaps: %{
                  "q4" => %{name: "Q4", workflows: %{"launch" => "Launch", "ops" => "Ops"}}
                },
+               source_digest: {:bytes, Host.hash(:hierarchy)},
                event_id: s.last
              }
 

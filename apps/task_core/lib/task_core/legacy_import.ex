@@ -177,6 +177,7 @@ defmodule TaskCore.LegacyImport do
     put_in(state, [:legacy_hierarchy, Access.key(State.scope(env))], %{
       project_name: p["project_name"],
       roadmaps: roadmaps,
+      source_digest: p["source_digest"],
       event_id: env.event_id
     })
   end

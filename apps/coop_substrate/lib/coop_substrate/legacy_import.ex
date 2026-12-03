@@ -23,8 +23,9 @@ defmodule CoopSubstrate.LegacyImport do
   and its attested legacy state, description and placement
   (`TaskLegacyStateAttestedV1`) are appended together or not at all.
 
-  A re-run appends nothing that is already there. A row whose digest differs
-  from the one imported is reported `changed_since_import` and left alone:
+  A re-run appends nothing that is already there. A task row, or a project's
+  rows with its roadmaps and workflows, whose digest differs from the one
+  imported is reported `changed_since_import` and left alone:
   the M5 delta is a decision, not an overwrite. The report names both heads
   and every project's and task's disposition.
   """
@@ -72,23 +73,21 @@ defmodule CoopSubstrate.LegacyImport do
 
   defp import_project(project, source, o, ctx) do
     scope = {ctx.chapter, ctx.tenant, project["key"]}
+    roadmaps = Enum.filter(source.roadmaps, &(&1["project_id"] == project["id"]))
+    roadmap_ids = Enum.map(roadmaps, & &1["id"])
+    workflows = Enum.filter(source.workflows, &(&1["roadmap_id"] in roadmap_ids))
+    digest = digest([project | roadmaps ++ workflows])
 
     cond do
       TaskCore.Projects.owner(o, scope) == nil ->
         refused(:project_has_no_owner)
 
-      TaskCore.LegacyImport.hierarchy(o, scope) ->
-        %{"disposition" => "already_imported"}
+      recorded = TaskCore.LegacyImport.hierarchy(o, scope) ->
+        if bytes(recorded.source_digest) == digest,
+          do: %{"disposition" => "already_imported"},
+          else: %{"disposition" => "changed_since_import"}
 
       true ->
-        roadmaps = Enum.filter(source.roadmaps, &(&1["project_id"] == project["id"]))
-
-        workflows =
-          Enum.filter(
-            source.workflows,
-            &(&1["roadmap_id"] in Enum.map(roadmaps, fn r -> r["id"] end))
-          )
-
         payload = %{
           "tenant_id" => ctx.tenant,
           "project_id" => project["key"],
@@ -107,7 +106,7 @@ defmodule CoopSubstrate.LegacyImport do
               }
             end)
             |> Enum.sort_by(& &1["key"]),
-          "source_digest" => {:bytes, digest([project | roadmaps ++ workflows])}
+          "source_digest" => {:bytes, digest}
         }
 
         append(ctx, [{"TaskLegacyHierarchyRecordedV1", payload}])
@@ -118,7 +117,8 @@ defmodule CoopSubstrate.LegacyImport do
 
   defp import_task(row, source, projects, o, ctx) do
     with {:ok, workflow, roadmap, project} <- place(row, source),
-         %{"disposition" => d} when d in ~w(imported already_imported) <- projects[project["id"]],
+         %{"disposition" => d} when d in ~w(imported already_imported changed_since_import) <-
+           projects[project["id"]],
          {:ok, _} <- TaskCore.TaskLifecycle.parse(row["state"]) do
       key = {ctx.chapter, ctx.tenant, project["key"], row["task_id"]}
 

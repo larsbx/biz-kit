@@ -202,6 +202,39 @@ defmodule CoopSubstrate.DerivationsTest do
     assert replayed.derivations == Log.gate().derivations
   end
 
+  test "no outcome is admitted in a chapter that has not declared an executor key", ctx do
+    # Governance declared here, but no derivation_executor: the registry's
+    # bootstrap rule would otherwise accept any key claiming the role.
+    other = [chapter_id: "chapter-other"]
+
+    {:ok, _} =
+      Log.append(
+        signed_event(ctx.gov, "RoleKeyDeclared", declare(ctx.gov, ctx.gov).payload, other)
+      )
+
+    d = hex(:crypto.hash(:sha256, "x"))
+
+    {:ok, _} =
+      Log.append(
+        signed_event(
+          ctx.gov,
+          "DerivationPermitAdmittedV1",
+          permit(ctx.gov, "prm-o", d).payload,
+          other
+        )
+      )
+
+    anyone = new_member("derivation_executor")
+    failed = %{"permit_id" => "prm-o", "outcome" => "failed", "failure_reason" => "nope"}
+
+    assert {:error, {:reject, 0, :executor_not_declared}} =
+             Log.append(signed_event(anyone, "DerivationOutcomeRecordedV1", failed, other))
+
+    assert Derivations.pending(Log.gate(), "chapter-other") |> Enum.map(& &1.permit_id) == [
+             "prm-o"
+           ]
+  end
+
   describe "the scheduler" do
     alias CoopSubstrate.Derivations.Scheduler
 

@@ -165,7 +165,7 @@ defmodule CoopSubstrate.LegacyImportTest do
     assert replayed.orchestration.legacy_hierarchy == Log.gate().orchestration.legacy_hierarchy
   end
 
-  test "re-running appends nothing, and a row changed since its import is reported, not overwritten",
+  test "re-running appends nothing, and a row or hierarchy changed since its import is reported, not overwritten",
        c do
     {:ok, _} = LegacyImport.run(c.opts, @chapter, @tenant, signer(c.gov))
     head = Log.head()
@@ -188,6 +188,15 @@ defmodule CoopSubstrate.LegacyImportTest do
 
     assert hd(again["projects"])["disposition"] == "already_imported"
     assert %{title: "Done long ago"} = ledger_task("tsk-20260801T000000Z-00000002")
+
+    # So is a renamed roadmap: its project's hierarchy is reported, not overwritten.
+    Postgrex.query!(c.legacy, "UPDATE roadmaps SET name = 'Q4 renamed' WHERE key = 'q4'", [])
+    assert {:ok, third} = LegacyImport.run(c.opts, @chapter, @tenant, signer(c.gov))
+    assert Log.head() == head
+    assert hd(third["projects"])["disposition"] == "changed_since_import"
+
+    assert %{roadmaps: %{"q4" => %{name: "Q4"}}} =
+             TaskCore.LegacyImport.hierarchy(Log.gate().orchestration, {@chapter, @tenant, "ops"})
   end
 
   test "a ledger task already holding the ID for another row is a conflict", c do

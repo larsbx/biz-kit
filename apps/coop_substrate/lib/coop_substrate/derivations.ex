@@ -7,7 +7,8 @@ defmodule CoopSubstrate.Derivations do
       S2 import), authorizes one verification of one input artifact. A permit
       ID is admitted once.
     * `DerivationOutcomeRecordedV1`, signed by a governance-declared
-      `derivation_executor` role key, decides it: `succeeded` with the digest of
+      `derivation_executor` role key (one must be declared in the chapter),
+      decides it: `succeeded` with the digest of
       its evidence, or `failed` with a reason. A permit is decided once, so a
       restarted or racing worker can never record a second outcome.
 
@@ -78,11 +79,24 @@ defmodule CoopSubstrate.Derivations do
     end
   end
 
+  # The role-key registry admits any key for a role the chapter has not
+  # declared yet (its bootstrap rule), so an outcome also needs a declared
+  # executor: otherwise any key could decide a permit before one is.
   def check(%{type: @outcome, chapter_id: ch, payload: p}, gate) do
-    case Map.get(permits(gate, ch), p["permit_id"]) do
-      nil -> {:error, :unknown_permit}
-      %{outcome: %{}} -> {:error, :permit_already_decided}
-      permit -> decision(permit, p)
+    permit = Map.get(permits(gate, ch), p["permit_id"])
+
+    cond do
+      map_size(gate.role_keys[{ch, "derivation_executor"}] || %{}) == 0 ->
+        {:error, :executor_not_declared}
+
+      permit == nil ->
+        {:error, :unknown_permit}
+
+      permit.outcome != nil ->
+        {:error, :permit_already_decided}
+
+      true ->
+        decision(permit, p)
     end
   end
 
