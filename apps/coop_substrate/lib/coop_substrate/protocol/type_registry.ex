@@ -1096,7 +1096,8 @@ defmodule CoopSubstrate.Protocol.TypeRegistry do
   def register_extra!(types, domain) when is_map(types) do
     existing = Application.get_env(:coop_substrate, :extra_event_types, %{})
 
-    for {name, spec} <- types, Map.get(existing, name, spec) != spec,
+    for {name, spec} <- types,
+        Map.get(existing, name, spec) != spec,
         do: raise("conflicting #{domain} event registration: #{name}")
 
     Application.put_env(:coop_substrate, :extra_event_types, Map.merge(existing, types))
