@@ -133,8 +133,9 @@ defmodule TaskHost.Web.AssistantController do
 
       with {:ok, workspace, _reader} <-
              Operations.workspace(gate, input.principal, config, input.workspace_id),
-           true <- Map.take(workspace, ~w(id chapter_id tenant_id project_id)) == input.answer_scope or
-                     {:error, :stale_source} do
+           true <-
+             Map.take(workspace, ~w(id chapter_id tenant_id project_id)) == input.answer_scope or
+               {:error, :stale_source} do
         :ok
       end
     end

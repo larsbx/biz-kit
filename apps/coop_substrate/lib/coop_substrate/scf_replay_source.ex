@@ -115,6 +115,7 @@ defmodule CoopSubstrate.ScfReplaySource do
   defp normalize(type, payload)
        when type in ["ScfFiscalYearClosedV1", "ScfJournalEntryPostedV1"],
        do: unwrap(payload, "document", "sha256")
+
   defp normalize(_, payload), do: payload
 
   defp unwrap(payload, parent, field) do
