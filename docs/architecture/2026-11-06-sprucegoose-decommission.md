@@ -62,7 +62,7 @@ Writers to fence: the live task-row writer, the `certified_events` /
 | Ledger coverage of retained paths | Lifecycle, todos, predecessor cycles, SOP versions, readiness, hierarchy and blueprints are on the ledger. *Met (2026-11-23):* `Blueprints.Applier` is replaced by `TaskBlueprintAppliedV1` (`mix coop.blueprint`); `Checks.HasRole` retires with the Ash resources it guards, ledger grants deciding instead; `Revise` is not migrated (owner decision, §4) | Each retained approval path admitted by a signed ledger event, with a refusal test |
 | Legacy task import | `SpruceGoose.Ledger` import receipts and baselines | Baseline events never overwrite existing ledger tasks |
 | Project owners | Authenticated, governance-signed reads list target projects and ownerless projects. Actual backfill appends principal-kind/grant/owner events; the production inventory has not been accepted here | Every live legacy project is mapped to its retained target or explicit retirement, and every retained project has an eligible accountable owner |
-| Dual-read parity | `ledger replay-status` checks legacy certified-to-row consistency and lag. A separate read-only source-to-TaskCore comparison is still required | Identify both source and target heads/snapshots, compare retained identities and fields, and explain every difference; the uncertified state moves of migration `20261021090000` are one known legacy discrepancy |
+| Dual-read parity | `ledger replay-status` checks legacy certified-to-row consistency and lag. *Comparison implemented, not yet run on Mama's data:* `mix coop.legacy_parity --database-url … --chapter C --out FILE` (`CoopSubstrate.LegacyParity`) compares `workflow_tasks`, their todos and dependencies with the ledger's tasks by `legacy_row_id`, read-only on both sides | Identify both source and target heads/snapshots, compare retained identities and fields, and explain every difference; the uncertified state moves of migration `20261021090000` are one known legacy discrepancy |
 | Signed fence | *Implemented, not ordered in production:* the CLI requires the archive directory, exact manifest digest and archive event ID. It runs strict preflight before signing; installation rechecks the archive and verified governance order. The admitted prefix must contain an archive before a new fence order. Statement triggers cover the inventoried database tables in one transaction, leaving `public.identity_native_sessions` and `public.schema_migrations` writable | A covered command cannot succeed through a row write or the old writer; failed admission changes no state. Existing installed order identity must agree. Configuration rollback is not a fence |
 | Replay proof | Not started | Replay after the fence reproduces the projections |
 
@@ -88,8 +88,18 @@ Retain a read-only comparison report with source database/snapshot and certified
 position, target canonical ledger head, reviewed identity mappings, retained
 task/hierarchy/owner/grant/DoD/TODO/dependency/SOP/artifact fields, and a disposition
 for every missing or different item. Counts and a successful legacy replay-status
-are useful supporting evidence, not cross-authority parity acceptance. No new
-comparison command or completed production comparison is claimed here.
+are useful supporting evidence, not cross-authority parity acceptance.
+
+`mix coop.legacy_parity` produces that comparison for tasks. It reads the
+source in one repeatable-read, read-only transaction and the ledger from one
+`Log.read_snapshot/0`, and writes a new report file. The report names the
+source's PostgreSQL snapshot and the ledger's global sequence and hash. It
+lists every legacy row with no ledger task, every ledger `legacy_row_id` with
+no source row (and any claimed twice), and every differing field with both
+values and an empty `disposition`. The fields are `title`,
+`definition_of_done`, `description`, `state`, todos in order (title and
+state) and predecessors (as legacy row ids). Owners, grants, SOP and artifact
+fields are not compared yet, and no production comparison has been run.
 
 `mix coop.preflight_writer` is a read-only check of archived bytes and verified
 ledger records. It does not authorize cutover or establish production source
