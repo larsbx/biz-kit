@@ -1105,6 +1105,35 @@
         "the statement-projection half of the catalog obligation"
       ]
     },
+    "scf_host.exact_retry": {
+      "app": "scf_host",
+      "catalog_role": "first_formal_obligation",
+      "catalog_obligation_sha256": "93c23b56c13d8ccfd93b90a6be74e9f5d6aac2ce21e0d49e7974bfe3326a71bb",
+      "statement": "ScfHost.Router.submit/3, the one write path of the console, the JSON API and the MCP tools, appends only commands signed under the accountant's grant, appends a command id at most once, and answers an exact retry (same command_id, same bytes) with the original receipt and no second append; the same id with other bytes is refused.",
+      "level": "modeled",
+      "model_fit": "abstracted",
+      "lean": {
+        "modules": [
+          "BizKitScfHost"
+        ],
+        "model_theorem": {
+          "name": "BizKitScfHost.obligation",
+          "statement": "(∀ {log : BizKitScfHost.Log}, BizKitScfHost.Reachable true log → BizKitScfHost.Obligation log) ∧ ∀ (log : BizKitScfHost.Log) (c : BizKitScfHost.Command), (BizKitScfHost.submit log c).snd = BizKitScfHost.Outcome.appended c → BizKitScfHost.submit (BizKitScfHost.submit log c).fst c = ((BizKitScfHost.submit log c).fst, BizKitScfHost.Outcome.replayed c)"
+        },
+        "also": [
+          "BizKitScfHost.step_preserves",
+          "BizKitScfHost.exact_retry",
+          "BizKitScfHost.Instances.witness_reachable",
+          "BizKitScfHost.Instances.control_violates"
+        ],
+        "witnesses": {}
+      },
+      "vacuous_conjuncts": [],
+      "not_established": [
+        "refinement: the model states and checks the obligation; no artifact links the Elixir implementation to the model",
+        "signature verification, grant currency, the Log's own admission rules and persistence (commands are abstracted to an id, a body digest and a granted flag)"
+      ]
+    },
     "school_ops.no_mastery": {
       "app": "school_ops",
       "catalog_role": "first_formal_obligation",
