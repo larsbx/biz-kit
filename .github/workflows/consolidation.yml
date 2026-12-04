@@ -44,7 +44,7 @@ jobs:
         with:
           otp-version: '27.3.4'
           elixir-version: '1.19.0'
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
       - name: Install locked dependencies
@@ -472,7 +472,7 @@ jobs:
       # The web view: its modules against the ledger's canonical vectors, then
       # the first workflow in Chromium (sign in, enrol the device key, accept
       # an agent's suggestion, signed in the browser).
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@v6
         id: web_node
         if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         with:
@@ -556,7 +556,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@v6
         with:
           node-version: 22
       # Apalache, which `quint verify` downloads, needs Java 17+.
