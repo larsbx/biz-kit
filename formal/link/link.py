@@ -44,7 +44,7 @@ STAGES = ("I0", "I1", "I2", "I3", "I4", "I5", "I6")
 LEAN = "formal/lean"
 AXIOMS = {"propext", "Classical.choice", "Quot.sound"}
 MIN_MUTANTS = 3
-TLA = {"version": "v1.8.0", "sha256": "71c10e61d3ffe3b55549a9915142f5e2da106449d83119ee5418524ac719aae7"}
+TLA = {"version": "v1.8.0", "sha256": "0438de4208f2db96a3551faf65c3c7f7c53373938fc46b2fb17e194dd388d37d"}
 LABEL = "label"
 
 
