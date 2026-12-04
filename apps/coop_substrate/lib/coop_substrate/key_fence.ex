@@ -20,14 +20,18 @@ defmodule CoopSubstrate.KeyFence do
       earlier versions, and serves no other cooperative.
     * `:procurement_operator` — every active `ProcurementOperatorGrantedV1`:
       one operator key may serve several cooperatives and operator slots.
+    * `{:scf_accountant, accountant_id}` — each active
+      `ScfAccountantGrantedV1` (`CoopSubstrate.Scf`): one accountant id may
+      hold its key in every entity of the chapter, and across its own
+      renewals and rotations; no other accountant id may.
 
   A holding of another holder is always a conflict (`:holder_key_reuse`).
   Grants count revoked or not, and dispatchers forever (they are never
-  revoked); a role key only while it is declared; a procurement version only
-  if it was active, and then forever, even once its slot rotates away or
-  deactivates. A version with `active` false claims nothing, so the fence
-  never refuses deactivating a slot, even where history already holds a
-  collision.
+  revoked); a role key only while it is declared; a procurement or SCF
+  accountant version only if it was active, and then forever, even once its
+  slot or grant rotates away, deactivates or expires. A version with
+  `active` false claims nothing, so the fence never refuses deactivating a
+  slot or a grant, even where history already holds a collision.
   Another chapter's keys never count.
 
   `CoopSubstrate.Protocol.Validity.check/2` applies it last, so the append
@@ -38,7 +42,7 @@ defmodule CoopSubstrate.KeyFence do
   find such claims.
   """
 
-  alias CoopSubstrate.{Procurement, ProcurementDispatch}
+  alias CoopSubstrate.{Procurement, ProcurementDispatch, Scf}
   alias DispatchCore.Admission, as: Dispatch
   alias RestaurantCore.Admission, as: Restaurant
 
@@ -46,6 +50,7 @@ defmodule CoopSubstrate.KeyFence do
   @dispatcher "DispatchDispatcherGrantedV1"
   @route "ProcurementDispatchRouteV1"
   @operator "ProcurementOperatorGrantedV1"
+  @accountant "ScfAccountantGrantedV1"
 
   @doc "The holder an event claims its key for, or nil when it claims none."
   def holder(%{type: type}) when type in ["RoleKeyDeclared" | @grants], do: :restaurant_core
@@ -55,6 +60,10 @@ defmodule CoopSubstrate.KeyFence do
     do: {:procurement_route, p["cooperative_id"]}
 
   def holder(%{type: @operator, payload: %{"active" => true}}), do: :procurement_operator
+
+  def holder(%{type: @accountant, payload: %{"active" => true} = p}),
+    do: {:scf_accountant, p["accountant_id"]}
+
   def holder(_), do: nil
 
   @doc "The holding a key event's binding is listed as in `holdings/3`."
@@ -68,6 +77,9 @@ defmodule CoopSubstrate.KeyFence do
 
   def witness(%{type: @operator, payload: p}),
     do: {:operator, p["cooperative_id"], p["operator_id"]}
+
+  def witness(%{type: @accountant, payload: p}),
+    do: {:scf_accountant, p["entity_id"], p["accountant_id"]}
 
   @doc "The chapter's holdings of `pubkey`, as `{holder, holding}`."
   def holdings(gate, chapter, pubkey) do
@@ -85,15 +97,20 @@ defmodule CoopSubstrate.KeyFence do
           uniq: true,
           do: {holder, witness(env)}
 
-    restaurant ++ dispatchers ++ procurement
+    accountants =
+      for env <- Scf.key_events(Scf.state(gate), chapter, pubkey),
+          uniq: true,
+          do: {holder(env), witness(env)}
+
+    restaurant ++ dispatchers ++ procurement ++ accountants
   end
 
   @doc """
   Whether the holding `held` still binds `pubkey` in `chapter` at `gate`: a
   grant until it is revoked, a role key while it is declared on that key, a
-  dispatcher always (it is never revoked), and a route or operator slot while
-  its current version is active on that key. The key audit asks; no claim
-  depends on it.
+  dispatcher always (it is never revoked), and a route or operator slot, or an
+  SCF accountant's grant, while its current version is active on that key
+  (expiry aside). The key audit asks; no claim depends on it.
   """
   def live?(gate, chapter, pubkey, {:grant, merchant, key_id}) do
     case gate.restaurant.grants[{chapter, merchant, key_id}] do
@@ -112,6 +129,9 @@ defmodule CoopSubstrate.KeyFence do
 
   def live?(gate, chapter, pubkey, {:operator, coop, operator}),
     do: active?(Procurement.state(gate).grants[{chapter, coop, operator}], pubkey)
+
+  def live?(gate, chapter, pubkey, {:scf_accountant, entity, accountant}),
+    do: active?(Scf.state(gate).grants[{chapter, entity, accountant}], pubkey)
 
   defp active?(version, pubkey), do: match?(%{active: true, pubkey: ^pubkey}, version)
 

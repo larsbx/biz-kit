@@ -4,35 +4,50 @@ defmodule CoopSubstrate.Formal.KeyFenceVectorsTest do
   @moduledoc """
   `coop_substrate.key_fence` (formal/registry.json) through the append gate. Every committed
   vector of `BizKitKeyFence.P`, which formal/lean/BizKitKeyFenceCheck.lean proves P computes,
-  is replayed by `FormalVectors.replay/2`, one test per vector, against the code's judge
-  (`Procurement.live_check/2`, then `Validity.check/2`; the Log also runs `Scf.live_check/2`
-  and `GroupBuys.live_check/2`, `:ok` on every type of γ's image, between them) and fold
-  (`AdmissionGate.handle_event/2`); the driver owns every comparison. This module is the
-  adapter (formal_layer §4.2), which builds and reads and never decides a verdict:
+  is replayed by `FormalVectors.replay/2`, one test per vector, against the code's judge (the
+  Log's live checks in the Log's order, `Procurement.live_check/2`, `Scf.live_check/2` and
+  `GroupBuys.live_check/2`, then `Validity.check/2`) and fold (`AdmissionGate.handle_event/2`);
+  the driver owns every comparison. This module is the adapter (formal_layer §4.2), which
+  builds and reads and never decides a verdict:
 
+    * genesis (`genesis/3`) declares each chapter's anchor governance key and opens the SCF
+      books of entities e1 and e2 in both chapters, then folds the init's events unjudged;
     * γ (`gamma/4`) builds the envelope of an event at ι₀ or ι₁, signed by its chapter's
       anchor governance key, never a model key; versions and revisions come from the gate,
-      and `frame <f>` is an envelope of the f-th of `frame_types/0`, which fold into the gate
-      and which the fence does not read;
+      an accountant grant expires an hour after the injected clock, and `frame <f>` is an
+      envelope of the f-th of `frame_types/0`, which fold into the gate and which the fence
+      does not read;
     * α_ev (`alpha_event/3`) reads an envelope back as its event; α (`alpha/2`) reads the
-      gate's role keys, restaurant grants, dispatchers and every route or operator version
-      admitted active, for the model's keys only; π (`pi/1`) drops the ghosts (`fresh`,
-      `deactivated`, revoked role keys);
+      gate's role keys, restaurant grants, dispatchers, every route or operator version
+      admitted active and every key an SCF accountant grant bound while active (the index
+      `Scf.key_events/3` reads), for the model's keys only; π (`pi/1`) drops the ghosts
+      (`fresh`, `deactivated`, revoked role keys);
     * ρ (`rho/3`) names the code's result; `:restaurant_key_already_granted` has two causes,
       so it asks `RestaurantCore.Admission.admit/3` first, and a fence refusal is the first
       rule of `KeyFence.conflicts/2`, whose refusal in `@refusals` it must be.
 
   Nothing outside this app is read. Establishes: on these histories, the gate refuses and
-  folds as P, rule by rule. Not: other histories, envelopes outside γ's image, the Log's
-  other live checks and its path beyond `Validity.check/2`, signatures, keys bound by event
-  types the fence does not hold (`@unfenced`: member keys, task grants, group-buy keys,
-  interview consents, an SCF accountant's).
+  folds as P, rule by rule. Not: other histories, envelopes outside γ's image, the live
+  checks' refusals (γ never produces them), the Log's path beyond `Validity.check/2`,
+  signatures, keys bound by event types the fence does not hold (`@unfenced`: member keys,
+  task grants, group-buy keys, interview consents), an expired SCF accountant grant (each
+  one γ builds expires an hour after the injected clock).
   """
   use ExUnit.Case, async: true
 
   require FormalVectors
 
-  alias CoopSubstrate.{Crypto, KeyFence, Log, LogCase, Procurement, ProcurementDispatch, Scf}
+  alias CoopSubstrate.{
+    Crypto,
+    GroupBuys,
+    KeyFence,
+    Log,
+    LogCase,
+    Procurement,
+    ProcurementDispatch,
+    Scf
+  }
+
   alias CoopSubstrate.Projections.AdmissionGate
   alias CoopSubstrate.Protocol.{TypeRegistry, Validity}
   alias RestaurantCore.Admission, as: Restaurant
@@ -43,6 +58,8 @@ defmodule CoopSubstrate.Formal.KeyFenceVectorsTest do
   @now 1_800_000_000_000
 
   @chapters %{"a" => "chapter-genesis", "b" => "chapter-two"}
+  # The SCF entities, each with a book open in both chapters from genesis.
+  @entities ~w(e1 e2)
   @tenants %{
     "t1" => "11111111-1111-4111-8111-111111111111",
     "t2" => "22222222-2222-4222-8222-222222222222"
@@ -71,12 +88,13 @@ defmodule CoopSubstrate.Formal.KeyFenceVectorsTest do
   }
   # The production types with a :pubkey field, by whether the fence holds the key they bind.
   @fenced ~w(DispatchDispatcherGrantedV1 ProcurementDispatchRouteV1 ProcurementOperatorGrantedV1
-             RestaurantDeviceGrantedV1 RestaurantDispatchGrantedV1 RoleKeyDeclared)
+             RestaurantDeviceGrantedV1 RestaurantDispatchGrantedV1 RoleKeyDeclared
+             ScfAccountantGrantedV1)
   @unfenced ~w(GroupBuyEscrowProviderAuthorizedV1 GroupBuyEscrowProviderPinnedV1
                GroupBuyMemberAuthorizedV1 GroupBuyPrivateReadV1 GroupBuySellerAuthorizedV1
                InterviewConsentGranted KeyRecoveryRotated KeyRotated MemberRegistered
-               ScfAccountantGrantedV1 TaskDelegationGrantedV1 TaskOperatorGrantedV1
-               TaskReviewerGrantedV1 TaskSuggesterGrantedV1)
+               TaskDelegationGrantedV1 TaskOperatorGrantedV1 TaskReviewerGrantedV1
+               TaskSuggesterGrantedV1)
   # A payload field's value by its kind: every flag true, so a slot is active.
   @samples %{
     string: "s",
@@ -120,8 +138,8 @@ defmodule CoopSubstrate.Formal.KeyFenceVectorsTest do
     assert TypeRegistry.types() == registered
   end
 
-  # The moduledoc's Not: item of that name, whose types are @unfenced: this test and the next pin
-  # them. Of the production types with a :pubkey field, the fence holds the key of exactly @fenced
+  # The moduledoc's Not: item of that name, whose types are @unfenced: this test pins them. Of
+  # the production types with a :pubkey field, the fence holds the key of exactly @fenced
   # (KeyFence.holder/1 of an active event); a new key-binding type, or a fenced one of @unfenced,
   # fails here until @unfenced names it. Nothing here reads registry.json: its not_established
   # item of that name is kept equal to @unfenced and the Not: item by review.
@@ -139,31 +157,6 @@ defmodule CoopSubstrate.Formal.KeyFenceVectorsTest do
     assert {Enum.map(held, &elem(&1, 0)), Enum.map(unheld, &elem(&1, 0))} == {@fenced, @unfenced}
   end
 
-  test "keys bound by event types the fence does not hold: no holder holds an SCF accountant's" do
-    ctx = __MODULE__.setup(%{})
-    key = ctx.keys["k1"]
-
-    grant =
-      sign(ctx, "a", "ScfAccountantGrantedV1", %{
-        "entity_id" => "e1",
-        "accountant_id" => "a1",
-        "key_id" => "accountant-a1",
-        "pubkey" => {:bytes, key},
-        "active" => true,
-        "expires_at_ms" => @now + 3_600_000,
-        "expected_version" => 0
-      })
-
-    book = sign(ctx, "a", "ScfBookOpenedV1", %{"entity_id" => "e1", "first_year" => 2026})
-    gate = Enum.reduce([book, grant], genesis("plain", "I0", ctx), &fold/2)
-    declare = gamma(["declare", "a", "steward", "k1"], gate, 0, ctx)
-
-    assert [%{pubkey: ^key, active: true}] = Map.values(Scf.state(gate).grants)
-    assert KeyFence.holder(grant) == nil
-    assert KeyFence.holdings(gate, chapter("a"), key) == []
-    assert KeyFence.conflicts(declare, gate) == []
-  end
-
   test "the dispatcher table is the header's, one entry per atom, for every instance" do
     text = File.read!(@vectors)
     instances = text |> FormalVectors.parse!() |> Map.fetch!(:alphabet)
@@ -177,6 +170,272 @@ defmodule CoopSubstrate.Formal.KeyFenceVectorsTest do
     assert rows |> Enum.map(&tl/1) |> Enum.uniq() |> length() == map_size(@dispatchers)
     assert map_size(@dispatcher_atoms) == map_size(@dispatchers)
     assert Enum.sort(named) == Enum.sort(Map.keys(@dispatchers))
+  end
+
+  # The walks draw accountant claims at random: this pins that the committed file holds, on
+  # fenced steps, the patterns that kill the SCF code mutants of
+  # formal/mutants/coop_substrate.key_fence.json. Each step is read with the model state before
+  # it (`binds`: the final state with the later steps' deltas undone) and each accountant
+  # slot's current key and flag (`rows`: the accountant grants admitted before it).
+  test "the committed coop vectors hold fenced accountant claims, admitted and refused, at both instances" do
+    steps = fenced_steps(FormalVectors.read!(@vectors))
+    at = &(steps |> Enum.filter(&1) |> Enum.map(fn step -> step.instance end) |> Enum.uniq())
+    on = &match?(%{event: ["accountant", _, _, _, _, "on"]}, &1)
+    ok = &(&1.verdict == ["ok"])
+    refused = &(&1.verdict == ["fence", "holder_key_reuse"])
+
+    assert Enum.sort(at.(&(on.(&1) and ok.(&1)))) == ~w(I0 I1)
+    assert Enum.sort(at.(&(on.(&1) and refused.(&1)))) == ~w(I0 I1)
+    assert at.(&match?(%{event: ["accountant", _, _, _, _, "off"], verdict: ["ok"]}, &1)) != []
+    # Another holder refused against an accountant.
+    assert at.(&(refused.(&1) and not on.(&1) and others(&1, :accountants) != [])) != []
+    # E-SCF-1: an accountant refused by other accountant ids alone.
+    assert at.(&(on.(&1) and refused.(&1) and others(&1, :all) == others(&1, :accountants))) != []
+    # E-SCF-2: an accountant admitted on a key it holds for another entity.
+    assert at.(&(on.(&1) and ok.(&1) and own_elsewhere?(&1))) != []
+    # E-SCF-6: refused by accountants alone, none of whose current versions is active on the
+    # key (each rotated away or gone off): a fence of the current rows admits it.
+    assert at.(&(refused.(&1) and stale_only?(&1))) != []
+    # E-SCF-7: admitted on a key an accountant of another holder holds in the other chapter:
+    # a fence blind to the chapter refuses it.
+    assert at.(&(ok.(&1) and others(&1, :other_chapter) != [])) != []
+    # The ι₁ walks each take a pair of `twins i1` (BizKitKeyFenceVectors.lean), whose #guard
+    # pins only the list: two active grants on one chapter's key, of one id in two entities or
+    # of two ids in one entity. Of the 150 ι₁ vectors, 23 and 29 hold each; walks without
+    # the accountant pairs hold 2 and 1.
+    assert twinned(steps, :entities) >= 15
+    assert twinned(steps, :ids) >= 15
+  end
+
+  defp fenced_steps(file) do
+    for %{mode: "guarded"} = vector <- file.vectors,
+        {step, before, rows} <- walk(vector),
+        step.fenced do
+      Map.merge(step, %{
+        vector: vector.id,
+        instance: vector.instance,
+        claim: claim(step.event),
+        binds: binds(before),
+        rows: rows
+      })
+    end
+  end
+
+  defp walk(vector) do
+    {befores, _} =
+      vector.steps
+      |> Enum.reverse()
+      |> Enum.map_reduce(MapSet.new(vector.state), fn step, state ->
+        before =
+          state
+          |> MapSet.difference(MapSet.new(step.added))
+          |> MapSet.union(MapSet.new(step.removed))
+
+        {before, before}
+      end)
+
+    {rows, _} = Enum.map_reduce(vector.steps, %{}, &{&2, row(&1, &2)})
+    Enum.zip([vector.steps, Enum.reverse(befores), rows])
+  end
+
+  defp row(%{event: ["accountant", c, e, a, k, on], verdict: ["ok"]}, rows),
+    do: Map.put(rows, {c, e, a}, {k, on})
+
+  defp row(_step, rows), do: rows
+
+  # A claim's chapter, key and holder, as the state's `k` lines name them; nil for none.
+  defp claim(["declare", c, _s, k]), do: {c, k, ["core"]}
+  defp claim(["device", c, _m, _i, k]), do: {c, k, ["core"]}
+  defp claim(["dispatch", c, _m, _i, k, _t]), do: {c, k, ["core"]}
+  defp claim(["dispatcher", c, k, x]), do: {c, k, ["dispatcher", x]}
+  defp claim(["route", c, p, k, "on"]), do: {c, k, ["route", p]}
+  defp claim(["operator", c, _p, _o, k, "on"]), do: {c, k, ["operator"]}
+  defp claim(["accountant", c, _e, a, k, "on"]), do: {c, k, ["accountant", a]}
+  defp claim(_event), do: nil
+
+  # The `k` lines as {chapter, key, holder, accountant slot or nil}.
+  defp binds(state) do
+    for ["k", c, k | rest] <- state do
+      case rest do
+        ["accountant", a, "accountant", e, a, _] -> {c, k, ["accountant", a], {c, e, a}}
+        [h, x | _] when h in ~w(dispatcher route) -> {c, k, [h, x], nil}
+        [h | _] -> {c, k, [h], nil}
+      end
+    end
+  end
+
+  # The binds of the claim's key that another holder holds: in its chapter (`:all`), the
+  # accountants' among them, or the accountants' in the other chapter.
+  defp others(%{claim: nil}, _which), do: []
+
+  defp others(%{claim: {c, k, holder}, binds: binds}, which) do
+    for {bc, ^k, other, _slot} = bind <- binds,
+        other != holder,
+        if(which == :other_chapter, do: bc != c, else: bc == c),
+        which == :all or match?(["accountant", _], other),
+        do: bind
+  end
+
+  defp own_elsewhere?(%{event: ["accountant", c, e, a, k, _], binds: binds}),
+    do: Enum.any?(binds, &match?({^c, ^k, ["accountant", ^a], {_, other, _}} when other != e, &1))
+
+  defp stale_only?(%{claim: {_c, k, _holder}, rows: rows} = step) do
+    others = others(step, :all)
+
+    others != [] and others == others(step, :accountants) and
+      Enum.all?(others, fn {_, _, _, slot} -> rows[slot] != {k, "on"} end)
+  end
+
+  defp stale_only?(_step), do: false
+
+  # The ι₁ vectors with two active accountant claims on one chapter's key, of one id in two
+  # entities (`:entities`) or of two ids in one entity (`:ids`).
+  defp twinned(steps, shape) do
+    pair = if shape == :entities, do: {true, false}, else: {false, true}
+
+    steps
+    |> Enum.filter(&match?(%{instance: "I1", event: ["accountant", _, _, _, _, "on"]}, &1))
+    |> Enum.group_by(& &1.vector, fn %{event: [_, c, e, a, k, _]} -> {c, k, e, a} end)
+    |> Enum.count(fn {_vector, claims} ->
+      shapes = for {c, k, e, a} <- claims, {^c, ^k, e2, a2} <- claims, do: {e != e2, a != a2}
+      pair in shapes
+    end)
+  end
+
+  # The adapter's SCF clauses, pinned apart from the vectors that reach them. run.py runs
+  # this file whole, and a failure here carries no driver tag; so these fold without
+  # judging, and judge only events a live check refuses first, or whose verdict no E-SCF
+  # mutant of formal/mutants/coop_substrate.key_fence.json moves.
+  describe "SCF accountant clauses" do
+    test "γ builds an accountant grant that α_ev reads back, at its next version", ctx do
+      # In chapter b, a2 binds k3 for e2, rotates to k4, goes off and comes back on: γ reads
+      # the row's version whether or not the row is active.
+      steps = [
+        ~w(accountant b e2 a2 k3 on),
+        ~w(accountant b e2 a2 k4 on),
+        ~w(accountant b e2 a2 k4 off),
+        ~w(accountant b e2 a2 k4 on)
+      ]
+
+      {gate, versions} =
+        Enum.reduce(steps, {genesis("plain", "I1", ctx), []}, fn event, {gate, versions} ->
+          env = gamma(event, gate, 0, ctx)
+          assert alpha_event(env, gate, ctx) == event
+          # Scf.fold!/2 raises unless the grant is admissible at its signed time.
+          {fold(env, gate), versions ++ [env.payload["expected_version"]]}
+        end)
+
+      assert versions == [0, 1, 2, 3]
+
+      assert %{version: 4, active: true, pubkey: k4} =
+               Scf.state(gate).grants[{chapter("b"), "e2", "a2"}]
+
+      assert ctx.names[k4] == "k4"
+    end
+
+    test "α reads every key an accountant grant bound while active, under its accountant and entity",
+         ctx do
+      # In chapter a, a1 binds k1 for e1, renews it and binds it for e2, and a2 binds it for
+      # e1 last: three pairs and two accountants on one key. α_ev reads each grant back.
+      gate =
+        [
+          ~w(a e1 a1 k1 on),
+          ~w(a e1 a1 k1 on),
+          ~w(a e2 a1 k1 on),
+          ~w(a e1 a1 k2 on),
+          ~w(a e1 a1 k2 off),
+          ~w(b e2 a2 k1 on),
+          ~w(a e1 a2 k1 on)
+        ]
+        |> Enum.reduce(genesis("plain", "I1", ctx), fn [c, e, a, k, on], gate ->
+          event = ["accountant", c, e, a, k, on]
+          env = gamma(event, gate, 0, ctx)
+          assert alpha_event(env, gate, ctx) == event
+          fold(env, gate)
+        end)
+
+      assert alpha(gate, ctx) ==
+               MapSet.new([
+                 ~w(k a k1 accountant a1 accountant e1 a1),
+                 ~w(k a k1 accountant a1 accountant e2 a1),
+                 ~w(k a k2 accountant a1 accountant e1 a1),
+                 ~w(k b k1 accountant a2 accountant e2 a2),
+                 ~w(k a k1 accountant a2 accountant e1 a2)
+               ])
+    end
+
+    test "the judge runs each of the Log's live checks before Validity.check/2", ctx do
+      gate = genesis("seeded", "I0", ctx)
+
+      grant = fn k, version ->
+        sign(ctx, "a", "ScfAccountantGrantedV1", %{
+          "entity_id" => "e1",
+          "accountant_id" => "a1",
+          "key_id" => "accountant-a1",
+          "pubkey" => pubkey(ctx, k),
+          "active" => true,
+          "expires_at_ms" => @now + 3_600_000,
+          "expected_version" => version
+        })
+      end
+
+      operator =
+        sign(ctx, "a", "ProcurementOperatorGrantedV1", %{
+          "cooperative_id" => "c1",
+          "operator_id" => "o2",
+          "key_id" => "operator-o2",
+          "pubkey" => pubkey(ctx, "k1"),
+          "active" => true,
+          "expires_at_ms" => @now + 3_600_000,
+          "expected_version" => 5
+        })
+
+      # Signed at 0, never the group-buy clock's second.
+      group_buy =
+        LogCase.signed_event(
+          LogCase.new_member("group_seller", "seller"),
+          "GroupBuyContractAdmittedV1",
+          %{"seller_id" => "s1", "campaign_id" => "g1", "consent" => {:bytes, <<0::256>>}},
+          chapter_id: chapter("a"),
+          timestamp_ms: 0
+        )
+
+      # Each pair: the judge's verdict, then Validity.check/2's alone; k1 carries the seeded
+      # route and operator.
+      assert Enum.map(
+               [
+                 grant.("k1", 5),
+                 grant.("k2", 5),
+                 grant.("k1", 0),
+                 grant.("k2", 0),
+                 operator,
+                 group_buy
+               ],
+               &{judge(&1, gate), Validity.check(&1, gate)}
+             ) == [
+               {{:error, :stale_authority_version}, {:error, :key_not_separate}},
+               {{:error, :stale_authority_version}, :ok},
+               {{:error, :key_not_separate}, {:error, :key_not_separate}},
+               {:ok, :ok},
+               {{:error, :stale_authority_version}, {:error, :key_not_separate}},
+               {{:error, :stale_admission_time},
+                {:error, :invalid_or_expired_group_buy_credential}}
+             ]
+    end
+
+    test "genesis opens books e1 and e2 in both chapters", ctx do
+      books = for c <- ~w(a b), e <- ~w(e1 e2), do: {chapter(c), e}
+
+      for init <- Map.keys(@inits), instance <- ~w(I0 I1) do
+        assert init
+               |> genesis(instance, ctx)
+               |> Scf.state()
+               |> Map.fetch!(:books)
+               |> Map.keys()
+               |> Enum.sort() ==
+                 Enum.sort(books)
+      end
+    end
   end
 
   @impl true
@@ -212,9 +471,15 @@ defmodule CoopSubstrate.Formal.KeyFenceVectorsTest do
         fold(sign(ctx, c, "RoleKeyDeclared", payload), gate)
       end)
 
+    books =
+      for {c, _} <- @chapters, e <- @entities, reduce: declared do
+        gate ->
+          fold(sign(ctx, c, "ScfBookOpenedV1", %{"entity_id" => e, "first_year" => 2026}), gate)
+      end
+
     @inits
     |> Map.fetch!(init)
-    |> Enum.reduce(declared, &fold(gamma(&1, &2, :genesis, ctx), &2))
+    |> Enum.reduce(books, &fold(gamma(&1, &2, :genesis, ctx), &2))
   end
 
   # γ: construct only.
@@ -293,6 +558,20 @@ defmodule CoopSubstrate.Formal.KeyFenceVectorsTest do
     })
   end
 
+  def gamma(["accountant", c, e, a, k, on], gate, _index, ctx) do
+    row = Scf.state(gate).grants[{chapter(c), e, a}]
+
+    sign(ctx, c, "ScfAccountantGrantedV1", %{
+      "entity_id" => e,
+      "accountant_id" => a,
+      "key_id" => "accountant-" <> a,
+      "pubkey" => pubkey(ctx, k),
+      "active" => active(on),
+      "expires_at_ms" => @now + 3_600_000,
+      "expected_version" => version(row)
+    })
+  end
+
   def gamma(["frame", f], gate, _index, ctx),
     do: frame(Enum.fetch!(frame_types(), String.to_integer(f)), gate, ctx)
 
@@ -365,6 +644,9 @@ defmodule CoopSubstrate.Formal.KeyFenceVectorsTest do
       "ProcurementOperatorGrantedV1" ->
         ["operator", c, p["cooperative_id"], p["operator_id"], key.(), on(p["active"])]
 
+      "ScfAccountantGrantedV1" ->
+        ["accountant", c, p["entity_id"], p["accountant_id"], key.(), on(p["active"])]
+
       frame ->
         ["frame", frame_types() |> Enum.find_index(&(&1 == frame)) |> Integer.to_string()]
     end
@@ -398,7 +680,14 @@ defmodule CoopSubstrate.Formal.KeyFenceVectorsTest do
           type in @claims,
           do: ["k", chapter_atom(ch), key(ctx, p["pubkey"]) | holding(type, p["cooperative_id"])]
 
-    MapSet.new(roles ++ grants ++ dispatchers ++ claims)
+    # Raw, not the current grant rows: the index is the only place the gate keeps a key an
+    # accountant rotated away from.
+    accountants =
+      for {{ch, pubkey}, envs} <- Scf.state(gate).keys,
+          %{payload: %{"entity_id" => e, "accountant_id" => a}} <- envs,
+          do: ["k", chapter_atom(ch), key(ctx, pubkey), "accountant", a, "accountant", e, a]
+
+    MapSet.new(roles ++ grants ++ dispatchers ++ claims ++ accountants)
   end
 
   defp grant_lines(c, m, i, k, grant) do
@@ -431,12 +720,16 @@ defmodule CoopSubstrate.Formal.KeyFenceVectorsTest do
   def pi(["r" | _] = line), do: line
   def pi(["x", "revoked" | _] = line), do: line
 
-  # The code's judge, the Log's checks but Scf.live_check/2 and GroupBuys.live_check/2, its
-  # fold, and ρ.
+  # The code's judge, the Log's live checks in the Log's order (Log's verify_validity/2), then
+  # Validity.check/2; its fold; and ρ.
 
   @impl true
-  def judge(env, gate),
-    do: with(:ok <- Procurement.live_check(env, gate), do: Validity.check(env, gate))
+  def judge(env, gate) do
+    with :ok <- Procurement.live_check(env, gate),
+         :ok <- Scf.live_check(env, gate),
+         :ok <- GroupBuys.live_check(env, gate),
+         do: Validity.check(env, gate)
+  end
 
   @impl true
   def fold(env, gate), do: AdmissionGate.handle_event(env, gate)

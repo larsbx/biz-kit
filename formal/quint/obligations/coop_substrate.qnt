@@ -71,8 +71,11 @@ module coop_substrate_control {
 // mutual rules RestaurantCore states and restaurant_key_fence models), each
 // DispatchCore dispatcher grant {tenant, key_id}, each cooperative's
 // procurement Dispatch route, and the procurement operators (one holder across
-// cooperatives). A binding counts forever, except that a role revocation
-// forgets a role binding. A procurement event with active false claims nothing.
+// cooperatives). The fence also holds each SCF accountant's key
+// ({:scf_accountant, accountant_id}); PLACES name none, and the Lean twin K
+// covers that holder as any holder type. A binding counts forever, except that
+// a role revocation forgets a role binding. A procurement or SCF accountant
+// event with active false claims nothing.
 // The ledger may start with bindings admitted before the fence (`fresh` false),
 // which replay unchanged; the obligation is about bindings admitted by the
 // fence. GUARDED switches it off. rotationWitness shows a route and an

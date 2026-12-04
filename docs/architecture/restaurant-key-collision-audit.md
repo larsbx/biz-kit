@@ -12,21 +12,25 @@ over the verified prefix and, before each key event folds, asks the fence
 which rules that event breaks against the gate its prefix left. A finding
 therefore exists at exactly the events the current fence refuses, whatever
 appender admitted them. It covers restaurant device and Dispatch grants,
-declared role keys, dispatcher grants and procurement route and operator
-keys. The module keeps its original name, `CoopSubstrate.RestaurantKeyAudit`.
+declared role keys, dispatcher grants, procurement route and operator keys,
+and SCF accountant grants. The module keeps its original name,
+`CoopSubstrate.RestaurantKeyAudit`.
 
 ## Run the audit
 
 Every release that carries the ledger has the entrypoint. It runs read-only
 and never needs the appender: only EventStore's read client starts, in
-read-only PostgreSQL sessions. Give it the release's runtime environment and
-`EVENTSTORE_*` settings, and direct the output to a location appropriate for
-chapter, merchant, tenant, cooperative and key identifiers.
+read-only PostgreSQL sessions. It registers the event types of every domain
+the appender boots with, Procurement's and SCF's, so it verifies a ledger
+holding events of either or both. Give it the release's runtime environment
+and `EVENTSTORE_*` settings, and direct the output to a location appropriate
+for chapter, merchant, tenant, cooperative and key identifiers.
 
 ```sh
 # From a release copy, beside a running node or with none:
 bin/restaurant eval 'CoopSubstrate.ReleaseTasks.audit_keys()'
 bin/procurement eval 'CoopSubstrate.ReleaseTasks.audit_keys()'
+bin/scf eval 'CoopSubstrate.ReleaseTasks.audit_keys()'
 
 # On a host that runs from a checkout:
 mix run --no-start -e 'CoopSubstrate.ReleaseTasks.audit_keys()'
@@ -68,20 +72,24 @@ release beside its running node by `scripts/restaurant-release-smoke.sh`.
 
 ## Run order
 
-Run it once per ledger: restaurant, procurement, and any other ledger with
-these keys.
+Run it once per ledger: restaurant, procurement, scf, and any other ledger
+with these keys.
 
 1. Before upgrading, run the new release copy's `eval` against the live
    database, or against a restored copy for a large ledger. It applies the new
    rules whatever appender is live. Remediate open findings first, especially
-   procurement collisions: once the fence runs, renewing a colliding route or
-   operator grant is refused until its key is rotated.
+   procurement and SCF collisions: once the fence runs, renewing a colliding
+   route or operator grant, or an accountant grant (`setup` renews a lapsed
+   one), is refused until its key is rotated. Only the new release copy can
+   audit accountant grants: an older release's `eval` cannot read a ledger
+   holding SCF events, and its `rpc` runs the old node's fence, which holds
+   no accountant key.
 2. Deploy the fenced release as the singleton appender.
 3. Run it again, to cover events admitted between the two runs.
-4. Re-run after each remediation. Closed findings stay listed, because grants
-   and procurement versions keep counting. A dispatcher grant is never
-   revoked, so a finding that dispatchers alone hold open never closes. Once
-   only such findings remain open (their `remediation` lists only
+4. Re-run after each remediation. Closed findings stay listed, because grants,
+   procurement versions and accountant grants keep counting. A dispatcher
+   grant is never revoked, so a finding that dispatchers alone hold open never
+   closes. Once only such findings remain open (their `remediation` lists only
    `dispatcher`), retire each seed off the ledger, record that in the key
    custody records, and pass the findings' `id`s:
 
@@ -108,17 +116,19 @@ triggering event, all earlier events that witness that rule, `open`,
 
 Each event includes its event ID, canonical record hash, global and stream
 positions, chapter, event type, key ID, its `class`, and the applicable
-merchant, tenant, role, cooperative, operator or dispatcher. `revoked_in`
-gives the exact grant or role-key revocation through the audited head, or
-`null`. Compare its global sequence to the triggering event's sequence to tell
-when the revocation occurred. `active_at_head` tells whether the binding
-still holds at the head:
+merchant, tenant, role, cooperative, operator, dispatcher, SCF entity
+(`entity_id`) or accountant (`accountant_id`). `revoked_in` gives the exact
+grant or role-key revocation through the audited head, or `null`. Compare its
+global sequence to the triggering event's sequence to tell when the revocation
+occurred. `active_at_head` tells whether the binding still holds at the head:
 
 - a restaurant grant until it is revoked;
 - a role key while it is still declared on that key;
 - a dispatcher always, since dispatcher grants are never revoked;
 - a procurement route or operator slot while its current version is active on
-  that key.
+  that key;
+- an SCF accountant grant while its current version is active on that key,
+  expiry aside.
 
 A finding is `open` while any of its bindings is active at the head. The seed
 sat with two holders, so the finding closes only once that seed is retired
@@ -136,7 +146,7 @@ has a remediation on the ledger, so any other ID refuses the run with
 | `dispatch_role_key_reuse` | The same, for a restaurant Dispatch grant. | `key_not_separate` |
 | `dispatch_cross_tenant_key_reuse` | Restaurant Dispatch grants use the same key for different tenants in one chapter. Same-tenant reuse across merchants is allowed. | `key_not_separate` |
 | `merchant_key_reuse` | Restaurant device or Dispatch grants repeat the same key at one merchant within a chapter. Earlier grants count even after revocation. | `restaurant_key_already_granted` |
-| `holder_key_reuse` | Two holders bind the same key in the chapter: the restaurant (grants and role keys), a dispatcher grant, a cooperative's procurement route, or the procurement operators. Grants and dispatchers count forever, role keys while declared, and every active procurement version even once rotated away or deactivated. One operator key serving several cooperatives is one holder. | `key_not_separate` |
+| `holder_key_reuse` | Two holders bind the same key in the chapter: the restaurant (grants and role keys), a dispatcher grant, a cooperative's procurement route, the procurement operators, or an SCF accountant id. Grants and dispatchers count forever, role keys while declared, and every active procurement or accountant version even once rotated away, deactivated or expired. One operator key serving several cooperatives is one holder, and so is one accountant id across the chapter's entities; two accountant ids on one key are two. | `key_not_separate` |
 
 Normal admission checks take precedence over the fence. The report records
 matched conditions on committed events.
@@ -152,6 +162,7 @@ the head:
 | `role_key` | No shipped command revokes a steward, checkpoint or setoff-reviewer key: governance signs its `RoleKeyRevoked`. |
 | `dispatcher` | No ledger revocation exists, so the finding stays open. Retire the seed off the ledger, record that in the key custody records, then, once no other binding of the finding is active, pass the finding's `id` in `accept:`. |
 | `procurement_route`, `procurement_operator` | Enroll the slot with `ProcurementHost.ReleaseTasks.enroll` at its next `expected_version`, inactive or on a fresh key ([procurement host](2026-11-08-procurement-mvp-host.md)). The fence never refuses a deactivation, and a fresh key has no other holder. |
+| `scf_accountant` | Rotate the accountant to a fresh key: remove `SCF_DATA_DIR/keys/scf_accountant.seed` and rerun `ScfHost.ReleaseTasks.setup()` with the same `SCF_ACCOUNTANT`, which grants the new key at the next `expected_version`; the fence admits a fresh key. No shipped command re-grants an accountant inactive. A data directory holds one accountant seed: serve each accountant id from its own, with a copy of `keys/governance.seed` ([SCF host](2026-11-16-scf-host.md)). |
 
 ## Evidence limits
 

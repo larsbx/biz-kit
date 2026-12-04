@@ -162,6 +162,36 @@ defmodule ScfHost.ReleaseTasksTest do
     assert env["SCF_LOGIN_SHA256"] == login
   end
 
+  test "an accountant seed that is another holder's key is refused once the chapter and the book exist; a fresh seed completes setup, for one accountant id",
+       %{opts: opts} do
+    keys = Path.join(opts.data_dir, "keys")
+    File.mkdir_p!(keys)
+    seed = Base.encode16(:crypto.strong_rand_bytes(32), case: :lower)
+    File.write!(Path.join(keys, "governance.seed"), seed)
+    File.cp!(Path.join(keys, "governance.seed"), Path.join(keys, "scf_accountant.seed"))
+
+    # The chapter key fence refuses the grant; genesis and the book stay.
+    assert {:error, {:reject, 0, :key_not_separate}} = ReleaseTasks.setup(opts)
+    assert Log.head().global_seq == 2
+    s = Scf.state(Log.gate())
+    assert Map.has_key?(s.books, {"local", "sarl-atlas"})
+    assert s.grants == %{}
+    refute File.exists?(Path.join(opts.data_dir, "scf.env"))
+
+    File.rm!(Path.join(keys, "scf_accountant.seed"))
+    assert {:ok, %{console_token: _}} = ReleaseTasks.setup(opts)
+    assert Log.head().global_seq == 3
+
+    assert %{active: true, version: 1} =
+             Scf.state(Log.gate()).grants[{"local", "sarl-atlas", "comptable"}]
+
+    # The seed is the data directory's: another accountant id cannot share it.
+    assert {:error, {:reject, 0, :key_not_separate}} =
+             ReleaseTasks.setup(%{opts | accountant_id: "aide"})
+
+    assert Log.head().global_seq == 3
+  end
+
   test "a corrupt seed file is refused before anything is appended", %{opts: opts} do
     path = Path.join(opts.data_dir, "keys/governance.seed")
     File.mkdir_p!(Path.dirname(path))

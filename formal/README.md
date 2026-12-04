@@ -204,12 +204,13 @@ pilot: `coop_substrate.key_fence` is at `boundary`, its vectors replayed through
 the append gate, and `restaurant_core.key_fence` at `conformant`, through
 RestaurantCore's own judge and fold. Their twins are `K`, `R` and `P`, the fence
 the append gate implements for the holders their statements name (role keys,
-restaurant grants, dispatchers, procurement routes and operators), in
-`formal/lean/BizKitKeyFence.lean`, proved for every reachable state. Every other
-obligation is at `modeled`. Each obligation's `not_established` lists what it
-leaves open, and `refinement_claimed` is false: no entry claims that the Elixir
-implementation refines its model. Phase 4a of the ledger below states exactly
-what the levels establish.
+restaurant grants, dispatchers, procurement routes and operators, SCF
+accountants), in `formal/lean/BizKitKeyFence.lean`, proved for every reachable
+state. `task_host.assistant_effects` is at `dual`; every other obligation is at
+`modeled`. Each obligation's `not_established` lists what it leaves open, and
+`refinement_claimed` is false: no entry claims that the Elixir implementation
+refines its model. Phase 4a of the ledger below states exactly what the levels
+establish.
 
 ```sh
 python3 -I -m unittest discover -s scripts/tests -p 'test_formal_registry*.py' -v
@@ -355,10 +356,10 @@ the reader is the canonical one; and once, that `BizKitConformance.lean`
 imports exactly the other vector libraries.
 
 `apps/coop_substrate/test/formal/key_fence_vectors_test.exs` replays its file
-against the append gate: the code's judge (`Procurement.live_check/2`, then
-`Validity.check/2`; the Log also runs `Scf.live_check/2` and
-`GroupBuys.live_check/2`, `:ok` on every type of the adapter's image, between
-them) and fold (`AdmissionGate.handle_event/2`), one test per vector by
+against the append gate: the code's judge (the Log's live checks in the Log's
+order, `Procurement.live_check/2`, `Scf.live_check/2` and
+`GroupBuys.live_check/2`, then `Validity.check/2`) and fold
+(`AdmissionGate.handle_event/2`), one test per vector by
 `FormalVectors.replay/2`, every step's verdict, rule by rule, and state
 compared, the probed states on the whole alphabet, and frame events of two types
 the fence does not read, each admitted and folded. The adapter in that file
@@ -475,23 +476,24 @@ obligation, have no vector link yet. For the key fences it establishes exactly:
 | Sameness, method `local` | Twin and model agree on every state and action of ι₀ (enabledness, successors, the invariant), so the bounded check is about the twin's transition system | The shape classifier `formal/sameness/shape.py`; Quint's evaluator; the Lean-proved locality; the literal printers | Exhaustive at ι₀, given the classifier |
 | Sameness S1 to S3 | The compared transitions and predicates agree both ways; Apalache's witness and control traces are Lean-reachable | The ITF reader, Quint's evaluator, `formal_vectors` | Sampled, ι₀ |
 | Quote tripwires (A7) | The Quint text a Lean docstring quotes is the current definition | The audit's extractor | Syntactic: forces a review, not evidence |
-| `coop_vectors_hold`, `restaurant_vectors_hold` | Every verdict, state change, probe, `inv` token and final state in the committed files is what `P.pstep` computes | Kernel; `vector_lines%` and `vector_parts%`, which read the file; axioms `propext`, `Quot.sound` | The files: 1,182 and 400 vectors at ι₀ and ι₁ |
+| `coop_vectors_hold`, `restaurant_vectors_hold` | Every verdict, state change, probe, `inv` token and final state in the committed files is what `P.pstep` computes | Kernel; `vector_lines%` and `vector_parts%`, which read the file; axioms `propext`, `Quot.sound` | The files: 1,278 and 400 vectors at ι₀ and ι₁ |
 | Freshness (`formal/vectors/check.sh`) | Each file is byte for byte the generator's output | The Lean compiler | – |
 | ExUnit replay | The adapter reads every envelope it built back as its event (`[SEC]`); on those envelopes the real surface gives every verdict rule by rule, domain atoms included, and folds exactly the admitted events (`[VC_T]`), reaches the model's state after every step (`[ST]`), judges the probe alphabet at every probed state (`[VC_P]`) and (coop) admits frame events without effect (`[FR]`) | The adapter (γ, α_ev, α, ρ, π; mutation-tested, it decides nothing), the reader and driver `formal_vectors.ex`, ExUnit and the BEAM | Finite: the committed histories |
 | Receipts (`--check-receipts`) | The replay ran at the head on the committed file and met the registry's minimums, frame types and reviewed type inventory | The receipt checker | – |
-| Mutants (`run.py`) | Each of the 99 code, adapter, Quint, conjunct and Lean mutants behaves as recorded: 98 killed by the named check, one equivalent that every check passes | The mutant list and the runner | Finite |
+| Mutants (`run.py`) | Each of the 114 code, adapter, Quint, conjunct and Lean mutants behaves as recorded: 113 killed by the named check, and one equivalent that every check passes | The mutant list and the runner | Finite |
 | The audit and ratchet | Every level is the computed one, names resolve in scope, no evidence shrinks against the base | `scripts/formal_registry*.py` | Static |
 
 It does not establish refinement for other histories, inputs outside the
 adapter's image, keys bound by event types the fence does not hold (member keys,
-task grants, group-buy keys, interview consents, SCF accountant grants),
-constants beyond ι₀ and ι₁, the Log's other live checks (`Scf.live_check/2`,
-`GroupBuys.live_check/2`) and its append path beyond `Validity.check/2`
-(signatures, chains, batches, EventStore), concurrency, Postgres, cryptography,
-time (clocks are injected), host duties such as serialization by the single
-appender, liveness, the correctness of the tools in the Trusted base column, or
-that a model states its obligation's business intent; each obligation's
-`not_established` lists its own gaps.
+task grants, group-buy keys, interview consents), constants beyond ι₀ and ι₁, an
+expired SCF accountant grant (the fence still counts its key; no vector's grant
+expires), the refusals of the Log's live checks, which γ never produces, Quint
+runs that bind an accountant's key (`PLACES` names none), the Log's append path
+beyond `Validity.check/2` (signatures, chains, batches, EventStore),
+concurrency, Postgres, cryptography, time (clocks are injected), host duties
+such as serialization by the single appender, liveness, the correctness of the
+tools in the Trusted base column, or that a model states its obligation's
+business intent; each obligation's `not_established` lists its own gaps.
 
 **Phase 4b — fault injection, crash and restart, concurrency (open).** For
 every Lean transition of the consumer, provide a named Elixir/SQL operation and

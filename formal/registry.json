@@ -260,7 +260,7 @@
     "coop_substrate.key_fence": {
       "app": "coop_substrate",
       "catalog_role": "additional",
-      "statement": "A key bound by a role declaration, a restaurant grant, a dispatcher grant, an active procurement route or an active procurement operator grant is bound by no other of these holders in its chapter: role keys and restaurant grants, each dispatcher grant, each cooperative's procurement route, and the procurement operators, who may share one key across cooperatives (CoopSubstrate.KeyFence.check/2).",
+      "statement": "A key bound by a role declaration, a restaurant grant, a dispatcher grant, an active procurement route, an active procurement operator grant or an active SCF accountant grant is bound by no other of these holders in its chapter: role keys and restaurant grants, each dispatcher grant, each cooperative's procurement route, the procurement operators, who may share one key across cooperatives, and each SCF accountant, who may hold one key across the chapter's entities (CoopSubstrate.KeyFence.check/2).",
       "level": "boundary",
       "model_fit": "abstracted",
       "quint": {
@@ -291,7 +291,7 @@
         },
         "bridge_theorem": {
           "name": "BizKitKeyFence.P.reachable_key_fence",
-          "statement": "∀ {C Key M I T Sl X Pc O : Type} [inst : DecidableEq C] [inst_1 : DecidableEq Key] [inst_2 : DecidableEq M] [inst_3 : DecidableEq I] [inst_4 : DecidableEq T] [inst_5 : DecidableEq Sl] [inst_6 : DecidableEq X] [inst_7 : DecidableEq Pc] [DecidableEq O] [inst_9 : Inhabited T] {σ : BizKitKeyFence.P.State C Key M I T Sl X Pc O}, BizKitKeyFence.P.Reachable true σ → BizKitKeyFence.K.Obligation σ.k"
+          "statement": "∀ {C Key M I T Sl X Pc O E A : Type} [inst : DecidableEq C] [inst_1 : DecidableEq Key] [inst_2 : DecidableEq M] [inst_3 : DecidableEq I] [inst_4 : DecidableEq T] [inst_5 : DecidableEq Sl] [inst_6 : DecidableEq X] [inst_7 : DecidableEq Pc] [DecidableEq O] [inst_9 : DecidableEq E] [inst_10 : DecidableEq A] [inst_11 : Inhabited T] {σ : BizKitKeyFence.P.State C Key M I T Sl X Pc O E A}, BizKitKeyFence.P.Reachable true σ → BizKitKeyFence.K.Obligation σ.k"
         },
         "also": [
           "BizKitKeyFence.P.reachable_proj",
@@ -391,6 +391,7 @@
         "boundary": true,
         "surface": [
           "CoopSubstrate.Procurement.live_check/2",
+          "CoopSubstrate.Scf.live_check/2",
           "CoopSubstrate.Protocol.Validity.check/2",
           "CoopSubstrate.Projections.AdmissionGate.handle_event/2",
           "CoopSubstrate.KeyFence.conflicts/2"
@@ -422,8 +423,8 @@
         ],
         "types_reviewed_sha256": "7bfec4aed36591503324068fab169e0fee9bc0f18e004bebb3c19a533557df03",
         "min": {
-          "vectors": 1100,
-          "steps": 7000,
+          "vectors": 1200,
+          "steps": 8400,
           "probe_states": 64,
           "verdict_classes": [
             "ok",
@@ -453,16 +454,23 @@
         "the core holder lumps RestaurantCore's own rules together (restaurant_core.key_fence models them); signatures, key ids and admit/3's domain refusals are abstracted",
         "revokeRole forgets every role binding of a key in a chapter; the code forgets one declaration",
         "two chapters, two keys and two dispatchers",
+        "SCF atoms: entities e1 and e2, one accountant id at I0 and two at I1; every active grant expires an hour after the injected clock, so an expired grant's key, which the fence still counts, is not exercised by the vectors (key_fence_test covers it)",
         "Lean ≡ Quint beyond Quint's instance ι₀: `local` is exhaustive there relative to the shape classifier (formal/sameness/shape.py); the ghost `revoked`, which no guard and not the invariant reads, is compared only on sampled walks and traces (S1 to S3), and the witnesses only on those of S2 and S3",
+        "SCF accountants in Quint: key_fence_spec's PLACES name no accountant, so Quint's runs, witnesses and local families never bind an accountant key; K.reachable_obligation covers the accountant holder as any holder type, and S1 runs the committed vectors' accountant edges in Quint",
         "envelope types outside γ's image and frame_types (only the production type inventory is pinned)",
-        "keys bound by event types the fence does not hold, whose KeyFence.holder/1 is nil: member keys (MemberRegistered, KeyRotated, KeyRecoveryRotated), task grants (TaskOperatorGrantedV1, TaskReviewerGrantedV1, TaskSuggesterGrantedV1, TaskDelegationGrantedV1), group-buy keys (GroupBuyMemberAuthorizedV1, GroupBuySellerAuthorizedV1, GroupBuyEscrowProviderAuthorizedV1, GroupBuyEscrowProviderPinnedV1, GroupBuyPrivateReadV1's encryption key), InterviewConsentGranted and ScfAccountantGrantedV1 (CoopSubstrate.Scf, #471); holdings/3 lists none of their bindings, so the fence neither refuses them nor counts their keys against its holders: the gate admits, for one, an SCF accountant key that a role key, restaurant grant, dispatcher or procurement slot holds in its chapter, and any of those on an accountant's key",
+        "keys bound by event types the fence does not hold, whose KeyFence.holder/1 is nil: member keys (MemberRegistered, KeyRotated, KeyRecoveryRotated), task grants (TaskOperatorGrantedV1, TaskReviewerGrantedV1, TaskSuggesterGrantedV1, TaskDelegationGrantedV1), group-buy keys (GroupBuyMemberAuthorizedV1, GroupBuySellerAuthorizedV1, GroupBuyEscrowProviderAuthorizedV1, GroupBuyEscrowProviderPinnedV1, GroupBuyPrivateReadV1's encryption key) and InterviewConsentGranted; holdings/3 lists none of their bindings, so the fence neither refuses them nor counts their keys against its holders",
         "procurement domain refusals (stale expected_version, expiry, unknown cooperative): γ never produces them",
+        "SCF domain refusals of Scf.live_check/2 (no governance signer, invalid ids, book not open, stale expected_version, a malformed or already expired active grant, the 30 s admission window): γ never produces them; genesis opens books e1 and e2 in both chapters and versions come from the gate",
         "the Log append path beyond Validity.check: signatures, duplicates, global and stream chains, batches, EventStore",
-        "the Log's other live checks, Scf.live_check/2 (#471) and GroupBuys.live_check/2, which return :ok on every type of γ's image: the adapter judges with Procurement.live_check/2 and Validity.check/2",
+        "the Log's GroupBuys.live_check/2, which the adapter's judge runs where the Log does and which returns :ok on every type of γ's image",
         "concurrency and serialization by the single appender; Postgres",
         "ghost freshness against code: `fresh` is fixed by provenance (judged versus unfenced), never read from the gate",
         "cryptography: keys are fixed keypairs; signature bytes are not varied"
-      ]
+      ],
+      "restated": {
+        "from_sha256": "48c295c89a6bbf65e44926f520b6c02f9a4207f303c4a4ab839acea562b56fb0",
+        "reason": "P gains SCF accountant grants (#471): the atom types E (entities) and A (accountant ids) join P.State; the conclusion K.Obligation σ.k is unchanged"
+      }
     },
     "coop_substrate.log": {
       "app": "coop_substrate",
@@ -881,7 +889,7 @@
         },
         "bridge_theorem": {
           "name": "BizKitKeyFence.P.reachable_restaurant_key_fence",
-          "statement": "∀ {C Key M I T Sl X Pc O : Type} [inst : DecidableEq C] [inst_1 : DecidableEq Key] [inst_2 : DecidableEq M] [inst_3 : DecidableEq I] [inst_4 : DecidableEq T] [inst_5 : DecidableEq Sl] [inst_6 : DecidableEq X] [inst_7 : DecidableEq Pc] [DecidableEq O] [inst_9 : Inhabited T] {σ : BizKitKeyFence.P.State C Key M I T Sl X Pc O}, BizKitKeyFence.P.Reachable true σ → BizKitKeyFence.R.Obligation σ.r"
+          "statement": "∀ {C Key M I T Sl X Pc O E A : Type} [inst : DecidableEq C] [inst_1 : DecidableEq Key] [inst_2 : DecidableEq M] [inst_3 : DecidableEq I] [inst_4 : DecidableEq T] [inst_5 : DecidableEq Sl] [inst_6 : DecidableEq X] [inst_7 : DecidableEq Pc] [DecidableEq O] [inst_9 : DecidableEq E] [inst_10 : DecidableEq A] [inst_11 : Inhabited T] {σ : BizKitKeyFence.P.State C Key M I T Sl X Pc O E A}, BizKitKeyFence.P.Reachable true σ → BizKitKeyFence.R.Obligation σ.r"
         },
         "also": [
           "BizKitKeyFence.P.reachable_proj",
@@ -1007,7 +1015,11 @@
         "signatures (governance signs every grant), device actions, RestaurantCore's other event types, and admit/3's refusals other than a used key id and the revocation of no active grant",
         "revokeRole has no last-governance-key refusal; grant revocation is not an action",
         "Lean ≡ Quint beyond Quint's instance ι₀: `local` is exhaustive there relative to the shape classifier (formal/sameness/shape.py); the ghost `revoked`, which no guard and not the invariant reads, is compared only on sampled walks and traces (S1 to S3), and the witnesses only on those of S2 and S3"
-      ]
+      ],
+      "restated": {
+        "from_sha256": "8bcab44197dcf5986a7e9f11819bfa6cd1112347a7261a6293ab4686f9d4532f",
+        "reason": "P.State gains the SCF atom types E and A (coop_substrate.key_fence's accountant grants); R, the restaurant link and its vectors are unchanged"
+      }
     },
     "restaurant_host.signs_shown": {
       "app": "restaurant_host",

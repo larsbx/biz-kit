@@ -3,10 +3,13 @@ defmodule CoopSubstrate.HistoryArchive.LedgerReader do
 
   # A standalone preflight needs only EventStore's read client. Starting the
   # whole application would also initialize operational tables and repair log
-  # indexes. This client requests read-only PostgreSQL sessions instead.
+  # indexes. This client requests read-only PostgreSQL sessions instead. It
+  # registers every domain's event types the appender registers at boot
+  # (Procurement's and SCF's, `Log.register_types!/0`), so it verifies any
+  # ledger that appender admitted.
   def run(fun) when is_function(fun, 0) do
     with {:ok, _} <- Application.ensure_all_started(:eventstore),
-         :ok <- CoopSubstrate.Procurement.register_types!() do
+         :ok <- CoopSubstrate.Log.register_types!() do
       config = Application.get_env(:coop_substrate, CoopSubstrate.EventStore, [])
 
       parameters =
