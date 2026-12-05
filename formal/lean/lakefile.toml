@@ -1,6 +1,6 @@
 name = "BizKitEventProofs"
 version = "0.1.0"
-defaultTargets = ["BizKitLeases", "BizKitBundles", "BizKitDispatch", "BizKitDispatchSpatial", "BizKitEventProofs", "BizKitOutcomeAdmission", "BizKitInventory", "BizKitInventoryLocations", "BizKitCommerce", "BizKitCommercialSetoff", "BizKitCommercialAdmission", "BizKitProcurementContract", "BizKitAgentTask", "BizKitDriverExclusivity", "BizKitDriverExclusivityE3", "BizKitDriverAuthorityTime", "BizKitScf", "BizKitCommercialLineage", "BizKitResearchCore", "BizKitUI", "BizKitUIValues", "BizKitUIQuantities", "BizKitUIComposition", "BizKitUIGeneratedAgent", "BizKitUIGeneration", "BizKitCommercialDecision", "BizKitSetModel", "BizKitVectors", "BizKitKeyFence", "BizKitKeyFenceVectors", "BizKitAssistantEffects", "BizKitOperationsChat"]
+defaultTargets = ["BizKitLeases", "BizKitBundles", "BizKitDispatch", "BizKitDispatchSpatial", "BizKitEventProofs", "BizKitOutcomeAdmission", "BizKitInventory", "BizKitInventoryLocations", "BizKitCommerce", "BizKitCommercialSetoff", "BizKitCommercialAdmission", "BizKitProcurementContract", "BizKitAgentTask", "BizKitDriverExclusivity", "BizKitDriverExclusivityE3", "BizKitDriverAuthorityTime", "BizKitScf", "BizKitCommercialLineage", "BizKitResearchCore", "BizKitUI", "BizKitUIValues", "BizKitUIQuantities", "BizKitUIComposition", "BizKitUIGeneratedAgent", "BizKitUIGeneration", "BizKitCommercialDecision", "BizKitSetModel", "BizKitVectors", "BizKitKeyFence", "BizKitKeyFenceVectors", "BizKitAssistantEffects", "BizKitOperationsChat", "BizKitClickSigning"]
 
 [[lean_lib]]
 name = "BizKitLeases"
@@ -136,3 +136,6 @@ name = "BizKitAssistantEffects"
 
 [[lean_lib]]
 name = "BizKitOperationsChat"
+
+[[lean_lib]]
+name = "BizKitClickSigning"
