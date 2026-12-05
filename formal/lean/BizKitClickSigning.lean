@@ -1,6 +1,6 @@
 import Std
 
-namespace ClickSigning
+namespace BizKitClickSigning
 -- One consent episode, abstracting the complete semantic command group to a
 -- natural-number identifier. Freshness is monotone within this episode.
 structure State where
@@ -48,10 +48,17 @@ def next (s : State) (a : Act) (guarded : Bool := true) : State :=
 
 def Safe (s : State) : Prop := s.signed ≤ 1 ∧ s.bad = false ∧ s.appended ≤ s.signed
 
-theorem initial_safe : Safe initial := by decide
+theorem initial_safe : Safe initial := by simp [Safe, initial]
 
 theorem step_safe (s : State) (a : Act) (h : Safe s) : Safe (next s a) := by
-  cases a <;> simp [next, eligible] <;> try split <;> simp_all [Safe] <;> omega
+  obtain ⟨h₁, h₂, h₃⟩ := h
+  cases a with
+  | sign =>
+    by_cases he : eligible s = true
+    · have h0 : s.signed = 0 := by simp [eligible] at he; omega
+      simp [next, he, Safe, h0, h₂]; omega
+    · simp [next, he, Safe, h₁, h₂, h₃]
+  | _ => simp only [next] <;> (try split) <;> simp_all [Safe] <;> omega
 
 inductive Reachable : State → Prop where
   | init : Reachable initial
@@ -76,4 +83,4 @@ theorem governance_control : (replay [.click 1 true, .prepare 1, .sign] false).b
 theorem stale_control : (replay [.click 1 false, .prepare 1, .invalidate, .sign] false).bad = true := by decide
 
 theorem duplicate_control : (replay [.click 1 false, .prepare 1, .sign, .sign] false).signed = 2 := by decide
-end ClickSigning
+end BizKitClickSigning
