@@ -236,3 +236,54 @@ test("duplicate tile disclosures share one read, while clear and cancel permit a
   assert.equal(reopenedEntry.items.length, 1);
   assert.equal(reopenedEntry.loading, false);
 });
+
+class FocusElement extends Element {
+  focus(options) { this.ownerDocument.activeElement = this; this.focusOptions = options; }
+  setSelectionRange(start, end, direction = "none") { Object.assign(this, { selectionStart: start, selectionEnd: end, selectionDirection: direction }); }
+  contains(node) { return descendants(this).includes(node); }
+}
+const focusDocument = () => { const doc = { activeElement: null, createElement: tag => new FocusElement(tag, doc) }; return doc; };
+const reviewQueue = (doc, canReview = () => true) => {
+  const queue = new ProjectKnowledgeQueue({ container: new FocusElement("div", doc), scope, principal: () => "prn_person",
+    canReview, decide: async () => null });
+  queue.value = { items: ["a", "e", "f"].map(c => candidate({ id: "task-" + c.repeat(64) })), total: 3,
+    counts: { pending: 3, approved: 0, rejected: 0, withdrawn: 0, stale: 0 } };
+  queue.render();
+  return queue;
+};
+const reasonFields = queue => descendants(queue.list).filter(node => node.tag === "textarea");
+
+test("a queue refresh keeps the cursor, selection and scroll of the review reason being typed", () => {
+  const doc = focusDocument(), queue = reviewQueue(doc);
+  const field = reasonFields(queue)[1];
+  field.focus(); field.value = "Checked with the owner"; field.oninput();
+  field.setSelectionRange(3, 7, "backward"); field.scrollTop = 24;
+  // The feed's first frame, any later change and the 30 s poll all re-render the queue.
+  queue.render();
+  const replaced = reasonFields(queue)[1];
+  assert.notEqual(replaced, field);
+  assert.equal(doc.activeElement, replaced, "typing after a refresh would land outside the reason field");
+  assert.equal(replaced.value, "Checked with the owner");
+  assert.deepEqual([replaced.selectionStart, replaced.selectionEnd, replaced.selectionDirection, replaced.scrollTop], [3, 7, "backward", 24]);
+  assert.equal(replaced.focusOptions?.preventScroll, true, "a refresh must not scroll the page back to the field");
+});
+
+test("a queue refresh moves focus nowhere else: not from another element, to another version or item, or from another queue", () => {
+  const doc = focusDocument();
+  let reviewing = true;
+  const queue = reviewQueue(doc, () => reviewing), [first, typed, last] = queue.value.items;
+  const stays = (message, change = () => {}) => { const held = doc.activeElement; change(); queue.render(); assert.equal(doc.activeElement, held, message); };
+  const typeInMiddle = () => { queue.value = { ...queue.value, items: [first, typed, last] }; queue.render(); reasonFields(queue)[1].focus(); };
+  new FocusElement("button", doc).focus();
+  stays("a refresh took focus from another element");
+  typeInMiddle();
+  stays("a reason for another draft version took the cursor",
+    () => { queue.value = { ...queue.value, items: [first, { ...typed, draft_digest: "0".repeat(64) }, last] }; });
+  typeInMiddle();
+  stays("another item's reason took the cursor", () => { queue.value = { ...queue.value, items: [first, last] }; });
+  typeInMiddle();
+  stays("a reason field the refresh no longer shows took the cursor", () => { reviewing = false; });
+  reviewing = true; typeInMiddle();
+  reasonFields(reviewQueue(doc))[1].focus();
+  stays("a refresh took the cursor from another queue's reason for the same version");
+});
