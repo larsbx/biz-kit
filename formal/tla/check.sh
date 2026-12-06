@@ -13,7 +13,7 @@ meta=$(mktemp -d)
 trap 'rm -rf "$meta"' EXIT
 
 tlc() {  # tlc SPEC CONFIG -> TLC's output; its exit status is judged by the caller
-  java -XX:+UseParallelGC -cp "$jar" tlc2.TLC -workers auto -noGenerateSpecTE -metadir "$meta/$2" \
+  java -XX:+UseParallelGC -cp "$jar" tlc2.TLC -workers 1 -metadir "$meta/$2" \
     -config "$2" "$1" 2>&1 || true
 }
 
@@ -37,7 +37,18 @@ expect_violation() {  # expect_violation SPEC CONFIG INVARIANT
 
 expect_temporal_violation() {  # expect_temporal_violation SPEC CONFIG PROPERTY
   local out; out=$(tlc "$1" "$2")
-  if grep -q "Error: Temporal property $3 was violated." <<<"$out"; then
+  # TLC 1.7.4 reports a generic temporal failure. Attribute it to the
+  # requested property only when the configuration has that single property
+  # and TLC actually emits a counterexample (not a parser or tool error).
+  local properties
+  properties=$(grep -E '^[[:space:]]*PROPERT(Y|IES)([[:space:]]|$)' "$2" || true)
+  if [[ "$properties" != "PROPERTY $3" ]]; then
+    echo "ERROR: $2 must select exactly PROPERTY $3" >&2; exit 1
+  fi
+  if grep -Fxq "Error: Temporal property $3 was violated." <<<"$out" ||
+     { grep -Fxq "Error: Temporal properties were violated." <<<"$out" &&
+       grep -Fxq "Error: The following behavior constitutes a counter-example:" <<<"$out" &&
+       grep -qE '^State 1: ' <<<"$out"; }; then
     echo "ok: $2 violates $3"
   else
     echo "$out" >&2; echo "ERROR: $2 must violate $3" >&2; exit 1

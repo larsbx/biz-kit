@@ -739,7 +739,7 @@
       "runtime_conformance": "not_established",
       "evidence_git_blobs": {
         "apps/proof_bank_core/lib/proof_bank_core.ex": "6e61648ee1ea23ae2f938b1af64d6e45725db4aa",
-        "apps/proof_bank_core/lib/proof_bank_core/portfolio.ex": "c08c05fa4cf6c9b6e220d66208982bbe80646a78",
+        "apps/proof_bank_core/lib/proof_bank_core/portfolio.ex": "22ad40c7b99239c0afdc7bb1042f223149be7568",
         "apps/proof_bank_core/test/proof_bank_core_test.exs": "ac75b4c1dbba56e74800528fc756462a9f20c3a1"
       }
     },
@@ -1078,6 +1078,44 @@
         "apps/research_core/lib/research_core/signed_reviews.ex": "d488e7be1c286eafaff4c2575be4d3596c802065",
         "apps/research_core/test/signed_reviews_test.exs": "d50abee761d36279a229f69d4fcc3c1b2193f13d"
       }
+    },
+    {
+      "schema": "biz-kit.proof-bank.characterization.v1",
+      "id": "scf_host",
+      "source_repo": "larsbx/biz-kit",
+      "source_sha": "07ae05ca55befe2b4ff7bbf22db2d5b54c8ff03c",
+      "category": "hosted",
+      "intended_purpose": "SCF accounting console, JSON API and MCP server over CoopSubstrate.Scf and the signed Log",
+      "intended_features": [
+        "Accountant sign-in (console token, optional TOTP)",
+        "Posting, reversal, recognition and closure commands",
+        "Reports in French, Arabic and English",
+        "MCP tools over the same signed commands"
+      ],
+      "observed_code_paths": [
+        "apps/scf_host/lib/scf_host/auth.ex",
+        "apps/scf_host/lib/scf_host/commands.ex",
+        "apps/scf_host/lib/scf_host/mcp.ex",
+        "apps/scf_host/lib/scf_host/web.ex"
+      ],
+      "observed_test_path": "apps/scf_host/test/mcp_test.exs",
+      "audit_finding": "Registered without characterization by owner decision (2026-12-04); characterize at the next Proof Bank milestone",
+      "first_formal_obligation": "Every write is a command signed under the accountant's grant, and a retry with the same command_id returns the original receipt without a second append",
+      "first_formal_layer": "L4",
+      "priority": "P1",
+      "review_status": "needs_owner_review",
+      "test_result": "not_executed",
+      "implementation_conformance": "not_established",
+      "proof_status": "not_proven",
+      "runtime_conformance": "not_established",
+      "registered_at_sha": "5ebd86d90e23aaf46bd86a8789b9cc85b0c32605",
+      "evidence_git_blobs": {
+        "apps/scf_host/lib/scf_host/auth.ex": "cc9ba7a289b5cf569e2f67c9c90771d4a705e500",
+        "apps/scf_host/lib/scf_host/commands.ex": "c7381e231a431a828f77a65c7110c8176ea6b51d",
+        "apps/scf_host/lib/scf_host/mcp.ex": "9a12a4a82b08e1b87eb82679ef989f0bba7d1e80",
+        "apps/scf_host/lib/scf_host/web.ex": "72c61cda75d564656ce9309d590b5aab0d5499cd",
+        "apps/scf_host/test/mcp_test.exs": "1c1f52abc229e448e3b888695fbe6e06480eb072"
+      }
     }
   ],
   "evidence_refreshes": [
@@ -1388,6 +1426,19 @@
       ],
       "renamed": {},
       "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"
+    },
+    {
+      "at_sha": "5ebd86d90e23aaf46bd86a8789b9cc85b0c32605",
+      "date": "2026-12-04",
+      "decision": "owner: register and refresh; re-characterize at the next milestone",
+      "registered": [
+        "scf_host"
+      ],
+      "refreshed_paths": [
+        "apps/proof_bank_core/lib/proof_bank_core/portfolio.ex"
+      ],
+      "renamed": {},
+      "meaning": "Registered without characterization; pinned bytes are the registration evidence. Portfolio bytes re-pinned for the scf_host entry without re-inspection."
     }
   ]
 }
