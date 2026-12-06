@@ -261,6 +261,61 @@ def tla_action(label):
     return name, json.loads(f"[{rest[:-1]}]") if rest else []
 
 
+
+def chat_action_label(label, before, after):
+    """Recover TLC 1.7.4's omitted operator arguments for OperationsChat only.
+
+    Expand/Collapse identify their unique place by the set delta; Ask identifies
+    it by the resulting chatAt, even on a self-loop. Check the guard and all
+    post-state fields for the non-bug configuration. Never guess an argument
+    for an unknown action or silently accept a contradictory explicit label.
+    This is a finite graph decoder, not a general TLA+ translation.
+    """
+    action, args = tla_action(label)
+    exp, new_exp = set(before["expanded"]), set(after["expanded"])
+    at, snap = before["chatAt"], before["snapshot"]
+    expected = []
+    if action in ("Expand", "Collapse", "Ask"):
+        candidates = (new_exp - exp if action == "Expand" else
+                      exp - new_exp if action == "Collapse" else {after["chatAt"]})
+        if len(candidates) != 1 or not snap:
+            raise ValueError(f"invalid or ambiguous OperationsChat {action} edge")
+        place = next(iter(candidates))
+        if place in ("none", "tile", "detached") or not isinstance(place, str):
+            raise ValueError(f"invalid OperationsChat place: {place!r}")
+        expected = [place]
+        if action == "Expand":
+            if place in exp:
+                raise ValueError("Expand guard false")
+            exp.add(place)
+        elif action == "Collapse":
+            if place not in exp:
+                raise ValueError("Collapse guard false")
+            exp.remove(place)
+            if at == place:
+                at = "none"
+        else:
+            if place not in exp:
+                raise ValueError("Ask guard false")
+            at = place
+    elif action == "Dock":
+        if before["parent"] in ("none", "tile", "detached"):
+            raise ValueError("Dock guard false")
+        at = "none"
+    elif action in ("RefreshWith", "RefreshWithout"):
+        snap = action == "RefreshWith"
+    else:
+        raise ValueError(f"unknown OperationsChat action: {action!r}")
+    if (args and args != expected) or ("(" in label and args != expected):
+        raise ValueError(f"contradictory OperationsChat action arguments: {label!r}")
+    slots = [at] if snap and at in exp else []
+    target = {"chatAt": at, "expanded": sorted(exp), "snapshot": snap,
+              "slots": slots, "parent": at if slots else "tile", "lost": before["lost"]}
+    if after != target:
+        raise ValueError(f"OperationsChat edge does not satisfy {action}: {label!r}")
+    return action + ("(" + json.dumps(expected[0]) + ")" if expected else "")
+
+
 def jar():
     home = Path.home() / ".cache/tla"
     path = home / f"tla2tools-{TLA['version']}-{TLA['sha256']}.jar"
@@ -309,7 +364,12 @@ def tla_graph(e, root=ROOT):
         nodes[n] = tla_state(label)
         if "style = filled" in rest:
             init = n
-    edges = sorted({(a, b, l) for a, b, l in EDGE.findall(dot)},
+    raw_edges = EDGE.findall(dot)
+    if (m["file"] == "formal/tla/OperationsChat.tla" and
+            m["config"] == "formal/tla/OperationsChat.cfg"):
+        raw_edges = [(a, b, chat_action_label(l, nodes[a], nodes[b]))
+                     for a, b, l in raw_edges]
+    edges = sorted(set(raw_edges),
                    key=lambda x: (json.dumps(nodes[x[0]], sort_keys=True), x[2], json.dumps(nodes[x[1]], sort_keys=True)))
     return nodes, edges, init
 
