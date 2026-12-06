@@ -59,13 +59,16 @@ defmodule CoopSubstrate.ScfTest do
   defp open_book(f, year \\ 2026),
     do: Log.append(governance(f, "ScfBookOpenedV1", %{"first_year" => year}))
 
-  defp grant(f, active, expected),
+  defp grant(f, active, expected), do: grant_on(f, f.accountant, active, expected)
+
+  # A grant of `key`'s signer key to `accountant_id`.
+  defp grant_on(f, key, active, expected, accountant_id \\ "comptable"),
     do:
       Log.append(
         governance(f, "ScfAccountantGrantedV1", %{
-          "accountant_id" => "comptable",
-          "key_id" => f.accountant.signer.key_id,
-          "pubkey" => {:bytes, f.accountant.signer.pubkey},
+          "accountant_id" => accountant_id,
+          "key_id" => key.signer.key_id,
+          "pubkey" => {:bytes, key.signer.pubkey},
           "active" => active,
           "expires_at_ms" => @now + 7_200_000,
           "expected_version" => expected
@@ -163,6 +166,55 @@ defmodule CoopSubstrate.ScfTest do
     {:ok, [_]} = grant(f, false, 1)
     assert {:error, {:reject, 0, :scf_forbidden}} = post(f, "c-1")
     assert {:error, :scf_forbidden} = Scf.book(f.context)
+  end
+
+  test "a grant on another holder's key appends nothing; a renewal under its own key does", f do
+    {:ok, [_]} = open_book(f)
+    head = Log.head()
+    assert {:error, {:reject, 0, :key_not_separate}} = grant_on(f, f.gov, true, 0)
+    assert Log.head() == head
+
+    assert {:ok, [_]} = grant(f, true, 0)
+    assert {:ok, [_]} = grant(f, true, 1)
+    assert Log.head().global_seq == head.global_seq + 2
+
+    steward =
+      signed_event(
+        f.gov,
+        "RoleKeyDeclared",
+        %{
+          "role" => "steward",
+          "key_id" => "steward",
+          "pubkey" => {:bytes, f.accountant.signer.pubkey}
+        },
+        chapter_id: @chapter,
+        timestamp_ms: @now
+      )
+
+    assert {:error, {:reject, 0, :key_not_separate}} = Log.append(steward)
+  end
+
+  test "the key index lists every active version on its key, in ledger order, and no inactive one; an inactive first grant on a fresh key adds nothing",
+       f do
+    {:ok, [_]} = open_book(f)
+    rotated = new_member("scf_accountant", "rotated-key")
+    idle = new_member("scf_accountant", "idle-key")
+    {:ok, [first]} = grant(f, true, 0)
+    {:ok, [renewed]} = grant(f, true, 1)
+    {:ok, [_inactive]} = grant(f, false, 2)
+    {:ok, [moved]} = grant_on(f, rotated, true, 3)
+    {:ok, [_]} = grant_on(f, idle, false, 0, "aide")
+    state = Scf.state(Log.gate())
+    key = f.accountant.signer.pubkey
+
+    assert Scf.key_events(state, @chapter, key) == [first, renewed]
+    assert Scf.key_events(state, @chapter, {:bytes, key}) == [first, renewed]
+    assert Scf.key_events(state, @chapter, rotated.signer.pubkey) == [moved]
+    assert Scf.key_events(state, @chapter, idle.signer.pubkey) == []
+    assert Scf.key_events(state, "another-chapter", key) == []
+
+    :ok = restart_log()
+    assert Scf.state(Log.gate()) == state
   end
 
   test "a non-governance signer cannot open books or grant keys", f do

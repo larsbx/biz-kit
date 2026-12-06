@@ -232,6 +232,12 @@ export class ProjectKnowledgeQueue {
   render() {
     if (!this.value) return;
     const doc = this.container.ownerDocument;
+    // Every render (as /app loads, on each feed frame, on the 30 s poll) replaces every field: keep
+    // the cursor, selection and scroll of a reason being typed, or the next keystrokes land outside it.
+    const active = doc.activeElement;
+    const typing = active?.dataset?.reasonKey && this.list.contains(active) ? { key: active.dataset.reasonKey,
+      selection: [active.selectionStart, active.selectionEnd, active.selectionDirection], scrollTop: active.scrollTop } : null;
+    let refocus = null;
     const items = this.focused ? [this.focused, ...this.value.items.filter(item => item.id !== this.focused.id)] : this.value.items;
     this.list.replaceChildren(...items.map(listed => {
       const cached = this.detailCache.get(listed.id);
@@ -254,6 +260,8 @@ export class ProjectKnowledgeQueue {
       const reasonInput = el(doc, "textarea", { rows: 2, maxLength: 1000, value: this.reasons.get(reasonKey) || "",
         ariaLabel: `Review reason for ${candidate.title}`, placeholder: "Explain the decision for the signed record." });
       reasonInput.oninput = () => this.reasons.set(reasonKey, reasonInput.value);
+      reasonInput.dataset.reasonKey = reasonKey;
+      if (typing?.key === reasonKey) refocus = reasonInput;
       const actions = this.canReview() ? ["approve", "reject", "withdraw"].filter(decision => knowledgeReviewAllowed(candidate, decision)).map(decision => {
         const label = { approve: candidate.status === "pending" ? "Approve draft…" : "Reconsider and approve…", reject: "Reject draft…", withdraw: "Withdraw approval…" }[decision];
         const button = el(doc, "button", { type: "button", textContent: label });
@@ -282,6 +290,9 @@ export class ProjectKnowledgeQueue {
       node.dataset.knowledgeCandidate = candidate.id; node.dataset.knowledgeStatus = candidate.status;
       return node;
     }));
+    if (refocus && this.list.contains(refocus)) {
+      refocus.focus({ preventScroll: true }); refocus.setSelectionRange(...typing.selection); refocus.scrollTop = typing.scrollTop;
+    }
     if (!items.length) this.list.append(el(doc, "p", { className: "knowledge-note", textContent:
       this.status === "pending" ? "No drafts waiting for approval. Eligible completed work and adopted workflows appear here automatically." : "No knowledge in this view." }));
     const counts = this.value.counts;

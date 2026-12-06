@@ -4,8 +4,11 @@ defmodule CoopSubstrate.Scf do
 
   Governance opens one book per chapter/entity (`ScfBookOpenedV1`, first
   exercice) and grants an entity-scoped `scf_accountant` key
-  (`ScfAccountantGrantedV1`, versioned, expiring, revocable). The accountant
-  signs écritures, revenue recognitions, contrepassations and clôtures.
+  (`ScfAccountantGrantedV1`, versioned, expiring, revocable). The chapter key
+  fence (`CoopSubstrate.KeyFence`) holds an active grant's key for its
+  accountant id, from every active version `key_events/3` lists. The
+  accountant signs écritures, revenue recognitions, contrepassations and
+  clôtures.
 
   Admission and rebuild share ONE rulebook: a posting is admitted iff
   `ScfCore.SignedProjection.admit/4` accepts its row (built by
@@ -49,8 +52,16 @@ defmodule CoopSubstrate.Scf do
   def event?(type), do: type in @types
   def postings, do: @postings
   def clock_ms, do: @clock.system_time(:millisecond)
-  def init, do: %{books: %{}, grants: %{}, commands: %{}}
+  def init, do: %{books: %{}, grants: %{}, commands: %{}, keys: %{}}
   def state(gate), do: Map.get(gate, :scf, init())
+
+  @doc """
+  Every active ScfAccountantGrantedV1 admitted in `chapter` on `pubkey`, in
+  ledger order, renewals included, whether or not it is still current. The
+  chapter key fence reads it; no transition does.
+  """
+  def key_events(state, chapter, {:bytes, pubkey}), do: key_events(state, chapter, pubkey)
+  def key_events(state, chapter, pubkey), do: Map.get(state.keys, {chapter, pubkey}, [])
 
   # -- registration -------------------------------------------------------------
 
@@ -341,7 +352,14 @@ defmodule CoopSubstrate.Scf do
         version: p["expected_version"] + 1
       }
 
-      {:ok, put_in(s.grants[key], row)}
+      s = put_in(s.grants[key], row)
+
+      s =
+        if p["active"],
+          do: update_in(s.keys[{env.chapter_id, pubkey}], &((&1 || []) ++ [env])),
+          else: s
+
+      {:ok, s}
     else
       {:error, _} = error -> error
       _ -> {:error, :invalid_scf_grant}

@@ -12,7 +12,7 @@ defmodule CoopSubstrate.KeyFenceAgreementTest do
 
   import CoopSubstrate.LogCase, only: [new_member: 0, new_member: 1, signed_event: 4]
 
-  alias CoopSubstrate.{Constants, KeyFence, Procurement, ProcurementDispatch}
+  alias CoopSubstrate.{Constants, KeyFence, Procurement, ProcurementDispatch, Scf}
   alias CoopSubstrate.{ProcurementTestClock, RestaurantKeyAudit}
   alias CoopSubstrate.Projections.AdmissionGate
   alias CoopSubstrate.Protocol.{Envelope, Validity}
@@ -22,6 +22,7 @@ defmodule CoopSubstrate.KeyFenceAgreementTest do
   @fence [{:error, :key_not_separate}, {:error, :restaurant_key_already_granted}]
   @restaurant Map.keys(RestaurantCore.Admission.event_types())
   @dispatch Map.keys(DispatchCore.Admission.event_types())
+  @scf Map.keys(Scf.event_types())
   @grants ~w(RestaurantDeviceGrantedV1 RestaurantDispatchGrantedV1)
   @now 1_800_000_000_000
 
@@ -30,7 +31,7 @@ defmodule CoopSubstrate.KeyFenceAgreementTest do
   @found_by %{
     holder_key_reuse:
       ~w(restaurant_device restaurant_dispatch governance_key role_key dispatcher)a ++
-        ~w(procurement_route procurement_operator)a,
+        ~w(procurement_route procurement_operator scf_accountant)a,
     merchant_key_reuse: ~w(restaurant_device restaurant_dispatch)a,
     device_dispatch_key_reuse: ~w(restaurant_device restaurant_dispatch)a,
     device_role_key_reuse: ~w(restaurant_device governance_key role_key)a,
@@ -41,6 +42,7 @@ defmodule CoopSubstrate.KeyFenceAgreementTest do
   setup do
     ProcurementTestClock.set(@now)
     :ok = Procurement.register_types!()
+    :ok = Scf.register_types!()
   end
 
   property "P2: the audit finds a collision exactly where the fence refuses" do
@@ -79,15 +81,25 @@ defmodule CoopSubstrate.KeyFenceAgreementTest do
     RestaurantKeyAudit.report(audit, %{global_seq: length(events), global_hash: nil})
   end
 
-  # Each chapter's governance key is declared first; chapter-genesis's is one
-  # of the four keys every claim draws from.
+  # Each chapter's governance key is declared first, then its SCF books e1 and
+  # e2 are opened; chapter-genesis's governance key is one of the four keys
+  # every claim draws from.
   defp pool do
     govs = Map.new(@chapters, &{&1, new_member("governance")})
     gov = govs["chapter-genesis"]
 
-    genesis =
+    declarations =
       for {ch, g} <- govs,
           do: {:event, declaration(govs, ch, g.signer.key_id, pubkey(g), "governance")}
+
+    books =
+      for ch <- @chapters,
+          entity <- ~w(e1 e2),
+          do:
+            {:event,
+             sign(govs, ch, "ScfBookOpenedV1", %{"entity_id" => entity, "first_year" => 2026})}
+
+    genesis = declarations ++ books
 
     %{
       govs: govs,
@@ -118,6 +130,10 @@ defmodule CoopSubstrate.KeyFenceAgreementTest do
       {2,
        tuple(
          {constant(:operator), chapter, key, member_of(~w(c1 c2)), member_of(~w(o1 o2)), active}
+       )},
+      {2,
+       tuple(
+         {constant(:accountant), chapter, key, member_of(~w(e1 e2)), member_of(~w(a1 a2)), active}
        )}
     ])
   end
@@ -157,6 +173,8 @@ defmodule CoopSubstrate.KeyFenceAgreementTest do
 
   defp domain(%{type: type} = env, gate) when type in @dispatch,
     do: DispatchCore.Admission.check(env, gate)
+
+  defp domain(%{type: type} = env, gate) when type in @scf, do: Scf.live_check(env, gate)
 
   defp domain(env, gate), do: Procurement.live_check(env, gate)
 
@@ -249,6 +267,20 @@ defmodule CoopSubstrate.KeyFenceAgreementTest do
       "cooperative_id" => coop,
       "operator_id" => op,
       "key_id" => "operator-" <> op,
+      "pubkey" => key(pool, k),
+      "active" => active,
+      "expires_at_ms" => @now + 3_600_000,
+      "expected_version" => if(current, do: current.version, else: 0)
+    })
+  end
+
+  defp event({:accountant, ch, k, entity, id, active}, gate, pool) do
+    current = Scf.state(gate).grants[{ch, entity, id}]
+
+    sign(pool.govs, ch, "ScfAccountantGrantedV1", %{
+      "entity_id" => entity,
+      "accountant_id" => id,
+      "key_id" => "accountant-" <> id,
       "pubkey" => key(pool, k),
       "active" => active,
       "expires_at_ms" => @now + 3_600_000,

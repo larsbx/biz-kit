@@ -249,6 +249,36 @@
       }
     },
     {
+      "id": "L-SCF-holder",
+      "kind": "lean",
+      "target": "formal/lean/BizKitKeyFence.lean",
+      "anchor": "  | .accountant c e a k true => some (.bind c k (.accountant a) (.accountant e a))",
+      "replacement": "  | .accountant c e a k true => some (.bind c k .operator (.accountant e a))",
+      "expect": {
+        "killed_by": "kernel"
+      }
+    },
+    {
+      "id": "L-SCF-off",
+      "kind": "lean",
+      "target": "formal/lean/BizKitKeyFence.lean",
+      "anchor": "  | .accountant c e a _ false =>\n    if K.SlotBound σ.k c (.accountant e a) then some (.deactivate c (.accountant e a)) else none",
+      "replacement": "  | .accountant c e a k false => some (.bind c k (.accountant a) (.accountant e a))",
+      "expect": {
+        "killed_by": "kernel"
+      }
+    },
+    {
+      "id": "L-SCF-none",
+      "kind": "lean",
+      "target": "formal/lean/BizKitKeyFence.lean",
+      "anchor": "  | .accountant c e a k true => some (.bind c k (.accountant a) (.accountant e a))\n  | .accountant c e a _ false =>\n    if K.SlotBound σ.k c (.accountant e a) then some (.deactivate c (.accountant e a)) else none",
+      "replacement": "  | .accountant .. => none",
+      "expect": {
+        "killed_by": "kernel"
+      }
+    },
+    {
       "id": "E1",
       "kind": "code",
       "target": "apps/coop_substrate/lib/coop_substrate/key_fence.ex",
@@ -450,6 +480,76 @@
       }
     },
     {
+      "id": "E-SCF-1",
+      "kind": "code",
+      "target": "apps/coop_substrate/lib/coop_substrate/key_fence.ex",
+      "anchor": "  def holder(%{type: @accountant, payload: %{\"active\" => true} = p}),\n    do: {:scf_accountant, p[\"accountant_id\"]}\n",
+      "replacement": "  def holder(%{type: @accountant, payload: %{\"active\" => true}}),\n    do: :scf_accountant\n",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "E-SCF-2",
+      "kind": "code",
+      "target": "apps/coop_substrate/lib/coop_substrate/key_fence.ex",
+      "anchor": "    do: {:scf_accountant, p[\"accountant_id\"]}\n",
+      "replacement": "    do: {:scf_accountant, p[\"entity_id\"], p[\"accountant_id\"]}\n",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "E-SCF-3",
+      "kind": "code",
+      "target": "apps/coop_substrate/lib/coop_substrate/key_fence.ex",
+      "anchor": "  def holder(%{type: @accountant, payload: %{\"active\" => true} = p}),\n",
+      "replacement": "  def holder(%{type: @accountant, payload: p}),\n",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "E-SCF-4",
+      "kind": "code",
+      "target": "apps/coop_substrate/lib/coop_substrate/key_fence.ex",
+      "anchor": "    restaurant ++ dispatchers ++ procurement ++ accountants\n",
+      "replacement": "    _ = accountants\n    restaurant ++ dispatchers ++ procurement\n",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "E-SCF-5",
+      "kind": "code",
+      "target": "apps/coop_substrate/lib/coop_substrate/scf.ex",
+      "anchor": "        if p[\"active\"],\n          do: update_in(s.keys",
+      "replacement": "        if is_boolean(p[\"active\"]),\n          do: update_in(s.keys",
+      "expect": {
+        "killed_by": "ST"
+      }
+    },
+    {
+      "id": "E-SCF-6",
+      "kind": "code",
+      "target": "apps/coop_substrate/lib/coop_substrate/scf.ex",
+      "anchor": "  def key_events(state, chapter, pubkey), do: Map.get(state.keys, {chapter, pubkey}, [])\n",
+      "replacement": "  def key_events(state, chapter, pubkey) do\n    for {{^chapter, entity, accountant}, %{active: true, pubkey: ^pubkey}} <- state.grants,\n        do: %{\n          type: @grant,\n          payload: %{\"active\" => true, \"entity_id\" => entity, \"accountant_id\" => accountant}\n        }\n  end\n",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "E-SCF-7",
+      "kind": "code",
+      "target": "apps/coop_substrate/lib/coop_substrate/scf.ex",
+      "anchor": "  def key_events(state, chapter, pubkey), do: Map.get(state.keys, {chapter, pubkey}, [])\n",
+      "replacement": "  def key_events(state, _chapter, pubkey),\n    do: for({{_, ^pubkey}, envs} <- state.keys, env <- envs, do: env)\n",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
       "id": "A1",
       "kind": "adapter",
       "target": "apps/coop_substrate/test/formal/key_fence_vectors_test.exs",
@@ -537,6 +637,56 @@
       "replacement": "      \"expected_revision\" => if(menu, do: menu.revision, else: 0) + 99,\n",
       "expect": {
         "killed_by": "FR"
+      }
+    },
+    {
+      "id": "A-SCF-1",
+      "kind": "adapter",
+      "target": "apps/coop_substrate/test/formal/key_fence_vectors_test.exs",
+      "anchor": "    MapSet.new(roles ++ grants ++ dispatchers ++ claims ++ accountants)\n",
+      "replacement": "    _ = accountants\n    MapSet.new(roles ++ grants ++ dispatchers ++ claims)\n",
+      "expect": {
+        "killed_by": "ST"
+      }
+    },
+    {
+      "id": "A-SCF-2",
+      "kind": "adapter",
+      "target": "apps/coop_substrate/test/formal/key_fence_vectors_test.exs",
+      "anchor": "      \"expected_version\" => version(row)\n",
+      "replacement": "      \"expected_version\" => version(row) * 0\n",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "A-SCF-3",
+      "kind": "adapter",
+      "target": "apps/coop_substrate/test/formal/key_fence_vectors_test.exs",
+      "anchor": "        [\"accountant\", c, p[\"entity_id\"], p[\"accountant_id\"], key.(), on(p[\"active\"])]\n",
+      "replacement": "        [\"accountant\", c, p[\"accountant_id\"], p[\"entity_id\"], key.(), on(p[\"active\"])]\n",
+      "expect": {
+        "killed_by": "SEC"
+      }
+    },
+    {
+      "id": "A-SCF-5",
+      "kind": "adapter",
+      "target": "apps/coop_substrate/test/formal/key_fence_vectors_test.exs",
+      "anchor": "  @entities ~w(e1 e2)\n",
+      "replacement": "  @entities ~w(e1)\n",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "A-SCF-6",
+      "kind": "adapter",
+      "target": "apps/coop_substrate/test/formal/key_fence_vectors_test.exs",
+      "anchor": "      for {{ch, pubkey}, envs} <- Scf.state(gate).keys,\n          %{payload: %{\"entity_id\" => e, \"accountant_id\" => a}} <- envs,\n          do: [\"k\", chapter_atom(ch), key(ctx, pubkey), \"accountant\", a, \"accountant\", e, a]\n",
+      "replacement": "      for {{ch, e, a}, %{active: true, pubkey: pubkey}} <- Scf.state(gate).grants,\n          do: [\"k\", chapter_atom(ch), key(ctx, pubkey), \"accountant\", a, \"accountant\", e, a]\n",
+      "expect": {
+        "killed_by": "ST"
       }
     }
   ]

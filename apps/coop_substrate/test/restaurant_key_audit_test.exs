@@ -5,15 +5,17 @@ defmodule CoopSubstrate.RestaurantKeyAuditTest do
     Canonical,
     LegacyDb,
     Log,
+    Procurement,
     ProcurementTestClock,
     ReleaseTasks,
     RestaurantKeyAudit,
+    Scf,
     ULID
   }
 
   alias CoopSubstrate.HistoryArchive.LedgerReader
   alias CoopSubstrate.Projections.Membership
-  alias CoopSubstrate.Protocol.Envelope
+  alias CoopSubstrate.Protocol.{Envelope, TypeRegistry}
 
   @chapter "chapter-genesis"
   @other_chapter "chapter-two"
@@ -780,6 +782,309 @@ defmodule CoopSubstrate.RestaurantKeyAuditTest do
     end
   end
 
+  test "audit_keys reads a ledger holding procurement and SCF events with only the types it registers itself" do
+    ProcurementTestClock.set(@now)
+    gov = new_member("governance")
+    assert {:ok, _} = Log.append(role(gov, "governance", gov.signer.key_id, gov))
+    assert {:ok, _} = Log.append(scf_book(gov, "e1"))
+    assert {:ok, _} = Log.append(scf_grant(gov, "e1", "a1", new_member(), 0))
+    assert {:ok, _} = Log.append(operator(gov, "c1", "o1", new_member(), 0))
+    extras = Application.get_env(:coop_substrate, :extra_event_types, %{})
+    procurement = Map.keys(Procurement.event_types())
+    scf = Map.keys(Scf.event_types())
+
+    # As in a VM where no appender registered either domain's event types,
+    # the reader registers them itself: beside the node's EventStore client,
+    # and with none running, as under `bin/scf eval`. Then as in a VM that
+    # registered one domain's alone: the reader still registers the other's.
+    # Each audit leaves registered what the VM held plus exactly the types
+    # the appender registers, all of SCF's, not only those this ledger holds.
+    audit = fn dropped ->
+      Application.put_env(:coop_substrate, :extra_event_types, Map.drop(extras, dropped))
+      refute Enum.any?(dropped, &TypeRegistry.registered?/1)
+      assert Enum.all?((procurement ++ scf) -- dropped, &TypeRegistry.registered?/1)
+      result = ReleaseTasks.audit_keys(puts: fn _ -> :ok end)
+
+      assert Application.get_env(:coop_substrate, :extra_event_types) ==
+               Map.merge(Map.drop(extras, dropped), Log.event_types())
+
+      result
+    end
+
+    try do
+      assert {:ok, %{as_of: %{global_seq: 4}, violation_count: 0}} = audit.(procurement ++ scf)
+      :ok = Supervisor.terminate_child(CoopSubstrate.Supervisor, CoopSubstrate.Log)
+      :ok = Supervisor.terminate_child(CoopSubstrate.Supervisor, CoopSubstrate.EventStore)
+      assert {:ok, %{as_of: %{global_seq: 4}, violation_count: 0}} = audit.(procurement ++ scf)
+      assert {:ok, %{as_of: %{global_seq: 4}, violation_count: 0}} = audit.(scf)
+      assert {:ok, %{as_of: %{global_seq: 4}, violation_count: 0}} = audit.(procurement)
+
+      # HistoryArchive's start_reader path (coop.preflight_writer) runs the
+      # reader without audit_keys/1: it must register both domains itself.
+      Application.put_env(
+        :coop_substrate,
+        :extra_event_types,
+        Map.drop(extras, procurement ++ scf)
+      )
+
+      assert {:ok, %{global_seq: 4}} =
+               LedgerReader.run(fn ->
+                 {:ok, head} = Log.stored_head()
+                 Log.replay_verified(CoopSubstrate.HistoryArchive.Governance, head)
+               end)
+
+      # A VM holding a conflicting SCF declaration makes the reader fail closed.
+      conflicting = Map.update!(extras, "ScfBookOpenedV1", &%{&1 | required_roles: ["steward"]})
+      Application.put_env(:coop_substrate, :extra_event_types, conflicting)
+
+      assert_raise RuntimeError, ~r/^conflicting SCF event registration: ScfBookOpenedV1$/, fn ->
+        ReleaseTasks.audit_keys(puts: fn _ -> :ok end)
+      end
+    after
+      Application.put_env(:coop_substrate, :extra_event_types, extras)
+
+      case Supervisor.restart_child(CoopSubstrate.Supervisor, CoopSubstrate.EventStore) do
+        {:ok, _} -> :ok
+        {:error, :running} -> :ok
+      end
+
+      restart_log()
+    end
+  end
+
+  test "an accountant on a steward key stays open until both bindings are retired" do
+    ProcurementTestClock.set(@now)
+    gov = new_member("governance")
+    key = new_member()
+
+    events =
+      load_synthetic_history!(
+        genesis: role(gov, "governance", gov.signer.key_id, gov),
+        steward: role(gov, "steward", "steward", key),
+        book: scf_book(gov, "e1"),
+        accountant: scf_grant(gov, "e1", "a1", key, 0)
+      )
+
+    assert {:ok, %{open_count: 1, historical_violations: [finding]}} = RestaurantKeyAudit.scan()
+    assert finding.rule == :holder_key_reuse
+    assert finding.refusal == :key_not_separate
+    assert_evidence(finding.event, events.accountant, nil)
+    assert [earlier] = finding.earlier_events
+    assert_evidence(earlier, events.steward, nil)
+    assert_remediation(finding, [events.accountant, events.steward])
+
+    assert finding.remediation.scf_accountant ==
+             "Rotate the accountant to a fresh key: remove " <>
+               "SCF_DATA_DIR/keys/scf_accountant.seed and rerun " <>
+               "ScfHost.ReleaseTasks.setup() with the same SCF_ACCOUNTANT, which grants " <>
+               "the new key at the next expected_version; the fence admits a fresh key. " <>
+               "No shipped command re-grants an accountant inactive. A data directory " <>
+               "holds one accountant seed: serve each accountant id from its own, with a " <>
+               "copy of keys/governance.seed."
+
+    # Expiry aside: a lapsed grant binds its key until setup rotates it.
+    ProcurementTestClock.set(@now + 400 * 86_400_000)
+    assert {:ok, %{open_count: 1, historical_violations: [lapsed]}} = RestaurantKeyAudit.scan()
+    assert lapsed.event.active_at_head
+    assert lapsed.remediation == finding.remediation
+    ProcurementTestClock.set(@now)
+
+    # An inactive re-grant (governance signs it by hand: no shipped command
+    # does) re-sends the key, and the fence never refuses it.
+    assert {:ok, _} = Log.append(scf_grant(gov, "e1", "a1", key, 1, false))
+    assert {:ok, %{open_count: 1, historical_violations: [finding]}} = RestaurantKeyAudit.scan()
+    refute finding.event.active_at_head
+    assert [%{active_at_head: true}] = finding.earlier_events
+    assert_remediation(finding, [events.steward])
+
+    assert {:ok, [retired]} = Log.append(revoke_role(gov, "steward", "steward"))
+
+    assert {:ok, %{open_count: 0, violation_count: 1, historical_violations: [finding]}} =
+             RestaurantKeyAudit.scan()
+
+    assert [earlier] = finding.earlier_events
+    assert_evidence(earlier, events.steward, retired)
+    refute finding.open
+    assert finding.remediation == %{}
+  end
+
+  test "an accountant's ref names its entity and accountant, and accept/2 refuses it" do
+    ProcurementTestClock.set(@now)
+    gov = new_member("governance")
+    key = new_member()
+
+    events =
+      load_synthetic_history!(
+        genesis: role(gov, "governance", gov.signer.key_id, gov),
+        book: scf_book(gov, "e2"),
+        dispatcher: dispatcher(gov, @tenant_a, "x1", key),
+        accountant: scf_grant(gov, "e2", "a1", key, 0)
+      )
+
+    id = finding_id(events.accountant, :holder_key_reuse)
+
+    assert {:ok, %{open_count: 1, historical_violations: [finding]} = report} =
+             RestaurantKeyAudit.scan()
+
+    assert %{id: ^id, rule: :holder_key_reuse} = finding
+
+    assert %{
+             class: :scf_accountant,
+             entity_id: "e2",
+             accountant_id: "a1",
+             key_id: "accountant-a1"
+           } =
+             finding.event
+
+    assert [earlier] = finding.earlier_events
+    assert earlier.class == :dispatcher
+    refute Map.has_key?(earlier, :entity_id) or Map.has_key?(earlier, :accountant_id)
+
+    # The accountant still holds the key, and the ledger can retire it.
+    assert RestaurantKeyAudit.accept(report, [id]) == {:error, {:not_acceptable, id}}
+
+    assert {:ok, _} = Log.append(scf_grant(gov, "e2", "a1", key, 1, false))
+    assert {:ok, %{open_count: 1} = report} = RestaurantKeyAudit.scan()
+    assert {:ok, %{accepted_count: 1}} = RestaurantKeyAudit.accept(report, [id])
+  end
+
+  test "a key an accountant rotated away keeps its holder, and is no longer live there" do
+    ProcurementTestClock.set(@now)
+    gov = new_member("governance")
+    key = new_member()
+
+    events =
+      load_synthetic_history!(
+        genesis: role(gov, "governance", gov.signer.key_id, gov),
+        book: scf_book(gov, "e1"),
+        accountant: scf_grant(gov, "e1", "a1", key, 0),
+        renewed: scf_grant(gov, "e1", "a1", key, 1),
+        device: device(gov, "pizza", "pos", key)
+      )
+
+    # The accountant's evidence is its latest version on the key.
+    assert {:ok, %{open_count: 1, historical_violations: [finding]}} = RestaurantKeyAudit.scan()
+    assert finding.rule == :holder_key_reuse
+    assert_evidence(finding.event, events.device, nil)
+    assert [earlier] = finding.earlier_events
+    assert_evidence(earlier, events.renewed, nil)
+    assert earlier.active_at_head
+    assert_remediation(finding, [events.device, events.renewed])
+
+    assert {:ok, _} = Log.append(scf_grant(gov, "e1", "a1", new_member(), 2))
+    assert {:ok, %{open_count: 1, historical_violations: [finding]}} = RestaurantKeyAudit.scan()
+    assert [earlier] = finding.earlier_events
+    assert_evidence(earlier, events.renewed, nil)
+    refute earlier.active_at_head
+    assert_remediation(finding, [events.device])
+  end
+
+  test "an accountant's binding is per entity: rotating one away leaves another" do
+    ProcurementTestClock.set(@now)
+    gov = new_member("governance")
+    key = new_member()
+
+    events =
+      load_synthetic_history!(
+        genesis: role(gov, "governance", gov.signer.key_id, gov),
+        first_book: scf_book(gov, "e1"),
+        second_book: scf_book(gov, "e2"),
+        accountant: scf_grant(gov, "e1", "a1", key, 0),
+        device: device(gov, "pizza", "pos", key),
+        other_entity: scf_grant(gov, "e2", "a1", key, 0)
+      )
+
+    assert {:ok, %{open_count: 2, violation_count: 2}} = RestaurantKeyAudit.scan()
+    assert {:ok, [retired]} = Log.append(revoke_grant(gov, "pizza", "pos"))
+    assert {:ok, _} = Log.append(scf_grant(gov, "e1", "a1", new_member(), 1))
+
+    assert {:ok, %{open_count: 1, violation_count: 2, historical_violations: [closed, open]}} =
+             RestaurantKeyAudit.scan()
+
+    assert_evidence(closed.event, events.device, retired)
+    assert [earlier] = closed.earlier_events
+    assert_evidence(earlier, events.accountant, nil)
+    refute earlier.active_at_head
+    assert_remediation(closed, [])
+
+    # a1 still holds the key in e2.
+    assert_evidence(open.event, events.other_entity, nil)
+    assert open.event.active_at_head
+    assert [earlier] = open.earlier_events
+    assert_evidence(earlier, events.device, retired)
+    assert_remediation(open, [events.other_entity])
+  end
+
+  test "two accountant ids on one key: each binding closes with its own rotation" do
+    ProcurementTestClock.set(@now)
+    gov = new_member("governance")
+    key = new_member()
+
+    events =
+      load_synthetic_history!(
+        genesis: role(gov, "governance", gov.signer.key_id, gov),
+        book: scf_book(gov, "e1"),
+        first: scf_grant(gov, "e1", "a1", key, 0),
+        second: scf_grant(gov, "e1", "a2", key, 0)
+      )
+
+    assert {:ok, %{open_count: 1, historical_violations: [finding]}} = RestaurantKeyAudit.scan()
+    assert finding.rule == :holder_key_reuse
+    assert_evidence(finding.event, events.second, nil)
+    assert [earlier] = finding.earlier_events
+    assert_evidence(earlier, events.first, nil)
+    assert_remediation(finding, [events.second, events.first])
+
+    assert {:ok, _} = Log.append(scf_grant(gov, "e1", "a1", new_member(), 1))
+    assert {:ok, %{open_count: 1, historical_violations: [finding]}} = RestaurantKeyAudit.scan()
+    assert finding.event.active_at_head
+    assert [%{accountant_id: "a1", active_at_head: false}] = finding.earlier_events
+    assert_remediation(finding, [events.second])
+
+    assert {:ok, _} = Log.append(scf_grant(gov, "e1", "a2", new_member(), 1))
+
+    assert {:ok, %{open_count: 0, violation_count: 1, historical_violations: [finding]}} =
+             RestaurantKeyAudit.scan()
+
+    refute finding.event.active_at_head
+    assert finding.remediation == %{}
+  end
+
+  test "an accountant's liveness stays in its chapter" do
+    ProcurementTestClock.set(@now)
+    gov = new_member("governance")
+    other_gov = new_member("governance")
+    key = new_member()
+
+    events =
+      load_synthetic_history!(
+        genesis: role(gov, "governance", gov.signer.key_id, gov),
+        other_genesis:
+          role(other_gov, "governance", other_gov.signer.key_id, other_gov, @other_chapter),
+        book: scf_book(gov, "e1"),
+        other_book: scf_book(other_gov, "e1", @other_chapter),
+        steward: role(gov, "steward", "steward", key),
+        accountant: scf_grant(gov, "e1", "a1", key, 0),
+        retired: revoke_role(gov, "steward", "steward"),
+        other_accountant: scf_grant(other_gov, "e1", "a1", key, 0, true, @other_chapter)
+      )
+
+    assert {:ok, %{open_count: 1, historical_violations: [finding]}} = RestaurantKeyAudit.scan()
+    assert_evidence(finding.event, events.accountant, nil)
+    assert finding.event.active_at_head
+    assert [earlier] = finding.earlier_events
+    assert_evidence(earlier, events.steward, events.retired)
+
+    # Rotated away here, while the other chapter's a1@e1 keeps the key.
+    assert {:ok, _} = Log.append(scf_grant(gov, "e1", "a1", new_member(), 1))
+
+    assert {:ok, %{open_count: 0, violation_count: 1, historical_violations: [finding]}} =
+             RestaurantKeyAudit.scan()
+
+    refute finding.event.active_at_head
+    assert finding.remediation == %{}
+  end
+
   defp assert_evidence(ref, event, revoked) do
     assert_ref(ref, event)
 
@@ -803,6 +1108,8 @@ defmodule CoopSubstrate.RestaurantKeyAuditTest do
     assert Map.get(ref, :merchant_id) == event.payload["merchant_id"]
     assert Map.get(ref, :tenant_id) == event.payload["tenant_id"]
     assert Map.get(ref, :role) == event.payload["role"]
+    assert Map.get(ref, :entity_id) == event.payload["entity_id"]
+    assert Map.get(ref, :accountant_id) == event.payload["accountant_id"]
   end
 
   # A finding is open while any binding it names is live, and lists one
@@ -829,6 +1136,7 @@ defmodule CoopSubstrate.RestaurantKeyAuditTest do
   defp class("DispatchDispatcherGrantedV1", _), do: :dispatcher
   defp class("ProcurementDispatchRouteV1", _), do: :procurement_route
   defp class("ProcurementOperatorGrantedV1", _), do: :procurement_operator
+  defp class("ScfAccountantGrantedV1", _), do: :scf_accountant
 
   # Restore a signed fixture into the fresh test database so the same historical
   # records can be replayed with either the old or the fenced appender.
@@ -939,6 +1247,31 @@ defmodule CoopSubstrate.RestaurantKeyAuditTest do
 
   defp procurement(gov, type, chapter, payload),
     do: signed_event(gov, type, payload, chapter_id: chapter, timestamp_ms: @now)
+
+  defp scf_book(gov, entity, chapter \\ @chapter) do
+    signed_event(gov, "ScfBookOpenedV1", %{"entity_id" => entity, "first_year" => 2026},
+      chapter_id: chapter,
+      timestamp_ms: @now
+    )
+  end
+
+  defp scf_grant(gov, entity, id, key, version, active \\ true, chapter \\ @chapter) do
+    signed_event(
+      gov,
+      "ScfAccountantGrantedV1",
+      %{
+        "entity_id" => entity,
+        "accountant_id" => id,
+        "key_id" => "accountant-" <> id,
+        "pubkey" => {:bytes, key.signer.pubkey},
+        "active" => active,
+        "expires_at_ms" => @now + 3_600_000,
+        "expected_version" => version
+      },
+      chapter_id: chapter,
+      timestamp_ms: @now
+    )
+  end
 
   defp revoke_role(gov, role, id),
     do: signed_event(gov, "RoleKeyRevoked", %{"role" => role, "key_id" => id})
