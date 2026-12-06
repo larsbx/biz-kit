@@ -46,6 +46,8 @@ jobs:
         run: python3 -I -m unittest discover -s formal/link -p 'test_*.py' -v
       - name: Every link at its stage; sequences fresh (Quint and pinned TLC regenerate them)
         run: python3 -I formal/link/link.py check --fresh
+      - name: TLC invariants, witnesses and temporal negative controls
+        run: bash formal/tla/check.sh
       - name: Install the pinned Lean toolchain (formal/lean/lean-toolchain, SHA-256 checked)
         run: |
           bash formal/lean/install-toolchain.sh "$RUNNER_TEMP/lean"
