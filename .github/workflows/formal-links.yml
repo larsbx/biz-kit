@@ -44,6 +44,11 @@ jobs:
         run: npm install --global --no-audit --no-fund @informalsystems/quint@0.32.0 && bash scripts/quint-evaluator.sh
       - name: link.py unit tests
         run: python3 -I -m unittest discover -s formal/link -p 'test_*.py' -v
+      - name: Restricted correspondence source pins and independent controls
+        run: |
+          python3 -I formal/link/semantic/check_pins.py
+          python3 -I formal/link/semantic/check_pins.py --self-test
+          python3 -I formal/link/semantic/controls.py
       - name: Every link at its stage; sequences fresh (Quint and pinned TLC regenerate them)
         id: fresh
         run: python3 -I formal/link/link.py check --fresh

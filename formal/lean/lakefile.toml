@@ -1,6 +1,6 @@
 name = "BizKitEventProofs"
 version = "0.1.0"
-defaultTargets = ["BizKitLeases", "BizKitBundles", "BizKitDispatch", "BizKitDispatchSpatial", "BizKitEventProofs", "BizKitOutcomeAdmission", "BizKitInventory", "BizKitInventoryLocations", "BizKitCommerce", "BizKitCommercialSetoff", "BizKitCommercialAdmission", "BizKitProcurementContract", "BizKitAgentTask", "BizKitDriverExclusivity", "BizKitDriverExclusivityE3", "BizKitDriverAuthorityTime", "BizKitScf", "BizKitCommercialLineage", "BizKitResearchCore", "BizKitUI", "BizKitUIValues", "BizKitUIQuantities", "BizKitUIComposition", "BizKitUIGeneratedAgent", "BizKitUIGeneration", "BizKitCommercialDecision", "BizKitSetModel", "BizKitVectors", "BizKitKeyFence", "BizKitKeyFenceVectors", "BizKitAssistantEffects", "BizKitOperationsChat", "BizKitClickSigning", "BizKitScfHost"]
+defaultTargets = ["BizKitLeases", "BizKitBundles", "BizKitDispatch", "BizKitDispatchSpatial", "BizKitEventProofs", "BizKitOutcomeAdmission", "BizKitInventory", "BizKitInventoryLocations", "BizKitCommerce", "BizKitCommercialSetoff", "BizKitCommercialAdmission", "BizKitProcurementContract", "BizKitAgentTask", "BizKitDriverExclusivity", "BizKitDriverExclusivityE3", "BizKitDriverAuthorityTime", "BizKitScf", "BizKitCommercialLineage", "BizKitResearchCore", "BizKitUI", "BizKitUIValues", "BizKitUIQuantities", "BizKitUIComposition", "BizKitUIGeneratedAgent", "BizKitUIGeneration", "BizKitCommercialDecision", "BizKitSetModel", "BizKitVectors", "BizKitKeyFence", "BizKitKeyFenceVectors", "BizKitAssistantEffects", "BizKitOperationsChat", "BizKitClickSigning", "BizKitScfHost", "BizKitRestrictedSemantics", "BizKitOperationsChatCorrespondence", "BizKitAssistantEffectsCorrespondence", "BizKitOperationsChatReturns"]
 
 [[lean_lib]]
 name = "BizKitLeases"
@@ -142,3 +142,15 @@ name = "BizKitClickSigning"
 
 [[lean_lib]]
 name = "BizKitScfHost"
+
+[[lean_lib]]
+name = "BizKitRestrictedSemantics"
+
+[[lean_lib]]
+name = "BizKitOperationsChatCorrespondence"
+
+[[lean_lib]]
+name = "BizKitAssistantEffectsCorrespondence"
+
+[[lean_lib]]
+name = "BizKitOperationsChatReturns"
