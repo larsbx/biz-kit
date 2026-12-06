@@ -45,7 +45,24 @@ jobs:
       - name: link.py unit tests
         run: python3 -I -m unittest discover -s formal/link -p 'test_*.py' -v
       - name: Every link at its stage; sequences fresh (Quint and pinned TLC regenerate them)
+        id: fresh
         run: python3 -I formal/link/link.py check --fresh
+      - name: Capture candidate TLC sequence on freshness failure (diagnostic only)
+        if: failure() && steps.fresh.outcome == 'failure'
+        run: |
+          python3 -I formal/link/link.py generate task_host.chat_placement
+          git diff --stat -- apps/task_host/test/fixtures/formal/chat_placement.sequences.json
+          sha256sum apps/task_host/test/fixtures/formal/chat_placement.sequences.json
+          echo 'BEGIN regenerated chat placement fixture'
+          cat apps/task_host/test/fixtures/formal/chat_placement.sequences.json
+          echo 'END regenerated chat placement fixture'
+      - name: Upload regenerated TLC sequence for review
+        if: failure() && steps.fresh.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: regenerated-chat-placement
+          path: apps/task_host/test/fixtures/formal/chat_placement.sequences.json
+          if-no-files-found: error
       - name: TLC invariants, witnesses and temporal negative controls
         run: bash formal/tla/check.sh
       - name: Install the pinned Lean toolchain (formal/lean/lean-toolchain, SHA-256 checked)
