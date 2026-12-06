@@ -292,9 +292,17 @@ def tla_graph(e, root=ROOT):
     m = e["model"]
     spec, cfg = root / m["file"], root / m["config"]
     with tempfile.TemporaryDirectory() as meta:
-        subprocess.run(["java", "-cp", str(jar()), "tlc2.TLC", "-workers", "1", "-noGenerateSpecTE",
-                        "-metadir", meta, "-dump", "dot,actionlabels", f"{meta}/graph",
-                        "-config", cfg.name, spec.name], cwd=spec.parent, check=True, capture_output=True)
+        # TLC v1.7.4 generates trace-exploration specs only on opt-in;
+        # it does not recognize the newer -noGenerateSpecTE switch.
+        try:
+            subprocess.run(["java", "-cp", str(jar()), "tlc2.TLC", "-workers", "1",
+                            "-metadir", meta, "-dump", "dot,actionlabels", f"{meta}/graph",
+                            "-config", cfg.name, spec.name], cwd=spec.parent, check=True,
+                           capture_output=True, text=True)
+        except subprocess.CalledProcessError as exc:
+            print(exc.stdout or "", file=sys.stderr)
+            print(exc.stderr or "", file=sys.stderr)
+            raise
         dot = Path(meta, "graph.dot").read_text()
     nodes, init = {}, None
     for n, label, rest in NODE.findall(dot):
