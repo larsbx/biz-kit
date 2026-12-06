@@ -1,0 +1,15 @@
+{
+  "schema": "bizkit-restricted-correspondence-source-pins/v1",
+  "review_base": "aaac626e0c54d617e9c688a58e0721ea360defe6",
+  "git_blob_sha1": {
+    "formal/tla/OperationsChat.tla": "1019a0398bf470e3fec85079f149fa4204b4e73c",
+    "formal/tla/OperationsChat.cfg": "4ef2e952c7524ca5e9ab3e98cc57561a815ad1cf",
+    "formal/tla/OperationsChatUnfair.cfg": "3950f67a4a7cba0c0f4a662936910ed03f58997e",
+    "formal/quint/obligations/task_host_assistant.qnt": "0bec597313c16c75cd5b1ff909a4785409b83d4e",
+    "formal/lean/BizKitOperationsChat.lean": "d627642908b3336c5d005227f895f6d21a7877cf",
+    "formal/lean/BizKitAssistantEffects.lean": "4fc2873811246dfec77c10b0983a14d02806a5ee",
+    "formal/lean/lean-toolchain": "a6aff065db2882c535684f8c5bcd4f16e9a23915",
+    "formal/link/lean/OperationsChatAgreement.lean": "fd8114eec086773e9f08718e7ec8b2f9d8c150fb",
+    "formal/link/lean/AssistantEffectsAgreement.lean": "93514a6864af81c3881ba5210950b14964e0b063"
+  }
+}
