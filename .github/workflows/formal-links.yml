@@ -76,3 +76,20 @@ jobs:
           echo "$RUNNER_TEMP/lean/bin" >> "$GITHUB_PATH"
       - name: I6 — each Lean twin builds, its theorems use only the allowed axioms, and it agrees with the committed sequences
         run: python3 -I formal/link/link.py agree
+
+  tla-parser-certificate:
+    # Additive, independent of fresh-sequence/TLC and all-target shard gates.
+    # Their failures must not be treated as a pass of the full I6 workflow.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Install checksum-pinned Lean (existing toolchain policy)
+        run: |
+          bash formal/lean/install-toolchain.sh "$RUNNER_TEMP/lean-tla-certificate"
+          echo "$RUNNER_TEMP/lean-tla-certificate/bin" >> "$GITHUB_PATH"
+      - name: Exact source certificate, substitution controls, fresh replay and axiom audit
+        run: python3 -I formal/link/semantic/check_tla_certificate.py
