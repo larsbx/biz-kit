@@ -44,7 +44,9 @@ STAGES = ("I0", "I1", "I2", "I3", "I4", "I5", "I6")
 LEAN = "formal/lean"
 AXIOMS = {"propext", "Classical.choice", "Quot.sound"}
 MIN_MUTANTS = 3
-TLA = {"version": "v1.8.0", "sha256": "0438de4208f2db96a3551faf65c3c7f7c53373938fc46b2fb17e194dd388d37d"}
+# Stable release candidate: SHA-256 is the identity, not the mutable release URL.
+# Upstream v1.7.4 release notes also publish SHA-1 bee4a54f3ee3d4afc347c3240ec2d9e93b075104.
+TLA = {"version": "v1.7.4", "sha256": "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88"}
 LABEL = "label"
 
 
@@ -261,14 +263,28 @@ def tla_action(label):
 
 def jar():
     home = Path.home() / ".cache/tla"
-    path = home / f"tla2tools-{TLA['version']}.jar"
-    if not (path.is_file() and hashlib.sha256(path.read_bytes()).hexdigest() == TLA["sha256"]):
-        home.mkdir(parents=True, exist_ok=True)
-        url = f"https://github.com/tlaplus/tlaplus/releases/download/{TLA['version']}/tla2tools.jar"
-        data = urllib.request.urlopen(url, timeout=120).read()
-        if hashlib.sha256(data).hexdigest() != TLA["sha256"]:
-            raise SystemExit("tla2tools.jar checksum mismatch")
-        path.write_bytes(data)
+    path = home / f"tla2tools-{TLA['version']}-{TLA['sha256']}.jar"
+    if path.is_file() and hashlib.sha256(path.read_bytes()).hexdigest() == TLA["sha256"]:
+        return path
+    home.mkdir(parents=True, exist_ok=True)
+    url = f"https://github.com/tlaplus/tlaplus/releases/download/{TLA['version']}/tla2tools.jar"
+    with urllib.request.urlopen(url, timeout=120) as response:
+        data = response.read()
+    if hashlib.sha256(data).hexdigest() != TLA["sha256"]:
+        raise SystemExit("tla2tools.jar checksum mismatch")
+    # Publish only verified bytes, atomically, including under concurrent CI calls.
+    with tempfile.NamedTemporaryFile(dir=home, delete=False) as tmp:
+        staged = Path(tmp.name)
+        try:
+            tmp.write(data)
+            tmp.flush()
+        except BaseException:
+            staged.unlink(missing_ok=True)
+            raise
+    try:
+        staged.replace(path)
+    finally:
+        staged.unlink(missing_ok=True)
     return path
 
 
