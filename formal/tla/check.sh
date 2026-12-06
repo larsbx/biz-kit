@@ -13,7 +13,7 @@ meta=$(mktemp -d)
 trap 'rm -rf "$meta"' EXIT
 
 tlc() {  # tlc SPEC CONFIG -> TLC's output; its exit status is judged by the caller
-  java -XX:+UseParallelGC -cp "$jar" tlc2.TLC -workers auto -noGenerateSpecTE -metadir "$meta/$2" \
+  java -XX:+UseParallelGC -cp "$jar" tlc2.TLC -workers 1 -metadir "$meta/$2" \
     -config "$2" "$1" 2>&1 || true
 }
 
