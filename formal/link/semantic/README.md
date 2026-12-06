@@ -24,7 +24,8 @@ Run the additional Python controls:
 The independent Python comparison was executed locally before opening
 the PR; it compares transcriptions, not a Lean kernel or official source
 frontend. Kernel success must be established by hosted CI at the exact
-PR head. The next separate slice adds the restricted TLA+ source parser,
-deterministic Lean generation and source-to-AST correctness obligations.
+PR head. The additive exact-source TLA+ follow-on is described in
+[TLA-CERTIFICATE.md](TLA-CERTIFICATE.md). It binds the restricted source
+parser and typed denotation without replacing the original check layers.
 No I7/I8 promotion, runtime authority change or production deployment
-is claimed by this patch.
+is claimed by either slice.
