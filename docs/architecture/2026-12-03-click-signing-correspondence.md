@@ -62,7 +62,7 @@ not command signatures; never conflate them in an instrumented sign trace.
 
 Candidate repository paths:
 `formal/quint/obligations/task_host_click_signing.qnt`,
-`formal/tla/ClickSigning.tla`, `formal/lean/ClickSigning.lean`.
+`formal/tla/ClickSigning.tla`, `formal/lean/BizKitClickSigning.lean`.
 A single episode represents a complete authorized group by a semantic identity
 (two values in Quint/TLC, arbitrary Nat in Lean). Freshness is monotone per
 consent, governance denotes any mandatory confirmation, and signed counts group

@@ -75,6 +75,9 @@ defmodule ProofBankCore.Portfolio do
      "Curriculum source revisions must be pinned and staff task completion must not imply learner attainment."},
     {"scf_core", :capability, :conformance,
      "Accepted SCF postings must preserve debit-credit equality and closed-period entries, including during retries and reversals."},
+    # Registered without review by owner decision (2026-12-04).
+    {"scf_host", :hosted, :conformance,
+     "Every write must be a command signed under the accountant's grant, and a retry with the same command_id must return the original receipt without a second append."},
     {"spruce_goose", :hosted, :manual,
      "Existing orchestration commands must not create a second writer during signed-ledger migration."},
     # Registered without review by owner decision (2026-11-09).

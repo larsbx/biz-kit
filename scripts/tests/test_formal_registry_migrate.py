@@ -27,7 +27,10 @@ lib = migrate.lib
 # formal/coverage.json as the commit that retired v1 found it, byte for byte.
 V1_FILE = Path(__file__).with_name("fixtures") / "formal_coverage_v1.json"
 V1 = lib.parse(V1_FILE.read_text(encoding="utf-8"))
-RECORDS = lib.catalog(ROOT)
+# The catalog as the migration saw it: the apps v1 accounted for. An app registered after the
+# migration (scf_host) has its obligation written into formal/registry.json, not converted.
+_V1_RAW = json.loads(V1_FILE.read_text(encoding="utf-8"))
+RECORDS = {app: ob for app, ob in lib.catalog(ROOT).items() if app in {*_V1_RAW["covered"], *_V1_RAW["uncovered"]}}
 
 
 def v1_checks(v1):

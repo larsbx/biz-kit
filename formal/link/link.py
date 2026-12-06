@@ -44,7 +44,9 @@ STAGES = ("I0", "I1", "I2", "I3", "I4", "I5", "I6")
 LEAN = "formal/lean"
 AXIOMS = {"propext", "Classical.choice", "Quot.sound"}
 MIN_MUTANTS = 3
-TLA = {"version": "v1.8.0", "sha256": "0438de4208f2db96a3551faf65c3c7f7c53373938fc46b2fb17e194dd388d37d"}
+# Stable release candidate: SHA-256 is the identity, not the mutable release URL.
+# Upstream v1.7.4 release notes also publish SHA-1 bee4a54f3ee3d4afc347c3240ec2d9e93b075104.
+TLA = {"version": "v1.7.4", "sha256": "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88"}
 LABEL = "label"
 
 
@@ -259,16 +261,85 @@ def tla_action(label):
     return name, json.loads(f"[{rest[:-1]}]") if rest else []
 
 
+
+def chat_action_label(label, before, after):
+    """Recover TLC 1.7.4's omitted operator arguments for OperationsChat only.
+
+    Expand/Collapse identify their unique place by the set delta; Ask identifies
+    it by the resulting chatAt, even on a self-loop. Check the guard and all
+    post-state fields for the non-bug configuration. Never guess an argument
+    for an unknown action or silently accept a contradictory explicit label.
+    This is a finite graph decoder, not a general TLA+ translation.
+    """
+    action, args = tla_action(label)
+    exp, new_exp = set(before["expanded"]), set(after["expanded"])
+    at, snap = before["chatAt"], before["snapshot"]
+    expected = []
+    if action in ("Expand", "Collapse", "Ask"):
+        candidates = (new_exp - exp if action == "Expand" else
+                      exp - new_exp if action == "Collapse" else {after["chatAt"]})
+        if len(candidates) != 1 or not snap:
+            raise ValueError(f"invalid or ambiguous OperationsChat {action} edge")
+        place = next(iter(candidates))
+        if place in ("none", "tile", "detached") or not isinstance(place, str):
+            raise ValueError(f"invalid OperationsChat place: {place!r}")
+        expected = [place]
+        if action == "Expand":
+            if place in exp:
+                raise ValueError("Expand guard false")
+            exp.add(place)
+        elif action == "Collapse":
+            if place not in exp:
+                raise ValueError("Collapse guard false")
+            exp.remove(place)
+            if at == place:
+                at = "none"
+        else:
+            if place not in exp:
+                raise ValueError("Ask guard false")
+            at = place
+    elif action == "Dock":
+        if before["parent"] in ("none", "tile", "detached"):
+            raise ValueError("Dock guard false")
+        at = "none"
+    elif action in ("RefreshWith", "RefreshWithout"):
+        snap = action == "RefreshWith"
+    else:
+        raise ValueError(f"unknown OperationsChat action: {action!r}")
+    if (args and args != expected) or ("(" in label and args != expected):
+        raise ValueError(f"contradictory OperationsChat action arguments: {label!r}")
+    slots = [at] if snap and at in exp else []
+    target = {"chatAt": at, "expanded": sorted(exp), "snapshot": snap,
+              "slots": slots, "parent": at if slots else "tile", "lost": before["lost"]}
+    if after != target:
+        raise ValueError(f"OperationsChat edge does not satisfy {action}: {label!r}")
+    return action + ("(" + json.dumps(expected[0]) + ")" if expected else "")
+
+
 def jar():
     home = Path.home() / ".cache/tla"
-    path = home / f"tla2tools-{TLA['version']}.jar"
-    if not (path.is_file() and hashlib.sha256(path.read_bytes()).hexdigest() == TLA["sha256"]):
-        home.mkdir(parents=True, exist_ok=True)
-        url = f"https://github.com/tlaplus/tlaplus/releases/download/{TLA['version']}/tla2tools.jar"
-        data = urllib.request.urlopen(url, timeout=120).read()
-        if hashlib.sha256(data).hexdigest() != TLA["sha256"]:
-            raise SystemExit("tla2tools.jar checksum mismatch")
-        path.write_bytes(data)
+    path = home / f"tla2tools-{TLA['version']}-{TLA['sha256']}.jar"
+    if path.is_file() and hashlib.sha256(path.read_bytes()).hexdigest() == TLA["sha256"]:
+        return path
+    home.mkdir(parents=True, exist_ok=True)
+    url = f"https://github.com/tlaplus/tlaplus/releases/download/{TLA['version']}/tla2tools.jar"
+    with urllib.request.urlopen(url, timeout=120) as response:
+        data = response.read()
+    if hashlib.sha256(data).hexdigest() != TLA["sha256"]:
+        raise SystemExit("tla2tools.jar checksum mismatch")
+    # Publish only verified bytes, atomically, including under concurrent CI calls.
+    with tempfile.NamedTemporaryFile(dir=home, delete=False) as tmp:
+        staged = Path(tmp.name)
+        try:
+            tmp.write(data)
+            tmp.flush()
+        except BaseException:
+            staged.unlink(missing_ok=True)
+            raise
+    try:
+        staged.replace(path)
+    finally:
+        staged.unlink(missing_ok=True)
     return path
 
 
@@ -276,16 +347,29 @@ def tla_graph(e, root=ROOT):
     m = e["model"]
     spec, cfg = root / m["file"], root / m["config"]
     with tempfile.TemporaryDirectory() as meta:
-        subprocess.run(["java", "-cp", str(jar()), "tlc2.TLC", "-workers", "1", "-noGenerateSpecTE",
-                        "-metadir", meta, "-dump", "dot,actionlabels", f"{meta}/graph",
-                        "-config", cfg.name, spec.name], cwd=spec.parent, check=True, capture_output=True)
+        # TLC v1.7.4 generates trace-exploration specs only on opt-in;
+        # it does not recognize the newer -noGenerateSpecTE switch.
+        try:
+            subprocess.run(["java", "-cp", str(jar()), "tlc2.TLC", "-workers", "1",
+                            "-metadir", meta, "-dump", "dot,actionlabels", f"{meta}/graph",
+                            "-config", cfg.name, spec.name], cwd=spec.parent, check=True,
+                           capture_output=True, text=True)
+        except subprocess.CalledProcessError as exc:
+            print(exc.stdout or "", file=sys.stderr)
+            print(exc.stderr or "", file=sys.stderr)
+            raise
         dot = Path(meta, "graph.dot").read_text()
     nodes, init = {}, None
     for n, label, rest in NODE.findall(dot):
         nodes[n] = tla_state(label)
         if "style = filled" in rest:
             init = n
-    edges = sorted({(a, b, l) for a, b, l in EDGE.findall(dot)},
+    raw_edges = EDGE.findall(dot)
+    if (m["file"] == "formal/tla/OperationsChat.tla" and
+            m["config"] == "formal/tla/OperationsChat.cfg"):
+        raw_edges = [(a, b, chat_action_label(l, nodes[a], nodes[b]))
+                     for a, b, l in raw_edges]
+    edges = sorted(set(raw_edges),
                    key=lambda x: (json.dumps(nodes[x[0]], sort_keys=True), x[2], json.dumps(nodes[x[1]], sort_keys=True)))
     return nodes, edges, init
 
