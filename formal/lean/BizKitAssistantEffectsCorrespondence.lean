@@ -49,24 +49,29 @@ def sourceNext (guarded : Bool) (s : State) : Action → State
   | .tool named =>
     let used := if guarded then s.answer.sel else named
     let granted := if guarded then acl s.answer.who used && s.live s.answer.who else true
-    { s with answer := { s.answer with rounds := s.answer.rounds + 1,
-        seen := if granted then union s.answer.seen (inWorkspace used) else s.answer.seen },
-      leaked := s.leaked || (granted && (!decide (used = s.answer.sel) || !acl s.answer.who used)),
+    { s with
+      answer := { s.answer with
+        rounds := s.answer.rounds + 1
+        seen := if granted then union s.answer.seen (inWorkspace used) else s.answer.seen }
+      leaked := s.leaked || (granted && (!decide (used = s.answer.sel) || !acl s.answer.who used))
       refused := s.refused || !granted }
   | .finish ids =>
     let release := if guarded then subset ids s.answer.seen && s.live s.answer.who else true
-    { s with answer := { s.answer with active := false },
-      shown := if release then union s.shown ids else s.shown,
-      unverified := s.unverified || (release && !subset ids s.answer.seen),
-      stale := s.stale || (release && !s.live s.answer.who),
+    { s with
+      answer := { s.answer with active := false }
+      shown := if release then union s.shown ids else s.shown
+      unverified := s.unverified || (release && !subset ids s.answer.seen)
+      stale := s.stale || (release && !s.live s.answer.who)
       refused := s.refused || !release }
   | .revoke who => { s with live := fun x => if x = who then false else s.live x }
   | .prefill t =>
-    { s with prefilled := union s.prefilled (fun u => decide (u = t)),
-      appended := if guarded then s.appended else s.appended + 1,
+    { s with
+      prefilled := union s.prefilled (fun u => decide (u = t))
+      appended := if guarded then s.appended else s.appended + 1
       unsigned := s.unsigned || !guarded }
   | .sign _ t =>
-    { s with appended := s.appended + 1,
+    { s with
+      appended := s.appended + 1
       prefilled := fun u => s.prefilled u && !decide (u = t) }
 
 def sourceLabel (s : State) : Action → String
@@ -163,9 +168,9 @@ theorem empty_semantics (a : TSet) : empty a = true ↔ ∀ t, a t = false := by
     control: every integer update is identity, zero, or successor. -/
 theorem counter_closed (n : Int) (hn : 0 ≤ n) :
     0 ≤ n ∧ (0 : Int) ≤ 0 ∧ 0 ≤ n + 1 :=
-  ⟨hn, le_refl _, by omega⟩
+  ⟨hn, by decide, by omega⟩
 
-theorem counter_embedding (n : Nat) : Int.ofNat (n + 1) = Int.ofNat n + 1 := by omega
+theorem counter_embedding (n : Nat) : Int.ofNat (n + 1) = Int.ofNat n + 1 := by rfl
 
 /-- Guarded tool must not substitute a named workspace for the selected one. -/
 theorem substitution_rejected :
