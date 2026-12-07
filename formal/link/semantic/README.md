@@ -29,3 +29,7 @@ PR head. The additive exact-source TLA+ follow-on is described in
 parser and typed denotation without replacing the original check layers.
 No I7/I8 promotion, runtime authority change or production deployment
 is claimed by either slice.
+
+The next Quint increment checks source selection, carrier, module-instance
+and obligation boundaries; see [QUINT-BOUNDARY.md](QUINT-BOUNDARY.md).
+The action-body correspondence remains a reviewed transcription.
