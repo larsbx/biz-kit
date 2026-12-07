@@ -1,6 +1,6 @@
 name = "BizKitEventProofs"
 version = "0.1.0"
-defaultTargets = ["BizKitOperationsChatTlaCertified", "BizKitOperationsChatTlaParts3", "BizKitOperationsChatTlaParts2", "BizKitOperationsChatTlaParts1", "BizKitOperationsChatTlaBinding", "BizKitOperationsChatTlaSemantics", "BizKitOperationsChatTlaModel", "BizKitTlaChatAST", "BizKitOperationsChatSourceText", "BizKitTlaRestrictedParser", "BizKitLeases", "BizKitBundles", "BizKitDispatch", "BizKitDispatchSpatial", "BizKitEventProofs", "BizKitOutcomeAdmission", "BizKitInventory", "BizKitInventoryLocations", "BizKitCommerce", "BizKitCommercialSetoff", "BizKitCommercialAdmission", "BizKitProcurementContract", "BizKitAgentTask", "BizKitDriverExclusivity", "BizKitDriverExclusivityE3", "BizKitDriverAuthorityTime", "BizKitScf", "BizKitCommercialLineage", "BizKitResearchCore", "BizKitUI", "BizKitUIValues", "BizKitUIQuantities", "BizKitUIComposition", "BizKitUIGeneratedAgent", "BizKitUIGeneration", "BizKitCommercialDecision", "BizKitSetModel", "BizKitVectors", "BizKitKeyFence", "BizKitKeyFenceVectors", "BizKitAssistantEffects", "BizKitOperationsChat", "BizKitClickSigning", "BizKitScfHost", "BizKitRestrictedSemantics", "BizKitOperationsChatCorrespondence", "BizKitAssistantEffectsCorrespondence", "BizKitOperationsChatReturns"]
+defaultTargets = ["BizKitQuintAssistantBoundaryCertified", "BizKitQuintAssistantSourceText", "BizKitQuintAssistantBoundary", "BizKitOperationsChatTlaCertified", "BizKitOperationsChatTlaParts3", "BizKitOperationsChatTlaParts2", "BizKitOperationsChatTlaParts1", "BizKitOperationsChatTlaBinding", "BizKitOperationsChatTlaSemantics", "BizKitOperationsChatTlaModel", "BizKitTlaChatAST", "BizKitOperationsChatSourceText", "BizKitTlaRestrictedParser", "BizKitLeases", "BizKitBundles", "BizKitDispatch", "BizKitDispatchSpatial", "BizKitEventProofs", "BizKitOutcomeAdmission", "BizKitInventory", "BizKitInventoryLocations", "BizKitCommerce", "BizKitCommercialSetoff", "BizKitCommercialAdmission", "BizKitProcurementContract", "BizKitAgentTask", "BizKitDriverExclusivity", "BizKitDriverExclusivityE3", "BizKitDriverAuthorityTime", "BizKitScf", "BizKitCommercialLineage", "BizKitResearchCore", "BizKitUI", "BizKitUIValues", "BizKitUIQuantities", "BizKitUIComposition", "BizKitUIGeneratedAgent", "BizKitUIGeneration", "BizKitCommercialDecision", "BizKitSetModel", "BizKitVectors", "BizKitKeyFence", "BizKitKeyFenceVectors", "BizKitAssistantEffects", "BizKitOperationsChat", "BizKitClickSigning", "BizKitScfHost", "BizKitRestrictedSemantics", "BizKitOperationsChatCorrespondence", "BizKitAssistantEffectsCorrespondence", "BizKitOperationsChatReturns"]
 
 [[lean_lib]]
 name = "BizKitLeases"
@@ -184,3 +184,12 @@ name = "BizKitOperationsChatTlaParts3"
 
 [[lean_lib]]
 name = "BizKitOperationsChatTlaCertified"
+
+[[lean_lib]]
+name = "BizKitQuintAssistantBoundary"
+
+[[lean_lib]]
+name = "BizKitQuintAssistantSourceText"
+
+[[lean_lib]]
+name = "BizKitQuintAssistantBoundaryCertified"

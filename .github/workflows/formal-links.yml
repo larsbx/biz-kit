@@ -93,3 +93,20 @@ jobs:
           echo "$RUNNER_TEMP/lean-tla-certificate/bin" >> "$GITHUB_PATH"
       - name: Exact source certificate, substitution controls, fresh replay and axiom audit
         run: python3 -I formal/link/semantic/check_tla_certificate.py
+
+  quint-source-boundary:
+    # Additive selection/obligation certificate; not a replacement for
+    # independent Quint model checks, fresh sequences or full Lean shards.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Install checksum-pinned Lean
+        run: |
+          bash formal/lean/install-toolchain.sh "$RUNNER_TEMP/lean-quint-boundary"
+          echo "$RUNNER_TEMP/lean-quint-boundary/bin" >> "$GITHUB_PATH"
+      - name: Exact Quint source boundary and substitution controls
+        run: python3 -I formal/link/semantic/check_quint_boundary.py
