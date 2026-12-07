@@ -33,3 +33,9 @@ is claimed by either slice.
 The next Quint increment checks source selection, carrier, module-instance
 and obligation boundaries; see [QUINT-BOUNDARY.md](QUINT-BOUNDARY.md).
 The action-body correspondence remains a reviewed transcription.
+
+The action-body follow-on is documented in [QUINT-BODIES.md](QUINT-BODIES.md).
+Its separate checked extraction receipt binds all eleven state assignments,
+the three helpers, initialization and six actions to the exact restricted
+source, with integer-counter closure and labelled bidirectional
+correspondence. The earlier boundary-only receipt retains its narrower scope.

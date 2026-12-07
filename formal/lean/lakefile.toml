@@ -1,6 +1,6 @@
 name = "BizKitEventProofs"
 version = "0.1.0"
-defaultTargets = ["BizKitQuintAssistantBoundaryCertified", "BizKitQuintAssistantSourceText", "BizKitQuintAssistantBoundary", "BizKitOperationsChatTlaCertified", "BizKitOperationsChatTlaParts3", "BizKitOperationsChatTlaParts2", "BizKitOperationsChatTlaParts1", "BizKitOperationsChatTlaBinding", "BizKitOperationsChatTlaSemantics", "BizKitOperationsChatTlaModel", "BizKitTlaChatAST", "BizKitOperationsChatSourceText", "BizKitTlaRestrictedParser", "BizKitLeases", "BizKitBundles", "BizKitDispatch", "BizKitDispatchSpatial", "BizKitEventProofs", "BizKitOutcomeAdmission", "BizKitInventory", "BizKitInventoryLocations", "BizKitCommerce", "BizKitCommercialSetoff", "BizKitCommercialAdmission", "BizKitProcurementContract", "BizKitAgentTask", "BizKitDriverExclusivity", "BizKitDriverExclusivityE3", "BizKitDriverAuthorityTime", "BizKitScf", "BizKitCommercialLineage", "BizKitResearchCore", "BizKitUI", "BizKitUIValues", "BizKitUIQuantities", "BizKitUIComposition", "BizKitUIGeneratedAgent", "BizKitUIGeneration", "BizKitCommercialDecision", "BizKitSetModel", "BizKitVectors", "BizKitKeyFence", "BizKitKeyFenceVectors", "BizKitAssistantEffects", "BizKitOperationsChat", "BizKitClickSigning", "BizKitScfHost", "BizKitRestrictedSemantics", "BizKitOperationsChatCorrespondence", "BizKitAssistantEffectsCorrespondence", "BizKitOperationsChatReturns"]
+defaultTargets = ["BizKitQuintAssistantBodyCertified", "BizKitQuintAssistantBodyTokens", "BizKitQuintAssistantBodySemantics", "BizKitQuintAssistantBodyReceipts", "BizKitQuintAssistantBodyBinding", "BizKitQuintAssistantBodyExtract", "BizKitQuintAssistantBodyAST", "BizKitQuintAssistantBodyParser", "BizKitQuintAssistantBoundaryCertified", "BizKitQuintAssistantSourceText", "BizKitQuintAssistantBoundary", "BizKitOperationsChatTlaCertified", "BizKitOperationsChatTlaParts3", "BizKitOperationsChatTlaParts2", "BizKitOperationsChatTlaParts1", "BizKitOperationsChatTlaBinding", "BizKitOperationsChatTlaSemantics", "BizKitOperationsChatTlaModel", "BizKitTlaChatAST", "BizKitOperationsChatSourceText", "BizKitTlaRestrictedParser", "BizKitLeases", "BizKitBundles", "BizKitDispatch", "BizKitDispatchSpatial", "BizKitEventProofs", "BizKitOutcomeAdmission", "BizKitInventory", "BizKitInventoryLocations", "BizKitCommerce", "BizKitCommercialSetoff", "BizKitCommercialAdmission", "BizKitProcurementContract", "BizKitAgentTask", "BizKitDriverExclusivity", "BizKitDriverExclusivityE3", "BizKitDriverAuthorityTime", "BizKitScf", "BizKitCommercialLineage", "BizKitResearchCore", "BizKitUI", "BizKitUIValues", "BizKitUIQuantities", "BizKitUIComposition", "BizKitUIGeneratedAgent", "BizKitUIGeneration", "BizKitCommercialDecision", "BizKitSetModel", "BizKitVectors", "BizKitKeyFence", "BizKitKeyFenceVectors", "BizKitAssistantEffects", "BizKitOperationsChat", "BizKitClickSigning", "BizKitScfHost", "BizKitRestrictedSemantics", "BizKitOperationsChatCorrespondence", "BizKitAssistantEffectsCorrespondence", "BizKitOperationsChatReturns"]
 
 [[lean_lib]]
 name = "BizKitLeases"
@@ -193,3 +193,27 @@ name = "BizKitQuintAssistantSourceText"
 
 [[lean_lib]]
 name = "BizKitQuintAssistantBoundaryCertified"
+
+[[lean_lib]]
+name = "BizKitQuintAssistantBodyParser"
+
+[[lean_lib]]
+name = "BizKitQuintAssistantBodyAST"
+
+[[lean_lib]]
+name = "BizKitQuintAssistantBodyExtract"
+
+[[lean_lib]]
+name = "BizKitQuintAssistantBodyBinding"
+
+[[lean_lib]]
+name = "BizKitQuintAssistantBodyReceipts"
+
+[[lean_lib]]
+name = "BizKitQuintAssistantBodySemantics"
+
+[[lean_lib]]
+name = "BizKitQuintAssistantBodyTokens"
+
+[[lean_lib]]
+name = "BizKitQuintAssistantBodyCertified"

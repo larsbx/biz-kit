@@ -61,3 +61,8 @@ The dedicated job is additive. All three new modules are default
 targets and remain subject to existing full inventory, fresh shard
 replay and compiled axiom audit. All prior TLC/Quint model checking,
 fresh sequence, runtime replay and mutation layers remain mandatory.
+
+The additive follow-on [QUINT-BODIES.md](QUINT-BODIES.md) addresses this
+document's explicit action-body boundary. The boundary recognizer and its
+opaque-body negative control remain a historical and independently tested
+layer; the new certificate is stricter.
