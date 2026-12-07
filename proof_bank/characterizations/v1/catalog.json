@@ -1056,14 +1056,16 @@
       "intended_features": [
         "Exact-scope and exact-material release eligibility",
         "Current authority key epoch binding",
-        "Deterministic signed review preflight"
+        "Deterministic signed review preflight",
+        "Inert multi-evidence, single-watermark release preflight"
       ],
       "observed_code_paths": [
         "apps/research_core/lib/research_core/access.ex",
+        "apps/research_core/lib/research_core/release_preflight.ex",
         "apps/research_core/lib/research_core/signed_reviews.ex"
       ],
       "observed_test_path": "apps/research_core/test/signed_reviews_test.exs",
-      "audit_finding": "Key identities and current authority are host-asserted; a verified preflight is not a signed ledger event, archival access or validated consent. No host or publication writer exists.",
+      "audit_finding": "Review identities, reader permissions, policy status, artifact integrity and observed watermarks are host-asserted; pure preflight does not authenticate or fetch them. A preflight result is not a publication grant, durable event, cryptographic proof of provenance, payment, or authority to read bytes.",
       "first_formal_obligation": "In an abstract per-record grant model, sponsor/operator actions cannot confer release eligibility and community/narrator withdrawal denies the exact material and audience.",
       "first_formal_layer": "L2",
       "priority": "P0",
@@ -1076,7 +1078,8 @@
       "evidence_git_blobs": {
         "apps/research_core/lib/research_core/access.ex": "33f1484b5fcbb43e7d2713dd1ebc818a2db5c71a",
         "apps/research_core/lib/research_core/signed_reviews.ex": "d488e7be1c286eafaff4c2575be4d3596c802065",
-        "apps/research_core/test/signed_reviews_test.exs": "d50abee761d36279a229f69d4fcc3c1b2193f13d"
+        "apps/research_core/test/signed_reviews_test.exs": "d50abee761d36279a229f69d4fcc3c1b2193f13d",
+        "apps/research_core/lib/research_core/release_preflight.ex": "1ddceba021e90bd3dc1ed38755ab7eef4b0415bb"
       }
     },
     {
