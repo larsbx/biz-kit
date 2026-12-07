@@ -36,10 +36,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - run: node desktop/tools/sync-task-tiles.mjs --check
@@ -57,7 +57,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - name: TLC (pinned tla2tools.jar) — model passes, bug controls violate, witness reached; replay paths current
@@ -83,7 +83,7 @@ jobs:
       SPRUCE_GOOSE_TEST_DATABASE_PASSWORD: postgres
       PGPASSWORD: postgres
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - name: Record exact source revision
@@ -173,7 +173,7 @@ jobs:
       - name: formal/link — the assistant's code mutants are killed by its trace replay
         working-directory: .
         run: python3 -I formal/link/link.py mutants task_host.assistant_effects
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - name: Install pinned browser
