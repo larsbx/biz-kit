@@ -17,6 +17,7 @@ import { projectTiles } from "./project-tiles.js";
 // sign-in provider, default workos).
 
 import { decode, hex } from "./cbor.js";
+import { takePrefill, prefilled } from "./prefill.js";
 import * as device from "./device.js";
 import {
   ProjectKnowledgeQueue, KnowledgeSuggestions, projectKnowledgePath,
@@ -65,6 +66,26 @@ const params = new URLSearchParams(location.search);
 const scope = ["chapter", "tenant", "project"].map((k) => params.get(k));
 const [chapter, tenant, project] = scope.map((s) => encodeURIComponent(s ?? ""));
 const projectPath = `/api/v1/chapters/${chapter}/tenants/${tenant}/projects/${project}`;
+// Text the Operations assistant proposed for one of this project's commands
+// (prefill.js); it only fills a prompt, which the person edits and signs.
+const assistantPrefill = {
+  current: (() => {
+    try {
+      return takePrefill(sessionStorage, { chapter: scope[0], tenant: scope[1], project: scope[2] }, Date.now());
+    } catch {
+      return null;
+    }
+  })(),
+};
+if (assistantPrefill.current) {
+  const { task_id, action, text } = assistantPrefill.current;
+  const verb = { add_todo: "Add todo…", cancel: "Cancel…", reopen: "Send back…" }[action];
+  const notice = document.createElement("p");
+  notice.className = "assistant-prefill";
+  notice.setAttribute("role", "status");
+  notice.textContent = `The assistant prepared “${text}” for task ${task_id}. Choose ${verb} on that task to review it; nothing is sent until you choose it.`;
+  document.body.prepend(notice);
+}
 
 const $ = (id) => document.getElementById(id);
 let view = emptyView();
@@ -99,7 +120,7 @@ async function reviewKnowledge(candidate, decision, reason) {
   const result = await signAndSubmit(
     () => governed("POST", path, knowledgeReviewRequest(expected, keyId)),
     expected,
-    (prepared) => `${path}/${encodeURIComponent(prepared.id)}`,
+    { submitPath: (prepared) => `${path}/${encodeURIComponent(prepared.id)}`, confirm: true },
   );
   if (result) knowledgeSuggestions.refreshOpen();
   return result;
@@ -242,7 +263,7 @@ function otherControls(id, t) {
     ...steps.map(({ action, label, question }) => {
       const button = el("button", { textContent: label, disabled: !pair || !enrolled || deciding });
       button.onclick = () => {
-        const reason = prompt(question);
+        const reason = prompt(question, prefilled(assistantPrefill, id, action));
         if (!reason?.trim()) return;
         signAndSubmit(
           () => postJSON(`${projectPath}/commands`, { action, task_id: id, reason, key_id: keyId }),
@@ -293,7 +314,7 @@ function todoControls(id, t) {
   const add = live ? el("button", { textContent: "Add todo…", disabled }) : null;
   if (add)
     add.onclick = () => {
-      const title = prompt("The todo:")?.trim();
+      const title = prompt("The todo:", prefilled(assistantPrefill, id, "add_todo"))?.trim();
       if (!title) return;
       const nameable = rows.filter((r) => r.state !== "dropped").map((r) => r.id);
       const after = nameable.length ? prompt(`After which todos? IDs separated by commas, from: ${nameable.join(", ")}`, "") : "";
@@ -520,7 +541,7 @@ function openEvidence(id, t, criteria) {
   $("evidence-form").onsubmit = (event) => {
     if (event.submitter?.value !== "submit") return;
     const files = inputs.map((input) => input.files[0]);
-    // Once this dialog has closed; the confirmations open next.
+    // Once this dialog has closed; signing runs next.
     setTimeout(() => submitEvidence(id, criteria, files));
   };
   $("evidence").showModal();
@@ -693,23 +714,28 @@ const expectedType = (s, decision) =>
 const show = (value) =>
   JSON.stringify(value, (_k, v) => (typeof v === "bigint" ? v.toString() : v), 2);
 
-// One command at a time, through the confirmation dialog: decode what the
-// server prepared, refuse unless it is exactly `expected`, show it, sign it,
-// submit it (to `submitPath(prepared)`, by default the held command's path).
+// One command at a time: decode what the server prepared, refuse unless it
+// is exactly `expected`, sign it with this device's key and submit it (to
+// `submitPath`, by default the held command's path). The person's click is
+// their consent: an operator or reviewer act is signed without a dialog,
+// because the ledger still admits it only under their grant. What the
+// governance key signs (`exact`) grants or ends access, so it is shown first.
 const commandPath = (prepared) => `/api/v1/commands/${encodeURIComponent(prepared.id)}`;
 
-const signAndSubmit = (prepare, expected, submitPath = commandPath) =>
+const signAndSubmit = (prepare, expected, { submitPath = commandPath, confirm = expected.exact === true } = {}) =>
   signEach(
     prepare,
     (prepared) => [prepared],
     ([core]) => device.isExpectedCommand(core, { keyId, ...expected }),
     (prepared, [signature]) => postJSON(submitPath(prepared), { signature }),
+    { confirm },
   );
 
 // Any held commands, a batch included (docs/architecture/2026-10-19-chapter-offboarding.md):
 // decode each, refuse unless `isExpected` holds of them all, show them all in
-// one confirmation, sign each, and submit the signatures together.
-async function signEach(prepare, commandsOf, isExpected, submit) {
+// one confirmation when `confirm` (every batch is governance's), sign each,
+// and submit the signatures together. `#status` keeps what was signed last.
+async function signEach(prepare, commandsOf, isExpected, submit, { confirm = true } = {}) {
   if (deciding) return null;
   deciding = true;
   render();
@@ -724,18 +750,23 @@ async function signEach(prepare, commandsOf, isExpected, submit) {
       throw new Error("the server prepared a different command; nothing was signed");
     }
 
-    const shown = cores.map((core) => ({ type: core.type, payload: core.payload }));
-    $("confirm-body").textContent = show(shown.length === 1 ? shown[0] : shown);
-    $("confirm").showModal();
-    const choice = await new Promise((resolve) =>
-      $("confirm").addEventListener("close", () => resolve($("confirm").returnValue), { once: true }),
-    );
-    if (choice !== "sign") return status("Cancelled; nothing was signed.");
+    const commands = cores.map((core) => ({ type: core.type, payload: core.payload }));
+    const shown = show(commands.length === 1 ? commands[0] : commands);
+    if (confirm) {
+      $("confirm-body").textContent = shown;
+      $("confirm").showModal();
+      const choice = await new Promise((resolve) =>
+        $("confirm").addEventListener("close", () => resolve($("confirm").returnValue), { once: true }),
+      );
+      if (choice !== "sign") return status("Cancelled; nothing was signed.");
+    }
 
     const signatures = [];
     for (const b of bytes) signatures.push(base64url.encode(await device.sign(pair, b)));
     const result = await submit(prepared, signatures);
-    status(`Recorded on the ledger at #${result.global_seq ?? result.events.at(-1).global_seq}.`);
+    const seq = result.global_seq ?? result.events.at(-1).global_seq;
+    status(`Recorded on the ledger at #${seq}.`);
+    Object.assign($("status").dataset, { seq, signed: shown });
     return result;
   } catch (e) {
     status(`Not recorded: ${e.message.replaceAll("_", " ")}.`, true);
@@ -769,7 +800,7 @@ function showKind() {
   $("amend-all-day").hidden = kind !== "all_day";
 }
 
-// Fill the form from the suggestion; on "Review and sign", the edits go
+// Fill the form from the suggestion; on "Accept as edited", the edits go
 // through the same decode, check and confirm as any decision.
 function amend(s) {
   const create = s.kind === "create";
@@ -842,7 +873,7 @@ function governanceCancel(id, t) {
         expected_version: t.version,
         reason,
       }),
-      (prepared) => `${path}/${encodeURIComponent(prepared.id)}`,
+      { submitPath: (prepared) => `${path}/${encodeURIComponent(prepared.id)}` },
     );
   };
   return button;
@@ -872,7 +903,7 @@ async function lookUpRequest(event) {
     const result = await signAndSubmit(
       () => postJSON(path, { governance_key_id: keyId }),
       { ...governanceSigned(type, payload), chapter: details.chapter_id },
-      (prepared) => `${path}/${encodeURIComponent(prepared.id)}`,
+      { submitPath: (prepared) => `${path}/${encodeURIComponent(prepared.id)}` },
     );
     if (!result) return;
     $("approve-details").replaceChildren(el("p", { className: "muted", textContent: `Approved: ${describeRequest(details)}` }));
@@ -998,7 +1029,7 @@ function personInProject(id, p) {
       const done = await signAndSubmit(
         () => postJSON(path, { governance_key_id: keyId }),
         governanceSigned(revocationType(h.kind), { ...where, authorization_event_id: h.event_id }),
-        (prepared) => `${path}/${encodeURIComponent(prepared.id)}`,
+        { submitPath: (prepared) => `${path}/${encodeURIComponent(prepared.id)}` },
       );
       if (done) await showPerson(id);
     };
@@ -1013,7 +1044,7 @@ function personInProject(id, p) {
     const done = await signAndSubmit(
       () => governed("POST", path, { governance_key_id: keyId, chapter_id: chapterId, ...where }),
       governanceSigned("TaskPrincipalOffboardedV1", { ...where, principal_id: id }),
-      (prepared) => `${path}/${encodeURIComponent(prepared.id)}`,
+      { submitPath: (prepared) => `${path}/${encodeURIComponent(prepared.id)}` },
     );
     if (done) await showPerson(id);
   };
@@ -1147,7 +1178,7 @@ function renderAdministrators() {
         signAndSubmit(
           () => governed("POST", path, { governance_key_id: keyId, reason }),
           governanceSigned("RoleKeyRevoked", { role: "governance", key_id: k.key_id, reason }),
-          (prepared) => `${path}/${encodeURIComponent(prepared.id)}`,
+          { submitPath: (prepared) => `${path}/${encodeURIComponent(prepared.id)}` },
         );
       };
       return el(

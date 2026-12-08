@@ -1,0 +1,693 @@
+{
+  "obligation": "coop_substrate.key_fence",
+  "guards": [
+    {
+      "model": "quint",
+      "conjunct": "bind: free, no other holder binds the key in the chapter"
+    }
+  ],
+  "mutants": [
+    {
+      "id": "N-free",
+      "kind": "conjunct",
+      "target": "formal/quint/obligations/coop_substrate.qnt",
+      "anchor": "not(GUARDED) or free(c, k, h),",
+      "replacement": "not(GUARDED) or true,",
+      "expect": {
+        "killed_by": "quint_verify"
+      },
+      "guard": 0
+    },
+    {
+      "id": "Q1",
+      "kind": "quint",
+      "target": "formal/quint/obligations/coop_substrate.qnt",
+      "anchor": "binds.forall(b => (b.chapter == c and b.key == k) implies b.holder == h)",
+      "replacement": "binds.forall(b => b.key == k implies b.holder == h)",
+      "expect": {
+        "killed_by": "local"
+      }
+    },
+    {
+      "id": "Q3",
+      "kind": "quint",
+      "target": "formal/quint/obligations/coop_substrate.qnt",
+      "anchor": "val obligation = binds.forall(",
+      "replacement": "val obligation = true or binds.forall(",
+      "expect": {
+        "killed_by": "local"
+      }
+    },
+    {
+      "id": "Q5",
+      "kind": "quint",
+      "target": "formal/quint/obligations/coop_substrate.qnt",
+      "anchor": "binds.exists(b => b.chapter == c and b.slot == s),",
+      "replacement": "true,",
+      "expect": {
+        "killed_by": "local"
+      }
+    },
+    {
+      "id": "Q7",
+      "kind": "quint",
+      "target": "formal/quint/obligations/coop_substrate.qnt",
+      "anchor": "binds' = binds.filter(b => not(b.chapter == c and b.key == k and b.slot == \"role\")),",
+      "replacement": "binds' = binds.filter(b => not(b.key == k and b.slot == \"role\")),",
+      "expect": {
+        "killed_by": "local"
+      }
+    },
+    {
+      "id": "Q8",
+      "kind": "quint",
+      "target": "formal/quint/obligations/coop_substrate.qnt",
+      "anchor": "deactivated' = deactivated.union(Set((c, s))),\n    binds' = binds,",
+      "replacement": "deactivated' = deactivated.union(Set((c, s))),\n    binds' = binds.filter(b => not(b.chapter == c and b.slot == s)),",
+      "expect": {
+        "killed_by": "local"
+      }
+    },
+    {
+      "id": "Q9",
+      "kind": "quint",
+      "target": "formal/quint/obligations/coop_substrate.qnt",
+      "anchor": "b.chapter == o.chapter and b.key == o.key and b.slot != o.slot)))",
+      "replacement": "b.chapter == o.chapter and b.key == o.key)))",
+      "expect": {
+        "killed_by": "S2"
+      }
+    },
+    {
+      "id": "Q11",
+      "kind": "quint",
+      "target": "formal/quint/obligations/coop_substrate.qnt",
+      "anchor": "binds' = if (seeded) PRE_FENCE else Set(),",
+      "replacement": "binds' = Set(),",
+      "expect": {
+        "killed_by": "local"
+      }
+    },
+    {
+      "id": "Q-reads-ghost",
+      "kind": "quint",
+      "target": "formal/quint/obligations/coop_substrate.qnt",
+      "anchor": "not(GUARDED) or free(c, k, h),",
+      "replacement": "not(GUARDED) or (free(c, k, h) and revoked.forall(r => r != (c, k))),",
+      "expect": {
+        "killed_by": "local"
+      }
+    },
+    {
+      "id": "Q-control-only",
+      "kind": "quint",
+      "target": "formal/quint/obligations/coop_substrate.qnt",
+      "anchor": "not(GUARDED) or free(c, k, h),",
+      "replacement": "(GUARDED and free(c, k, h)) or (not(GUARDED) and binds.forall(b => b.holder == h)),",
+      "expect": {
+        "killed_by": "local"
+      }
+    },
+    {
+      "id": "Q-control-ghost",
+      "kind": "quint",
+      "target": "formal/quint/obligations/coop_substrate.qnt",
+      "anchor": "not(GUARDED) or free(c, k, h),",
+      "replacement": "(GUARDED and free(c, k, h)) or (not(GUARDED) and revoked.forall(r => r != (c, k))),",
+      "expect": {
+        "killed_by": "local"
+      }
+    },
+    {
+      "id": "Q-alphabet",
+      "kind": "quint",
+      "target": "formal/quint/obligations/coop_substrate.qnt",
+      "anchor": "pure val KEYS = Set(\"k1\", \"k2\")",
+      "replacement": "pure val KEYS = Set(\"k1\", \"k2\", \"k3\")",
+      "expect": {
+        "killed_by": "local"
+      }
+    },
+    {
+      "id": "L2",
+      "kind": "lean",
+      "target": "formal/lean/BizKitKeyFence.lean",
+      "anchor": "  ∀ b ∈ σ.binds, (b.chapter = c ∧ b.key = k) → b.holder = h",
+      "replacement": "  ∀ b ∈ σ.binds, b.key = k → b.holder = h",
+      "expect": {
+        "killed_by": "local"
+      }
+    },
+    {
+      "id": "L3",
+      "kind": "lean",
+      "target": "formal/lean/BizKitKeyFence.lean",
+      "anchor": "  ∀ b ∈ σ.binds, (b.chapter = c ∧ b.key = k) → b.holder = h",
+      "replacement": "  ∀ b ∈ σ.binds, (b.fresh = true ∧ b.chapter = c ∧ b.key = k) → b.holder = h",
+      "expect": {
+        "killed_by": "local"
+      }
+    },
+    {
+      "id": "W-K-witness",
+      "kind": "lean",
+      "target": "formal/lean/BizKitKeyFence.lean",
+      "anchor": "    ∃ σ : KS, K.Reachable true \"role\" σ ∧ KW.OperatorShare \"operator\" σ := by",
+      "replacement": "    ∃ σ : KS, K.Reachable true \"role\" σ := by",
+      "expect": {
+        "killed_by": "S3"
+      }
+    },
+    {
+      "id": "W-K-control",
+      "kind": "lean",
+      "target": "formal/lean/BizKitKeyFence.lean",
+      "anchor": "theorem k_control_violates : ∃ σ : KS, K.Reachable false \"role\" σ ∧ ¬ K.Obligation σ := by",
+      "replacement": "theorem k_control_violates : ∃ σ : KS, K.Reachable false \"role\" σ := by",
+      "expect": {
+        "killed_by": "S3"
+      }
+    },
+    {
+      "id": "L1",
+      "kind": "lean",
+      "target": "formal/lean/BizKitKeyFence.lean",
+      "anchor": "firstRule [(decide (∃ h ∈ R.held σ c k, h.dispatch = true), .deviceDispatch),\n               (decide (R.RoleKey σ c k), .deviceRole),",
+      "replacement": "firstRule [(decide (R.RoleKey σ c k), .deviceRole),\n               (decide (∃ h ∈ R.held σ c k, h.dispatch = true), .deviceDispatch),",
+      "expect": {
+        "killed_by": "kernel"
+      }
+    },
+    {
+      "id": "L4",
+      "kind": "lean",
+      "target": "formal/lean/BizKitKeyFence.lean",
+      "anchor": "    | some k => if OtherSlot σ.r c s k then none else some (.revokeRole c k)",
+      "replacement": "    | some k => some (.revokeRole c k)",
+      "expect": {
+        "killed_by": "kernel"
+      }
+    },
+    {
+      "id": "L5",
+      "kind": "lean",
+      "target": "formal/lean/BizKitKeyFence.lean",
+      "anchor": "  | .dispatcher c _ x => if DispatcherGranted σ.k c x then some .dispatcherKeyAlreadyGranted else none",
+      "replacement": "  | .dispatcher c _ x => none",
+      "expect": {
+        "killed_by": "kernel"
+      }
+    },
+    {
+      "id": "L7",
+      "kind": "lean",
+      "target": "formal/lean/BizKitKeyFence.lean",
+      "anchor": "  match domain σ e with\n  | some d => (.domain d, σ)\n  | none =>\n    match (if g then rrule σ.r e else none) with\n    | some r => (.fence r, σ)\n    | none => if g ∧ kRefuses σ e then (.fence .holderReuse, σ) else (.ok, apply g σ e)",
+      "replacement": "  match (if g then rrule σ.r e else none) with\n  | some r => (.fence r, σ)\n  | none =>\n    match domain σ e with\n    | some d => (.domain d, σ)\n    | none => if g ∧ kRefuses σ e then (.fence .holderReuse, σ) else (.ok, apply g σ e)",
+      "expect": {
+        "killed_by": "kernel"
+      }
+    },
+    {
+      "id": "L8",
+      "kind": "lean",
+      "target": "formal/lean/BizKitKeyFence.lean",
+      "anchor": "  if e.isFrame then (.frame, σ) else\n",
+      "replacement": "  if false then (.frame, σ) else\n",
+      "expect": {
+        "killed_by": "kernel"
+      }
+    },
+    {
+      "id": "OWN-L1",
+      "kind": "lean",
+      "target": "formal/lean/BizKitKeyFence.lean",
+      "anchor": "  | .dispatch c _ _ k _ => some (.bind c k .core .grant)",
+      "replacement": "  | .dispatch c _ _ k _ => none",
+      "expect": {
+        "killed_by": "kernel"
+      }
+    },
+    {
+      "id": "OWN-L3",
+      "kind": "lean",
+      "target": "formal/lean/BizKitKeyFence.lean",
+      "anchor": "| none => if g ∧ kRefuses σ e then",
+      "replacement": "| none => if kRefuses σ e then",
+      "expect": {
+        "killed_by": "kernel"
+      }
+    },
+    {
+      "id": "MY-P1",
+      "kind": "lean",
+      "target": "formal/lean/BizKitKeyFence.lean",
+      "anchor": "    if R.IdUsed σ.r c m i ∧ (c, m, i) ∉ σ.revoked then none else some .deviceNotActive",
+      "replacement": "    if R.IdUsed σ.r c m i then none else some .deviceNotActive",
+      "expect": {
+        "killed_by": "kernel"
+      }
+    },
+    {
+      "id": "L-SCF-holder",
+      "kind": "lean",
+      "target": "formal/lean/BizKitKeyFence.lean",
+      "anchor": "  | .accountant c e a k true => some (.bind c k (.accountant a) (.accountant e a))",
+      "replacement": "  | .accountant c e a k true => some (.bind c k .operator (.accountant e a))",
+      "expect": {
+        "killed_by": "kernel"
+      }
+    },
+    {
+      "id": "L-SCF-off",
+      "kind": "lean",
+      "target": "formal/lean/BizKitKeyFence.lean",
+      "anchor": "  | .accountant c e a _ false =>\n    if K.SlotBound σ.k c (.accountant e a) then some (.deactivate c (.accountant e a)) else none",
+      "replacement": "  | .accountant c e a k false => some (.bind c k (.accountant a) (.accountant e a))",
+      "expect": {
+        "killed_by": "kernel"
+      }
+    },
+    {
+      "id": "L-SCF-none",
+      "kind": "lean",
+      "target": "formal/lean/BizKitKeyFence.lean",
+      "anchor": "  | .accountant c e a k true => some (.bind c k (.accountant a) (.accountant e a))\n  | .accountant c e a _ false =>\n    if K.SlotBound σ.k c (.accountant e a) then some (.deactivate c (.accountant e a)) else none",
+      "replacement": "  | .accountant .. => none",
+      "expect": {
+        "killed_by": "kernel"
+      }
+    },
+    {
+      "id": "E1",
+      "kind": "code",
+      "target": "apps/coop_substrate/lib/coop_substrate/key_fence.ex",
+      "anchor": "def holder(%{type: @operator, payload: %{\"active\" => true}}), do: :procurement_operator",
+      "replacement": "def holder(%{type: @operator, payload: %{\"active\" => true} = p}), do: {:procurement_operator, p[\"cooperative_id\"]}",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "E2",
+      "kind": "code",
+      "target": "apps/coop_substrate/lib/coop_substrate/key_fence.ex",
+      "anchor": "              other != holder,\n",
+      "replacement": "              other != holder and false,\n",
+      "expect": {
+        "killed_by": "VC_T"
+      },
+      "guard": 0
+    },
+    {
+      "id": "E3",
+      "kind": "code",
+      "target": "apps/coop_substrate/lib/coop_substrate/key_fence.ex",
+      "anchor": "def holder(%{type: @route, payload: %{\"active\" => true} = p}),",
+      "replacement": "def holder(%{type: @route, payload: p}),",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "E4",
+      "kind": "code",
+      "target": "apps/restaurant_core/lib/restaurant_core/admission.ex",
+      "anchor": "%{pubkey: ^pubkey}} <- gate.restaurant.grants,",
+      "replacement": "%{pubkey: ^pubkey} = grant} <- gate.restaurant.grants,\n          not Map.get(grant, :revoked, false),",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "E5",
+      "kind": "code",
+      "target": "apps/restaurant_core/lib/restaurant_core/admission.ex",
+      "anchor": "def role_key_conflicts(gate, chapter, pubkey), do: conflicts(gate, chapter, :role, pubkey)",
+      "replacement": "def role_key_conflicts(_gate, _chapter, _pubkey), do: []",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "E6",
+      "kind": "code",
+      "target": "apps/restaurant_core/lib/restaurant_core/admission.ex",
+      "anchor": "    :device_dispatch_key_reuse,\n    :device_role_key_reuse,\n",
+      "replacement": "    :device_role_key_reuse,\n    :device_dispatch_key_reuse,\n",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "E7",
+      "kind": "code",
+      "target": "apps/coop_substrate/lib/coop_substrate/projections/membership.ex",
+      "anchor": "      Map.delete(keys, p[\"key_id\"])\n",
+      "replacement": "      keys\n",
+      "expect": {
+        "killed_by": "ST"
+      }
+    },
+    {
+      "id": "E8",
+      "kind": "code",
+      "target": "apps/restaurant_core/lib/restaurant_core/admission.ex",
+      "anchor": "for {{^chapter, merchant, key_id}, %{pubkey: ^pubkey}} <- gate.restaurant.grants,",
+      "replacement": "for {{_chapter, merchant, key_id}, %{pubkey: ^pubkey}} <- gate.restaurant.grants,",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "E9",
+      "kind": "code",
+      "target": "apps/restaurant_core/lib/restaurant_core/admission.ex",
+      "anchor": "    do: :dispatch_cross_tenant_key_reuse\n",
+      "replacement": "    do: nil\n",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "E10",
+      "kind": "code",
+      "target": "apps/coop_substrate/lib/coop_substrate/key_fence.ex",
+      "anchor": "    restaurant ++ dispatchers ++ procurement",
+      "replacement": "    _ = dispatchers\n    restaurant ++ procurement",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "E11",
+      "kind": "code",
+      "target": "apps/coop_substrate/lib/coop_substrate/key_fence.ex",
+      "anchor": "        own(env, gate) ++\n          for {other, held} <- holdings(gate, env.chapter_id, env.payload[\"pubkey\"]),\n              other != holder,\n              do: {:holder_key_reuse, held}",
+      "replacement": "        (for {other, held} <- holdings(gate, env.chapter_id, env.payload[\"pubkey\"]),\n             other != holder,\n             do: {:holder_key_reuse, held}) ++ own(env, gate)",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "E12",
+      "kind": "code",
+      "target": "apps/coop_substrate/lib/coop_substrate/procurement.ex",
+      "anchor": "    Enum.sort_by(events, & &1.global_seq)",
+      "replacement": "    events\n    |> Enum.group_by(&{&1.type, &1.payload[\"cooperative_id\"], &1.payload[\"operator_id\"]})\n    |> Enum.map(fn {_slot, versions} -> Enum.max_by(versions, & &1.payload[\"expected_version\"]) end)",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "X1",
+      "kind": "code",
+      "target": "apps/coop_substrate/lib/coop_substrate/protocol/validity.ex",
+      "anchor": "         do: KeyFence.check(env, gate)",
+      "replacement": "         :ok <- KeyFence.check(env, gate),\n         do: if(env.type == \"RestaurantDispatchGrantedV1\" and env.payload[\"merchant_id\"] == \"m2\",\n               do: {:error, :restaurant_dispatch_refused},\n               else: :ok)",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "X2",
+      "kind": "code",
+      "target": "apps/coop_substrate/lib/coop_substrate/protocol/validity.ex",
+      "anchor": "      Map.has_key?(declared, p[\"key_id\"]) ->\n        {:error, {:role_key_already_declared, p[\"role\"], p[\"key_id\"]}}\n",
+      "replacement": "      false ->\n        {:error, {:role_key_already_declared, p[\"role\"], p[\"key_id\"]}}\n",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "X3",
+      "kind": "code",
+      "target": "apps/coop_substrate/lib/coop_substrate/key_fence.ex",
+      "anchor": "def holder(%{type: @operator, payload: %{\"active\" => true}}), do: :procurement_operator",
+      "replacement": "def holder(%{type: @operator, payload: %{\"active\" => true} = p}), do: {:procurement_operator, p[\"operator_id\"]}",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "X4",
+      "kind": "code",
+      "target": "apps/coop_substrate/lib/coop_substrate/key_fence.ex",
+      "anchor": "              other != holder,\n",
+      "replacement": "              other != holder and not match?({{:dispatcher, t, _}, {:dispatcher, t, _}}, {other, holder}),\n",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "K4",
+      "kind": "code",
+      "target": "apps/coop_substrate/lib/coop_substrate/protocol/validity.ex",
+      "anchor": "         :ok <- type_check(env, gate),\n         do: KeyFence.check(env, gate)",
+      "replacement": "         :ok <- KeyFence.check(env, gate),\n         do: type_check(env, gate)",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "K6",
+      "kind": "code",
+      "target": "apps/dispatch_core/lib/dispatch_core/admission.ex",
+      "anchor": "for {{^chapter, tenant, key_id}, %{pubkey: ^pubkey}} <- state.dispatchers,",
+      "replacement": "for {{_chapter, tenant, key_id}, %{pubkey: ^pubkey}} <- state.dispatchers,",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "MY-refusal-merchant",
+      "kind": "code",
+      "target": "apps/restaurant_core/lib/restaurant_core/admission.ex",
+      "anchor": "def refusal(:merchant_key_reuse), do: :restaurant_key_already_granted",
+      "replacement": "def refusal(:merchant_key_reuse), do: :key_not_separate",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "MY-refusal-holder",
+      "kind": "code",
+      "target": "apps/coop_substrate/lib/coop_substrate/key_fence.ex",
+      "anchor": "def refusal(:holder_key_reuse), do: :key_not_separate",
+      "replacement": "def refusal(:holder_key_reuse), do: :restaurant_key_already_granted",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "E-SCF-1",
+      "kind": "code",
+      "target": "apps/coop_substrate/lib/coop_substrate/key_fence.ex",
+      "anchor": "  def holder(%{type: @accountant, payload: %{\"active\" => true} = p}),\n    do: {:scf_accountant, p[\"accountant_id\"]}\n",
+      "replacement": "  def holder(%{type: @accountant, payload: %{\"active\" => true}}),\n    do: :scf_accountant\n",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "E-SCF-2",
+      "kind": "code",
+      "target": "apps/coop_substrate/lib/coop_substrate/key_fence.ex",
+      "anchor": "    do: {:scf_accountant, p[\"accountant_id\"]}\n",
+      "replacement": "    do: {:scf_accountant, p[\"entity_id\"], p[\"accountant_id\"]}\n",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "E-SCF-3",
+      "kind": "code",
+      "target": "apps/coop_substrate/lib/coop_substrate/key_fence.ex",
+      "anchor": "  def holder(%{type: @accountant, payload: %{\"active\" => true} = p}),\n",
+      "replacement": "  def holder(%{type: @accountant, payload: p}),\n",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "E-SCF-4",
+      "kind": "code",
+      "target": "apps/coop_substrate/lib/coop_substrate/key_fence.ex",
+      "anchor": "    restaurant ++ dispatchers ++ procurement ++ accountants\n",
+      "replacement": "    _ = accountants\n    restaurant ++ dispatchers ++ procurement\n",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "E-SCF-5",
+      "kind": "code",
+      "target": "apps/coop_substrate/lib/coop_substrate/scf.ex",
+      "anchor": "        if p[\"active\"],\n          do: update_in(s.keys",
+      "replacement": "        if is_boolean(p[\"active\"]),\n          do: update_in(s.keys",
+      "expect": {
+        "killed_by": "ST"
+      }
+    },
+    {
+      "id": "E-SCF-6",
+      "kind": "code",
+      "target": "apps/coop_substrate/lib/coop_substrate/scf.ex",
+      "anchor": "  def key_events(state, chapter, pubkey), do: Map.get(state.keys, {chapter, pubkey}, [])\n",
+      "replacement": "  def key_events(state, chapter, pubkey) do\n    for {{^chapter, entity, accountant}, %{active: true, pubkey: ^pubkey}} <- state.grants,\n        do: %{\n          type: @grant,\n          payload: %{\"active\" => true, \"entity_id\" => entity, \"accountant_id\" => accountant}\n        }\n  end\n",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "E-SCF-7",
+      "kind": "code",
+      "target": "apps/coop_substrate/lib/coop_substrate/scf.ex",
+      "anchor": "  def key_events(state, chapter, pubkey), do: Map.get(state.keys, {chapter, pubkey}, [])\n",
+      "replacement": "  def key_events(state, _chapter, pubkey),\n    do: for({{_, ^pubkey}, envs} <- state.keys, env <- envs, do: env)\n",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "A1",
+      "kind": "adapter",
+      "target": "apps/coop_substrate/test/formal/key_fence_vectors_test.exs",
+      "anchor": "    revoked = if Map.get(grant, :revoked, false), do: [[\"x\", \"revoked\", c, m, i]], else: []\n",
+      "replacement": "    revoked = []\n",
+      "expect": {
+        "killed_by": "ST"
+      }
+    },
+    {
+      "id": "A2",
+      "kind": "adapter",
+      "target": "apps/coop_substrate/test/formal/key_fence_vectors_test.exs",
+      "anchor": "        \"device_id\" => \"device-#{m}-#{i}\",\n        \"key_id\" => i,\n",
+      "replacement": "        \"device_id\" => \"device-#{m}-#{i}\",\n        \"key_id\" => \"i1\",\n",
+      "expect": {
+        "killed_by": "SEC"
+      }
+    },
+    {
+      "id": "A3",
+      "kind": "adapter",
+      "target": "apps/coop_substrate/test/formal/key_fence_vectors_test.exs",
+      "anchor": "[\"dispatch\", tenant(grant.tenant)]",
+      "replacement": "[\"dispatch\", %{\"t1\" => \"t2\", \"t2\" => \"t1\"}[tenant(grant.tenant)]]",
+      "expect": {
+        "killed_by": "ST"
+      }
+    },
+    {
+      "id": "A4",
+      "kind": "adapter",
+      "target": "apps/coop_substrate/test/formal/key_fence_vectors_test.exs",
+      "anchor": "  def rho({:error, {reason, _role, _key_id}}, _env, _gate) when is_atom(reason),\n    do: [\"domain\", Atom.to_string(reason)]",
+      "replacement": "  def rho({:error, {reason, _role, _key_id}}, _env, _gate) when is_atom(reason),\n    do: if(reason == :unknown_role_key, do: [\"fence\", \"holder_key_reuse\"], else: [\"domain\", Atom.to_string(reason)])",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "A5",
+      "kind": "adapter",
+      "target": "apps/coop_substrate/test/formal/key_fence_vectors_test.exs",
+      "anchor": "    c = chapter_atom(ch)\n",
+      "replacement": "    c = if(ch, do: \"a\")\n",
+      "expect": {
+        "killed_by": "SEC"
+      }
+    },
+    {
+      "id": "A6",
+      "kind": "adapter",
+      "target": "apps/coop_substrate/test/formal/key_fence_vectors_test.exs",
+      "anchor": "      {:error, :restaurant_key_already_granted} -> [\"domain\", \"grant_key_id_used\"]",
+      "replacement": "      {:error, :restaurant_key_already_granted} -> fence(result, env, gate)",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "A7",
+      "kind": "adapter",
+      "target": "apps/coop_substrate/test/formal/key_fence_vectors_test.exs",
+      "anchor": "        \"key_id\" => \"slot-\" <> s,\n        \"pubkey\" => pubkey(ctx, k)",
+      "replacement": "        \"key_id\" => \"slot-\" <> k,\n        \"pubkey\" => pubkey(ctx, k)",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "A8",
+      "kind": "adapter",
+      "target": "apps/coop_substrate/test/formal/key_fence_vectors_test.exs",
+      "anchor": "    merchant_key_reuse: :restaurant_key_already_granted,\n",
+      "replacement": "    merchant_key_reuse: :key_not_separate,\n",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "OWN-frame-refused",
+      "kind": "adapter",
+      "target": "apps/coop_substrate/test/formal/key_fence_vectors_test.exs",
+      "anchor": "      \"expected_revision\" => if(menu, do: menu.revision, else: 0),\n",
+      "replacement": "      \"expected_revision\" => if(menu, do: menu.revision, else: 0) + 99,\n",
+      "expect": {
+        "killed_by": "FR"
+      }
+    },
+    {
+      "id": "A-SCF-1",
+      "kind": "adapter",
+      "target": "apps/coop_substrate/test/formal/key_fence_vectors_test.exs",
+      "anchor": "    MapSet.new(roles ++ grants ++ dispatchers ++ claims ++ accountants)\n",
+      "replacement": "    _ = accountants\n    MapSet.new(roles ++ grants ++ dispatchers ++ claims)\n",
+      "expect": {
+        "killed_by": "ST"
+      }
+    },
+    {
+      "id": "A-SCF-2",
+      "kind": "adapter",
+      "target": "apps/coop_substrate/test/formal/key_fence_vectors_test.exs",
+      "anchor": "      \"expected_version\" => version(row)\n",
+      "replacement": "      \"expected_version\" => version(row) * 0\n",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "A-SCF-3",
+      "kind": "adapter",
+      "target": "apps/coop_substrate/test/formal/key_fence_vectors_test.exs",
+      "anchor": "        [\"accountant\", c, p[\"entity_id\"], p[\"accountant_id\"], key.(), on(p[\"active\"])]\n",
+      "replacement": "        [\"accountant\", c, p[\"accountant_id\"], p[\"entity_id\"], key.(), on(p[\"active\"])]\n",
+      "expect": {
+        "killed_by": "SEC"
+      }
+    },
+    {
+      "id": "A-SCF-5",
+      "kind": "adapter",
+      "target": "apps/coop_substrate/test/formal/key_fence_vectors_test.exs",
+      "anchor": "  @entities ~w(e1 e2)\n",
+      "replacement": "  @entities ~w(e1)\n",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "A-SCF-6",
+      "kind": "adapter",
+      "target": "apps/coop_substrate/test/formal/key_fence_vectors_test.exs",
+      "anchor": "      for {{ch, pubkey}, envs} <- Scf.state(gate).keys,\n          %{payload: %{\"entity_id\" => e, \"accountant_id\" => a}} <- envs,\n          do: [\"k\", chapter_atom(ch), key(ctx, pubkey), \"accountant\", a, \"accountant\", e, a]\n",
+      "replacement": "      for {{ch, e, a}, %{active: true, pubkey: pubkey}} <- Scf.state(gate).grants,\n          do: [\"k\", chapter_atom(ch), key(ctx, pubkey), \"accountant\", a, \"accountant\", e, a]\n",
+      "expect": {
+        "killed_by": "ST"
+      }
+    }
+  ]
+}

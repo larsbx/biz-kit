@@ -63,6 +63,8 @@ defmodule ProofBankCore.Portfolio do
     # Registered without review by owner decision (2026-11-08).
     {"procurement_host", :hosted, :conformance,
      "A command must be re-signed only after an explicit pre-append clock refusal, and never after an outcome that may have committed."},
+    {"research_core", :capability, :conformance,
+     "A signed sponsor or operator intent must not substitute for exact narrator and community authorization to release testimony."},
     {"restaurant_core", :capability, :conformance,
      "A restaurant event must be admitted only when signed by a device a governance grant authorized for that action."},
     {"restaurant_host", :hosted, :conformance,
@@ -73,6 +75,9 @@ defmodule ProofBankCore.Portfolio do
      "Curriculum source revisions must be pinned and staff task completion must not imply learner attainment."},
     {"scf_core", :capability, :conformance,
      "Accepted SCF postings must preserve debit-credit equality and closed-period entries, including during retries and reversals."},
+    # Registered without review by owner decision (2026-12-04).
+    {"scf_host", :hosted, :conformance,
+     "Every write must be a command signed under the accountant's grant, and a retry with the same command_id must return the original receipt without a second append."},
     {"spruce_goose", :hosted, :manual,
      "Existing orchestration commands must not create a second writer during signed-ledger migration."},
     # Registered without review by owner decision (2026-11-09).

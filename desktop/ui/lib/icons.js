@@ -14,6 +14,7 @@ const PATHS = {
     "M5.5 21a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18.5 21a2 2 0 1 0 0-4 2 2 0 0 0 0 4z",
   ],
   procurement: ["M3 7l2 14h14l2-14zM8 7V6a4 4 0 0 1 8 0v1", "M9 14l2 2 4-4"],
+  orders: ["M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z", "M9 8h6M9 12h6M9 16h3"],
   operations: ["M3 4h18v4H3zM3 10h18v4H3zM3 16h11v4H3z", "M17 18l2 2 3-4"],
   settings: ["M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3", "M1 14h6M9 8h6M17 16h6"],
   layout: ["M4 3h16a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z", "M12 3v18M12 12h9"],

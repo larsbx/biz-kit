@@ -89,29 +89,35 @@ async function signIn(browser, subject) {
       await shown.waitFor({ state: "hidden" });
     };
 
+    // An operator's or reviewer's act is signed on the click, with no dialog:
+    // wait until the ledger records it, then check what the page signed.
+    const signed = async (p, act, ...expected) => {
+      const status = p.locator("#status");
+      const before = await status.getAttribute("data-seq");
+      await act();
+      await p.waitForFunction((b) => {
+        const seq = document.getElementById("status").dataset.seq;
+        return seq !== undefined && seq !== b;
+      }, before).catch(async () => { throw new Error(`not recorded: ${await status.textContent()}`); });
+      if (await p.locator("#confirm").isVisible()) throw new Error("an operator act asked for a signature");
+      const body = await status.getAttribute("data-signed");
+      if (!expected.every((t) => body.includes(t))) throw new Error(`unexpected command: ${body}`);
+    };
+
     // Reloading keeps the device key (IndexedDB) and finds it enrolled.
     await page.reload();
     await page.getByText("This device can decide for you").waitFor();
 
     const card = (text) => page.locator("#pending .card").filter({ hasText: text });
-    await card("Reschedule").getByRole("button", { name: "Accept" }).click();
     const dialog = page.locator("#confirm");
-    await dialog.waitFor({ state: "visible" });
-    const body = await page.locator("#confirm-body").textContent();
-    if (!body.includes("TaskTimingRevisedV1")) throw new Error(`unexpected command: ${body}`);
-    await page.getByRole("button", { name: "Sign and send" }).click();
+    await signed(page, () => card("Reschedule").getByRole("button", { name: "Accept" }).click(), "TaskTimingRevisedV1");
     await card("Reschedule").waitFor({ state: "detached" });
 
     // Edit the create suggestion's title, then accept it as edited.
     await card("Create").getByRole("button", { name: "Edit…" }).click();
     await page.locator("#amend").waitFor({ state: "visible" });
     await page.getByLabel("Title").fill("Write up the audit");
-    await page.getByRole("button", { name: "Review and sign" }).click();
-    await dialog.waitFor({ state: "visible" });
-    const amended = await page.locator("#confirm-body").textContent();
-    if (!amended.includes("TaskCreatedV1") || !amended.includes("Write up the audit"))
-      throw new Error(`unexpected command: ${amended}`);
-    await page.getByRole("button", { name: "Sign and send" }).click();
+    await signed(page, () => page.getByRole("button", { name: "Accept as edited" }).click(), "TaskCreatedV1", "Write up the audit");
 
     await page.locator("#status").filter({ hasText: "Recorded on the ledger" }).waitFor();
     await page.getByText("None.").first().waitFor();
@@ -120,24 +126,12 @@ async function signIn(browser, subject) {
     // Call off the rescheduled task, with a reason (docs/architecture/2026-10-19-cancel-reopen.md).
     const other = page.locator("#tasks .card").filter({ hasText: "Task task-1" });
     page.once("dialog", (prompt) => prompt.accept("No longer needed"));
-    await other.getByRole("button", { name: "Cancel…" }).click();
-    await dialog.waitFor({ state: "visible" });
-    const cancelling = await page.locator("#confirm-body").textContent();
-    if (!cancelling.includes("TaskCancelledV1") || !cancelling.includes("No longer needed"))
-      throw new Error(`unexpected command: ${cancelling}`);
-    await page.getByRole("button", { name: "Sign and send" }).click();
+    await signed(page, () => other.getByRole("button", { name: "Cancel…" }).click(), "TaskCancelledV1", "No longer needed");
     await other.getByText("Cancelled by").waitFor();
 
     // Lifecycle: each step is a button on the task, signed like a decision.
     const task = page.locator("#tasks .card").filter({ hasText: "Write up the audit" });
-    const sign = async (type, button) => {
-      await task.getByRole("button", { name: button }).click();
-      await dialog.waitFor({ state: "visible" });
-      const command = await page.locator("#confirm-body").textContent();
-      if (!command.includes(type)) throw new Error(`unexpected command: ${command}`);
-      await page.getByRole("button", { name: "Sign and send" }).click();
-      await dialog.waitFor({ state: "hidden" });
-    };
+    const sign = (type, button) => signed(page, () => task.getByRole("button", { name: button }).click(), type);
     await sign("TaskProposedV1", "Propose");
     await task.getByText("Waiting for a Definition of Done").waitFor();
     say({ proposed: true });
@@ -145,20 +139,15 @@ async function signIn(browser, subject) {
     // Governance defines what the task needs. This device stores the SOP and
     // the input from files, refusing a file that is not the one named.
     if ((await next()) !== "go") throw new Error("expected go");
-    const upload = async (text, signs = true) => {
+    const choose = async (text) => {
       const [chooser] = await Promise.all([
         page.waitForEvent("filechooser"),
         task.getByRole("button", { name: "Upload…" }).click(),
       ]);
       await chooser.setFiles({ name: "file.txt", mimeType: "text/plain", buffer: Buffer.from(text) });
-      if (!signs) return;
-      await dialog.waitFor({ state: "visible" });
-      const command = await page.locator("#confirm-body").textContent();
-      if (!command.includes("ArtifactCustodyRecordedV1")) throw new Error(`unexpected command: ${command}`);
-      await page.getByRole("button", { name: "Sign and send" }).click();
-      await dialog.waitFor({ state: "hidden" });
     };
-    await upload("Not the SOP", false);
+    const upload = (text) => signed(page, () => choose(text), "ArtifactCustodyRecordedV1");
+    await choose("Not the SOP");
     await page.locator("#status").filter({ hasText: "not the file this task names" }).waitFor();
     await upload(`SOP for ${chapter}`);
     await sign("TaskSOPAcknowledgedV1", "Acknowledge the SOP");
@@ -170,38 +159,38 @@ async function signIn(browser, subject) {
 
     // Start, then submit a file as evidence for the one criterion: its
     // custody, then the submission citing it, each signed.
-    const confirm = async (type) => {
-      await dialog.waitFor({ state: "visible" });
-      const command = await page.locator("#confirm-body").textContent();
-      if (!command.includes(type)) throw new Error(`unexpected command: ${command}`);
-      await page.getByRole("button", { name: "Sign and send" }).click();
-      await dialog.waitFor({ state: "hidden" });
-    };
     await sign("TaskStartedV1", "Start");
     const chooseEvidence = async (bytes = Buffer.from(`Report for ${chapter}`)) => {
       await task.getByRole("button", { name: "Submit evidence…" }).click();
       await page.locator("#evidence-fields input[type=file]").setInputFiles({
         name: "report.txt", mimeType: "text/plain", buffer: bytes,
       });
-      await page.getByRole("button", { name: "Store and sign" }).click();
+      await page.getByRole("button", { name: "Store and submit" }).click();
     };
-    const cancelSubmission = async () => {
-      await dialog.waitFor({ state: "visible" });
-      if (!(await page.locator("#confirm-body").textContent()).includes("TaskEvidenceSubmittedV2")) {
-        throw new Error("receipt reuse tried to sign new custody");
-      }
-      await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
-      await dialog.waitFor({ state: "hidden" });
+    // The ledger refuses the next submission, so its custody receipt is left
+    // unspent for the next attempt.
+    const refuseSubmission = async () => {
+      const handler = async (route) => {
+        if (!route.request().postData()?.includes('"submit_evidence"')) return route.fallback();
+        await route.fulfill({ status: 409, contentType: "application/json", body: JSON.stringify({ error: "refused_by_ledger" }) });
+        await page.unroute("**/commands", handler);
+      };
+      await page.route("**/commands", handler);
     };
+    const refused = () => page.locator("#status").filter({ hasText: "Not recorded: refused by ledger" }).waitFor();
     let uploads = 0;
     page.on("request", (r) => { if (r.method() === "POST" && r.url().includes("/artifacts")) uploads++; });
+    await refuseSubmission();
+    await signed(page, chooseEvidence, "ArtifactCustodyRecordedV1");
+    await refused();
+    // A healthy signed receipt is checked and reused without uploading or
+    // signing custody again.
+    const custody = await page.locator("#status").getAttribute("data-seq");
+    await refuseSubmission();
     await chooseEvidence();
-    await confirm("ArtifactCustodyRecordedV1");
-    await cancelSubmission();
-    // A healthy signed receipt is checked and reused without uploading again.
-    await chooseEvidence();
-    await cancelSubmission();
+    await refused();
     if (uploads !== 1) throw new Error("healthy receipt did not skip the duplicate upload");
+    if ((await page.locator("#status").getAttribute("data-seq")) !== custody) throw new Error("receipt reuse signed new custody");
 
     // The Elixir fixture fills this person's quota and erases the report,
     // keeping the signed receipt. No timing sleeps or production test route.
@@ -221,8 +210,7 @@ async function signIn(browser, subject) {
     await chooseEvidence();
     await page.locator("#status").filter({ hasText: "Not stored: refused by ledger" }).waitFor();
     if (await dialog.isVisible()) throw new Error("failed restoration prompted for a signature");
-    await chooseEvidence();
-    await confirm("TaskEvidenceSubmittedV2");
+    await signed(page, chooseEvidence, "TaskEvidenceSubmittedV2");
     if (uploads !== 4) throw new Error(`expected original, refused and two repair uploads; got ${uploads}`);
     await task.getByText("Waiting for a review of the evidence").waitFor();
 
@@ -260,13 +248,7 @@ async function signIn(browser, subject) {
     const file = await reviewer.request.get(new URL(await download.getAttribute("href"), base).href);
     if ((await file.text()) !== `Report for ${chapter}`) throw new Error("the evidence is not the file submitted");
     reviewer.once("dialog", (prompt) => prompt.accept("Complete and clear"));
-    await submission.getByRole("button", { name: "Accept" }).click();
-    const reviewed = reviewer.locator("#confirm");
-    await reviewed.waitFor({ state: "visible" });
-    const verdict = await reviewer.locator("#confirm-body").textContent();
-    if (!verdict.includes("TaskDoDReviewedV1") || !verdict.includes("Complete and clear"))
-      throw new Error(`unexpected command: ${verdict}`);
-    await reviewer.getByRole("button", { name: "Sign and send" }).click();
+    await signed(reviewer, () => submission.getByRole("button", { name: "Accept" }).click(), "TaskDoDReviewedV1", "Complete and clear");
     await reviewer.locator("#reviews").getByText("None.").waitFor();
 
     // The person completes the task, citing that review.
@@ -334,23 +316,14 @@ async function signIn(browser, subject) {
     const workflow = page.locator("#workflows .card").filter({ hasText: "Release" });
     await workflow.getByText("Ship it (after build)").waitFor();
     page.once("dialog", (prompt) => prompt.accept("r1"));
-    await workflow.getByRole("button", { name: "Run…" }).click();
-    await dialog.waitFor({ state: "visible" });
-    const run = await page.locator("#confirm-body").textContent();
-    if (!["TaskWorkflowInstantiatedV1", "r1-build", "r1-ship"].every((t) => run.includes(t)))
-      throw new Error(`unexpected run: ${run}`);
-    await page.getByRole("button", { name: "Sign and send" }).click();
-    await dialog.waitFor({ state: "hidden" });
+    await signed(page, () => workflow.getByRole("button", { name: "Run…" }).click(), "TaskWorkflowInstantiatedV1", "r1-build", "r1-ship");
     await page.locator("#tasks .card").filter({ hasText: "Ship it" }).getByText("From workflow Release, step ship").waitFor(live);
 
     // The person proposes the run's first step; the administrator defines
     // readiness for the run in one batch, giving the SOP's digest
     // (docs/architecture/2026-10-20-run-readiness.md).
     const build = page.locator("#tasks .card").filter({ hasText: "Build the release" });
-    await build.getByRole("button", { name: "Propose" }).click();
-    await dialog.waitFor({ state: "visible" });
-    await page.getByRole("button", { name: "Sign and send" }).click();
-    await dialog.waitFor({ state: "hidden" });
+    await signed(page, () => build.getByRole("button", { name: "Propose" }).click(), "TaskProposedV1", "r1-build");
     await build.getByText("Waiting for a readiness definition").waitFor(live);
 
     const adminRun = admin.locator("#workflows .run").filter({ hasText: "Run r1: 0 of 2 completed" });
@@ -371,36 +344,23 @@ async function signIn(browser, subject) {
 
     // A todo on the run's first step, added and then done from this device
     // (docs/architecture/2026-10-20-sprucegoose-salvage.md).
-    const onBuild = async (...expected) => {
-      await dialog.waitFor({ state: "visible" });
-      const command = await page.locator("#confirm-body").textContent();
-      if (!expected.every((t) => command.includes(t))) throw new Error(`unexpected command: ${command}`);
-      await page.getByRole("button", { name: "Sign and send" }).click();
-      await dialog.waitFor({ state: "hidden" });
-    };
     page.once("dialog", (prompt) => prompt.accept("Tag the release"));
-    await build.getByRole("button", { name: "Add todo…" }).click();
-    await onBuild("TaskTodoAddedV1", "tag-the-release");
-    await build.locator("li").filter({ hasText: "Tag the release" }).getByRole("button", { name: "Done" }).click(live);
+    await signed(page, () => build.getByRole("button", { name: "Add todo…" }).click(), "TaskTodoAddedV1", "tag-the-release");
     // The version shown is the one signed: a revision since would be refused.
-    await onBuild("TaskTodoCompletedV1", "tag-the-release", '"expected_todo_version": 1');
+    await signed(page, () => build.locator("li").filter({ hasText: "Tag the release" }).getByRole("button", { name: "Done" }).click(live),
+      "TaskTodoCompletedV1", "tag-the-release", '"expected_todo_version": 1');
     await build.getByText("Tag the release (completed)").waitFor(live);
 
     // The administrator gives up this browser's key from its own device list
     // (docs/architecture/2026-10-19-own-devices.md).
     admin.once("dialog", (question) => question.accept());
-    await admin.locator("#devices").getByRole("button", { name: "Revoke this device" }).click();
-    await signOn(admin, "RoleKeyRevoked");
+    await signed(admin, () => admin.locator("#devices").getByRole("button", { name: "Revoke this device" }).click(), "RoleKeyRevoked");
     await admin.locator("#admin-section").waitFor({ state: "hidden" });
 
-    // Retire this device: confirm, check the signed command, and the page
-    // no longer counts it as enrolled.
-    page.once("dialog", (dialog) => dialog.accept());
-    await page.getByRole("button", { name: "Revoke this device" }).click();
-    await dialog.waitFor({ state: "visible" });
-    const revocation = await page.locator("#confirm-body").textContent();
-    if (!revocation.includes("TaskDeviceRevokedV1")) throw new Error(`unexpected command: ${revocation}`);
-    await page.getByRole("button", { name: "Sign and send" }).click();
+    // Retire this device: answer its question, check the signed command, and
+    // the page no longer counts it as enrolled.
+    page.once("dialog", (question) => question.accept());
+    await signed(page, () => page.getByRole("button", { name: "Revoke this device" }).click(), "TaskDeviceRevokedV1");
     await page.getByText("This device cannot decide yet").waitFor();
 
     say({ done: accepted });

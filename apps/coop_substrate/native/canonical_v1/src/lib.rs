@@ -127,6 +127,7 @@ fn do_encode(term: Term) -> Result<Vec<u8>, EncodeError> {
 }
 
 fn bytes_to_binary<'a>(env: Env<'a>, bytes: &[u8]) -> Binary<'a> {
+    // rustler 0.39: allocation is infallible (it aborts like the VM on OOM).
     Binary::from_owned(OwnedBinary::from_slice(bytes), env)
 }
 

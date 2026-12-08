@@ -1,4 +1,5 @@
-import { workViews } from "./operations-tiles.js";
+import { workViews, operationsTiles } from "./operations-tiles.js";
+import { connect, share, effectiveWorkspace } from "./assistant-host.js";
 import {
   SnapshotState,
   taskRows,
@@ -8,8 +9,10 @@ import {
   projectLink,
   timingLabel,
   workflowRows,
+  metricMembers,
 } from "./operations-view.js";
 import { KnowledgeSuggestions, projectKnowledgeLink } from "./project-knowledge.js";
+import { taskDetail, workflowSteps, toggle } from "./drilldown.js";
 
 const $ = (id) => document.getElementById(id);
 const state = new SnapshotState();
@@ -78,6 +81,149 @@ function el(tag, attrs = {}, ...children) {
   return node;
 }
 
+// -- click to expand (drilldown.js) ----------------------------------------
+// Which numbers, tasks and workflows are open. Kept across the 15-second
+// refresh, which rebuilds the cards; focus returns to the toggle used.
+let expanded = new Set();
+let chatAt = null; // where the chat is open: { place, key } (placeChat)
+let refocus = null;
+
+function flip(key) {
+  expanded = toggle(expanded, key);
+  if (chatAt?.key === key && !expanded.has(key)) chatAt = null; // collapsing the task docks its chat
+  refocus = key;
+  render();
+}
+
+// A chevron; `label` is its accessible name. Rows pass their visible text.
+function toggleButton(key, label, className = "drill-toggle", text = "") {
+  const button = el("button", { type: "button", className, textContent: text, title: label });
+  if (!text) button.setAttribute("aria-label", label);
+  button.dataset.toggle = key;
+  button.setAttribute("aria-expanded", String(expanded.has(key)));
+  button.addEventListener("click", () => flip(key));
+  return button;
+}
+
+// The chat opens in the panel it is asked from: one conversation, moved
+// under the task that asked (`chatAt`), until it is docked back in its tile
+// or that task is collapsed.
+// Held directly: a re-render detaches it, and lookup by id would then miss it.
+const chatRootNode = $("assistant-root");
+const chatRoot = () => chatRootNode;
+
+function askAssistant(text, place, key) {
+  chatAt = { place, key };
+  render();
+  // A panel too short for the chat is zoomed to fill the page (Esc restores).
+  const slot = chatRoot().closest("[data-chat-slot]");
+  const panel = slot?.closest(".section-tile-body");
+  if (panel && panel.clientHeight < slot.offsetHeight + 80) operationsTiles.zoom(panelOf(place));
+  slot?.scrollIntoView({ block: "nearest" });
+  chatRoot().dispatchEvent(new CustomEvent("bizkit:assistant-ask", { detail: { text } }));
+}
+
+const panelOf = (place) => (place.startsWith("metric-") ? place.slice("metric-".length) : place);
+
+function dockChat() {
+  chatAt = null;
+  operationsTiles.zoom(null);
+  render();
+  operationsTiles.open("assistant");
+}
+
+function chatSlot() {
+  const close = el("button", { type: "button", className: "drill-toggle chat-dock", title: "Back to the Assistant tile" });
+  close.setAttribute("aria-label", "Back to the Assistant tile");
+  close.addEventListener("click", dockChat);
+  const slot = el("div", { className: "inline-chat" }, el("div", { className: "inline-chat-bar" }, el("span", { textContent: "Assistant" }), close));
+  slot.dataset.chatSlot = "";
+  return slot;
+}
+
+// Moves the chat's root node (React keeps its state) and keeps the caret
+// where it was, so the 15-second refresh never interrupts typing.
+function placeChat() {
+  const root = chatRoot();
+  // Without its slot (a refresh in flight, a filter hiding the task) the chat
+  // waits in its tile and returns when the slot does.
+  const slot = chatAt && document.querySelector("[data-chat-slot]");
+  const home = slot ?? $("assistant-panel");
+  $("assistant-away").hidden = !slot;
+  if (root.parentElement === home) return;
+  const active = root.contains(document.activeElement) ? document.activeElement : null;
+  const range = active && "selectionStart" in active ? [active.selectionStart, active.selectionEnd] : null;
+  home.append(root);
+  if (active) {
+    active.focus({ preventScroll: true });
+    if (range) active.setSelectionRange(...range);
+  }
+}
+
+// In a list, a task also gets its due and "Open"; a card shows both already.
+function detailNode(row, timeZone, { inList = false, place } = {}) {
+  const d = taskDetail(row, {
+    timingLabel: inList ? (r) => timingLabel(r, timeZone) : null,
+    link: (taskId) => projectLink(row.workspace, { taskId, provider }),
+  });
+  const list = (title, items) =>
+    items.length ? el("section", {}, el("h4", { textContent: title }), el("ul", {}, ...items)) : null;
+  return el(
+    "div",
+    { className: "drill" },
+    el("dl", {}, ...d.facts.flatMap(([k, v]) => [el("dt", { textContent: k }), el("dd", { textContent: v })])),
+    list("Todos", d.todos.map((t) =>
+      el("li", { className: t.state === "open" ? "" : "muted", textContent:
+        `${t.state === "done" ? "✓" : t.state === "open" ? "○" : "–"} ${t.title}${t.waiting.length ? ` (after ${t.waiting.join(", ")})` : ""}` }))),
+    list("After", d.predecessors.map((p) => el("li", { textContent: `${p.title} (${p.state})` }))),
+    el(
+      "div",
+      { className: "drill-actions" },
+      ...d.actions.slice(inList ? 0 : 1).map((a) => el("a", { className: "button quiet", href: a.href, textContent: a.label })),
+      $("assistant-panel").hidden
+        ? null
+        : Object.assign(el("button", { type: "button", className: "button quiet", textContent: "Ask", title: "Ask the assistant about this task" }), {
+            onclick: () => askAssistant(d.ask, place, `task:${row.key}`),
+          }),
+    ),
+    chatAt?.place === place && chatAt.key === `task:${row.key}` ? chatSlot() : null,
+  );
+}
+
+/** Opens a task's card in the parallel "All work" view (asked for by the assistant). */
+export function focusTask(taskId) {
+  const row = taskRows(state.value).find(
+    (r) => r.id === taskId && (!options.workspace || r.workspace.id === options.workspace),
+  );
+  if (!row) return false;
+  const key = `task:${row.key}`;
+  if (!expanded.has(key)) expanded = toggle(expanded, key);
+  operationsTiles.open("view-all");
+  render();
+  workViews.get("all").querySelector(`[data-toggle="${CSS.escape(key)}"]`)?.closest(".task-card")?.scrollIntoView({ block: "nearest" });
+  return true;
+}
+
+function renderMetricDrills(rows, timeZone) {
+  for (const id of ["today", "overdue", "review"]) {
+    const box = $(`metric-${id}`).parentElement;
+    box.querySelector(".metric-drill")?.remove();
+    const members = metricMembers(rows, id);
+    const key = `metric:${id}`;
+    const drill = el("div", { className: "metric-drill" }, toggleButton(key, "Tasks counted here"));
+    if (expanded.has(key))
+      drill.append(members.length
+        ? el("ul", { className: "metric-list" }, ...members.map((row) => {
+            const taskKey = `task:${row.key}`;
+            return el("li", {},
+              toggleButton(taskKey, "Details", "drill-row", row.task.title || row.id),
+              expanded.has(taskKey) ? detailNode(row, timeZone, { inList: true, place: `metric-${id}` }) : null);
+          }))
+        : el("p", { className: "metric-note", textContent: "None" }));
+    box.append(drill);
+  }
+}
+
 function setStatus(message, error = false) {
   $("status").textContent = message;
   $("status").className = error ? "error" : "";
@@ -129,7 +275,7 @@ function workspaceButton(label, id, count) {
   return button;
 }
 
-function card(row, timeZone) {
+function card(row, timeZone, place) {
   const { task, workspace } = row;
   const badges = [
     el("span", {
@@ -185,18 +331,25 @@ function card(row, timeZone) {
           })
         : null,
     ),
-    el("a", {
-      className: "button",
-      href: projectLink(workspace, { taskId: row.id, provider }),
-      textContent: "Open task",
-    }),
+    el(
+      "div",
+      { className: "card-actions" },
+      toggleButton(`task:${row.key}`, "Details"),
+      el("a", {
+        className: "button",
+        href: projectLink(workspace, { taskId: row.id, provider }),
+        textContent: "Open task",
+      }),
+    ),
     knowledgeSuggestions.disclosure(workspace, { task_id: row.id }),
+    expanded.has(`task:${row.key}`) ? detailNode(row, timeZone, { place }) : null,
   );
   node.dataset.taskKey = row.key;
   return node;
 }
 
 function workflowCard(row) {
+  const key = `workflow:${JSON.stringify([row.workspace.id, row.id])}`;
   const steps = Array.isArray(row.workflow.definitions)
     ? row.workflow.definitions.length
     : 0;
@@ -221,19 +374,27 @@ function workflowCard(row) {
         textContent: `${steps} steps · ${row.workflow.roadmap_name || "Workflow"}`,
       }),
     ),
-    el("a", {
-      className: "button",
-      href: projectLink(row.workspace, {
-        provider,
-        section: "workflow-heading",
+    el(
+      "div",
+      { className: "card-actions" },
+      toggleButton(key, "Steps"),
+      el("a", {
+        className: "button",
+        href: projectLink(row.workspace, {
+          provider,
+          section: "workflow-heading",
+        }),
+        textContent: "Open workflow",
       }),
-      textContent: "Open workflow",
-    }),
+    ),
     knowledgeSuggestions.disclosure(row.workspace, { roadmap_key: row.workflow.roadmap_key, workflow_id: row.workflow.workflow_id }),
+    expanded.has(key)
+      ? el("ol", { className: "drill" }, ...workflowSteps(row.workflow).map((step) => el("li", { textContent: step })))
+      : null,
   );
 }
 
-function viewNodes(snapshot, tab, rows = taskRows(snapshot)) {
+function viewNodes(snapshot, tab, rows = taskRows(snapshot), place = `view-${tab}`) {
   let nodes;
   if (tab === "workflows") {
     const query = options.query.trim().toLocaleLowerCase();
@@ -254,7 +415,7 @@ function viewNodes(snapshot, tab, rows = taskRows(snapshot)) {
     nodes = workflows.map(workflowCard);
   } else
     nodes = selectRows(rows, { ...options, tab }).map((row) =>
-      card(row, snapshot.time_zone),
+      card(row, snapshot.time_zone, place),
     );
 
   return nodes;
@@ -289,6 +450,7 @@ function render() {
   }
   $("task-list").setAttribute("aria-busy", "false");
   if (!snapshot) {
+    share(chatRoot(), [], "");
     renderWorkViews(null);
     $("operations-title").textContent = "Operations";
     document.title = "Operations · Biz-kit";
@@ -303,9 +465,12 @@ function render() {
     $("result-count").textContent = "";
     $("date-label").textContent = "YOUR DAY, IN ONE PLACE";
     $("time-zone").textContent = "";
-    for (const id of ["today", "overdue", "review"])
+    for (const id of ["today", "overdue", "review"]) {
       $(`metric-${id}`).textContent = "—";
+      $(`metric-${id}`).parentElement.querySelector(".metric-drill")?.remove();
+    }
     knowledgeSuggestions.endRender();
+    placeChat();
     return;
   }
 
@@ -352,7 +517,8 @@ function render() {
   const counts = metrics(scoped);
   for (const id of ["today", "overdue", "review"])
     $(`metric-${id}`).textContent = String(counts[id]);
-  const nodes = viewNodes(snapshot, options.tab, rows);
+  renderMetricDrills(scoped, snapshot.time_zone);
+  const nodes = viewNodes(snapshot, options.tab, rows, "work");
 
   $("result-count").textContent =
     `${nodes.length} ${options.tab === "workflows" ? "workflows" : "tasks"}`;
@@ -413,6 +579,12 @@ function render() {
       ),
   );
   knowledgeSuggestions.endRender();
+  share(chatRoot(), snapshot?.workspaces ?? [], options.workspace);
+  placeChat();
+  if (refocus) {
+    document.querySelector(`[data-toggle="${CSS.escape(refocus)}"]`)?.focus();
+    refocus = null;
+  }
 }
 
 async function refresh() {
@@ -585,3 +757,22 @@ window.addEventListener("pageshow", (event) => {
 render();
 refresh();
 poll = setInterval(refresh, 15_000);
+
+// The assistant tile (assistant-host.js): shown, and its 3.6 MB island
+// loaded, only when this host has a model configured.
+connect({
+  root: chatRoot(),
+  tiles: operationsTiles,
+  focusTask,
+  selected: () => effectiveWorkspace(state.value?.workspaces ?? [], options.workspace),
+  projectLink: (workspace, taskId) => projectLink(workspace, { taskId, provider }),
+});
+fetch("/api/v1/assistant", { credentials: "same-origin", cache: "no-store" })
+  .then((response) => {
+    if (response.status !== 204) return;
+    const style = Object.assign(document.createElement("link"), { rel: "stylesheet", href: "/app/assistant.css" });
+    document.head.append(style);
+    $("assistant-panel").hidden = false;
+    return import("/app/assistant.js");
+  })
+  .catch(() => { /* the page works without the assistant */ });

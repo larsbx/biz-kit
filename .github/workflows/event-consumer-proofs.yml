@@ -23,6 +23,7 @@ on:
       - ".github/workflows/agent-core-storage.yml"
       - ".github/workflows/consolidation.yml"
       - ".github/workflows/event-consumer-proofs.yml"
+      - ".github/workflows/lean-proof-shards.yml"
   push:
     branches: [main]
     paths:
@@ -46,34 +47,28 @@ on:
       - ".github/workflows/agent-core-storage.yml"
       - ".github/workflows/consolidation.yml"
       - ".github/workflows/event-consumer-proofs.yml"
+      - ".github/workflows/lean-proof-shards.yml"
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
+  lean-shards:
+    uses: ./.github/workflows/lean-proof-shards.yml
+    with:
+      source: ${{ github.event.pull_request.head.sha || github.sha }}
+
   lean-kernel-proof:
+    needs: lean-shards
+    if: ${{ always() }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      - name: Restore archive cache (always checksum verified before extraction)
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
-        with:
-          path: ${{ runner.temp }}/bizkit-lean-archives
-          key: lean-archive-linux-x64-${{ hashFiles('formal/lean/install-toolchain.sh', 'formal/lean/lean-toolchain') }}
-      - name: Install checksum-pinned Lean without release redirect
+      - name: Require complete source-bound shard coverage
         env:
-          BIZKIT_LEAN_ARCHIVE_CACHE: ${{ runner.temp }}/bizkit-lean-archives
-        run: |
-          bash formal/lean/install-toolchain.sh "$RUNNER_TEMP/bizkit-lean"
-          echo "$RUNNER_TEMP/bizkit-lean/bin" >> "$GITHUB_PATH"
-      - name: Record exact source revision
-        run: git rev-parse HEAD
-      - name: Lean build, fresh kernel replay and all-module axiom audit
-        run: bash formal/lean/check.sh
+          RESULT: ${{ needs.lean-shards.result }}
+        run: test "$RESULT" = success
 
   quint-bounded-model:
     runs-on: ubuntu-24.04

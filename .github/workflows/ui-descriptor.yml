@@ -1,0 +1,85 @@
+name: UI descriptor V1
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  descriptor:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Verify tested revision
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+      - uses: erlef/setup-beam@v1
+        with:
+          otp-version: '27.3.4'
+          elixir-version: '1.19.0'
+      - name: Compile portable TaskCore and run live source correspondence
+        run: |
+          cp -R apps/task_core "$RUNNER_TEMP/task_core"
+          cd "$RUNNER_TEMP/task_core"
+          MIX_ENV=test mix compile --warnings-as-errors
+          MIX_ENV=test mix run --no-start -r "$GITHUB_WORKSPACE/apps/coop_substrate/lib/coop_substrate/feed/view.ex" -r "$GITHUB_WORKSPACE/scripts/ui_contract/field_algebra.exs" -r "$GITHUB_WORKSPACE/scripts/ui_contract/v1.exs" -r "$GITHUB_WORKSPACE/scripts/ui_contract/task_pilot.exs" -r "$GITHUB_WORKSPACE/scripts/ui_contract/composition.exs" "$GITHUB_WORKSPACE/scripts/ui_contract/contract_test.exs"
+      - name: Generated agents and signed run-intent schema correspondence
+        run: |
+          cd "$RUNNER_TEMP/task_core"
+          MIX_ENV=test mix run --no-start -r "$GITHUB_WORKSPACE/scripts/ui_contract/field_algebra.exs" -r "$GITHUB_WORKSPACE/scripts/ui_contract/composition.exs" -r "$GITHUB_WORKSPACE/apps/agent_core/lib/agent_core/execution_port.ex" -r "$GITHUB_WORKSPACE/apps/agent_core/lib/agent_core/profiles.ex" -r "$GITHUB_WORKSPACE/apps/agent_core/lib/agent_core/capabilities.ex" -r "$GITHUB_WORKSPACE/apps/agent_core/lib/agent_core/preflight.ex" -r "$GITHUB_WORKSPACE/scripts/ui_contract/generated_agent.exs" -r "$GITHUB_WORKSPACE/scripts/ui_contract/agent_pilot.exs" "$GITHUB_WORKSPACE/scripts/ui_contract/generated_agent_test.exs"
+      - name: Generated application package and ProofBank correspondence
+        run: |
+          elixir -r apps/proof_bank_core/lib/proof_bank_core/schema.ex -r apps/proof_bank_core/lib/proof_bank_core.ex -r scripts/ui_contract/composition.exs -r scripts/ui_contract/generated_agent.exs -r scripts/ui_contract/generation.exs scripts/ui_contract/generation_test.exs
+      - name: Inventory receive decoder correspondence
+        run: elixir -r apps/inventory_core/lib/inventory_core/wire.ex -r scripts/ui_contract/field_algebra.exs -r scripts/ui_contract/inventory_pilot.exs scripts/ui_contract/inventory_test.exs
+      - name: Composable workspace refusal controls
+        run: elixir -r scripts/ui_contract/composition.exs scripts/ui_contract/composition_test.exs
+      - name: Install checksum-pinned Lean
+        env:
+          BIZKIT_LEAN_ARCHIVE_CACHE: ${{ runner.temp }}/bizkit-lean-archives
+        run: |
+          bash formal/lean/install-toolchain.sh "$RUNNER_TEMP/bizkit-lean"
+          echo "$RUNNER_TEMP/bizkit-lean/bin" >> "$GITHUB_PATH"
+      - name: Prove field algebra and compare executable observations
+        run: |
+          cd formal/lean
+          lake build BizKitUI BizKitUIValues BizKitUIQuantities BizKitUIComposition BizKitUIGeneratedAgent BizKitUIGeneration
+          lake env leanchecker --fresh --verbose BizKitUIValues
+          lake env leanchecker --fresh --verbose BizKitUIQuantities
+          lake env leanchecker --fresh --verbose BizKitUIComposition
+          lake env leanchecker --fresh --verbose BizKitUIGeneratedAgent
+          lake env leanchecker --fresh --verbose BizKitUIGeneration
+          lake env leanchecker --fresh --verbose BizKitUI
+          lake env lean --run UIFieldFixtures.lean > "$RUNNER_TEMP/ui-lean.tsv"
+          cd ../..
+          elixir -r scripts/ui_contract/field_algebra.exs scripts/ui_contract/field_fixtures.exs > "$RUNNER_TEMP/ui-elixir.tsv"
+          diff -u "$RUNNER_TEMP/ui-lean.tsv" "$RUNNER_TEMP/ui-elixir.tsv"
+      - name: Recursive values and real CommerceCore decoder
+        run: |
+          mix deps.get --check-locked
+          cd apps/commerce_core
+          MIX_ENV=test mix run --no-start -r "$GITHUB_WORKSPACE/scripts/ui_contract/value.exs" -r "$GITHUB_WORKSPACE/scripts/ui_contract/commerce_pilot.exs" "$GITHUB_WORKSPACE/scripts/ui_contract/value_test.exs"
+      - name: SCF exact centime candidate correspondence
+        run: elixir -r apps/scf_core/lib/scf_core/chart.ex -r apps/scf_core/lib/scf_core/entry.ex -r scripts/ui_contract/value.exs -r scripts/ui_contract/scf_pilot.exs scripts/ui_contract/scf_test.exs
+      - name: Exact unit-tagged quantity controls
+        run: elixir -r scripts/ui_contract/value.exs -r scripts/ui_contract/quantity.exs scripts/ui_contract/quantity_test.exs
+      - name: Dispatch OpenAPI read schema correspondence
+        run: |
+          cd apps/dispatch
+          MIX_ENV=test mix run --no-start -r "$GITHUB_WORKSPACE/scripts/ui_contract/dispatch_pilot.exs" "$GITHUB_WORKSPACE/scripts/ui_contract/dispatch_test.exs"
+      - name: TypeRegistry event schema snapshot is current
+        run: |
+          cd apps/coop_substrate
+          MIX_ENV=test mix run --no-start "$GITHUB_WORKSPACE/scripts/ui_contract/registry_export.exs" "$RUNNER_TEMP/ui-event-schemas-v1.json"
+          diff -u "$GITHUB_WORKSPACE/docs/contracts/ui-event-schemas-v1.json" "$RUNNER_TEMP/ui-event-schemas-v1.json"
+      - name: Actual CoopSubstrate canonical bytes and custody boundary
+        run: |
+          cd apps/coop_substrate
+          MIX_ENV=test mix run --no-start -r "$GITHUB_WORKSPACE/apps/proof_bank_core/lib/proof_bank_core/schema.ex" -r "$GITHUB_WORKSPACE/apps/proof_bank_core/lib/proof_bank_core.ex" -r "$GITHUB_WORKSPACE/scripts/ui_contract/composition.exs" -r "$GITHUB_WORKSPACE/scripts/ui_contract/generated_agent.exs" -r "$GITHUB_WORKSPACE/scripts/ui_contract/generation.exs" -r "$GITHUB_WORKSPACE/scripts/ui_contract/generation_canonical.exs" -r "$GITHUB_WORKSPACE/scripts/ui_contract/generation_custody.exs" -r "$GITHUB_WORKSPACE/scripts/ui_contract/generation_canonical_test.exs" "$GITHUB_WORKSPACE/scripts/ui_contract/generation_custody_test.exs"

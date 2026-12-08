@@ -303,9 +303,9 @@ input[type="range"] { display: block; width: 100%; height: 1.6rem; margin: 8px 0
 .tile-confirm .actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
 
 /* Operations: the real page is a native webview laid over this tile's body. */
-.tile.operations .tile-body { padding: 0; overflow: hidden; }
-.ops-hole { height: 100%; display: grid; place-items: center; text-align: center; color: var(--faint); padding: 16px; }
-.ops-hole p { margin: 6px 0 12px; max-width: 42ch; }
+.tile.operations .tile-body, .tile.orders .tile-body { padding: 0; overflow: hidden; }
+.page-hole { height: 100%; display: grid; place-items: center; text-align: center; color: var(--faint); padding: 16px; }
+.page-hole p { margin: 6px 0 12px; max-width: 42ch; }
 
 /* ---- shared panel classes ---- */
 .btn.danger { color: var(--bad); }

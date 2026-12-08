@@ -1,0 +1,51 @@
+name: UI inventory
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  inventory:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Verify tested revision
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Inventory refusal controls
+        run: python tests/test_ui_inventory.py
+      - name: Check tracked inventory
+        run: python scripts/check-ui-inventory.py
+      - name: Incomplete mapping must refuse
+        run: |
+          set +e
+          output=$(python scripts/check-ui-inventory.py --require-complete 2>&1)
+          status=$?
+          set -e
+          printf '%s\n' "$output"
+          test "$status" -eq 1
+          printf '%s\n' "$output" | grep -Fx 'UI mapping coverage is incomplete'
+      - name: Schema coverage refusal controls
+        run: python tests/test_ui_schema_coverage.py
+      - name: Check schema coverage (every event type, field and schema module classified)
+        run: python scripts/ui-schema-coverage.py --summary
+      - name: Pending schema coverage must refuse
+        run: |
+          set +e
+          output=$(python scripts/ui-schema-coverage.py --require-complete --summary 2>&1)
+          status=$?
+          set -e
+          printf '%s\n' "$output"
+          test "$status" -eq 1
+          printf '%s\n' "$output" | grep -Fx 'UI schema coverage is incomplete'

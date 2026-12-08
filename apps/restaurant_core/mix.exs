@@ -10,7 +10,9 @@ defmodule RestaurantCore.MixProject do
         {:order_core, in_umbrella: true},
         {:fulfillment_core, in_umbrella: true},
         {:stream_data, "~> 1.1", only: :test}
-      ]
+      ],
+      # The conformance vectors' reader, which the formal tests load (formal/vectors/sync_reader.sh).
+      test_ignore_filters: ["test/formal/formal_vectors.ex"]
     ] ++ umbrella_paths()
   end
 

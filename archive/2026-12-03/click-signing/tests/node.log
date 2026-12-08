@@ -1,0 +1,25 @@
+PASS ordinary act signs once, no confirmation
+PASS non-extractable key; actual signature verifies exact bytes
+PASS type substitution zero signatures
+PASS signer substitution zero signatures
+PASS chapter substitution zero signatures
+PASS merged subset predicate accepts chapter
+PASS project substitution zero signatures
+PASS merged subset predicate accepts project
+PASS version substitution zero signatures
+PASS extra substitution zero signatures
+PASS merged subset predicate accepts extra
+PASS task substitution zero signatures
+PASS state change during prepare
+PASS duplicate while busy
+PASS same click after completion
+PASS assistant prefill inert
+PASS later explicit act signs
+PASS governance cancel no signature
+PASS stale while governance confirms
+PASS governance confirmed
+PASS batch requires confirmation
+PASS batch substitution rejected before any signature
+PASS ledger refusal distinct from signature absence
+PASS negative control guard bypass signs wrong act
+PASS 24 assertions

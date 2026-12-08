@@ -197,5 +197,10 @@ export function mountTiles({ host, sections, key, defaultLayout }) {
   document.addEventListener("keydown", escape);
   window.addEventListener("hashchange", () => { pendingHash = true; hash(); });
   render(); hash();
-  return { open, reveal, refresh: render };
+  /** Zooms the tile showing section `id`, or restores the layout with null. */
+  function zoom(id) {
+    zoomed = (id && visibleTree(root, available()) && leaves(root).find((l) => l.p === id)?.id) || null;
+    render();
+  }
+  return { open, reveal, zoom, refresh: render };
 }
