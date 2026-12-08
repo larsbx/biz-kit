@@ -15,7 +15,19 @@ AUDIT_SHA = '46024e005996495c65ef609368e11ab39c4222e3'
 ALLOW = 'propext,Classical.choice,Quot.sound'
 MAX_MODULES = 4
 FIXTURES = ('dispatch-spatial', 'lineage-fixtures', 'inventory-fixtures')
-SCHEMA = 'bizkit-lean-shard/v1'
+SCHEMA = 'bizkit-lean-shard/v2'
+# Lean sources that are no proof library: fixtures and their checks.
+HELPERS = {'CheckCommercialSourceFence.lean', 'CheckDispatchSpatial.lean',
+           'CommercialLineageFixtures.lean', 'InventoryFixtures.lean', 'UIFieldFixtures.lean'}
+# The libraries are the default targets and these, which import Lean or kernel-check vector files and
+# so stay out of `lake build` and the shards. The vectors job (formal/vectors/check.sh) covers them:
+# it builds them (--self-test the toy's), checks each registered kernel theorem against propext and
+# Quot.sound, and with --replay replays BizKitConformance fresh, which imports every other one (the
+# registry audit's conformance_root_problems requires it).
+VECTOR_LIBS = {'BizKitVectorFile', 'BizKitVectorsSelfTest', 'BizKitKeyFenceCheck', 'BizKitConformance'}
+# The roots of the lean_exe tools, which hold no proof: formal_vectors, which formal/sameness/check.sh
+# and formal/vectors/check.sh build and run, and whose output Quint or the kernel checks.
+EXE_ROOTS = {'FormalVectorsMain'}
 
 
 def digest(path):
@@ -35,15 +47,20 @@ def inventory(root=ROOT):
             'unsupported library name')
     require(len(targets) == len(set(targets)) and len(libs) == len(set(libs)),
             'duplicate target/library')
+    # A shard replays and audits the module a library names, so a library is that one module.
+    require(not any(key in lib for lib in config['lean_lib'] for key in ('roots', 'globs')),
+            'a library that sets roots or globs is not the one module it names')
+    exes = [exe.get('root', exe['name']) for exe in config.get('lean_exe', [])]  # Lake's default root
+    require(len(exes) == len(set(exes)) and set(exes) == EXE_ROOTS, 'lean_exe roots must be EXE_ROOTS')
     lean_sources = [p for p in root.rglob('*.lean') if '.lake' not in p.relative_to(root).parts]
     require(all(p.parent == root for p in lean_sources), 'nested Lean sources need explicit inventory policy')
     sources = [p for p in lean_sources if p.name.startswith('BizKit')]
-    require(bool(targets) and set(targets) == set(libs) == {p.stem for p in sources},
+    require(set(targets).isdisjoint(VECTOR_LIBS), 'a vector library is a default target')
+    require(bool(targets) and set(targets) | VECTOR_LIBS == set(libs) == {p.stem for p in sources},
             'Lake targets, libraries and proof sources must agree exactly')
     # Reject newly added Lean roots that evade the BizKit naming convention.
-    helpers = {'CheckCommercialSourceFence.lean', 'CheckDispatchSpatial.lean',
-               'CommercialLineageFixtures.lean', 'InventoryFixtures.lean', 'UIFieldFixtures.lean'}
-    require({p.name for p in root.glob('*.lean')} == {p.name for p in sources} | helpers,
+    require({p.name for p in root.glob('*.lean')} == {p.name for p in sources} | HELPERS
+            | {exe + '.lean' for exe in EXE_ROOTS},
             'unclassified or missing Lean source; review proof/fixture policy')
     return sorted(targets)
 
@@ -69,6 +86,7 @@ def identity(expected):
     result = {'source_sha': sha, 'source_tree': git('rev-parse', 'HEAD^{tree}'),
               'inventory_sha256': digest(ROOT / 'lakefile.toml'),
               'toolchain_sha256': digest(ROOT / 'lean-toolchain'),
+              'lean_pin': (ROOT / 'lean-toolchain').read_text().strip(),
               'runner_sha256': digest(Path(__file__)), 'audit_commit': AUDIT_SHA,
               'allow': ALLOW}
     for env in ('GITHUB_RUN_ID', 'GITHUB_RUN_ATTEMPT', 'GITHUB_WORKFLOW_SHA', 'GITHUB_REPOSITORY'):
@@ -140,16 +158,68 @@ def receipt(provenance, shard, groups, logs):
             'logs': logs}
 
 
+def unique_object(pairs):
+    result = {}
+    for key, value in pairs:
+        require(key not in result, 'duplicate receipt key: ' + key)
+        result[key] = value
+    return result
+
+
+def artifact_name(shard, provenance):
+    attempt = provenance['github_run_attempt']
+    require(re.fullmatch(r'[1-9][0-9]*', attempt), 'invalid run attempt')
+    return f'lean-attempt-{attempt}-shard-{shard}'
+
+
+def positive_log(path, pattern):
+    # Exact full-line markers from the pinned tools, not loose substring checks.
+    matches = [m for line in path.read_text().splitlines()
+               if (m := re.fullmatch(pattern, line))]
+    require(len(matches) == 1, 'missing or ambiguous success marker: ' + path.name)
+    return matches[0]
+
+
+def verify_logs(folder, provenance, modules, fixtures):
+    pin = re.fullmatch(r'leanprover/lean4:v([0-9]+\.[0-9]+\.[0-9]+)', provenance['lean_pin'])
+    require(pin is not None, 'unsupported Lean version pin')
+    version = re.escape(pin[1])
+    positive_log(folder / 'lean-version.log', rf'Lean \(version {version}, .+\)')
+    positive_log(folder / 'lake-version.log', rf'Lake version .+ \(Lean version {version}\)')
+    for name in ('build', 'audit-build'):
+        positive_log(folder / (name + '.log'), r'Build completed successfully \([1-9][0-9]* jobs\)\.')
+    counts = {}
+    for module in modules:
+        positive_log(folder / (module + '-replay.log'), re.escape(f'replaying {module} with --fresh'))
+        marker = (r"axiom-audit: audited ([1-9][0-9]*) declaration\(s\) under '" + re.escape(module)
+                  + r"'; all within the allowlist \[" + re.escape(ALLOW.replace(',', ', ')) + r'\]\.')
+        counts[module] = int(positive_log(folder / (module + '-axioms.log'), marker)[1])
+    if fixtures:
+        positive_log(folder / 'dispatch-spatial.log', r'Audited [1-9][0-9]* compiled spatial declarations; all [1-9][0-9]* executable checks passed')
+        positive_log(folder / 'inventory-fixtures.log', r'Lean fixture equality: [1-9][0-9]* command outcomes')
+        # The lineage diff emits no success marker. Its exit status remains
+        # enforced by the producing job; an empty log is normal.
+    return counts
+
+
 def verify(directory, provenance, groups):
-    require({p.name for p in directory.iterdir()} == {f'lean-shard-{i}' for i in range(len(groups))},
-            'missing, extra or duplicate shard artifact')
+    require(not directory.is_symlink() and directory.is_dir(), 'invalid artifact directory')
+    require({p.name for p in directory.iterdir()} == {artifact_name(i, provenance) for i in range(len(groups))},
+            'missing, extra or stale shard artifact')
+    counts = {}
     for i, modules in enumerate(groups):
-        folder = directory / f'lean-shard-{i}'
-        data = json.loads((folder / 'receipt.json').read_text())
-        logs = {name: digest(folder / name) for name in expected_logs(modules, i == 0)}
-        require(set(p.name for p in folder.iterdir()) == set(logs) | {'receipt.json'}, 'unexpected artifact content')
-        require(data == receipt(provenance, i, groups, logs), 'receipt identity, coverage or log digest mismatch')
+        folder = directory / artifact_name(i, provenance)
+        require(folder.is_dir() and not folder.is_symlink(), 'invalid shard directory')
+        names = expected_logs(modules, i == 0)
+        require(set(p.name for p in folder.iterdir()) == names | {'receipt.json'}, 'unexpected artifact content')
+        require(all(p.is_file() and not p.is_symlink() for p in folder.iterdir()), 'non-regular artifact content')
+        data = json.loads((folder / 'receipt.json').read_text(), object_pairs_hook=unique_object)
+        logs = {name: digest(folder / name) for name in names}
+        require(json.dumps(data, sort_keys=True) == json.dumps(receipt(provenance, i, groups, logs), sort_keys=True),
+                'receipt identity, coverage or log digest mismatch')
+        counts.update(verify_logs(folder, provenance, modules, i == 0))
     print(f'PASS: {sum(map(len, groups))} fresh replays and all-module audits; {len(groups)} shards; all fixtures')
+    print(f'Compiled declarations audited: {sum(counts.values())}')
 
 
 def main():

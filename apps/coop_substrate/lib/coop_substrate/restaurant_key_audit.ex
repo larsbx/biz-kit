@@ -6,7 +6,8 @@ defmodule CoopSubstrate.RestaurantKeyAudit do
   fence which rules the claim breaks against the gate its prefix left. So a
   finding exists exactly where the current fence would refuse the event:
   restaurant device, Dispatch and role keys, and dispatcher, procurement route
-  and operator keys alike, although the name predates that scope.
+  and operator, and SCF accountant keys alike, although the name predates
+  that scope.
 
   A finding stays open while any binding it names still holds at the head
   (`KeyFence.live?/4`): the seed sat with two holders, so it closes only once
@@ -26,7 +27,8 @@ defmodule CoopSubstrate.RestaurantKeyAudit do
   alias CoopSubstrate.Protocol.Envelope
 
   @revocations ~w(RestaurantDeviceRevokedV1 RoleKeyRevoked)
-  @identity ~w(merchant_id tenant_id role cooperative_id operator_id dispatcher_id)a
+  @identity ~w(merchant_id tenant_id role cooperative_id operator_id dispatcher_id entity_id
+               accountant_id)a
 
   @reenroll_slot "Enroll the slot with ProcurementHost.ReleaseTasks.enroll at its next " <>
                    "expected_version, inactive or on a fresh key; the fence refuses neither."
@@ -48,7 +50,13 @@ defmodule CoopSubstrate.RestaurantKeyAudit do
         "custody records, then, once no other binding of this finding is active, pass this " <>
         "finding's id in audit_keys(accept: [...]).",
     procurement_route: @reenroll_slot,
-    procurement_operator: @reenroll_slot
+    procurement_operator: @reenroll_slot,
+    scf_accountant:
+      "Rotate the accountant to a fresh key: remove SCF_DATA_DIR/keys/scf_accountant.seed " <>
+        "and rerun ScfHost.ReleaseTasks.setup() with the same SCF_ACCOUNTANT, which grants " <>
+        "the new key at the next expected_version; the fence admits a fresh key. No shipped " <>
+        "command re-grants an accountant inactive. A data directory holds one accountant " <>
+        "seed: serve each accountant id from its own, with a copy of keys/governance.seed."
   }
 
   @doc "Audit the prefix at the appender's current head."
@@ -177,6 +185,7 @@ defmodule CoopSubstrate.RestaurantKeyAudit do
   defp class(%{type: "DispatchDispatcherGrantedV1"}), do: :dispatcher
   defp class(%{type: "ProcurementDispatchRouteV1"}), do: :procurement_route
   defp class(%{type: "ProcurementOperatorGrantedV1"}), do: :procurement_operator
+  defp class(%{type: "ScfAccountantGrantedV1"}), do: :scf_accountant
 
   defp event_ref(event) do
     {:ok, hash} = Envelope.event_hash(event)

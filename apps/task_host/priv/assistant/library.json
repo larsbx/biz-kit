@@ -1,0 +1,89 @@
+{
+  "version": 1,
+  "root": "Reply",
+  "components": [
+    {
+      "name": "Reply",
+      "description": "The whole answer: blocks shown top to bottom.",
+      "props": [
+        { "name": "blocks", "type": { "list": ["Text", "Metric", "TaskTable", "References", "OpenSection", "Prefill"] } }
+      ]
+    },
+    {
+      "name": "Text",
+      "description": "A paragraph of plain text. No markdown, links or HTML.",
+      "props": [{ "name": "text", "type": "string" }]
+    },
+    {
+      "name": "Metric",
+      "description": "One figure with its label, an optional note, and optionally the task rows it counts (shown when the figure is clicked).",
+      "props": [
+        { "name": "label", "type": "string" },
+        { "name": "value", "type": "string" },
+        { "name": "note", "type": { "optional": "string" } },
+        { "name": "tasks", "type": { "optional": { "list": ["TaskRow"] } } }
+      ]
+    },
+    {
+      "name": "TaskTable",
+      "description": "A titled table of tasks taken from a tool result.",
+      "props": [
+        { "name": "title", "type": "string" },
+        { "name": "rows", "type": { "list": ["TaskRow"] } }
+      ]
+    },
+    {
+      "name": "TaskRow",
+      "description": "One task: its task_id, title and state exactly as a tool returned them, and an optional due text. Clicking it offers to show the task on the page or ask about it.",
+      "props": [
+        { "name": "task_id", "type": "identifier" },
+        { "name": "title", "type": "string" },
+        { "name": "state", "type": "string" },
+        { "name": "due", "type": { "optional": "string" } }
+      ]
+    },
+    {
+      "name": "References",
+      "description": "A titled list of business reference entries from search_business_knowledge.",
+      "props": [
+        { "name": "title", "type": "string" },
+        { "name": "items", "type": { "list": ["Reference"] } }
+      ]
+    },
+    {
+      "name": "Reference",
+      "description": "One reference entry: its title and a one-line detail.",
+      "props": [
+        { "name": "title", "type": "string" },
+        { "name": "detail", "type": "string" }
+      ]
+    },
+    {
+      "name": "OpenSection",
+      "description": "A button that opens one section of this Operations page beside the chat.",
+      "props": [
+        { "name": "label", "type": "string" },
+        {
+          "name": "section",
+          "type": {
+            "enum": [
+              "today", "overdue", "review", "work", "filters", "projects", "workspaces", "status",
+              "view-today", "view-upcoming", "view-all", "view-review", "view-unscheduled",
+              "view-completed", "view-workflows"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Prefill",
+      "description": "A button that opens the task in its project with one command's text filled in. The person reviews and signs it there; nothing is submitted from the chat. add_todo fills the todo title; cancel and reopen fill the reason.",
+      "props": [
+        { "name": "label", "type": "string" },
+        { "name": "task_id", "type": "identifier" },
+        { "name": "action", "type": { "enum": ["add_todo", "cancel", "reopen"] } },
+        { "name": "text", "type": "string" }
+      ]
+    }
+  ]
+}

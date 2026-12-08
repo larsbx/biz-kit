@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "The app's own webview. The Operations page (a remote origin in a child webview) is deliberately not named.",
+  "description": "The app's own webview. The Operations and Orders pages (remote origins in child webviews) are deliberately not named.",
   "permissions": [
     "core:default",
     "allow-app-info",
@@ -30,7 +30,11 @@
     "allow-operations-status",
     "allow-operations-place",
     "allow-operations-hide",
-    "allow-operations-reload"
+    "allow-operations-reload",
+    "allow-orders-status",
+    "allow-orders-place",
+    "allow-orders-hide",
+    "allow-orders-reload"
   ],
   "webviews": [
     "main"

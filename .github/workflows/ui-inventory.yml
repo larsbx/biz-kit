@@ -36,3 +36,16 @@ jobs:
           printf '%s\n' "$output"
           test "$status" -eq 1
           printf '%s\n' "$output" | grep -Fx 'UI mapping coverage is incomplete'
+      - name: Schema coverage refusal controls
+        run: python tests/test_ui_schema_coverage.py
+      - name: Check schema coverage (every event type, field and schema module classified)
+        run: python scripts/ui-schema-coverage.py --summary
+      - name: Pending schema coverage must refuse
+        run: |
+          set +e
+          output=$(python scripts/ui-schema-coverage.py --require-complete --summary 2>&1)
+          status=$?
+          set -e
+          printf '%s\n' "$output"
+          test "$status" -eq 1
+          printf '%s\n' "$output" | grep -Fx 'UI schema coverage is incomplete'

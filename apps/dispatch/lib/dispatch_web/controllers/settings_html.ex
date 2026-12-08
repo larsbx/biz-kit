@@ -5,10 +5,10 @@ defmodule DispatchWeb.SettingsHTML do
 
   alias DispatchWeb.Components.{Layouts, Settings}
 
-  attr :view, :map, required: true
-  attr :actor, :any, required: true
-  attr :message, :string, default: nil
-  attr :step_up_seconds, :integer, required: true
+  attr(:view, :map, required: true)
+  attr(:actor, :any, required: true)
+  attr(:message, :string, default: nil)
+  attr(:step_up_seconds, :integer, required: true)
 
   @doc "People and role assignments."
   @spec users(map()) :: Phoenix.LiveView.Rendered.t()

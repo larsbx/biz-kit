@@ -196,6 +196,9 @@
         "apps/coop_substrate/lib/coop_substrate/cross_currency_source_snapshot.ex",
         "apps/coop_substrate/lib/coop_substrate/crypto.ex",
         "apps/coop_substrate/lib/coop_substrate/database_url.ex",
+        "apps/coop_substrate/lib/coop_substrate/derivations.ex",
+        "apps/coop_substrate/lib/coop_substrate/derivations/scheduler.ex",
+        "apps/coop_substrate/lib/coop_substrate/derivations/worker.ex",
         "apps/coop_substrate/lib/coop_substrate/devices.ex",
         "apps/coop_substrate/lib/coop_substrate/devices/revoker.ex",
         "apps/coop_substrate/lib/coop_substrate/dispatch.ex",
@@ -237,6 +240,7 @@
         "apps/coop_substrate/lib/coop_substrate/history_archive/preflight.ex",
         "apps/coop_substrate/lib/coop_substrate/key_fence.ex",
         "apps/coop_substrate/lib/coop_substrate/knowledge.ex",
+        "apps/coop_substrate/lib/coop_substrate/legacy_import.ex",
         "apps/coop_substrate/lib/coop_substrate/legacy_parity.ex",
         "apps/coop_substrate/lib/coop_substrate/log.ex",
         "apps/coop_substrate/lib/coop_substrate/log/serializer.ex",
@@ -272,6 +276,7 @@
         "apps/coop_substrate/lib/coop_substrate/restaurant_delivery_work.ex",
         "apps/coop_substrate/lib/coop_substrate/restaurant_key_audit.ex",
         "apps/coop_substrate/lib/coop_substrate/run_readiness.ex",
+        "apps/coop_substrate/lib/coop_substrate/scf.ex",
         "apps/coop_substrate/lib/coop_substrate/scf_replay_source.ex",
         "apps/coop_substrate/lib/coop_substrate/self_test.ex",
         "apps/coop_substrate/lib/coop_substrate/signed_consumer_source.ex",
@@ -294,6 +299,7 @@
         "apps/coop_substrate/lib/mix/tasks/coop.demo.ex",
         "apps/coop_substrate/lib/mix/tasks/coop.enrol.ex",
         "apps/coop_substrate/lib/mix/tasks/coop.fence_writer.ex",
+        "apps/coop_substrate/lib/mix/tasks/coop.legacy_import.ex",
         "apps/coop_substrate/lib/mix/tasks/coop.legacy_parity.ex",
         "apps/coop_substrate/lib/mix/tasks/coop.offboard.ex",
         "apps/coop_substrate/lib/mix/tasks/coop.owner.backfill.ex",
@@ -704,6 +710,7 @@
       "source_files": [
         "apps/research_core/README.md",
         "apps/research_core/lib/research_core/access.ex",
+        "apps/research_core/lib/research_core/release_preflight.ex",
         "apps/research_core/lib/research_core/signed_reviews.ex",
         "apps/research_core/mix.exs"
       ]
@@ -785,6 +792,26 @@
         "apps/scf_core/lib/scf_core/statements.ex",
         "apps/scf_core/lib/scf_core/tva.ex",
         "apps/scf_core/mix.exs"
+      ]
+    },
+    {
+      "app": "scf_host",
+      "disposition": "host",
+      "target": "Algerian accounting console, sign-in and MCP server (SCF)",
+      "mapping_status": "pending",
+      "source_files": [
+        "apps/scf_host/lib/scf_host/application.ex",
+        "apps/scf_host/lib/scf_host/auth.ex",
+        "apps/scf_host/lib/scf_host/commands.ex",
+        "apps/scf_host/lib/scf_host/html.ex",
+        "apps/scf_host/lib/scf_host/i18n.ex",
+        "apps/scf_host/lib/scf_host/login_guard.ex",
+        "apps/scf_host/lib/scf_host/mcp.ex",
+        "apps/scf_host/lib/scf_host/pieces.ex",
+        "apps/scf_host/lib/scf_host/release_tasks.ex",
+        "apps/scf_host/lib/scf_host/reports.ex",
+        "apps/scf_host/lib/scf_host/web.ex",
+        "apps/scf_host/mix.exs"
       ]
     },
     {
@@ -913,6 +940,7 @@
         "apps/task_core/lib/task_core/host.ex",
         "apps/task_core/lib/task_core/intake.ex",
         "apps/task_core/lib/task_core/knowledge.ex",
+        "apps/task_core/lib/task_core/legacy_import.ex",
         "apps/task_core/lib/task_core/lifecycle.ex",
         "apps/task_core/lib/task_core/projects.ex",
         "apps/task_core/lib/task_core/readiness.ex",
@@ -940,6 +968,11 @@
         "apps/task_host/lib/mix/tasks/coop.task.ex",
         "apps/task_host/lib/mix/tasks/coop.task.predecessor.ex",
         "apps/task_host/lib/task_host/application.ex",
+        "apps/task_host/lib/task_host/assistant.ex",
+        "apps/task_host/lib/task_host/assistant/claude.ex",
+        "apps/task_host/lib/task_host/assistant/lang.ex",
+        "apps/task_host/lib/task_host/assistant/library.ex",
+        "apps/task_host/lib/task_host/assistant/model.ex",
         "apps/task_host/lib/task_host/blueprints/forgejo_verifier.ex",
         "apps/task_host/lib/task_host/blueprints/local_git_verifier.ex",
         "apps/task_host/lib/task_host/blueprints/source_verifier.ex",
@@ -955,6 +988,7 @@
         "apps/task_host/lib/task_host/web/administrator_controller.ex",
         "apps/task_host/lib/task_host/web/app_controller.ex",
         "apps/task_host/lib/task_host/web/artifact_controller.ex",
+        "apps/task_host/lib/task_host/web/assistant_controller.ex",
         "apps/task_host/lib/task_host/web/auth_controller.ex",
         "apps/task_host/lib/task_host/web/blueprint_controller.ex",
         "apps/task_host/lib/task_host/web/command_controller.ex",

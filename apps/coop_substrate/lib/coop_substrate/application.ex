@@ -32,6 +32,9 @@ defmodule CoopSubstrate.Application do
           {Singleton, CoopSubstrate.Log}
         ]
 
+        # After Log, whose gate it reads; only when configured.
+        children = children ++ CoopSubstrate.Derivations.Scheduler.children()
+
         opts = [strategy: :one_for_one, name: CoopSubstrate.Supervisor]
         Supervisor.start_link(children, opts)
 

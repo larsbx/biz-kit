@@ -35,3 +35,22 @@ registration, event append, signature custody or authorization for downloads.
 Do not let sponsors or API clients supply the trusted authority mapping.
 A future CoopSubstrate integration must resolve identity, cultural authority,
 key epochs, source revisions and approvals from the serialized signed log.
+
+## Inert read-side release preflight (next increment)
+
+`ResearchCore.ReleasePreflight.check/3` requires four *separate* pieces of
+currently observed evidence: unanimous narrator/community consent, an exact
+requester/material/audience access grant, current publication policy approval,
+and matching available custody evidence. All views must be evaluated at the
+**same declared replay watermark**. Malformed maps, sponsor-as-reader roles,
+revoked consent, stale versions, absent artifacts and source mix-and-match
+fail closed.
+
+The host must source **every** observation from trusted, live, independently
+authenticated projections; nothing in this function verifies the provenance of
+a caller-supplied observation. Returning `{:ok, :preflight_eligible}` is NOT
+an authorization token, media release, or persistent permission. A future
+actual archive reader must repeat the checks atomically at delivery and
+revalidate revocation. Historical exports cannot be recalled. Until that
+reader and durable consent event gate exist, no recording publication route
+is available.

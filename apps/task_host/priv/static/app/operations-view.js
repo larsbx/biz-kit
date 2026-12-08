@@ -287,13 +287,18 @@ export function selectRows(
     );
 }
 
+// What each summary number counts; a number expands into exactly these rows.
+export const METRICS = {
+  today: (r) => r.timing.today,
+  overdue: (r) => r.timing.overdue,
+  review: (r) => r.needsReview,
+  active: (r) => r.timing.active,
+};
+
+export const metricMembers = (rows, id) => (METRICS[id] ? rows.filter(METRICS[id]) : []);
+
 export function metrics(rows) {
-  return {
-    today: rows.filter((r) => r.timing.today).length,
-    overdue: rows.filter((r) => r.timing.overdue).length,
-    review: rows.filter((r) => r.needsReview).length,
-    active: rows.filter((r) => r.timing.active).length,
-  };
+  return Object.fromEntries(Object.keys(METRICS).map((id) => [id, metricMembers(rows, id).length]));
 }
 
 export function projectLink(

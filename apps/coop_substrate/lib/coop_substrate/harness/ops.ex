@@ -84,23 +84,29 @@ defmodule CoopSubstrate.Harness.Ops do
     end
   end
 
+  @doc "A new envelope of `type` in `chapter`, signed by every signer (`%{role:, key_id:, pubkey:, seed:}`)."
+  def sign(signers, chapter, type, payload) do
+    with {:ok, envelope} <-
+           Envelope.new(%{
+             event_id: CoopSubstrate.ULID.generate(),
+             chapter_id: chapter,
+             type: type,
+             payload: payload,
+             signers: Enum.map(signers, &Map.take(&1, [:role, :pubkey, :key_id])),
+             timestamp_ms: System.system_time(:millisecond)
+           }) do
+      Enum.reduce_while(signers, {:ok, envelope}, fn signer, {:ok, env} ->
+        case Envelope.sign(env, signer.key_id, signer.seed) do
+          {:ok, signed} -> {:cont, {:ok, signed}}
+          error -> {:halt, error}
+        end
+      end)
+    end
+  end
+
   @doc "Append with explicit signers (multi-role or ephemeral, e.g. an interviewee)."
   def append_with(signers, type, payload) do
-    {:ok, envelope} =
-      Envelope.new(%{
-        chapter_id: @chapter,
-        type: type,
-        payload: payload,
-        signers:
-          Enum.map(signers, &%{role: &1.role, pubkey: &1.pubkey, key_id: &1.key_id}),
-        timestamp_ms: System.system_time(:millisecond)
-      })
-
-    signed =
-      Enum.reduce(signers, envelope, fn signer, env ->
-        {:ok, s} = Envelope.sign(env, signer.key_id, signer.seed)
-        s
-      end)
+    {:ok, signed} = sign(signers, @chapter, type, payload)
 
     case Log.append(signed) do
       {:ok, [env]} -> {:ok, env}

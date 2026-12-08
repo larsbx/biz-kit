@@ -67,6 +67,8 @@ pub struct Settings {
     /// The task host's Operations page, shown in the Operations tile.
     /// Defaults to `<dispatch.auth>/operations` (`src/operations.rs`).
     pub operations_url: Option<String>,
+    /// The restaurant host's kitchen board, shown in the Orders tile (`src/orders.rs`).
+    pub orders_url: Option<String>,
 }
 
 impl Default for Settings {
@@ -83,6 +85,7 @@ impl Default for Settings {
             dispatch: None,
             procurement_origin: None,
             operations_url: None,
+            orders_url: None,
         }
     }
 }

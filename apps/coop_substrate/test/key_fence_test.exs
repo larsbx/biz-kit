@@ -4,15 +4,16 @@ defmodule CoopSubstrate.KeyFenceTest do
   chapter, no restaurant grant holds a declared role key, and no role key is
   declared on a key the chapter ever granted, revoked or not. A revoked role
   key is forgotten, so it may be granted later. A dispatcher, a procurement
-  route and the procurement operators each hold their keys alone: a route
-  serves one cooperative, an operator key may serve several, and a procurement
-  version claims its key only while active. Another chapter's keys never
-  count, and a domain refusal comes before the fence's.
+  route, the procurement operators and each SCF accountant id hold their keys
+  alone: a route serves one cooperative, an operator key may serve several,
+  an accountant id may hold its key in every entity, and a procurement or SCF
+  version claims its key only while active, then forever. Another chapter's
+  keys never count, and a domain refusal comes before the fence's.
   """
   use CoopSubstrate.LogCase, async: false
   use ExUnitProperties
 
-  alias CoopSubstrate.{Canonical, Commands, Constants, KeyFence, Log}
+  alias CoopSubstrate.{Canonical, Commands, Constants, GroupBuys, KeyFence, Log, Scf}
   alias CoopSubstrate.{Procurement, ProcurementDispatch, ProcurementTestClock}
   alias CoopSubstrate.Projections.{AdmissionGate, Membership}
   alias CoopSubstrate.Protocol.{Envelope, Validity}
@@ -136,6 +137,41 @@ defmodule CoopSubstrate.KeyFenceTest do
 
   defp procurement(gov, type, chapter, payload),
     do: signed_event(gov, type, payload, chapter_id: chapter, timestamp_ms: @now)
+
+  defp book(gov, entity, chapter),
+    do:
+      signed_event(gov, "ScfBookOpenedV1", %{"entity_id" => entity, "first_year" => 2026},
+        chapter_id: chapter,
+        timestamp_ms: @now
+      )
+
+  # Books e1 and e2 in `chapter`, each in its own batch, as SCF requires.
+  defp books(gov, chapter \\ @ch),
+    do: for(entity <- ~w(e1 e2), do: {:ok, [_]} = Log.append(book(gov, entity, chapter)))
+
+  # An accountant's next grant version in an entity, as `operator/5` reads an
+  # operator slot's. `opts`: chapter, gate, active.
+  defp accountant(gov, entity, accountant_id, key, opts \\ []) do
+    chapter = Keyword.get(opts, :chapter, @ch)
+    gate = Keyword.get_lazy(opts, :gate, &Log.gate/0)
+    current = Scf.state(gate).grants[{chapter, entity, accountant_id}]
+
+    signed_event(
+      gov,
+      "ScfAccountantGrantedV1",
+      %{
+        "entity_id" => entity,
+        "accountant_id" => accountant_id,
+        "key_id" => "accountant-" <> accountant_id,
+        "pubkey" => {:bytes, key.signer.pubkey},
+        "active" => Keyword.get(opts, :active, true),
+        "expires_at_ms" => @now + 3_600_000,
+        "expected_version" => if(current, do: current.version, else: 0)
+      },
+      chapter_id: chapter,
+      timestamp_ms: @now
+    )
+  end
 
   # One key of each class in the chapter besides governance: a device, a
   # restaurant Dispatch key, a dispatcher, and cooperative c1's route and
@@ -561,6 +597,163 @@ defmodule CoopSubstrate.KeyFenceTest do
     assert Procurement.key_events(state, @other, second.signer.pubkey) == []
   end
 
+  test "an accountant key is no other holder's key, and no other holder's key is an accountant's",
+       %{gov: gov} do
+    k = base(gov)
+    books(gov)
+    steward = declared(gov, "steward")
+
+    for key <- [k.gov, steward, k.device, k.dispatch, k.dispatcher, k.route, k.operator],
+        do: refused(accountant(gov, "e1", "a1", key))
+
+    held = new_member()
+    assert {:ok, [_]} = Log.append(accountant(gov, "e1", "a1", held))
+
+    for claim <- [
+          declare(gov, "steward", "k-held", held),
+          device(gov, "deli", "board", held),
+          dispatch(gov, "deli", "courier", held),
+          dispatcher(gov, @tenant, "x2", held),
+          route(gov, "c2", held),
+          operator(gov, "c2", "o2", held),
+          # Another accountant id, in the same entity or another.
+          accountant(gov, "e1", "a2", held),
+          accountant(gov, "e2", "a2", held)
+        ],
+        do: refused(claim)
+
+    assert KeyFence.conflicts(declare(gov, "steward", "k-held", held), Log.gate()) ==
+             [{:holder_key_reuse, {:scf_accountant, "e1", "a1"}}]
+  end
+
+  test "an accountant holds its key across the chapter's entities and its own re-grants",
+       %{gov: gov} do
+    books(gov)
+    {key, other} = {new_member(), new_member()}
+
+    for claim <- [
+          fn -> accountant(gov, "e1", "a1", key) end,
+          fn -> accountant(gov, "e2", "a1", key) end,
+          # A renewal, a rotation to another key, and back.
+          fn -> accountant(gov, "e1", "a1", key) end,
+          fn -> accountant(gov, "e1", "a1", other) end,
+          fn -> accountant(gov, "e1", "a1", key) end
+        ],
+        do: assert({:ok, [_]} = Log.append(claim.()))
+
+    assert %{active: true, version: 4} = Scf.state(Log.gate()).grants[{@ch, "e1", "a1"}]
+  end
+
+  test "an SCF version claims its key only while active, and once active, forever",
+       %{gov: gov} do
+    books(gov)
+    {first, key, idle} = {new_member(), new_member(), new_member()}
+
+    # a1 rotates from `first` to `key`, then goes inactive: both keys stay held.
+    for claim <- [
+          fn -> accountant(gov, "e1", "a1", first) end,
+          fn -> accountant(gov, "e1", "a1", key) end,
+          fn -> accountant(gov, "e1", "a1", key, active: false) end
+        ],
+        do: assert({:ok, [_]} = Log.append(claim.()))
+
+    refused(declare(gov, "steward", "k-steward", key))
+    refused(declare(gov, "steward", "k-steward", first))
+    refused(accountant(gov, "e2", "a2", key))
+
+    # An inactive version is never refused, whatever holds its key, and one
+    # only ever granted inactive claims nothing, so its key is free.
+    assert {:ok, [_]} = Log.append(accountant(gov, "e1", "a2", gov, active: false))
+    assert {:ok, [_]} = Log.append(accountant(gov, "e2", "a3", idle, active: false))
+    assert {:ok, [_]} = Log.append(declare(gov, "steward", "k-idle", idle))
+
+    # Expiry ends no binding: past the grant's expires_at_ms, its key is held.
+    ProcurementTestClock.set(@now + 3_600_001)
+    refused(device(gov, "shop", "board", key))
+  end
+
+  test "a ledger holding an accountant on a role key from before the fence boots, replays it, and refuses the next claim",
+       %{gov: gov} do
+    books(gov)
+    steward = declared(gov, "steward")
+    head = Log.head()
+    # Admitted before the fence held accountant keys.
+    persist_unchecked!(accountant(gov, "e1", "a1", steward))
+    restart_log()
+
+    assert Log.head().global_seq == head.global_seq + 1
+    gate = Log.gate()
+    assert %{active: true, version: 1} = Scf.state(gate).grants[{@ch, "e1", "a1"}]
+    restart_log()
+    assert Scf.state(Log.gate()) == Scf.state(gate)
+    assert :ok = Log.verify_chains()
+
+    refused(accountant(gov, "e1", "a1", steward))
+    assert {:ok, [_]} = Log.append(accountant(gov, "e1", "a1", steward, active: false))
+
+    assert KeyFence.holdings(Log.gate(), @ch, steward.signer.pubkey) == [
+             {:restaurant_core, {:role, "steward", "k-steward"}},
+             {{:scf_accountant, "a1"}, {:scf_accountant, "e1", "a1"}}
+           ]
+  end
+
+  test "names an accountant's holding by its grant, once per entity however often renewed",
+       %{gov: gov} do
+    books(gov)
+    {key, other} = {new_member(), new_member()}
+
+    for claim <- [
+          fn -> accountant(gov, "e1", "a1", key) end,
+          fn -> accountant(gov, "e1", "a1", key) end,
+          fn -> accountant(gov, "e2", "a1", key) end,
+          fn -> accountant(gov, "e1", "a1", other) end,
+          fn -> accountant(gov, "e1", "a1", key) end
+        ],
+        do: {:ok, [_]} = Log.append(claim.())
+
+    gate = Log.gate()
+    held = [{:scf_accountant, "e1", "a1"}, {:scf_accountant, "e2", "a1"}]
+
+    assert KeyFence.holdings(gate, @ch, key.signer.pubkey) ==
+             for(h <- held, do: {{:scf_accountant, "a1"}, h})
+
+    assert KeyFence.holdings(gate, @ch, other.signer.pubkey) ==
+             [{{:scf_accountant, "a1"}, {:scf_accountant, "e1", "a1"}}]
+
+    grant = accountant(gov, "e2", "a2", key)
+    assert KeyFence.holder(grant) == {:scf_accountant, "a2"}
+    assert KeyFence.witness(grant) == {:scf_accountant, "e2", "a2"}
+    assert KeyFence.holder(accountant(gov, "e2", "a2", key, active: false)) == nil
+    assert KeyFence.conflicts(grant, gate) == for(h <- held, do: {:holder_key_reuse, h})
+    assert KeyFence.conflicts(accountant(gov, "e2", "a1", key), gate) == []
+
+    assert KeyFence.conflicts(declare(gov, "steward", "k-steward", key), gate) ==
+             for(h <- held, do: {:holder_key_reuse, h})
+  end
+
+  test "another chapter's accountant keys never count", %{gov: gov} do
+    other_gov = new_member("governance")
+
+    {:ok, _} =
+      Log.append(declare(other_gov, "governance", other_gov.signer.key_id, other_gov, @other))
+
+    books(gov)
+    books(other_gov, @other)
+    {key, shared, device_key} = {new_member(), new_member(), new_member()}
+    {:ok, _} = Log.append(device(gov, "shop", "pos", device_key))
+    {:ok, [_]} = Log.append(accountant(other_gov, "e1", "a1", key, chapter: @other))
+    {:ok, [_]} = Log.append(accountant(other_gov, "e2", "a2", shared, chapter: @other))
+
+    for claim <- [
+          fn -> declare(gov, "steward", "k-steward", key) end,
+          fn -> accountant(gov, "e1", "a3", shared) end,
+          fn -> accountant(other_gov, "e1", "a2", device_key, chapter: @other) end,
+          fn -> accountant(other_gov, "e2", "a3", gov, chapter: @other) end,
+          fn -> accountant(gov, "e2", "a1", other_gov) end
+        ],
+        do: assert({:ok, [_]} = Log.append(claim.()))
+  end
+
   # -- Properties: pure, against the gate fold the appender runs --------------
 
   property "P0: an admitted claim is listed among its key's holdings under its holder" do
@@ -608,19 +801,24 @@ defmodule CoopSubstrate.KeyFenceTest do
       end
     end
 
-    expected = MapSet.new([:operator_share, :dispatch_share | KeyFence.rules()])
+    expected =
+      MapSet.new([:operator_share, :dispatch_share, :accountant_share | KeyFence.rules()])
+
     assert MapSet.subset?(expected, Agent.get(seen, & &1))
   end
 
   # Chapter a's governance key is one of the four keys every claim draws from.
-  # `genesis` declares each chapter's governance key, before any intent.
+  # `genesis` declares each chapter's governance key, then opens books e1 and
+  # e2 in each chapter, before any intent.
   defp pool do
     gov = new_member("governance")
     govs = %{@ch => gov, @other => new_member("governance")}
+    declarations = for {ch, g} <- govs, do: declare(g, "governance", g.signer.key_id, g, ch)
+    books = for {ch, g} <- govs, entity <- ~w(e1 e2), do: book(g, entity, ch)
 
     %{
       govs: govs,
-      genesis: for({ch, g} <- govs, do: declare(g, "governance", g.signer.key_id, g, ch)),
+      genesis: declarations ++ books,
       keys: [gov | for(_ <- 1..3, do: new_member())]
     }
   end
@@ -631,7 +829,8 @@ defmodule CoopSubstrate.KeyFenceTest do
     tenant = member_of([@tenant, @other_tenant])
     active = frequency([{3, constant(true)}, {1, constant(false)}])
 
-    # Shares need two claims on one key: Dispatch grants and operators weigh double.
+    # Shares need two claims on one key: Dispatch grants, operators and
+    # accountants weigh double.
     frequency([
       {1, tuple({constant(:role), chapter, key, member_of(Constants.declarable_roles())})},
       {1, tuple({constant(:revoke_role), chapter, integer(0..7)})},
@@ -643,6 +842,10 @@ defmodule CoopSubstrate.KeyFenceTest do
       {2,
        tuple(
          {constant(:operator), chapter, key, member_of(~w(c1 c2)), member_of(~w(o1 o2)), active}
+       )},
+      {2,
+       tuple(
+         {constant(:accountant), chapter, key, member_of(~w(e1 e2)), member_of(~w(a1 a2)), active}
        )}
     ])
   end
@@ -660,7 +863,12 @@ defmodule CoopSubstrate.KeyFenceTest do
             {[], gate}
 
           env ->
-            verdict = with :ok <- Procurement.live_check(env, gate), do: Validity.check(env, gate)
+            verdict =
+              with :ok <- Procurement.live_check(env, gate),
+                   :ok <- Scf.live_check(env, gate),
+                   :ok <- GroupBuys.live_check(env, gate),
+                   do: Validity.check(env, gate)
+
             next = if verdict == :ok, do: AdmissionGate.handle_event(env, gate), else: gate
             {[{env, gate, verdict, next}], next}
         end
@@ -687,6 +895,14 @@ defmodule CoopSubstrate.KeyFenceTest do
   defp event({:operator, ch, k, coop, op, active}, _id, gate, pool),
     do:
       operator(pool.govs[ch], coop, op, Enum.at(pool.keys, k),
+        chapter: ch,
+        gate: gate,
+        active: active
+      )
+
+  defp event({:accountant, ch, k, entity, accountant_id, active}, _id, gate, pool),
+    do:
+      accountant(pool.govs[ch], entity, accountant_id, Enum.at(pool.keys, k),
         chapter: ch,
         gate: gate,
         active: active
@@ -720,7 +936,8 @@ defmodule CoopSubstrate.KeyFenceTest do
 
   # The test's own holder table, from the admitted events alone: role keys
   # while declared, grants and dispatchers forever, a procurement version only
-  # when active. `{chapter, pubkey, holder, place}`.
+  # when active, and an SCF accountant version only when active, under its
+  # accountant id in its entity. `{chapter, pubkey, holder, place}`.
   defp track(%{type: "RoleKeyRevoked", chapter_id: ch, payload: p}, held) do
     {role, key_id} = {p["role"], p["key_id"]}
     Enum.reject(held, &match?({^ch, _, :core, {:role, ^role, ^key_id}}, &1))
@@ -744,6 +961,13 @@ defmodule CoopSubstrate.KeyFenceTest do
   defp bound(%{type: "ProcurementOperatorGrantedV1", chapter_id: ch, payload: p}),
     do: if(p["active"], do: [{ch, p["pubkey"], :operator, p["cooperative_id"]}], else: [])
 
+  defp bound(%{type: "ScfAccountantGrantedV1", chapter_id: ch, payload: p}),
+    do:
+      if(p["active"],
+        do: [{ch, p["pubkey"], {:accountant, p["accountant_id"]}, p["entity_id"]}],
+        else: []
+      )
+
   defp bound(_env), do: []
 
   defp one_holder?(held) do
@@ -758,6 +982,10 @@ defmodule CoopSubstrate.KeyFenceTest do
       [{ch, key, :operator, coop}] ->
         if Enum.any?(before, &match?({^ch, ^key, :operator, other} when other != coop, &1)),
           do: :operator_share
+
+      [{ch, key, {:accountant, _} = holder, entity}] ->
+        if Enum.any?(before, &match?({^ch, ^key, ^holder, other} when other != entity, &1)),
+          do: :accountant_share
 
       [{ch, key, :core, {"RestaurantDispatchGrantedV1" = type, merchant}}] ->
         if Enum.any?(

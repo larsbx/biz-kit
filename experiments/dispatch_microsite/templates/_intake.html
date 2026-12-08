@@ -1,0 +1,12 @@
+<div class="card" id="intake">
+  <b>{{intake_title}}</b>
+  <div class="chips">{{chips}}</div>
+  <form id="form">
+    <label for="text">Describe the problem</label>
+    <textarea id="text" maxlength="1000" placeholder="{{placeholder}}"></textarea>
+    <label for="zip">ZIP code</label>
+    <input id="zip" inputmode="numeric" maxlength="5" placeholder="10001">
+    <button class="go" id="go">{{cta}}</button>
+    <div class="err" id="err"></div>
+  </form>
+</div>

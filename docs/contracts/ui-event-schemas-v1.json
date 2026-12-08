@@ -1,0 +1,5895 @@
+{
+  "version": 1,
+  "sources": ["TaskCore.Admission","RestaurantCore.Admission","DispatchCore.Admission","CoopSubstrate.GroupBuys","CoopSubstrate.FederationAuthority","CoopSubstrate.CommercialAdmission","CoopSubstrate.CommercialSetoffAdmission","CoopSubstrate.WriterFence","CoopSubstrate.HistoryArchive","CoopSubstrate.Derivations"],
+  "event_types": [
+    {
+      "type": "AccrualRuleActivated",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.Protocol.TypeRegistry",
+      "required_roles": ["steward"],
+      "disclosure_class": "commons",
+      "stream": "{:chapter_scoped, \"accrual_rules\"}",
+      "fields": [
+        {
+          "name": "params",
+          "type": "any",
+          "required": true
+        },
+        {
+          "name": "rule_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "note",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "type": "AppointmentRecorded",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.Protocol.TypeRegistry",
+      "required_roles": ["steward"],
+      "disclosure_class": "own_data",
+      "stream": "{:payload_fields, \"loads\", [\"member_id\", \"entity_id\"]}",
+      "fields": [
+        {
+          "name": "appointment_ms",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "entity_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "load_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "member_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "stop",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "ArtifactCustodyRecordedV1",
+      "app": "task_core",
+      "source": "TaskCore.Admission",
+      "required_roles": ["operator"],
+      "disclosure_class": "edges",
+      "stream": "{:payload_fields, \"artifact_custody\", [\"tenant_id\", \"project_id\"]}",
+      "fields": [
+        {
+          "name": "artifact_digest",
+          "type": "hash",
+          "required": true
+        },
+        {
+          "name": "authorization_event_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "principal_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "tenant_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "BuildStarted",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.Protocol.TypeRegistry",
+      "required_roles": ["steward"],
+      "disclosure_class": "commons",
+      "stream": "{:payload_field, \"harness\", \"section\"}",
+      "fields": [
+        {
+          "name": "section",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "ref",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "type": "CharterConstantDeclared",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.Protocol.TypeRegistry",
+      "required_roles": ["author"],
+      "disclosure_class": "commons",
+      "stream": "{:chapter_scoped, \"charter\"}",
+      "fields": [
+        {
+          "name": "name",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "value",
+          "type": "any",
+          "required": true
+        },
+        {
+          "name": "note",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "type": "CollectionEscalated",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.Protocol.TypeRegistry",
+      "required_roles": ["steward"],
+      "disclosure_class": "own_data",
+      "stream": "{:payload_fields, \"invoices\", [\"member_id\", \"entity_id\"]}",
+      "fields": [
+        {
+          "name": "entity_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "invoice_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "member_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "CommercialAdmissionProfileActivatedV1",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.CommercialAdmission",
+      "required_roles": ["governance"],
+      "disclosure_class": "commons",
+      "stream": "{:chapter_scoped, \"commercial-admission-profile\"}",
+      "fields": [
+        {
+          "name": "governance_event_hash",
+          "type": "hash",
+          "required": true
+        },
+        {
+          "name": "governance_event_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "profile",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "version",
+          "type": "int",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "CommercialSetoffAdmittedV2",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.CommercialSetoffAdmission",
+      "required_roles": ["party_a","party_b"],
+      "disclosure_class": "bilateral",
+      "stream": "{:chapter_scoped, \"commercial-setoff-admissions\"}",
+      "fields": [
+        {
+          "name": "a_to_b",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "b_to_a",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "denomination",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "grant_a_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "grant_b_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "intent_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "non_prohibition_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "party_a",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "party_b",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "residual_minor",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "setoff",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "sources",
+          "type": "any",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "CommercialSetoffIntentRecordedV1",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.Protocol.TypeRegistry",
+      "required_roles": ["party_a","party_b"],
+      "disclosure_class": "bilateral",
+      "stream": "{:payload_field, \"commercial-setoff-intents\", \"intent_id\"}",
+      "fields": [
+        {
+          "name": "a_to_b",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "b_to_a",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "denomination",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "intent_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "party_a",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "party_b",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "setoff",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "source_terms_digest",
+          "type": "hash",
+          "required": true
+        },
+        {
+          "name": "sources",
+          "type": "any",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "CommercialSetoffIntentReservedV2",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.CommercialAdmission",
+      "required_roles": ["governance","party_a","party_b"],
+      "disclosure_class": "bilateral",
+      "stream": "{:payload_field, \"commercial-reserved-intents\", \"intent_id\"}",
+      "fields": [
+        {
+          "name": "a_to_b",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "b_to_a",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "denomination",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "governance_event_hash",
+          "type": "hash",
+          "required": true
+        },
+        {
+          "name": "governance_event_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "intent_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "party_a",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "party_a_key_revision",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "party_b",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "party_b_key_revision",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "profile",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "profile_event_hash",
+          "type": "hash",
+          "required": true
+        },
+        {
+          "name": "profile_event_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "setoff",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "source_terms_digest",
+          "type": "hash",
+          "required": true
+        },
+        {
+          "name": "sources",
+          "type": "any",
+          "required": true
+        },
+        {
+          "name": "version",
+          "type": "int",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "CommercialSetoffReviewEvidenceRecordedV2",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.CommercialSetoffAdmission",
+      "required_roles": ["commercial_setoff_reviewer"],
+      "disclosure_class": "bilateral",
+      "stream": "{:chapter_scoped, \"commercial-setoff-review-evidence\"}",
+      "fields": [
+        {
+          "name": "expires_at_ms",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "kind",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "not_before_ms",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "record_digest",
+          "type": "hash",
+          "required": true
+        },
+        {
+          "name": "subject_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "terms_digest",
+          "type": "hash",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "CommercialSetoffReviewEvidenceRevokedV2",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.CommercialSetoffAdmission",
+      "required_roles": ["governance"],
+      "disclosure_class": "bilateral",
+      "stream": "{:chapter_scoped, \"commercial-setoff-review-evidence\"}",
+      "fields": [
+        {
+          "name": "evidence_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "CommercialSetoffReviewProfileEnabledV2",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.CommercialSetoffAdmission",
+      "required_roles": ["governance"],
+      "disclosure_class": "bilateral",
+      "stream": "{:chapter_scoped, \"commercial-setoff-profile\"}",
+      "fields": []
+    },
+    {
+      "type": "ConflictFlagged",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.Protocol.TypeRegistry",
+      "required_roles": ["steward"],
+      "disclosure_class": "commons",
+      "stream": "{:payload_field, \"claims\", \"claim_ref\"}",
+      "fields": [
+        {
+          "name": "claim_ref",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "finding_refs",
+          "type": "any",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "CorrectionRecorded",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.Protocol.TypeRegistry",
+      "required_roles": ["author"],
+      "disclosure_class": "commons",
+      "stream": "{:chapter_scoped, \"corrections\"}",
+      "fields": [
+        {
+          "name": "reason",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "target_event_hash",
+          "type": "hash",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "Corroborated",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.Protocol.TypeRegistry",
+      "required_roles": ["steward"],
+      "disclosure_class": "commons",
+      "stream": "{:payload_field, \"claims\", \"claim_ref\"}",
+      "fields": [
+        {
+          "name": "claim_ref",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "finding_refs",
+          "type": "any",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "CreditMemoIssued",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.Protocol.TypeRegistry",
+      "required_roles": ["steward"],
+      "disclosure_class": "own_data",
+      "stream": "{:payload_fields, \"invoices\", [\"member_id\", \"entity_id\"]}",
+      "fields": [
+        {
+          "name": "amount_minor",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "entity_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "invoice_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "member_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "memo_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "reason",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "DerivationOutcomeRecordedV1",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.Derivations",
+      "required_roles": ["derivation_executor"],
+      "disclosure_class": "commons",
+      "stream": "{:payload_field, \"derivation-permits\", \"permit_id\"}",
+      "fields": [
+        {
+          "name": "outcome",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "permit_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "evidence_digest",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "failure_reason",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "type": "DerivationPermitAdmittedV1",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.Derivations",
+      "required_roles": ["governance"],
+      "disclosure_class": "commons",
+      "stream": "{:payload_field, \"derivation-permits\", \"permit_id\"}",
+      "fields": [
+        {
+          "name": "action",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "commit_sha",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "input_artifact_digest",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "permit_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "repository",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "task_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "DispatchAssignmentPlannedV1",
+      "app": "dispatch_core",
+      "source": "DispatchCore.Admission",
+      "required_roles": ["dispatch_dispatcher"],
+      "disclosure_class": "edges",
+      "stream": "{:payload_fields, \"dispatch_assignments\", [\"tenant_id\", \"assignment_id\"]}",
+      "fields": [
+        {
+          "name": "assignment_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "load_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "operator_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "tenant_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "trailer_id",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "vehicle_id",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "type": "DispatchAssignmentTransitionV1",
+      "app": "dispatch_core",
+      "source": "DispatchCore.Admission",
+      "required_roles": ["dispatch_dispatcher"],
+      "disclosure_class": "edges",
+      "stream": "{:payload_fields, \"dispatch_assignments\", [\"tenant_id\", \"assignment_id\"]}",
+      "fields": [
+        {
+          "name": "action",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "assignment_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "expected_version",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "tenant_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "DispatchDispatcherGrantedV1",
+      "app": "dispatch_core",
+      "source": "DispatchCore.Admission",
+      "required_roles": ["governance"],
+      "disclosure_class": "edges",
+      "stream": "{:payload_fields, \"dispatch_dispatchers\", [\"tenant_id\"]}",
+      "fields": [
+        {
+          "name": "dispatcher_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "key_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "pubkey",
+          "type": "pubkey",
+          "required": true
+        },
+        {
+          "name": "tenant_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "DocumentCollected",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.Protocol.TypeRegistry",
+      "required_roles": ["steward"],
+      "disclosure_class": "bilateral",
+      "stream": "{:payload_field, \"interviews\", \"interview_ref\"}",
+      "fields": [
+        {
+          "name": "artifact_hash",
+          "type": "hash",
+          "required": true
+        },
+        {
+          "name": "doc_kind",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "document_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "interview_ref",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "DunningStepped",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.Protocol.TypeRegistry",
+      "required_roles": ["steward"],
+      "disclosure_class": "own_data",
+      "stream": "{:payload_fields, \"invoices\", [\"member_id\", \"entity_id\"]}",
+      "fields": [
+        {
+          "name": "entity_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "invoice_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "member_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "rung",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "rung_index",
+          "type": "int",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "EntityRegistered",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.Protocol.TypeRegistry",
+      "required_roles": ["steward"],
+      "disclosure_class": "commons",
+      "stream": "{:payload_field, \"entities\", \"entity_id\"}",
+      "fields": [
+        {
+          "name": "class",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "entity_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "type": "EnvelopeDeclared",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.Protocol.TypeRegistry",
+      "required_roles": ["member"],
+      "disclosure_class": "own_data",
+      "stream": "{:payload_fields, \"envelopes\", [\"member_id\", \"entity_id\"]}",
+      "fields": [
+        {
+          "name": "entity_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "member_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "params",
+          "type": "any",
+          "required": true
+        },
+        {
+          "name": "scope",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "version",
+          "type": "int",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "EnvelopeRevoked",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.Protocol.TypeRegistry",
+      "required_roles": ["member"],
+      "disclosure_class": "own_data",
+      "stream": "{:payload_fields, \"envelopes\", [\"member_id\", \"entity_id\"]}",
+      "fields": [
+        {
+          "name": "entity_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "member_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "scope",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "version",
+          "type": "int",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "EscalationRaised",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.Protocol.TypeRegistry",
+      "required_roles": ["steward"],
+      "disclosure_class": "commons",
+      "stream": "{:payload_field, \"escalations\", \"item_id\"}",
+      "fields": [
+        {
+          "name": "act_type",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "basis_ref",
+          "type": "hash",
+          "required": true
+        },
+        {
+          "name": "bounds",
+          "type": "any",
+          "required": true
+        },
+        {
+          "name": "compensation_path",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "deadline_ms",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "item_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "packet_refs",
+          "type": "any",
+          "required": true
+        },
+        {
+          "name": "process",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "recommendation",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "EscalationResolved",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.Protocol.TypeRegistry",
+      "required_roles": ["steward"],
+      "disclosure_class": "commons",
+      "stream": "{:payload_field, \"escalations\", \"item_id\"}",
+      "fields": [
+        {
+          "name": "item_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "verdict",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "reason",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "type": "FederationSubscriptionGrantedV1",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.FederationAuthority",
+      "required_roles": ["governance"],
+      "disclosure_class": "own_data",
+      "stream": "{:chapter_scoped, \"federation-authority\"}",
+      "fields": [
+        {
+          "name": "activity_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "expires_at",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "follow_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "local_actor",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "not_before",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "operation",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "scope",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "FederationSubscriptionRevokedV1",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.FederationAuthority",
+      "required_roles": ["governance"],
+      "disclosure_class": "own_data",
+      "stream": "{:chapter_scoped, \"federation-authority\"}",
+      "fields": [
+        {
+          "name": "grant_event_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "FindingExtracted",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.Protocol.TypeRegistry",
+      "required_roles": ["steward"],
+      "disclosure_class": "bilateral",
+      "stream": "{:payload_field, \"interviews\", \"interview_ref\"}",
+      "fields": [
+        {
+          "name": "body",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "finding_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "interview_ref",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "kind",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "FixtureSetPublished",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.Protocol.TypeRegistry",
+      "required_roles": ["steward"],
+      "disclosure_class": "commons",
+      "stream": "{:payload_field, \"harness\", \"section\"}",
+      "fields": [
+        {
+          "name": "fixture_hash",
+          "type": "hash",
+          "required": true
+        },
+        {
+          "name": "section",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "source_refs",
+          "type": "any",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "FloorCureCleared",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.Protocol.TypeRegistry",
+      "required_roles": ["steward"],
+      "disclosure_class": "commons",
+      "stream": "{:payload_fields, \"memberships\", [\"member_id\", \"entity_id\"]}",
+      "fields": [
+        {
+          "name": "entity_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "evaluation_ref",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "member_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "FloorCureStarted",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.Protocol.TypeRegistry",
+      "required_roles": ["steward"],
+      "disclosure_class": "commons",
+      "stream": "{:payload_fields, \"memberships\", [\"member_id\", \"entity_id\"]}",
+      "fields": [
+        {
+          "name": "entity_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "evaluation_ref",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "member_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "FloorEvaluationRecorded",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.Protocol.TypeRegistry",
+      "required_roles": ["steward"],
+      "disclosure_class": "telemetry",
+      "stream": "{:payload_fields, \"floor\", [\"member_id\", \"entity_id\"]}",
+      "fields": [
+        {
+          "name": "at_ms",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "cleared",
+          "type": "bool",
+          "required": true
+        },
+        {
+          "name": "entity_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "evaluation_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "member_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "rule_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "value",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "window_ms",
+          "type": "int",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "FloorRuleActivated",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.Protocol.TypeRegistry",
+      "required_roles": ["steward"],
+      "disclosure_class": "commons",
+      "stream": "{:chapter_scoped, \"floor_rules\"}",
+      "fields": [
+        {
+          "name": "params",
+          "type": "any",
+          "required": true
+        },
+        {
+          "name": "rule_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "note",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "type": "FrontierModelUseDeclared",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.Protocol.TypeRegistry",
+      "required_roles": ["governance"],
+      "disclosure_class": "commons",
+      "stream": "{:chapter_scoped, \"governance\"}",
+      "fields": [
+        {
+          "name": "date",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "metric",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "purpose",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "threshold",
+          "type": "int",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "FunnelProspectEmitted",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.Protocol.TypeRegistry",
+      "required_roles": ["steward"],
+      "disclosure_class": "bilateral",
+      "stream": "{:payload_field, \"funnel\", \"prospect_ref\"}",
+      "fields": [
+        {
+          "name": "interview_ref",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "interviewee_ref",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "prospect_ref",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "track",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "GroupBuyConsentV1",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.GroupBuys",
+      "required_roles": ["group_buyer"],
+      "disclosure_class": "own_data",
+      "stream": "{:payload_field, \"private-group-buys\", \"seller_id\"}",
+      "fields": [
+        {
+          "name": "buyer_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "campaign_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "command",
+          "type": "any",
+          "required": true
+        },
+        {
+          "name": "policy",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "seller_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "terms_hash",
+          "type": "hash",
+          "required": true
+        },
+        {
+          "name": "valid_until",
+          "type": "int",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "GroupBuyContractAdmittedV1",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.GroupBuys",
+      "required_roles": ["group_seller"],
+      "disclosure_class": "own_data",
+      "stream": "{:payload_field, \"private-group-buys\", \"seller_id\"}",
+      "fields": [
+        {
+          "name": "campaign_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "consent",
+          "type": "bytes",
+          "required": true
+        },
+        {
+          "name": "seller_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "GroupBuyEscrowEvidenceAdmittedV1",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.GroupBuys",
+      "required_roles": ["group_seller"],
+      "disclosure_class": "own_data",
+      "stream": "{:payload_field, \"private-group-buys\", \"seller_id\"}",
+      "fields": [
+        {
+          "name": "campaign_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "expected_version",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "proof",
+          "type": "bytes",
+          "required": true
+        },
+        {
+          "name": "seller_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "GroupBuyEscrowProviderAuthorizedV1",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.GroupBuys",
+      "required_roles": ["governance"],
+      "disclosure_class": "own_data",
+      "stream": "{:payload_field, \"private-group-buy-providers\", \"provider_id\"}",
+      "fields": [
+        {
+          "name": "active",
+          "type": "bool",
+          "required": true
+        },
+        {
+          "name": "expected_version",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "expires_at",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "key_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "provenance_hash",
+          "type": "hash",
+          "required": true
+        },
+        {
+          "name": "provenance_ref",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "provider_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "pubkey",
+          "type": "pubkey",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "GroupBuyEscrowProviderPinnedV1",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.GroupBuys",
+      "required_roles": ["group_seller"],
+      "disclosure_class": "own_data",
+      "stream": "{:payload_field, \"private-group-buys\", \"seller_id\"}",
+      "fields": [
+        {
+          "name": "active",
+          "type": "bool",
+          "required": true
+        },
+        {
+          "name": "campaign_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "expected_version",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "expires_at",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "key_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "provider_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "pubkey",
+          "type": "pubkey",
+          "required": true
+        },
+        {
+          "name": "seller_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "GroupBuyEscrowProviderPinnedV2",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.GroupBuys",
+      "required_roles": ["group_seller"],
+      "disclosure_class": "own_data",
+      "stream": "{:payload_field, \"private-group-buys\", \"seller_id\"}",
+      "fields": [
+        {
+          "name": "authority_event_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "campaign_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "expected_version",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "expires_at",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "provider_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "seller_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "GroupBuyFundedContractAdmittedV1",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.GroupBuys",
+      "required_roles": ["group_seller"],
+      "disclosure_class": "own_data",
+      "stream": "{:payload_field, \"private-group-buys\", \"seller_id\"}",
+      "fields": [
+        {
+          "name": "campaign_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "consent",
+          "type": "bytes",
+          "required": true
+        },
+        {
+          "name": "expected_version",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "proof",
+          "type": "bytes",
+          "required": true
+        },
+        {
+          "name": "seller_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "GroupBuyMemberAuthorizedV1",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.GroupBuys",
+      "required_roles": ["group_seller"],
+      "disclosure_class": "own_data",
+      "stream": "{:payload_field, \"private-group-buys\", \"seller_id\"}",
+      "fields": [
+        {
+          "name": "active",
+          "type": "bool",
+          "required": true
+        },
+        {
+          "name": "buyer_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "expected_version",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "expires_at",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "key_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "pubkey",
+          "type": "pubkey",
+          "required": true
+        },
+        {
+          "name": "seller_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "GroupBuyOfferClosedV1",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.GroupBuys",
+      "required_roles": ["group_seller"],
+      "disclosure_class": "own_data",
+      "stream": "{:payload_field, \"private-group-buys\", \"seller_id\"}",
+      "fields": [
+        {
+          "name": "campaign_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "seller_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "GroupBuyOfferPostedV1",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.GroupBuys",
+      "required_roles": ["group_seller"],
+      "disclosure_class": "own_data",
+      "stream": "{:payload_field, \"private-group-buys\", \"seller_id\"}",
+      "fields": [
+        {
+          "name": "campaign_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "offer",
+          "type": "any",
+          "required": true
+        },
+        {
+          "name": "policy",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "seller_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "GroupBuyPrivateReadV1",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.GroupBuys",
+      "required_roles": ["group_buyer"],
+      "disclosure_class": "own_data",
+      "stream": "{:payload_field, \"private-group-buys\", \"seller_id\"}",
+      "fields": [
+        {
+          "name": "buyer_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "campaign_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "encryption_key",
+          "type": "pubkey",
+          "required": true
+        },
+        {
+          "name": "seller_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "terms_hash",
+          "type": "hash",
+          "required": true
+        },
+        {
+          "name": "valid_until",
+          "type": "int",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "GroupBuySellerAuthorizedV1",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.GroupBuys",
+      "required_roles": ["governance"],
+      "disclosure_class": "own_data",
+      "stream": "{:payload_field, \"private-group-buys\", \"seller_id\"}",
+      "fields": [
+        {
+          "name": "expected_version",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "expires_at",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "key_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "pubkey",
+          "type": "pubkey",
+          "required": true
+        },
+        {
+          "name": "seller_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "GroupBuyStockCommandAdmittedV1",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.GroupBuys",
+      "required_roles": ["group_seller"],
+      "disclosure_class": "own_data",
+      "stream": "{:payload_field, \"private-group-buys\", \"seller_id\"}",
+      "fields": [
+        {
+          "name": "campaign_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "command",
+          "type": "any",
+          "required": true
+        },
+        {
+          "name": "seller_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "source_ref",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "HardshipDeclared",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.Protocol.TypeRegistry",
+      "required_roles": ["member"],
+      "disclosure_class": "commons",
+      "stream": "{:payload_fields, \"memberships\", [\"member_id\", \"entity_id\"]}",
+      "fields": [
+        {
+          "name": "entity_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "member_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "HardshipEnded",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.Protocol.TypeRegistry",
+      "required_roles": ["member"],
+      "disclosure_class": "commons",
+      "stream": "{:payload_fields, \"memberships\", [\"member_id\", \"entity_id\"]}",
+      "fields": [
+        {
+          "name": "entity_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "member_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "HonorariumAccrued",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.Protocol.TypeRegistry",
+      "required_roles": ["steward"],
+      "disclosure_class": "bilateral",
+      "stream": "{:payload_field, \"consents\", \"interviewee_ref\"}",
+      "fields": [
+        {
+          "name": "amount_minor",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "interviewee_ref",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "HonorariumPaid",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.Protocol.TypeRegistry",
+      "required_roles": ["steward"],
+      "disclosure_class": "bilateral",
+      "stream": "{:payload_field, \"consents\", \"interviewee_ref\"}",
+      "fields": [
+        {
+          "name": "amount_minor",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "interviewee_ref",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "note",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "type": "InstrumentVersionPublished",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.Protocol.TypeRegistry",
+      "required_roles": ["steward"],
+      "disclosure_class": "commons",
+      "stream": "{:payload_field, \"harness\", \"section\"}",
+      "fields": [
+        {
+          "name": "section",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "tree_hash",
+          "type": "hash",
+          "required": true
+        },
+        {
+          "name": "version",
+          "type": "int",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "InterviewConducted",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.Protocol.TypeRegistry",
+      "required_roles": ["steward"],
+      "disclosure_class": "bilateral",
+      "stream": "{:payload_field, \"interviews\", \"interview_id\"}",
+      "fields": [
+        {
+          "name": "instrument_version",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "interview_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "interviewee_ref",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "mode",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "section",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "InterviewConsentGranted",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.Protocol.TypeRegistry",
+      "required_roles": ["interviewee"],
+      "disclosure_class": "bilateral",
+      "stream": "{:payload_field, \"consents\", \"interviewee_ref\"}",
+      "fields": [
+        {
+          "name": "classes",
+          "type": "any",
+          "required": true
+        },
+        {
+          "name": "interviewee_ref",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "key_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "pubkey",
+          "type": "pubkey",
+          "required": true
+        },
+        {
+          "name": "recording",
+          "type": "bool",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "InterviewConsentRevoked",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.Protocol.TypeRegistry",
+      "required_roles": ["interviewee"],
+      "disclosure_class": "bilateral",
+      "stream": "{:payload_field, \"consents\", \"interviewee_ref\"}",
+      "fields": [
+        {
+          "name": "interviewee_ref",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "InvoiceIssued",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.Protocol.TypeRegistry",
+      "required_roles": ["steward"],
+      "disclosure_class": "own_data",
+      "stream": "{:payload_fields, \"invoices\", [\"member_id\", \"entity_id\"]}",
+      "fields": [
+        {
+          "name": "amount_minor",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "entity_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "invoice_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "lines",
+          "type": "any",
+          "required": true
+        },
+        {
+          "name": "load_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "member_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "terms_version",
+          "type": "int",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "KeyRecoveryRotated",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.Protocol.TypeRegistry",
+      "required_roles": ["governance","member"],
+      "disclosure_class": "commons",
+      "stream": "{:payload_field, \"keys\", \"member_id\"}",
+      "fields": [
+        {
+          "name": "authorization_item_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "member_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "new_key_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "new_pubkey",
+          "type": "pubkey",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "KeyRotated",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.Protocol.TypeRegistry",
+      "required_roles": ["author"],
+      "disclosure_class": "commons",
+      "stream": "{:payload_field, \"keys\", \"member_id\"}",
+      "fields": [
+        {
+          "name": "member_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "new_key_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "new_pubkey",
+          "type": "pubkey",
+          "required": true
+        },
+        {
+          "name": "old_key_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "KnowledgeCandidateReviewedV1",
+      "app": "task_core",
+      "source": "TaskCore.Admission",
+      "required_roles": ["governance"],
+      "disclosure_class": "edges",
+      "stream": "{:payload_fields, \"project_knowledge\", [\"tenant_id\", \"project_id\", \"candidate_id\"]}",
+      "fields": [
+        {
+          "name": "candidate_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "decision",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "draft_digest",
+          "type": "hash",
+          "required": true
+        },
+        {
+          "name": "expected_review_version",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "generator_version",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "reason",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "snapshot",
+          "type": "any",
+          "required": true
+        },
+        {
+          "name": "source_fingerprint",
+          "type": "hash",
+          "required": true
+        },
+        {
+          "name": "tenant_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "LegacyHistoryArchived",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.HistoryArchive",
+      "required_roles": ["governance"],
+      "disclosure_class": "commons",
+      "stream": "{:payload_field, \"writer-archives\", \"writer\"}",
+      "fields": [
+        {
+          "name": "manifest_sha256",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "writer",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "LegacyWriterFenced",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.WriterFence",
+      "required_roles": ["governance"],
+      "disclosure_class": "commons",
+      "stream": "{:payload_field, \"writer-fences\", \"writer\"}",
+      "fields": [
+        {
+          "name": "reason",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "writer",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "LoadArrived",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.Protocol.TypeRegistry",
+      "required_roles": ["steward"],
+      "disclosure_class": "own_data",
+      "stream": "{:payload_fields, \"loads\", [\"member_id\", \"entity_id\"]}",
+      "fields": [
+        {
+          "name": "entity_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "load_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "member_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "occurred_ms",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "stop",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "LoadDeparted",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.Protocol.TypeRegistry",
+      "required_roles": ["steward"],
+      "disclosure_class": "own_data",
+      "stream": "{:payload_fields, \"loads\", [\"member_id\", \"entity_id\"]}",
+      "fields": [
+        {
+          "name": "entity_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "load_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "member_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "occurred_ms",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "stop",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "LoadDispatched",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.Protocol.TypeRegistry",
+      "required_roles": ["steward"],
+      "disclosure_class": "own_data",
+      "stream": "{:payload_fields, \"loads\", [\"member_id\", \"entity_id\"]}",
+      "fields": [
+        {
+          "name": "entity_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "load_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "member_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "tender_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "MachineExtractionRecorded",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.Protocol.TypeRegistry",
+      "required_roles": ["steward"],
+      "disclosure_class": "bilateral",
+      "stream": "{:payload_field, \"interviews\", \"interview_ref\"}",
+      "fields": [
+        {
+          "name": "artifact_hash",
+          "type": "hash",
+          "required": true
+        },
+        {
+          "name": "interview_ref",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "model_ref",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "proposal_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "proposals",
+          "type": "any",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "MemberRegistered",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.Protocol.TypeRegistry",
+      "required_roles": ["member"],
+      "disclosure_class": "commons",
+      "stream": "{:payload_field, \"members\", \"member_id\"}",
+      "fields": [
+        {
+          "name": "key_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "member_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "pubkey",
+          "type": "pubkey",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "MembershipConfirmed",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.Protocol.TypeRegistry",
+      "required_roles": ["member","steward"],
+      "disclosure_class": "commons",
+      "stream": "{:payload_fields, \"memberships\", [\"member_id\", \"entity_id\"]}",
+      "fields": [
+        {
+          "name": "entity_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "member_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "MembershipDeceased",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.Protocol.TypeRegistry",
+      "required_roles": ["steward"],
+      "disclosure_class": "commons",
+      "stream": "{:payload_fields, \"memberships\", [\"member_id\", \"entity_id\"]}",
+      "fields": [
+        {
+          "name": "entity_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "member_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "estate_ref",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "type": "MembershipDeparted",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.Protocol.TypeRegistry",
+      "required_roles": ["member"],
+      "disclosure_class": "commons",
+      "stream": "{:payload_fields, \"memberships\", [\"member_id\", \"entity_id\"]}",
+      "fields": [
+        {
+          "name": "entity_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "member_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "reason",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "type": "MembershipFloorExited",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.Protocol.TypeRegistry",
+      "required_roles": ["steward"],
+      "disclosure_class": "commons",
+      "stream": "{:payload_fields, \"memberships\", [\"member_id\", \"entity_id\"]}",
+      "fields": [
+        {
+          "name": "entity_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "evaluation_ref",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "member_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "MembershipInvited",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.Protocol.TypeRegistry",
+      "required_roles": ["steward"],
+      "disclosure_class": "commons",
+      "stream": "{:payload_fields, \"memberships\", [\"member_id\", \"entity_id\"]}",
+      "fields": [
+        {
+          "name": "class",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "entity_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "member_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "MembershipProbationStarted",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.Protocol.TypeRegistry",
+      "required_roles": ["member"],
+      "disclosure_class": "commons",
+      "stream": "{:payload_fields, \"memberships\", [\"member_id\", \"entity_id\"]}",
+      "fields": [
+        {
+          "name": "entity_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "member_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "MembershipRetired",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.Protocol.TypeRegistry",
+      "required_roles": ["member"],
+      "disclosure_class": "commons",
+      "stream": "{:payload_fields, \"memberships\", [\"member_id\", \"entity_id\"]}",
+      "fields": [
+        {
+          "name": "entity_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "member_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "NettingExecuted",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.Protocol.TypeRegistry",
+      "required_roles": ["party_a","party_b"],
+      "disclosure_class": "bilateral",
+      "stream": "{:payload_fields, \"netting\", [\"party_a\", \"party_b\"]}",
+      "fields": [
+        {
+          "name": "a_to_b",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "b_to_a",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "denomination",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "party_a",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "party_b",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "setoff",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "net_creditor",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "net_debtor",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "net_minor",
+          "type": "int",
+          "required": false
+        },
+        {
+          "name": "residual_obligation_id",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "type": "ObligationAssigned",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.Protocol.TypeRegistry",
+      "required_roles": ["assignee","assignor"],
+      "disclosure_class": "bilateral",
+      "stream": "{:payload_field, \"obligations\", \"obligation_id\"}",
+      "fields": [
+        {
+          "name": "new_debtor_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "obligation_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "ObligationDischarged",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.Protocol.TypeRegistry",
+      "required_roles": ["creditor","debtor"],
+      "disclosure_class": "bilateral",
+      "stream": "{:payload_field, \"obligations\", \"obligation_id\"}",
+      "fields": [
+        {
+          "name": "obligation_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "ObligationRecorded",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.Protocol.TypeRegistry",
+      "required_roles": ["creditor","debtor"],
+      "disclosure_class": "bilateral",
+      "stream": "{:payload_field, \"obligations\", \"obligation_id\"}",
+      "fields": [
+        {
+          "name": "amount_minor",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "creditor_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "debtor_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "denomination",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "obligation_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "PatronageRecorded",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.Protocol.TypeRegistry",
+      "required_roles": ["steward"],
+      "disclosure_class": "commons",
+      "stream": "{:payload_fields, \"patronage\", [\"member_id\", \"entity_id\"]}",
+      "fields": [
+        {
+          "name": "amount_minor",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "entity_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "kind",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "member_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "source_ref",
+          "type": "hash",
+          "required": false
+        }
+      ]
+    },
+    {
+      "type": "ProcessModelCompiled",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.Protocol.TypeRegistry",
+      "required_roles": ["steward"],
+      "disclosure_class": "commons",
+      "stream": "{:payload_field, \"harness\", \"section\"}",
+      "fields": [
+        {
+          "name": "artifact_hash",
+          "type": "hash",
+          "required": true
+        },
+        {
+          "name": "section",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "RateTermsDeclared",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.Protocol.TypeRegistry",
+      "required_roles": ["member"],
+      "disclosure_class": "own_data",
+      "stream": "{:payload_fields, \"terms\", [\"member_id\", \"entity_id\"]}",
+      "fields": [
+        {
+          "name": "entity_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "member_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "params",
+          "type": "any",
+          "required": true
+        },
+        {
+          "name": "version",
+          "type": "int",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "RedemptionPaid",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.Protocol.TypeRegistry",
+      "required_roles": ["steward"],
+      "disclosure_class": "commons",
+      "stream": "{:payload_fields, \"redemptions\", [\"member_id\", \"entity_id\"]}",
+      "fields": [
+        {
+          "name": "amount_minor",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "entity_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "member_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "year_index",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "note",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "type": "RedemptionScheduleOpened",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.Protocol.TypeRegistry",
+      "required_roles": ["steward"],
+      "disclosure_class": "commons",
+      "stream": "{:payload_fields, \"redemptions\", [\"member_id\", \"entity_id\"]}",
+      "fields": [
+        {
+          "name": "annual_cap_minor",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "entity_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "member_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "method",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "years",
+          "type": "int",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "ResearchBriefFiled",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.Protocol.TypeRegistry",
+      "required_roles": ["steward"],
+      "disclosure_class": "commons",
+      "stream": "{:payload_field, \"harness\", \"section\"}",
+      "fields": [
+        {
+          "name": "artifact_hash",
+          "type": "hash",
+          "required": true
+        },
+        {
+          "name": "section",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "citations",
+          "type": "any",
+          "required": false
+        }
+      ]
+    },
+    {
+      "type": "RestaurantDeliveryStepV1",
+      "app": "restaurant_core",
+      "source": "RestaurantCore.Admission",
+      "required_roles": ["restaurant_dispatch"],
+      "disclosure_class": "edges",
+      "stream": "{:payload_fields, \"restaurant_orders\", [\"merchant_id\", \"order_id\"]}",
+      "fields": [
+        {
+          "name": "assignment_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "command_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "expected_version",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "load_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "merchant_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "op",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "order_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "tenant_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "automated",
+          "type": "bool",
+          "required": false
+        },
+        {
+          "name": "proof_digest",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "proof_id",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "type": "RestaurantDeviceGrantedV1",
+      "app": "restaurant_core",
+      "source": "RestaurantCore.Admission",
+      "required_roles": ["governance"],
+      "disclosure_class": "edges",
+      "stream": "{:payload_fields, \"restaurant_devices\", [\"merchant_id\"]}",
+      "fields": [
+        {
+          "name": "actions",
+          "type": "any",
+          "required": true
+        },
+        {
+          "name": "actor",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "device_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "key_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "merchant_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "pubkey",
+          "type": "pubkey",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "RestaurantDeviceRevokedV1",
+      "app": "restaurant_core",
+      "source": "RestaurantCore.Admission",
+      "required_roles": ["governance"],
+      "disclosure_class": "edges",
+      "stream": "{:payload_fields, \"restaurant_devices\", [\"merchant_id\"]}",
+      "fields": [
+        {
+          "name": "key_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "merchant_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "RestaurantDispatchGrantedV1",
+      "app": "restaurant_core",
+      "source": "RestaurantCore.Admission",
+      "required_roles": ["governance"],
+      "disclosure_class": "edges",
+      "stream": "{:payload_fields, \"restaurant_devices\", [\"merchant_id\"]}",
+      "fields": [
+        {
+          "name": "key_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "merchant_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "pubkey",
+          "type": "pubkey",
+          "required": true
+        },
+        {
+          "name": "tenant_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "RestaurantMenuPublishedV1",
+      "app": "restaurant_core",
+      "source": "RestaurantCore.Admission",
+      "required_roles": ["governance"],
+      "disclosure_class": "edges",
+      "stream": "{:payload_fields, \"restaurant_menu\", [\"merchant_id\"]}",
+      "fields": [
+        {
+          "name": "currency",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "expected_revision",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "items",
+          "type": "any",
+          "required": true
+        },
+        {
+          "name": "merchant_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "RestaurantOrderPlacedV1",
+      "app": "restaurant_core",
+      "source": "RestaurantCore.Admission",
+      "required_roles": ["restaurant_device"],
+      "disclosure_class": "edges",
+      "stream": "{:payload_fields, \"restaurant_orders\", [\"merchant_id\", \"order_id\"]}",
+      "fields": [
+        {
+          "name": "adjustments",
+          "type": "any",
+          "required": true
+        },
+        {
+          "name": "cart_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "channel",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "currency",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "fulfillment",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "idempotency_key",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "lines",
+          "type": "any",
+          "required": true
+        },
+        {
+          "name": "merchant_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "order_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "principal_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "subtotal_minor",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "total_minor",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "delivery",
+          "type": "any",
+          "required": false
+        },
+        {
+          "name": "menu_revision",
+          "type": "int",
+          "required": false
+        },
+        {
+          "name": "pickup_name",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "type": "RestaurantOrderStepV1",
+      "app": "restaurant_core",
+      "source": "RestaurantCore.Admission",
+      "required_roles": ["restaurant_device"],
+      "disclosure_class": "edges",
+      "stream": "{:payload_fields, \"restaurant_orders\", [\"merchant_id\", \"order_id\"]}",
+      "fields": [
+        {
+          "name": "action",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "command_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "expected_version",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "merchant_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "order_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "reason",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "staff_principal",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "type": "RoleKeyDeclared",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.Protocol.TypeRegistry",
+      "required_roles": ["governance"],
+      "disclosure_class": "commons",
+      "stream": "{:chapter_scoped, \"governance\"}",
+      "fields": [
+        {
+          "name": "key_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "pubkey",
+          "type": "pubkey",
+          "required": true
+        },
+        {
+          "name": "role",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "member_id",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "type": "RoleKeyRevoked",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.Protocol.TypeRegistry",
+      "required_roles": ["governance"],
+      "disclosure_class": "commons",
+      "stream": "{:chapter_scoped, \"governance\"}",
+      "fields": [
+        {
+          "name": "key_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "role",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "reason",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "type": "SinkingFundContributed",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.Protocol.TypeRegistry",
+      "required_roles": ["steward"],
+      "disclosure_class": "commons",
+      "stream": "{:payload_field, \"sinking_fund\", \"entity_id\"}",
+      "fields": [
+        {
+          "name": "amount_minor",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "entity_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "SpecAdopted",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.Protocol.TypeRegistry",
+      "required_roles": ["governance"],
+      "disclosure_class": "commons",
+      "stream": "{:payload_field, \"harness\", \"section\"}",
+      "fields": [
+        {
+          "name": "envelope_defaults_hash",
+          "type": "hash",
+          "required": true
+        },
+        {
+          "name": "model_hash",
+          "type": "hash",
+          "required": true
+        },
+        {
+          "name": "section",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "spec_hash",
+          "type": "hash",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "StatusRecorded",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.Protocol.TypeRegistry",
+      "required_roles": ["steward"],
+      "disclosure_class": "own_data",
+      "stream": "{:payload_fields, \"loads\", [\"member_id\", \"entity_id\"]}",
+      "fields": [
+        {
+          "name": "entity_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "load_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "member_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "occurred_ms",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "status",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "StructuralFindingRaised",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.Protocol.TypeRegistry",
+      "required_roles": ["steward"],
+      "disclosure_class": "commons",
+      "stream": "{:chapter_scoped, \"structural_findings\"}",
+      "fields": [
+        {
+          "name": "finding_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "kind",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "period_ref",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "note",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "type": "TaskAccessGrantedV1",
+      "app": "task_core",
+      "source": "TaskCore.Admission",
+      "required_roles": ["governance"],
+      "disclosure_class": "edges",
+      "stream": "{:payload_fields, \"task_access\", [\"tenant_id\", \"project_id\", \"task_id\"]}",
+      "fields": [
+        {
+          "name": "action",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "expected_task_version",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "principal_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "source_event_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "task_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "tenant_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "TaskAccessRevokedV1",
+      "app": "task_core",
+      "source": "TaskCore.Admission",
+      "required_roles": ["governance"],
+      "disclosure_class": "edges",
+      "stream": "{:payload_fields, \"task_access\", [\"tenant_id\", \"project_id\", \"task_id\"]}",
+      "fields": [
+        {
+          "name": "grant_event_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "task_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "tenant_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "TaskAgentRunCancelledV1",
+      "app": "task_core",
+      "source": "TaskCore.Admission",
+      "required_roles": ["operator"],
+      "disclosure_class": "edges",
+      "stream": "{:payload_fields, \"task_agent_runs\", [\"tenant_id\", \"project_id\", \"run_id\"]}",
+      "fields": [
+        {
+          "name": "authorization_event_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "expected_run_version",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "principal_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "reason",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "run_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "tenant_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "TaskAgentRunRequestedV1",
+      "app": "task_core",
+      "source": "TaskCore.Admission",
+      "required_roles": ["operator"],
+      "disclosure_class": "edges",
+      "stream": "{:payload_fields, \"task_agent_runs\", [\"tenant_id\", \"project_id\", \"run_id\"]}",
+      "fields": [
+        {
+          "name": "agent_principal_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "authorization_event_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "definition_digest",
+          "type": "hash",
+          "required": true
+        },
+        {
+          "name": "execution_profile_digest",
+          "type": "hash",
+          "required": true
+        },
+        {
+          "name": "execution_profile_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "expected_task_version",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "lifecycle_version",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "max_duration_ms",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "max_output_bytes",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "principal_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "run_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "source_event_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "suggester_grant_event_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "task_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "tenant_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "TaskArtifactSourceAttestedV1",
+      "app": "task_core",
+      "source": "TaskCore.Admission",
+      "required_roles": ["reviewer"],
+      "disclosure_class": "edges",
+      "stream": "{:payload_fields, \"task_artifact_sources\", [\"tenant_id\", \"project_id\", \"task_id\"]}",
+      "fields": [
+        {
+          "name": "artifact_digest",
+          "type": "hash",
+          "required": true
+        },
+        {
+          "name": "authorization_event_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "commit",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "custody_receipt_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "expected_version",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "path",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "principal_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "repository",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "size_bytes",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "task_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "tenant_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "tree",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "TaskBaselineRecordedV1",
+      "app": "task_core",
+      "source": "TaskCore.Admission",
+      "required_roles": ["governance"],
+      "disclosure_class": "edges",
+      "stream": "{:payload_fields, \"tasks\", [\"tenant_id\", \"project_id\", \"task_id\"]}",
+      "fields": [
+        {
+          "name": "definition_of_done",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "definition_ref",
+          "type": "hash",
+          "required": true
+        },
+        {
+          "name": "legacy_row_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "source_digest",
+          "type": "hash",
+          "required": true
+        },
+        {
+          "name": "task_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "tenant_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "TaskBlueprintAppliedV1",
+      "app": "task_core",
+      "source": "TaskCore.Admission",
+      "required_roles": ["governance"],
+      "disclosure_class": "edges",
+      "stream": "{:payload_fields, \"task_hierarchy\", [\"tenant_id\", \"project_id\"]}",
+      "fields": [
+        {
+          "name": "blueprint",
+          "type": "any",
+          "required": true
+        },
+        {
+          "name": "commit",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "manifest_digest",
+          "type": "hash",
+          "required": true
+        },
+        {
+          "name": "path",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "repository",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "tenant_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "tree",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "registration_event_id",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "type": "TaskBlueprintRegisteredV1",
+      "app": "task_core",
+      "source": "TaskCore.Admission",
+      "required_roles": ["governance"],
+      "disclosure_class": "edges",
+      "stream": "{:payload_fields, \"task_hierarchy\", [\"tenant_id\", \"project_id\"]}",
+      "fields": [
+        {
+          "name": "blueprint",
+          "type": "any",
+          "required": true
+        },
+        {
+          "name": "commit",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "manifest_digest",
+          "type": "hash",
+          "required": true
+        },
+        {
+          "name": "path",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "repository",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "tenant_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "tree",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "TaskCancelledByGovernanceV1",
+      "app": "task_core",
+      "source": "TaskCore.Admission",
+      "required_roles": ["governance"],
+      "disclosure_class": "edges",
+      "stream": "{:payload_fields, \"tasks\", [\"tenant_id\", \"project_id\", \"task_id\"]}",
+      "fields": [
+        {
+          "name": "expected_version",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "reason",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "task_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "tenant_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "TaskCancelledV1",
+      "app": "task_core",
+      "source": "TaskCore.Admission",
+      "required_roles": ["operator"],
+      "disclosure_class": "edges",
+      "stream": "{:payload_fields, \"tasks\", [\"tenant_id\", \"project_id\", \"task_id\"]}",
+      "fields": [
+        {
+          "name": "authorization_event_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "expected_version",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "lifecycle_version",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "principal_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "reason",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "task_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "tenant_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "TaskChangeSuggestedV1",
+      "app": "task_core",
+      "source": "TaskCore.Admission",
+      "required_roles": ["suggester"],
+      "disclosure_class": "edges",
+      "stream": "{:payload_fields, \"task_suggestions\", [\"tenant_id\", \"project_id\"]}",
+      "fields": [
+        {
+          "name": "authorization_event_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "change",
+          "type": "any",
+          "required": true
+        },
+        {
+          "name": "principal_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "rationale",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "task_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "tenant_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "base_timing_version",
+          "type": "int",
+          "required": false
+        },
+        {
+          "name": "rationale_receipt_id",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "type": "TaskCompletedV1",
+      "app": "task_core",
+      "source": "TaskCore.Admission",
+      "required_roles": ["operator"],
+      "disclosure_class": "edges",
+      "stream": "{:payload_fields, \"tasks\", [\"tenant_id\", \"project_id\", \"task_id\"]}",
+      "fields": [
+        {
+          "name": "authorization_event_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "expected_version",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "lifecycle_version",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "principal_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "review_event_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "task_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "tenant_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "TaskCreatedV1",
+      "app": "task_core",
+      "source": "TaskCore.Admission",
+      "required_roles": ["operator"],
+      "disclosure_class": "edges",
+      "stream": "{:payload_fields, \"tasks\", [\"tenant_id\", \"project_id\", \"task_id\"]}",
+      "fields": [
+        {
+          "name": "authorization_event_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "lifecycle_version",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "principal_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "task_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "tenant_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "timing",
+          "type": "any",
+          "required": true
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "description",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "rationale",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "rationale_receipt_id",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "suggestion_event_id",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "type": "TaskDelegationGrantedV1",
+      "app": "task_core",
+      "source": "TaskCore.Admission",
+      "required_roles": ["operator"],
+      "disclosure_class": "edges",
+      "stream": "{:payload_fields, \"task_delegations\", [\"tenant_id\", \"project_id\"]}",
+      "fields": [
+        {
+          "name": "authorization_event_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "budget",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "delegate_principal_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "key_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "kinds",
+          "type": "any",
+          "required": true
+        },
+        {
+          "name": "lifecycle_version",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "max_block_ms",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "principal_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "pubkey",
+          "type": "pubkey",
+          "required": true
+        },
+        {
+          "name": "tenant_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "window",
+          "type": "any",
+          "required": true
+        },
+        {
+          "name": "states",
+          "type": "any",
+          "required": false
+        },
+        {
+          "name": "task_ids",
+          "type": "any",
+          "required": false
+        }
+      ]
+    },
+    {
+      "type": "TaskDelegationRevokedV1",
+      "app": "task_core",
+      "source": "TaskCore.Admission",
+      "required_roles": ["operator"],
+      "disclosure_class": "edges",
+      "stream": "{:payload_fields, \"task_delegations\", [\"tenant_id\", \"project_id\"]}",
+      "fields": [
+        {
+          "name": "authorization_event_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "delegation_event_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "lifecycle_version",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "principal_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "tenant_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "TaskDeviceRevokedV1",
+      "app": "task_core",
+      "source": "TaskCore.Admission",
+      "required_roles": ["operator"],
+      "disclosure_class": "edges",
+      "stream": "{:payload_fields, \"task_grants\", [\"tenant_id\", \"project_id\"]}",
+      "fields": [
+        {
+          "name": "authorization_event_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "principal_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "revoked_grant_event_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "tenant_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "TaskDoDAgreedV1",
+      "app": "task_core",
+      "source": "TaskCore.Admission",
+      "required_roles": ["operator"],
+      "disclosure_class": "edges",
+      "stream": "{:payload_fields, \"tasks\", [\"tenant_id\", \"project_id\", \"task_id\"]}",
+      "fields": [
+        {
+          "name": "authorization_event_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "definition_event_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "expected_version",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "principal_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "task_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "tenant_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "TaskDoDDefinedV1",
+      "app": "task_core",
+      "source": "TaskCore.Admission",
+      "required_roles": ["governance"],
+      "disclosure_class": "edges",
+      "stream": "{:payload_fields, \"tasks\", [\"tenant_id\", \"project_id\", \"task_id\"]}",
+      "fields": [
+        {
+          "name": "criteria",
+          "type": "any",
+          "required": true
+        },
+        {
+          "name": "expected_version",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "task_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "tenant_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "TaskDoDDefinedV2",
+      "app": "task_core",
+      "source": "TaskCore.Admission",
+      "required_roles": ["governance"],
+      "disclosure_class": "edges",
+      "stream": "{:payload_fields, \"tasks\", [\"tenant_id\", \"project_id\", \"task_id\"]}",
+      "fields": [
+        {
+          "name": "catalogue_ref",
+          "type": "hash",
+          "required": true
+        },
+        {
+          "name": "criteria",
+          "type": "any",
+          "required": true
+        },
+        {
+          "name": "expected_version",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "params",
+          "type": "any",
+          "required": true
+        },
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "request_type",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "task_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "tenant_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "TaskDoDReviewedV1",
+      "app": "task_core",
+      "source": "TaskCore.Admission",
+      "required_roles": ["reviewer"],
+      "disclosure_class": "edges",
+      "stream": "{:payload_fields, \"tasks\", [\"tenant_id\", \"project_id\", \"task_id\"]}",
+      "fields": [
+        {
+          "name": "authorization_event_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "decision",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "definition_event_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "expected_version",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "principal_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "reason",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "submission_event_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "task_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "tenant_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "TaskEvidenceSubmittedV1",
+      "app": "task_core",
+      "source": "TaskCore.Admission",
+      "required_roles": ["operator"],
+      "disclosure_class": "edges",
+      "stream": "{:payload_fields, \"tasks\", [\"tenant_id\", \"project_id\", \"task_id\"]}",
+      "fields": [
+        {
+          "name": "authorization_event_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "definition_event_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "evidence",
+          "type": "any",
+          "required": true
+        },
+        {
+          "name": "expected_version",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "principal_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "task_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "tenant_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "TaskEvidenceSubmittedV2",
+      "app": "task_core",
+      "source": "TaskCore.Admission",
+      "required_roles": ["operator"],
+      "disclosure_class": "edges",
+      "stream": "{:payload_fields, \"tasks\", [\"tenant_id\", \"project_id\", \"task_id\"]}",
+      "fields": [
+        {
+          "name": "authorization_event_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "custody_receipts",
+          "type": "any",
+          "required": true
+        },
+        {
+          "name": "definition_event_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "evidence",
+          "type": "any",
+          "required": true
+        },
+        {
+          "name": "expected_version",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "principal_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "task_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "tenant_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "TaskIntakeCatalogueAdoptedV1",
+      "app": "task_core",
+      "source": "TaskCore.Admission",
+      "required_roles": ["operator"],
+      "disclosure_class": "edges",
+      "stream": "{:payload_fields, \"task_projects\", [\"tenant_id\", \"project_id\"]}",
+      "fields": [
+        {
+          "name": "authorization_event_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "catalogue",
+          "type": "any",
+          "required": true
+        },
+        {
+          "name": "catalogue_digest",
+          "type": "hash",
+          "required": true
+        },
+        {
+          "name": "principal_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "tenant_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "TaskLegacyHierarchyRecordedV1",
+      "app": "task_core",
+      "source": "TaskCore.Admission",
+      "required_roles": ["governance"],
+      "disclosure_class": "edges",
+      "stream": "{:payload_fields, \"task_hierarchy\", [\"tenant_id\", \"project_id\"]}",
+      "fields": [
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "project_name",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "roadmaps",
+          "type": "any",
+          "required": true
+        },
+        {
+          "name": "source_digest",
+          "type": "hash",
+          "required": true
+        },
+        {
+          "name": "tenant_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "TaskLegacyStateAttestedV1",
+      "app": "task_core",
+      "source": "TaskCore.Admission",
+      "required_roles": ["governance"],
+      "disclosure_class": "edges",
+      "stream": "{:payload_fields, \"tasks\", [\"tenant_id\", \"project_id\", \"task_id\"]}",
+      "fields": [
+        {
+          "name": "legacy_row_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "source_digest",
+          "type": "hash",
+          "required": true
+        },
+        {
+          "name": "state",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "task_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "tenant_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "description",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "roadmap_key",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "workflow_id",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "type": "TaskOperatorGrantedV1",
+      "app": "task_core",
+      "source": "TaskCore.Admission",
+      "required_roles": ["governance"],
+      "disclosure_class": "edges",
+      "stream": "{:payload_fields, \"task_grants\", [\"tenant_id\", \"project_id\"]}",
+      "fields": [
+        {
+          "name": "key_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "principal_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "pubkey",
+          "type": "pubkey",
+          "required": true
+        },
+        {
+          "name": "tenant_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "device_label",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "type": "TaskOperatorRevokedV1",
+      "app": "task_core",
+      "source": "TaskCore.Admission",
+      "required_roles": ["governance"],
+      "disclosure_class": "edges",
+      "stream": "{:payload_fields, \"task_grants\", [\"tenant_id\", \"project_id\"]}",
+      "fields": [
+        {
+          "name": "authorization_event_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "tenant_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "TaskPrincipalKindDeclaredV1",
+      "app": "task_core",
+      "source": "TaskCore.Admission",
+      "required_roles": ["governance"],
+      "disclosure_class": "edges",
+      "stream": "{:chapter_scoped, \"task_principals\"}",
+      "fields": [
+        {
+          "name": "kind",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "principal_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "TaskPrincipalKindWithdrawnV1",
+      "app": "task_core",
+      "source": "TaskCore.Admission",
+      "required_roles": ["governance"],
+      "disclosure_class": "edges",
+      "stream": "{:chapter_scoped, \"task_principals\"}",
+      "fields": [
+        {
+          "name": "principal_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "TaskPrincipalOffboardedV1",
+      "app": "task_core",
+      "source": "TaskCore.Admission",
+      "required_roles": ["governance"],
+      "disclosure_class": "edges",
+      "stream": "{:payload_fields, \"task_grants\", [\"tenant_id\", \"project_id\"]}",
+      "fields": [
+        {
+          "name": "principal_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "tenant_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "TaskProjectOwnerAssignedV1",
+      "app": "task_core",
+      "source": "TaskCore.Admission",
+      "required_roles": ["governance"],
+      "disclosure_class": "edges",
+      "stream": "{:payload_fields, \"task_projects\", [\"tenant_id\", \"project_id\"]}",
+      "fields": [
+        {
+          "name": "principal_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "tenant_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "TaskProposedV1",
+      "app": "task_core",
+      "source": "TaskCore.Admission",
+      "required_roles": ["operator"],
+      "disclosure_class": "edges",
+      "stream": "{:payload_fields, \"tasks\", [\"tenant_id\", \"project_id\", \"task_id\"]}",
+      "fields": [
+        {
+          "name": "authorization_event_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "expected_version",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "lifecycle_version",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "principal_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "task_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "tenant_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "TaskQueuedV1",
+      "app": "task_core",
+      "source": "TaskCore.Admission",
+      "required_roles": ["operator"],
+      "disclosure_class": "edges",
+      "stream": "{:payload_fields, \"tasks\", [\"tenant_id\", \"project_id\", \"task_id\"]}",
+      "fields": [
+        {
+          "name": "authorization_event_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "expected_version",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "lifecycle_version",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "principal_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "task_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "tenant_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "TaskReadinessDefinedV1",
+      "app": "task_core",
+      "source": "TaskCore.Admission",
+      "required_roles": ["governance"],
+      "disclosure_class": "edges",
+      "stream": "{:payload_fields, \"tasks\", [\"tenant_id\", \"project_id\", \"task_id\"]}",
+      "fields": [
+        {
+          "name": "artifact_requirements",
+          "type": "any",
+          "required": true
+        },
+        {
+          "name": "expected_version",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "predecessor_ids",
+          "type": "any",
+          "required": true
+        },
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "sop_digest",
+          "type": "hash",
+          "required": true
+        },
+        {
+          "name": "task_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "tenant_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "sop_version",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "type": "TaskReadyV1",
+      "app": "task_core",
+      "source": "TaskCore.Admission",
+      "required_roles": ["operator"],
+      "disclosure_class": "edges",
+      "stream": "{:payload_fields, \"tasks\", [\"tenant_id\", \"project_id\", \"task_id\"]}",
+      "fields": [
+        {
+          "name": "authorization_event_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "custody_receipts",
+          "type": "any",
+          "required": true
+        },
+        {
+          "name": "expected_version",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "lifecycle_version",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "principal_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "task_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "tenant_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "TaskReopenedV1",
+      "app": "task_core",
+      "source": "TaskCore.Admission",
+      "required_roles": ["operator"],
+      "disclosure_class": "edges",
+      "stream": "{:payload_fields, \"tasks\", [\"tenant_id\", \"project_id\", \"task_id\"]}",
+      "fields": [
+        {
+          "name": "authorization_event_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "expected_version",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "lifecycle_version",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "principal_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "reason",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "task_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "tenant_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "TaskReviewerDeviceRevokedV1",
+      "app": "task_core",
+      "source": "TaskCore.Admission",
+      "required_roles": ["reviewer"],
+      "disclosure_class": "edges",
+      "stream": "{:payload_fields, \"task_grants\", [\"tenant_id\", \"project_id\"]}",
+      "fields": [
+        {
+          "name": "authorization_event_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "principal_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "revoked_grant_event_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "tenant_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "TaskReviewerGrantedV1",
+      "app": "task_core",
+      "source": "TaskCore.Admission",
+      "required_roles": ["governance"],
+      "disclosure_class": "edges",
+      "stream": "{:payload_fields, \"task_reviewers\", [\"tenant_id\", \"project_id\"]}",
+      "fields": [
+        {
+          "name": "key_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "principal_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "pubkey",
+          "type": "pubkey",
+          "required": true
+        },
+        {
+          "name": "tenant_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "device_label",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "type": "TaskReviewerRevokedV1",
+      "app": "task_core",
+      "source": "TaskCore.Admission",
+      "required_roles": ["governance"],
+      "disclosure_class": "edges",
+      "stream": "{:payload_fields, \"task_reviewers\", [\"tenant_id\", \"project_id\"]}",
+      "fields": [
+        {
+          "name": "authorization_event_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "tenant_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "TaskSOPAcknowledgedV1",
+      "app": "task_core",
+      "source": "TaskCore.Admission",
+      "required_roles": ["operator"],
+      "disclosure_class": "edges",
+      "stream": "{:payload_fields, \"tasks\", [\"tenant_id\", \"project_id\", \"task_id\"]}",
+      "fields": [
+        {
+          "name": "authorization_event_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "custody_receipt_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "expected_version",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "lifecycle_version",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "principal_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "task_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "tenant_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "TaskStartedV1",
+      "app": "task_core",
+      "source": "TaskCore.Admission",
+      "required_roles": ["operator"],
+      "disclosure_class": "edges",
+      "stream": "{:payload_fields, \"tasks\", [\"tenant_id\", \"project_id\", \"task_id\"]}",
+      "fields": [
+        {
+          "name": "authorization_event_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "expected_version",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "lifecycle_version",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "principal_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "task_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "tenant_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "TaskSuggesterGrantedV1",
+      "app": "task_core",
+      "source": "TaskCore.Admission",
+      "required_roles": ["governance"],
+      "disclosure_class": "edges",
+      "stream": "{:payload_fields, \"task_suggesters\", [\"tenant_id\", \"project_id\"]}",
+      "fields": [
+        {
+          "name": "key_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "principal_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "pubkey",
+          "type": "pubkey",
+          "required": true
+        },
+        {
+          "name": "tenant_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "TaskSuggesterRevokedV1",
+      "app": "task_core",
+      "source": "TaskCore.Admission",
+      "required_roles": ["governance"],
+      "disclosure_class": "edges",
+      "stream": "{:payload_fields, \"task_suggesters\", [\"tenant_id\", \"project_id\"]}",
+      "fields": [
+        {
+          "name": "authorization_event_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "tenant_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "TaskSuggestionArtifactRecordedV1",
+      "app": "task_core",
+      "source": "TaskCore.Admission",
+      "required_roles": ["suggester"],
+      "disclosure_class": "edges",
+      "stream": "{:payload_fields, \"task_suggestions\", [\"tenant_id\", \"project_id\"]}",
+      "fields": [
+        {
+          "name": "artifact_digest",
+          "type": "hash",
+          "required": true
+        },
+        {
+          "name": "authorization_event_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "principal_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "tenant_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "TaskSuggestionDeclinedV1",
+      "app": "task_core",
+      "source": "TaskCore.Admission",
+      "required_roles": ["operator"],
+      "disclosure_class": "edges",
+      "stream": "{:payload_fields, \"task_suggestions\", [\"tenant_id\", \"project_id\"]}",
+      "fields": [
+        {
+          "name": "authorization_event_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "lifecycle_version",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "principal_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "reason",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "suggestion_event_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "tenant_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "reason_receipt_id",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "type": "TaskSuggestionWithdrawnV1",
+      "app": "task_core",
+      "source": "TaskCore.Admission",
+      "required_roles": ["suggester"],
+      "disclosure_class": "edges",
+      "stream": "{:payload_fields, \"task_suggestions\", [\"tenant_id\", \"project_id\"]}",
+      "fields": [
+        {
+          "name": "authorization_event_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "principal_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "suggestion_event_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "tenant_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "reason",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "reason_receipt_id",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "type": "TaskTimingRevisedV1",
+      "app": "task_core",
+      "source": "TaskCore.Admission",
+      "required_roles": ["operator"],
+      "disclosure_class": "edges",
+      "stream": "{:payload_fields, \"tasks\", [\"tenant_id\", \"project_id\", \"task_id\"]}",
+      "fields": [
+        {
+          "name": "authorization_event_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "expected_timing_version",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "lifecycle_version",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "principal_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "task_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "tenant_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "timing",
+          "type": "any",
+          "required": true
+        },
+        {
+          "name": "rationale",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "rationale_receipt_id",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "suggestion_event_id",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "type": "TaskTodoAddedV1",
+      "app": "task_core",
+      "source": "TaskCore.Admission",
+      "required_roles": ["operator"],
+      "disclosure_class": "edges",
+      "stream": "{:payload_fields, \"tasks\", [\"tenant_id\", \"project_id\", \"task_id\"]}",
+      "fields": [
+        {
+          "name": "authorization_event_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "depends_on",
+          "type": "any",
+          "required": true
+        },
+        {
+          "name": "principal_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "task_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "tenant_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "todo_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "TaskTodoCompletedV1",
+      "app": "task_core",
+      "source": "TaskCore.Admission",
+      "required_roles": ["operator"],
+      "disclosure_class": "edges",
+      "stream": "{:payload_fields, \"tasks\", [\"tenant_id\", \"project_id\", \"task_id\"]}",
+      "fields": [
+        {
+          "name": "authorization_event_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "expected_todo_version",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "principal_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "task_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "tenant_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "todo_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "TaskTodoDroppedV1",
+      "app": "task_core",
+      "source": "TaskCore.Admission",
+      "required_roles": ["operator"],
+      "disclosure_class": "edges",
+      "stream": "{:payload_fields, \"tasks\", [\"tenant_id\", \"project_id\", \"task_id\"]}",
+      "fields": [
+        {
+          "name": "authorization_event_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "expected_todo_version",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "principal_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "reason",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "task_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "tenant_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "todo_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "TaskTodoRevisedV1",
+      "app": "task_core",
+      "source": "TaskCore.Admission",
+      "required_roles": ["operator"],
+      "disclosure_class": "edges",
+      "stream": "{:payload_fields, \"tasks\", [\"tenant_id\", \"project_id\", \"task_id\"]}",
+      "fields": [
+        {
+          "name": "authorization_event_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "depends_on",
+          "type": "any",
+          "required": true
+        },
+        {
+          "name": "expected_todo_version",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "principal_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "task_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "tenant_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "todo_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "TaskWorkflowInstantiatedV1",
+      "app": "task_core",
+      "source": "TaskCore.Admission",
+      "required_roles": ["operator"],
+      "disclosure_class": "edges",
+      "stream": "{:payload_fields, \"task_hierarchy\", [\"tenant_id\", \"project_id\"]}",
+      "fields": [
+        {
+          "name": "authorization_event_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "lifecycle_version",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "principal_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "revision_event_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "roadmap_key",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "task_ids",
+          "type": "any",
+          "required": true
+        },
+        {
+          "name": "tenant_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "workflow_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "TenderAccepted",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.Protocol.TypeRegistry",
+      "required_roles": ["steward"],
+      "disclosure_class": "own_data",
+      "stream": "{:payload_fields, \"tenders\", [\"member_id\", \"entity_id\"]}",
+      "fields": [
+        {
+          "name": "basis",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "entity_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "envelope_version",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "member_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "tender_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "authorization_item_id",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "type": "TenderDeclined",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.Protocol.TypeRegistry",
+      "required_roles": ["steward"],
+      "disclosure_class": "own_data",
+      "stream": "{:payload_fields, \"tenders\", [\"member_id\", \"entity_id\"]}",
+      "fields": [
+        {
+          "name": "basis",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "entity_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "envelope_version",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "member_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "tender_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "authorization_item_id",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+    {
+      "type": "TenderParsed",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.Protocol.TypeRegistry",
+      "required_roles": ["steward"],
+      "disclosure_class": "own_data",
+      "stream": "{:payload_fields, \"tenders\", [\"member_id\", \"entity_id\"]}",
+      "fields": [
+        {
+          "name": "entity_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "fields",
+          "type": "any",
+          "required": true
+        },
+        {
+          "name": "grade",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "member_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "raw_ref",
+          "type": "hash",
+          "required": true
+        },
+        {
+          "name": "tender_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "TenderReceived",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.Protocol.TypeRegistry",
+      "required_roles": ["steward"],
+      "disclosure_class": "own_data",
+      "stream": "{:payload_fields, \"tenders\", [\"member_id\", \"entity_id\"]}",
+      "fields": [
+        {
+          "name": "entity_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "member_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "raw_ref",
+          "type": "hash",
+          "required": true
+        },
+        {
+          "name": "tender_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "TestProjectionEvent",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.Protocol.TypeRegistry",
+      "required_roles": ["author"],
+      "disclosure_class": "commons",
+      "stream": "{:chapter_scoped, \"test\"}",
+      "fields": [
+        {
+          "name": "amount_minor",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "note",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "ThroughputRecorded",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.Protocol.TypeRegistry",
+      "required_roles": ["steward"],
+      "disclosure_class": "telemetry",
+      "stream": "{:payload_fields, \"throughput\", [\"member_id\", \"entity_id\"]}",
+      "fields": [
+        {
+          "name": "component",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "entity_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "member_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "occurred_ms",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "units",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "source_ref",
+          "type": "hash",
+          "required": false
+        }
+      ]
+    },
+    {
+      "type": "ThroughputRuleActivated",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.Protocol.TypeRegistry",
+      "required_roles": ["steward"],
+      "disclosure_class": "commons",
+      "stream": "{:chapter_scoped, \"throughput_rules\"}",
+      "fields": [
+        {
+          "name": "params",
+          "type": "any",
+          "required": true
+        },
+        {
+          "name": "rule_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "note",
+          "type": "string",
+          "required": false
+        }
+      ]
+    }
+  ]
+}

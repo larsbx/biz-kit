@@ -63,8 +63,9 @@ defmodule CoopSubstrate.Protocol.Validity do
       use, self-certified; later declarations/revocations are governance-
       signed; revoking the last governance key is unrepresentable. A key the
       chapter ever granted to a restaurant device, Dispatch or a dispatcher,
-      or bound to an active procurement route or operator, is never declared
-      a role key (the chapter key fence, below).
+      or bound to an active procurement route or operator or an active SCF
+      accountant grant, is never declared a role key (the chapter key fence,
+      below).
     * `KeyRotated` (1D) — self-rotation: for a REGISTERED member, the
       rotation must be signed by the member's current key and `old_key_id`
       must match it (rotations chain). Rotations for unregistered ids stay
@@ -73,8 +74,9 @@ defmodule CoopSubstrate.Protocol.Validity do
       Everything else: no log-dependent constraints.
 
   Last, for an event that binds a key, the chapter key fence
-  (`CoopSubstrate.KeyFence`): within a chapter, each key has one holder. It
-  runs only here, at the append gate and Commands preflight, never in a fold.
+  (`CoopSubstrate.KeyFence`): within a chapter, each key has one holder, an
+  SCF accountant included. It runs only here, at the append gate and Commands
+  preflight, never in a fold.
   """
 
   alias CoopSubstrate.Capital.AccrualRules
@@ -131,6 +133,10 @@ defmodule CoopSubstrate.Protocol.Validity do
   @commercial_types Map.keys(CoopSubstrate.CommercialAdmission.event_types())
   @writer_fence_types Map.keys(CoopSubstrate.WriterFence.event_types())
   @history_archive_types Map.keys(CoopSubstrate.HistoryArchive.event_types())
+  @derivation_types Map.keys(CoopSubstrate.Derivations.event_types())
+
+  defp type_check(%Envelope{type: type} = env, gate) when type in @derivation_types,
+    do: CoopSubstrate.Derivations.check(env, gate)
 
   defp type_check(%Envelope{type: type} = env, gate) when type in @commercial_admission_types do
     CommercialSetoffAdmission.check(env, gate)

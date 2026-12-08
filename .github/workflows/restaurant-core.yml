@@ -67,6 +67,8 @@ jobs:
           apps/restaurant_core/test/delivery_coupling_test.exs
           apps/restaurant_core/test/menu_admission_test.exs
           apps/restaurant_core/test/key_separation_test.exs
+          apps/restaurant_core/test/formal/key_fence_vectors_test.exs
+          apps/restaurant_core/test/formal/formal_vectors.ex
           apps/coop_substrate/test/restaurant_admission_test.exs
           apps/coop_substrate/lib/coop_substrate/key_fence.ex
           apps/coop_substrate/test/key_fence_test.exs
@@ -74,6 +76,7 @@ jobs:
           apps/coop_substrate/lib/coop_substrate/restaurant_key_audit.ex
           apps/coop_substrate/lib/coop_substrate/release_tasks.ex
           apps/coop_substrate/test/restaurant_key_audit_test.exs
+          apps/coop_substrate/test/formal/key_fence_vectors_test.exs
       - name: Lifecycle properties, kitchen conformance and admission refinement
         run: |
           (cd apps/order_core && mix test --no-start)
@@ -100,7 +103,7 @@ jobs:
       EVENTSTORE_USERNAME: postgres
       EVENTSTORE_PASSWORD: postgres
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: erlef/setup-beam@v1
         with:
           otp-version: '27.3.4'
@@ -108,7 +111,7 @@ jobs:
       - run: mix deps.get --check-locked
       - name: Signed restaurant admission through the Log (race, authority, replay)
         working-directory: apps/coop_substrate
-        run: mix test test/restaurant_admission_test.exs test/key_fence_test.exs test/key_fence_agreement_test.exs test/restaurant_key_audit_test.exs test/log_test.exs test/governance_authorization_test.exs --warnings-as-errors
+        run: mix test test/restaurant_admission_test.exs test/key_fence_test.exs test/key_fence_agreement_test.exs test/restaurant_key_audit_test.exs test/log_test.exs test/governance_authorization_test.exs test/formal/key_fence_vectors_test.exs --warnings-as-errors
 
   host:
     runs-on: ubuntu-24.04
@@ -131,7 +134,7 @@ jobs:
       EVENTSTORE_USERNAME: postgres
       EVENTSTORE_PASSWORD: postgres
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: erlef/setup-beam@v1
         with:
           otp-version: '27.3.4'
@@ -176,14 +179,14 @@ jobs:
       SPRUCE_GOOSE_DATABASE_URL: ecto://postgres:postgres@127.0.0.1:5432/spruce_goose_dev
       TASK_HOST_DATABASE_URL: ecto://postgres:postgres@127.0.0.1:5432/task_host_dev
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Verify the inventory completes with mixed currencies
         run: scripts/tests/eatsbot-r0-readonly.sh
       - uses: erlef/setup-beam@v1
         with:
           otp-version: '27.3.4'
           elixir-version: '1.19.0'
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - name: Install Playwright and Chromium
@@ -231,7 +234,7 @@ jobs:
       PGUSER: postgres
       PGPASSWORD: postgres
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: erlef/setup-beam@v1
         with:
           otp-version: '27.3.4'

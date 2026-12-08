@@ -57,12 +57,11 @@ jobs:
           SHARD: ${{ matrix.shard }}
         run: |
           python3 formal/lean/proof_ci.py run --source "$EXPECTED_SOURCE" --shard "$SHARD" --output "$RUNNER_TEMP/lean-shard-$SHARD"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
-          name: lean-shard-${{ matrix.shard }}
+          name: lean-attempt-${{ github.run_attempt }}-shard-${{ matrix.shard }}
           path: ${{ runner.temp }}/lean-shard-${{ matrix.shard }}/
           if-no-files-found: error
-          overwrite: true
           retention-days: 90
   coverage:
     needs: [plan, replay]
@@ -79,9 +78,9 @@ jobs:
         with:
           ref: ${{ inputs.source }}
           persist-credentials: false
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
-          pattern: lean-shard-*
+          pattern: lean-attempt-${{ github.run_attempt }}-shard-*
           path: ${{ runner.temp }}/lean-shards
       - name: Independently check exact receipt coverage and source/run provenance
         env:

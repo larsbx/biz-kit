@@ -1,9 +1,11 @@
 # SCF formal coverage
 
-`BizKitScf.obligation` is the coverage entry for `scf_core`. It is a theorem
-about an unbounded pure Lean model, with separate theorems for the ledger and
-statement equations. It is not a refinement or runtime conformance result for
-the Elixir implementation.
+`BizKitScf.obligation` is `scf_core.ledger_lean` in `formal/registry.json`,
+`scf_core`'s first formal obligation; the bounded Quint model of the ledger
+half is `scf_core.ledger_quint`, kept separate until a bridge exists. It is a
+theorem about an unbounded pure Lean model, with separate theorems for the
+ledger and statement equations. It is not a refinement or runtime conformance
+result for the Elixir implementation.
 
 ## Source and obligation
 
@@ -94,8 +96,8 @@ The module is registered in the default Lake targets, fresh kernel replay, and
 the module-wide allowed-axiom audit in `check.sh`.
 
 ```sh
-python3 -I -m unittest discover -s scripts/tests -p 'test_formal_coverage_audit.py' -v
-python3 -I scripts/formal_coverage_audit.py --base-ref a9a1bd1b35055b749181c0797f081c9297118a23
+python3 -I -m unittest discover -s scripts/tests -p 'test_formal_registry*.py' -v
+python3 -I scripts/formal_registry_audit.py --base-ref origin/main
 bash formal/lean/check.sh
 ```
 

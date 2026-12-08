@@ -24,6 +24,10 @@ description: Implement and review Biz-Kit repository changes with exact-head evi
   changes, replay, and partial failure.
 - Update Lean/Quint models only when correspondence to executable behavior is stated
   and checked; never present a pure model as proof of unmodeled Elixir behavior.
+- Induct a new module, or a new rule, through `formal/link/README.md`:
+  `python3 -I formal/link/link.py new --app <app> --name <rule>`. Then advance it
+  stage by stage (decision, contract tests, model, linked replay, mutants, CI) and
+  claim only the stage that `link.py check` accepts.
 
 ## Verify
 

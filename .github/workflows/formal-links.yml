@@ -1,0 +1,130 @@
+name: Formal links (module induction)
+
+# Every module link at its induction stage, with fresh sequences and, at I6,
+# its Lean twin agreeing with them (formal/link/README.md). The Lean shards
+# (lean-proof-shards.yml) kernel-replay and axiom-audit each twin as a default
+# target of formal/lean. Each module's replay and mutants run in its own
+# app's workflow; `link.py check` requires that they do (stage I5).
+on:
+  pull_request:
+    paths:
+      - 'formal/link/**'
+      - 'formal/quint/obligations/**'
+      - 'formal/tla/**'
+      - 'formal/lean/**'
+      - 'formal/registry.json'
+      - 'apps/*/test/fixtures/formal/**'
+      - 'apps/*/test/support/formal_link.ex'
+      - 'apps/*/test/*/formal/**'
+      - 'docs/architecture/**'
+      - 'scripts/quint-evaluator.sh'
+      - '.github/workflows/**'
+  push:
+    branches: [main]
+
+concurrency:
+  group: formal-links-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Install version-pinned Quint
+        run: npm install --global --no-audit --no-fund @informalsystems/quint@0.32.0 && bash scripts/quint-evaluator.sh
+      - name: link.py unit tests
+        run: python3 -I -m unittest discover -s formal/link -p 'test_*.py' -v
+      - name: Restricted correspondence source pins and independent controls
+        run: |
+          python3 -I formal/link/semantic/check_pins.py
+          python3 -I formal/link/semantic/check_pins.py --self-test
+          python3 -I formal/link/semantic/controls.py
+      - name: Every link at its stage; sequences fresh (Quint and pinned TLC regenerate them)
+        id: fresh
+        run: python3 -I formal/link/link.py check --fresh
+      - name: Capture candidate TLC sequence on freshness failure (diagnostic only)
+        if: failure() && steps.fresh.outcome == 'failure'
+        run: |
+          python3 -I formal/link/link.py generate task_host.chat_placement
+          git diff --stat -- apps/task_host/test/fixtures/formal/chat_placement.sequences.json
+          sha256sum apps/task_host/test/fixtures/formal/chat_placement.sequences.json
+          echo 'BEGIN regenerated chat placement fixture'
+          cat apps/task_host/test/fixtures/formal/chat_placement.sequences.json
+          echo 'END regenerated chat placement fixture'
+      - name: Upload regenerated TLC sequence for review
+        if: failure() && steps.fresh.outcome == 'failure'
+        uses: actions/upload-artifact@v7
+        with:
+          name: regenerated-chat-placement
+          path: apps/task_host/test/fixtures/formal/chat_placement.sequences.json
+          if-no-files-found: error
+      - name: TLC invariants, witnesses and temporal negative controls
+        run: bash formal/tla/check.sh
+      - name: Install the pinned Lean toolchain (formal/lean/lean-toolchain, SHA-256 checked)
+        run: |
+          bash formal/lean/install-toolchain.sh "$RUNNER_TEMP/lean"
+          echo "$RUNNER_TEMP/lean/bin" >> "$GITHUB_PATH"
+      - name: I6 — each Lean twin builds, its theorems use only the allowed axioms, and it agrees with the committed sequences
+        run: python3 -I formal/link/link.py agree
+
+  tla-parser-certificate:
+    # Additive, independent of fresh-sequence/TLC and all-target shard gates.
+    # Their failures must not be treated as a pass of the full I6 workflow.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Install checksum-pinned Lean (existing toolchain policy)
+        run: |
+          bash formal/lean/install-toolchain.sh "$RUNNER_TEMP/lean-tla-certificate"
+          echo "$RUNNER_TEMP/lean-tla-certificate/bin" >> "$GITHUB_PATH"
+      - name: Exact source certificate, substitution controls, fresh replay and axiom audit
+        run: python3 -I formal/link/semantic/check_tla_certificate.py
+
+  quint-source-boundary:
+    # Additive selection/obligation certificate; not a replacement for
+    # independent Quint model checks, fresh sequences or full Lean shards.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Install checksum-pinned Lean
+        run: |
+          bash formal/lean/install-toolchain.sh "$RUNNER_TEMP/lean-quint-boundary"
+          echo "$RUNNER_TEMP/lean-quint-boundary/bin" >> "$GITHUB_PATH"
+      - name: Exact Quint source boundary and substitution controls
+        run: python3 -I formal/link/semantic/check_quint_boundary.py
+
+  quint-body-certificate:
+    # Additive: the #502 boundary, all-default proof shards, fresh
+    # sequences, independent model checks, runtime replay and mutants
+    # remain separate required evidence.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Install checksum-pinned Lean
+        run: |
+          bash formal/lean/install-toolchain.sh "$RUNNER_TEMP/lean-quint-bodies"
+          echo "$RUNNER_TEMP/lean-quint-bodies/bin" >> "$GITHUB_PATH"
+      - name: Exact Quint action bodies, semantic controls, fresh replay and compiled axiom audit
+        run: python3 -I formal/link/semantic/check_quint_bodies.py

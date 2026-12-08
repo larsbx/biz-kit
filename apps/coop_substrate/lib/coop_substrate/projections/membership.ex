@@ -33,6 +33,7 @@ defmodule CoopSubstrate.Projections.Membership do
       restaurant: RestaurantCore.Admission.init(),
       dispatch: DispatchCore.Admission.init(),
       entities: %{},
+      derivations: CoopSubstrate.Derivations.init(),
       members: %{},
       memberships: %{},
       active_rules: %{},
@@ -103,6 +104,10 @@ defmodule CoopSubstrate.Projections.Membership do
   @group_buy_types Map.keys(CoopSubstrate.GroupBuys.event_types())
   @federation_types Map.keys(CoopSubstrate.FederationAuthority.event_types())
   @commercial_admission_types Map.keys(CoopSubstrate.CommercialSetoffAdmission.event_types())
+  @derivation_types Map.keys(CoopSubstrate.Derivations.event_types())
+
+  def handle_event(%Envelope{type: type} = env, state) when type in @derivation_types,
+    do: CoopSubstrate.Derivations.fold(env, state)
 
   def handle_event(%Envelope{type: type} = env, state) when type in @commercial_admission_types do
     CoopSubstrate.CommercialSetoffAdmission.fold(env, state)

@@ -31,6 +31,9 @@ not detected as schema drift by this increment. Stage new files before
 checking locally; CI checks the exact PR head. The workflow does not
 configure branch protection.
 
+Schema-level coverage (every event type, field and schema module) is in
+[UI schema coverage V1](2026-11-30-ui-schema-coverage-v1.md).
+
 Next: resource/field/command adapters referencing canonical source
 definitions and schema digests; separate explicit internal exclusions,
 Lean structural invariants, Quint authority models and a TaskHost
