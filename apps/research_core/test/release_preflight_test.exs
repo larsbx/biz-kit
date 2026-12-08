@@ -14,7 +14,15 @@ defmodule ResearchCore.ReleasePreflightTest do
       record,
       fn actor, state ->
         assert {:ok, next} =
-                 Access.review(state, @scope, actor, :grant, :transcript, :research, state.revision)
+                 Access.review(
+                   state,
+                   @scope,
+                   actor,
+                   :grant,
+                   :transcript,
+                   :research,
+                   state.revision
+                 )
 
         next
       end
@@ -70,6 +78,7 @@ defmodule ResearchCore.ReleasePreflightTest do
 
   test "consent, reader, policy and custody must all match one source head" do
     record = opened()
+
     assert {:ok, :preflight_eligible} =
              ReleasePreflight.check(record, request(record), observed(record))
   end
@@ -95,6 +104,7 @@ defmodule ResearchCore.ReleasePreflightTest do
 
   test "incomplete narrator or community consent denies release" do
     record = opened()
+
     {:ok, without_narrator} =
       Access.review(record, @scope, {:narrator, "n2"}, :revoke, :transcript, :research, 3)
 
@@ -225,7 +235,10 @@ defmodule ResearchCore.ReleasePreflightTest do
 
     assert {:error, :invalid_record_snapshot} =
              ReleasePreflight.check(
-               %{record | grants: MapSet.put(record.grants, {{:sponsor, "funded"}, :audio, :public})},
+               %{
+                 record
+                 | grants: MapSet.put(record.grants, {{:sponsor, "funded"}, :audio, :public})
+               },
                request,
                context
              )
