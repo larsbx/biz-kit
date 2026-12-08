@@ -18,3 +18,5 @@ updates:
     directory: /
     schedule: { interval: weekly }
     groups: { actions: { patterns: ['*'] } }
+    # dtolnay/rust-toolchain's ref is the Rust version, not an action release.
+    ignore: [{ dependency-name: dtolnay/rust-toolchain }]
