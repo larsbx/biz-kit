@@ -11,7 +11,13 @@ defmodule MembershipCore.MixProject do
       version: "0.1.0",
       elixir: "~> 1.18",
       start_permanent: Mix.env() == :prod,
-      elixirc_paths: if(Mix.env() == :test, do: ["lib", "test/support"], else: ["lib"]),
+      # The model-replay harness (test/support/formal_link.ex, a byte-identical
+      # copy that link.py checks) is loaded by test_helper.exs, never compiled
+      # into this app's build: an umbrella app that depends on this one would
+      # otherwise put BizKit.FormalLink on the code path of every app compiled
+      # after it, and each other copy would be a redefinition.
+      elixirc_paths: ["lib"],
+      test_ignore_filters: [&String.starts_with?(&1, "test/support/")],
       deps: [{:jason, "~> 1.4", only: :test}]
     ] ++ umbrella_paths()
   end

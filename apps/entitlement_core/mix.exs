@@ -12,9 +12,11 @@ defmodule EntitlementCore.MixProject do
       version: "0.1.0",
       elixir: "~> 1.18",
       start_permanent: Mix.env() == :prod,
-      # The harness test/support/formal_link.ex is a byte-identical copy (link.py
-      # checks it) of the one licence_core's test build already compiles, so
-      # only the key helper is compiled here: one BizKit.FormalLink, no clash.
+      # The model-replay harness (test/support/formal_link.ex, a byte-identical
+      # copy that link.py checks) is loaded by test_helper.exs, never compiled
+      # into this app's build: an umbrella app that depends on this one would
+      # otherwise put BizKit.FormalLink on the code path of every app compiled
+      # after it, and each other copy would be a redefinition.
       elixirc_paths: if(Mix.env() == :test, do: ["lib", "test/support/keys.ex"], else: ["lib"]),
       test_ignore_filters: [&String.starts_with?(&1, "test/support/")],
       deps: [{:licence_core, in_umbrella: true}, {:jason, "~> 1.4", only: :test}]
