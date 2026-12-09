@@ -5654,6 +5654,42 @@
    "status": "pending"
   },
   {
+   "module": "LicenceCore.Certificate",
+   "app": "licence_core",
+   "path": "apps/licence_core/lib/licence_core/certificate.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "LicenceCore.Home",
+   "app": "licence_core",
+   "path": "apps/licence_core/lib/licence_core/home.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "LicenceCore.RevocationList",
+   "app": "licence_core",
+   "path": "apps/licence_core/lib/licence_core/revocation_list.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "LicenceCore.Trust",
+   "app": "licence_core",
+   "path": "apps/licence_core/lib/licence_core/trust.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
    "module": "RestaurantHost.Restaurant",
    "app": "restaurant_host",
    "path": "apps/restaurant_host/lib/restaurant_host/restaurant.ex",
