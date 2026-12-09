@@ -24,10 +24,12 @@ defmodule RestaurantCore.MenuAdmissionTest do
     do: %{type: type, payload: payload, signers: [signer], chapter_id: "chapter"}
 
   test "menu updates require current governance and the exact previous revision" do
+    item = Map.delete(@item, "discount_minor")
+
     menu = %{
       "merchant_id" => "shop",
       "currency" => "USD",
-      "items" => [@item],
+      "items" => [item],
       "expected_revision" => 0
     }
 
@@ -38,8 +40,8 @@ defmodule RestaurantCore.MenuAdmissionTest do
              {:error, :restaurant_governance_not_declared}
 
     for invalid <- [
-          [@item, @item],
-          [Map.put(@item, "price_minor", 0)],
+          [item, item],
+          [Map.put(item, "price_minor", 0)],
           [Map.put(@item, "discount_minor", 1251)]
         ] do
       assert Admission.check(put_in(command.payload["items"], invalid), initial) ==
@@ -49,7 +51,7 @@ defmodule RestaurantCore.MenuAdmissionTest do
     assert :ok = Admission.check(command, initial)
     state = Admission.fold(command, initial)
 
-    assert %{revision: 1, currency: "USD", items: [@item]} =
+    assert %{revision: 1, currency: "USD", items: [^item]} =
              Admission.menu(state, "chapter", "shop")
 
     assert nil == Admission.menu(state, "other-chapter", "shop")
@@ -57,6 +59,8 @@ defmodule RestaurantCore.MenuAdmissionTest do
     assert Admission.check(command, %{initial | restaurant: state}) == {:error, :stale_menu}
   end
 
+  # The menu below was signed with a line discount before discounts were
+  # retired (`RestaurantCore.WelcomeTest`); it still replays and binds.
   test "new placements pin the revision, currency and exact item terms" do
     initial = gate()
 

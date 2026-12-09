@@ -8,12 +8,16 @@ defmodule RestaurantHost.Orders do
 
   No financial operation exists here: payment is cash at handoff, and money is
   Hawala's. The signed snapshot records the amounts in minor units.
+
+  A signed-in customer's first visits each carry a welcome gift they pick
+  (`RestaurantCore.Welcome`): the host offers the rung's tagged items and signs
+  the pick as a gift line; the Log decides whether it is the customer's due.
   """
 
   alias CommerceCore.{Catalog, Pricing, Tax}
   alias CoopSubstrate.{Log, ULID}
   alias CoopSubstrate.Protocol.Envelope
-  alias RestaurantCore.Admission
+  alias RestaurantCore.{Admission, Welcome}
   alias RestaurantHost.{DeliveryCodes, Restaurant}
 
   @doc "The menu: each item with its price."
@@ -25,12 +29,41 @@ defmodule RestaurantHost.Orders do
     end
   end
 
-  @doc "Price a basket, `%{item_id => quantity}`: lines, subtotal, tax and total."
-  def price(%Restaurant{} = r, basket) when is_map(basket) do
+  @doc """
+  The welcome gift `principal` may pick on their next order: the rung and the
+  signed menu's items tagged for it, each at its gift price. Nil for guests,
+  once the ladder is climbed, or without a signed menu.
+  """
+  def welcome(%Restaurant{menu_revision: revision} = r, principal) when revision > 0 do
+    with {tag, kind} = rung <-
+           Admission.welcome(Log.gate().restaurant, r.chapter, r.merchant, principal),
+         [_ | _] = items <- Enum.filter(r.menu, &(tag in Map.get(&1, :tags, []))) do
+      choices =
+        for item <- items,
+            do: %{
+              id: item.id,
+              name: item.name,
+              price: Money.from_integer(Welcome.price(item.price_minor, kind), r.currency)
+            }
+
+      %{rung: rung, choices: choices}
+    else
+      _ -> nil
+    end
+  end
+
+  def welcome(_, _), do: nil
+
+  @doc """
+  Price a basket, `%{item_id => quantity}`, with an optional welcome gift (a
+  choice from `welcome/2`): lines, subtotal, tax and total.
+  """
+  def price(%Restaurant{} = r, basket, gift \\ nil) when is_map(basket) do
     items = Map.new(r.menu, &{&1.id, &1})
     zero = Money.zero(r.currency)
 
-    with {:ok, lines} <- lines(r, basket, items),
+    with {:ok, [_ | _] = paid} <- lines(r, basket, items) |> paid(),
+         lines = paid ++ gift_lines(gift, r.currency),
          bases = Enum.map(lines, &tax_base/1),
          {:ok, tax} <- Tax.flat(r.currency, r.tax, bases, zero),
          adjustments = %{
@@ -55,6 +88,24 @@ defmodule RestaurantHost.Orders do
   defp tax_base(line) do
     line.unit_price |> Money.mult!(line.quantity) |> Money.sub!(line.discount)
   end
+
+  # A gift rides on a paid order.
+  defp paid({:ok, []}), do: {:error, :no_lines}
+  defp paid(lines), do: lines
+
+  defp gift_lines(nil, _), do: []
+
+  defp gift_lines(%{id: id, name: name, price: price}, currency),
+    do: [
+      %{
+        item_id: id,
+        name: name,
+        unit_price: price,
+        quantity: 1,
+        discount: Money.zero(currency),
+        gift: true
+      }
+    ]
 
   defp item_discount(item, currency),
     do: Money.from_integer(Map.get(item, :discount_minor, 0), currency)
@@ -94,10 +145,12 @@ defmodule RestaurantHost.Orders do
         pickup_name,
         key,
         principal \\ nil,
-        fulfillment \\ "pickup"
+        fulfillment \\ "pickup",
+        gift_id \\ nil
       ) do
     with :ok <- offered(r, fulfillment, principal),
-         {:ok, priced} <- price(r, basket) do
+         {:ok, gift} <- gift(r, principal, gift_id),
+         {:ok, priced} <- price(r, basket, gift) do
       order_id = ULID.generate()
 
       payload = %{
@@ -137,6 +190,18 @@ defmodule RestaurantHost.Orders do
       end
     end
   end
+
+  defp gift(_, _, nil), do: {:ok, nil}
+
+  defp gift(r, principal, id) do
+    case welcome(r, principal) do
+      %{choices: choices} -> Enum.find(choices, &(&1.id == id)) |> found()
+      nil -> {:error, :welcome_gift_not_offered}
+    end
+  end
+
+  defp found(nil), do: {:error, :welcome_gift_not_offered}
+  defp found(choice), do: {:ok, choice}
 
   defp offered(_, "pickup", _), do: :ok
 
@@ -202,14 +267,17 @@ defmodule RestaurantHost.Orders do
     end
   end
 
-  defp signed_line(l),
-    do: %{
+  defp signed_line(l) do
+    line = %{
       "item_id" => l.item_id,
       "name" => l.name,
       "unit_minor" => minor(l.unit_price),
       "quantity" => l.quantity,
       "discount_minor" => minor(l.discount)
     }
+
+    if Map.get(l, :gift), do: Map.put(line, "gift", true), else: line
+  end
 
   defp minor(money), do: money |> Money.to_integer_exp() |> elem(1)
 end

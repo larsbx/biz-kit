@@ -12,6 +12,11 @@ Date: 2026-12-09. Stage: I0 decision with I1 contract tests
    `name` and a fixed `discount_minor` that the generic catalog product does
    not have.
 3. Discount-rule precedence is deferred to #514.
+4. (Later the same day) Restaurants do not discount their menus; they win
+   customers with a welcome ladder of picked gifts
+   ([restaurant welcome ladder](2026-12-09-restaurant-welcome-ladder.md)).
+   The restaurant migration no longer waits on #514: the catalog product
+   needs a display `name` and the ladder's `tags`, not a discount.
 
 ## Rules
 
@@ -52,8 +57,9 @@ catalog events must include `commerce_core` in its release.
 
 ## Not yet
 
-- Restaurant migration (after #514), replacing `RestaurantMenuPublishedV1`
-  for a merchant once it switches source.
+- Restaurant migration, replacing `RestaurantMenuPublishedV1` for a merchant
+  once it switches source. It needs a display `name` and welcome `tags` on
+  the catalog product.
 - A standalone merchant catalog grant for merchants that are neither
   restaurants nor group-buy sellers. That is a new key holder and needs the
   key fence's model, vectors and Lean conformance extended first.

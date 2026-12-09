@@ -61,11 +61,13 @@ jobs:
           apps/restaurant_core/lib/restaurant_core/admission.ex
           apps/restaurant_core/lib/restaurant_core/delivery.ex
           apps/restaurant_core/lib/restaurant_core/menu.ex
+          apps/restaurant_core/lib/restaurant_core/welcome.ex
           apps/restaurant_core/test/kitchen_safety_test.exs
           apps/restaurant_core/test/admission_test.exs
           apps/restaurant_core/test/delivery_test.exs
           apps/restaurant_core/test/delivery_coupling_test.exs
           apps/restaurant_core/test/menu_admission_test.exs
+          apps/restaurant_core/test/welcome_test.exs
           apps/restaurant_core/test/key_separation_test.exs
           apps/restaurant_core/test/formal/key_fence_vectors_test.exs
           apps/restaurant_core/test/formal/formal_vectors.ex

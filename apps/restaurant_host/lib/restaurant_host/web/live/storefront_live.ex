@@ -1,7 +1,8 @@
 defmodule RestaurantHost.Web.StorefrontLive do
   @moduledoc """
   The storefront: pick from the menu and pay cash at pickup or, where
-  enabled, at the handoff for an arranged delivery. After placing, the page follows the order's
+  enabled, at the handoff for an arranged delivery. A signed-in customer's
+  first visits offer a welcome gift to pick (`RestaurantCore.Welcome`). After placing, the page follows the order's
   state as the Log admits each kitchen step.
   """
   use Phoenix.LiveView
@@ -20,10 +21,17 @@ defmodule RestaurantHost.Web.StorefrontLive do
     dispatched: "Out for delivery"
   }
 
+  @rungs %{
+    "top_tier" => "Welcome! Your first visit comes with one of our best, on us.",
+    "entree" => "Welcome back! Pick an entree at half price.",
+    "dessert" => "Third visit: dessert is on us."
+  }
+
   @impl true
   def mount(_params, session, socket) do
     r = Restaurant.current() |> Restaurant.published_menu()
     reference = session["restaurant_identity"]
+    principal = AuthController.principal(reference)
 
     {:ok,
      assign(socket,
@@ -32,7 +40,9 @@ defmodule RestaurantHost.Web.StorefrontLive do
        delivery_available?: Restaurant.delivery_available?(r),
        menu: Orders.menu(r),
        identity_ref: reference,
-       signed_in?: match?({:ok, _}, AuthController.principal(reference)),
+       welcome: welcome(r, principal),
+       gift: nil,
+       signed_in?: match?({:ok, _}, principal),
        sign_in_available?: AuthController.enabled?(),
        basket: %{},
        priced: nil,
@@ -48,6 +58,12 @@ defmodule RestaurantHost.Web.StorefrontLive do
   def handle_event("add", %{"id" => id}, socket), do: {:noreply, rebasket(socket, id, 1)}
   def handle_event("remove", %{"id" => id}, socket), do: {:noreply, rebasket(socket, id, -1)}
 
+  def handle_event("gift", %{"id" => id}, socket) do
+    choices = if w = socket.assigns.welcome, do: w.choices, else: []
+    gift = Enum.find(choices, &(&1.id == id))
+    {:noreply, socket |> assign(gift: gift) |> reprice()}
+  end
+
   def handle_event("name", %{"name" => name} = params, socket) when is_binary(name),
     do:
       {:noreply,
@@ -59,7 +75,9 @@ defmodule RestaurantHost.Web.StorefrontLive do
     fulfillment = Map.get(params, "fulfillment", "pickup")
 
     with {:ok, principal} <- checkout_principal(reference),
-         {:ok, id} <- Orders.place(r, basket, String.trim(name), key, principal, fulfillment) do
+         gift_id = if(g = socket.assigns.gift, do: g.id),
+         {:ok, id} <-
+           Orders.place(r, basket, String.trim(name), key, principal, fulfillment, gift_id) do
       if connected?(socket), do: Orders.subscribe()
       {:noreply, assign(socket, order: Orders.get(r, id), error: nil)}
     else
@@ -72,6 +90,8 @@ defmodule RestaurantHost.Web.StorefrontLive do
            menu: Orders.menu(latest),
            basket: %{},
            priced: nil,
+           gift: nil,
+           welcome: welcome(latest, AuthController.principal(reference)),
            error: "The menu changed. Please review it and add your items again."
          )}
 
@@ -109,14 +129,21 @@ defmodule RestaurantHost.Web.StorefrontLive do
       |> Map.update(id, max(delta, 0), &max(&1 + delta, 0))
       |> Map.reject(fn {_, q} -> q == 0 end)
 
+    socket |> assign(basket: basket) |> reprice()
+  end
+
+  defp reprice(%{assigns: %{restaurant: r, basket: basket, gift: gift}} = socket) do
     priced =
-      case Orders.price(socket.assigns.restaurant, basket) do
-        {:ok, priced} when basket != %{} -> priced
+      case Orders.price(r, basket, gift) do
+        {:ok, priced} -> priced
         _ -> nil
       end
 
-    assign(socket, basket: basket, priced: priced)
+    assign(socket, priced: priced)
   end
+
+  defp welcome(r, {:ok, principal}), do: Orders.welcome(r, principal)
+  defp welcome(_, _), do: nil
 
   defp message(:session_expired), do: "Your session ended. Please sign in again."
 
@@ -125,6 +152,11 @@ defmodule RestaurantHost.Web.StorefrontLive do
 
   defp message(:invalid_fulfillment), do: "Delivery is unavailable. Please choose pickup."
   defp message(:no_lines), do: "Add something to your order first."
+
+  defp message(reason)
+       when reason in [:welcome_gift_not_offered, :welcome_ladder_climbed, :one_welcome_gift],
+       do: "That welcome gift is no longer available. Please place your order without it."
+
   defp message(:invalid_checkout_command), do: "Please give a name for pickup."
   defp message(_), do: "We could not place that order. Please try again."
 
@@ -158,6 +190,8 @@ defmodule RestaurantHost.Web.StorefrontLive do
   end
 
   def render(assigns) do
+    assigns = assign(assigns, rungs: @rungs)
+
     ~H"""
     <h1>{if @delivery_available?, do: "Order online", else: "Order for pickup"}</h1>
     <nav :if={@sign_in_available?}>
@@ -176,12 +210,31 @@ defmodule RestaurantHost.Web.StorefrontLive do
       </div>
     </section>
 
+    <section :if={@welcome} id="welcome">
+      <h2>{Map.fetch!(@rungs, elem(@welcome.rung, 0))}</h2>
+      <p>Pick one to add to a paid order, or skip it. Skipping still counts this visit.</p>
+      <div :for={choice <- @welcome.choices} class="row">
+        <span>{choice.name}</span>
+        <span>{money(choice.price)}</span>
+        <button
+          phx-click="gift"
+          phx-value-id={if @gift && @gift.id == choice.id, do: "", else: choice.id}
+          id={"gift-#{choice.id}"}
+          aria-pressed={to_string(!!(@gift && @gift.id == choice.id))}
+        >
+          {if @gift && @gift.id == choice.id, do: "Chosen", else: "Choose"}
+        </button>
+      </div>
+    </section>
+
     <section :if={@priced} id="basket">
       <h2>Your order</h2>
       <div :for={line <- @priced.lines} class="row">
-        <span>{line.quantity} × {line.name}</span>
+        <span>{line.quantity} × {line.name}{if Map.get(line, :gift), do: " (welcome gift)"}</span>
         <span>{money(line.subtotal)}</span>
-        <button phx-click="remove" phx-value-id={line.item_id}>Remove one</button>
+        <button :if={!Map.get(line, :gift)} phx-click="remove" phx-value-id={line.item_id}>
+          Remove one
+        </button>
       </div>
       <div class="row"><span>Tax</span><span>{money(@priced.tax)}</span></div>
       <div class="row"><strong>Total</strong><strong id="total">{money(@priced.total)}</strong></div>

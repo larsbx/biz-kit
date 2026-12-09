@@ -87,7 +87,8 @@ defmodule RestaurantHost.Restaurant do
               sku: item["sku"],
               name: item["name"],
               price_minor: item["price_minor"],
-              discount_minor: Map.get(item, "discount_minor", 0)
+              discount_minor: Map.get(item, "discount_minor", 0),
+              tags: Map.get(item, "tags", [])
             }
           end
 
@@ -133,7 +134,7 @@ defmodule RestaurantHost.Restaurant do
         catalog
       end)
 
-    display = Enum.map(menu, &Map.take(&1, [:id, :name, :discount_minor]))
+    display = Enum.map(menu, &Map.take(&1, [:id, :name, :price_minor, :discount_minor, :tags]))
     %{r | catalog: catalog, menu: display, menu_revision: revision}
   end
 
