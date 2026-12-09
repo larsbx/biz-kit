@@ -713,6 +713,20 @@
       ]
     },
     {
+      "app": "package_core",
+      "disposition": "domain",
+      "target": "Standalone packaging: build from pinned components, offline install by entitlement and runtime licence, run-only scope",
+      "mapping_status": "pending",
+      "source_files": [
+        "apps/package_core/README.md",
+        "apps/package_core/lib/package_core.ex",
+        "apps/package_core/lib/package_core/installed.ex",
+        "apps/package_core/lib/package_core/package.ex",
+        "apps/package_core/lib/package_core/runtime_licence.ex",
+        "apps/package_core/mix.exs"
+      ]
+    },
+    {
       "app": "order_core",
       "disposition": "domain",
       "target": "Order placement, ownership and lifecycle",

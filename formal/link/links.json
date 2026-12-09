@@ -791,7 +791,7 @@
     },
     "package_core.standalone": {
       "app": "package_core",
-      "stage": "I1",
+      "stage": "I6",
       "kind": "quint",
       "decision": "docs/architecture/2026-12-09-package-core-standalone.md",
       "contract_tests": [

@@ -68,6 +68,8 @@ defmodule ProofBankCore.Portfolio do
     # order_core, restaurant_core and restaurant_host at the next milestone.
     {"order_core", :capability, :conformance,
      "Order authorization must precede state inspection, and no lifecycle state may assert payment or settlement."},
+    {"package_core", :foundation, :lean,
+     "A standalone product installs offline only from its lock, pinned component digests, the buyer's entitlement and runtime licence, and may only be run."},
     # Registered without review by owner decision (2026-11-08).
     {"procurement_host", :hosted, :conformance,
      "A command must be re-signed only after an explicit pre-append clock refusal, and never after an outcome that may have committed."},
@@ -108,6 +110,7 @@ defmodule ProofBankCore.Portfolio do
     "entitlement_core" => "formal/lean/BizKitEntitlementCoreDelivery.lean",
     "membership_core" => "formal/lean/BizKitMembershipCoreGate.lean",
     "listing_core" => "formal/lean/BizKitListingCoreProfile.lean",
+    "package_core" => "formal/lean/BizKitPackageCoreStandalone.lean",
     "spruce_goose" => "formal/quint/event_cursor.qnt"
   }
 

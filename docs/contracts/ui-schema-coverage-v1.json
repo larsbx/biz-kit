@@ -5735,6 +5735,33 @@
    "status": "pending"
   },
   {
+   "module": "PackageCore.Installed",
+   "app": "package_core",
+   "path": "apps/package_core/lib/package_core/installed.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "PackageCore.Package",
+   "app": "package_core",
+   "path": "apps/package_core/lib/package_core/package.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "PackageCore.RuntimeLicence",
+   "app": "package_core",
+   "path": "apps/package_core/lib/package_core/runtime_licence.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
    "module": "RestaurantHost.Restaurant",
    "app": "restaurant_host",
    "path": "apps/restaurant_host/lib/restaurant_host/restaurant.ex",
