@@ -52,6 +52,9 @@ defmodule CommerceCore.CatalogWire do
 
   def decode(_, _), do: {:error, :invalid_catalog_command}
 
+  @doc "The catalog currency a wire currency code names, or `:error`."
+  def currency(code), do: Map.fetch(@currencies, code)
+
   defp merchant(wire, trusted) do
     expected = Map.get(trusted, :merchant)
 

@@ -1,6 +1,6 @@
 {
  "version": 1,
- "event_schema_snapshot_sha256": "d30d68523d3fb7ca965f4e521ded92bcca38556975c709dcf7f74bf2cb0ea597",
+ "event_schema_snapshot_sha256": "cf0394da6ed6f7480caf33fd18543312b43af3230749cf56836542b98fba7eca",
  "event_types": [
   {
    "type": "AccrualRuleActivated",
@@ -124,6 +124,21 @@
     },
     {
      "name": "member_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "CommerceCatalogProductPutV1",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "product",
+     "status": "pending"
+    },
+    {
+     "name": "seller_id",
      "status": "pending"
     }
    ]

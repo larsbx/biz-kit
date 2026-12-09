@@ -21,6 +21,10 @@ Application.put_env(:coop_substrate, :extra_event_types, %{
   }
 })
 
+# CommerceCore is a test-only, runtime: false dependency here. Catalog events
+# (#81) call it inside the appender, and its Money needs ex_money's apps.
+{:ok, _} = Application.ensure_all_started(:commerce_core)
+
 # Leave no ledger behind. Tests that forge history (`@tag :tampers_ledger`) end
 # on records the application cannot boot against; handing one to the next run
 # wedges it at `Log.init/1`, before the reset that would clear it can run.

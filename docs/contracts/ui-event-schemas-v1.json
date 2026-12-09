@@ -168,6 +168,26 @@
       ]
     },
     {
+      "type": "CommerceCatalogProductPutV1",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.GroupBuys",
+      "required_roles": ["group_seller"],
+      "disclosure_class": "own_data",
+      "stream": "{:payload_field, \"private-group-buys\", \"seller_id\"}",
+      "fields": [
+        {
+          "name": "product",
+          "type": "any",
+          "required": true
+        },
+        {
+          "name": "seller_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
       "type": "CommercialAdmissionProfileActivatedV1",
       "app": "coop_substrate",
       "source": "CoopSubstrate.CommercialAdmission",
