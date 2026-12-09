@@ -85,13 +85,16 @@ sharpest: a home runs a release its seller has since withdrawn.
 | Check | Tool | Result |
 | --- | --- | --- |
 | Sampled safety, 10000 runs of 25 steps | Quint | holds |
-| Bounded safety to depth 10 | Apalache, through `quint verify` | holds |
+| Bounded safety to depth 8 | Apalache, through `quint verify` | holds |
 | Control | Quint simulation | violates |
 | Witness within 8 steps | Quint and Apalache | reached |
 | Every reachable state | Lean, `formal/lean/BizKitEntitlementCoreDelivery.lean` | proved |
 | Lean and Quint take the same steps | `formal/link/lean/EntitlementCoreDeliveryAgreement.lean` | 10 traces, 200 steps |
 | The code takes the model's steps | replay through `Shop` and `Owner` | 10 traces, 200 steps |
 | Each rule is checked by that replay | `link.py mutants` | 9 of 9 mutants fail it |
+
+Apalache stops at depth 8: depth 10 ran for over half an hour, where depth 8
+fits the coverage job's budget. The Lean twin covers every depth.
 
 The Lean twin proves `reachable_obligation` for every reachable state of the
 guarded system, and two facts the ADR states directly: `installed_stays`

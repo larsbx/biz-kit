@@ -810,7 +810,7 @@
         "witnesses": [
           "obligationWitness"
         ],
-        "max_steps": 10,
+        "max_steps": 8,
         "witness_max_steps": 8,
         "run": {
           "samples": 10000,
