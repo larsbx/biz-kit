@@ -788,6 +788,151 @@
         ],
         "agreement": "formal/link/lean/ListingCoreProfileAgreement.lean"
       }
+    },
+    "package_core.standalone": {
+      "app": "package_core",
+      "stage": "I1",
+      "kind": "quint",
+      "decision": "docs/architecture/2026-12-09-package-core-standalone.md",
+      "contract_tests": [
+        "apps/package_core/test/package_core_test.exs"
+      ],
+      "model": {
+        "file": "formal/quint/obligations/package_core_standalone.qnt",
+        "main": "package_core_standalone",
+        "invariant": "obligation"
+      },
+      "sequences": {
+        "file": "apps/package_core/test/fixtures/formal/standalone.sequences.json",
+        "seed": "1",
+        "samples": 20000,
+        "max_steps": 25,
+        "cover": 3,
+        "labels": [
+          "build",
+          "build_lapsed",
+          "build_partial",
+          "sell",
+          "sell_lapsed",
+          "sell_unbuilt",
+          "lapse",
+          "install",
+          "refuse_lock",
+          "refuse_component",
+          "refuse_entitlement",
+          "refuse_licence_forged",
+          "refuse_licence_holder",
+          "refuse_licence_product",
+          "run",
+          "use_missing",
+          "refuse_scope"
+        ],
+        "actions": {
+          "build": [
+            "p",
+            "bundle"
+          ],
+          "sell": [
+            "b",
+            "p"
+          ],
+          "lapse": [],
+          "install": [
+            "b",
+            "p",
+            "lock",
+            "components",
+            "ent",
+            "lic"
+          ],
+          "use": [
+            "b",
+            "p",
+            "act"
+          ]
+        }
+      },
+      "replay": {
+        "test": "apps/package_core/test/package_core/formal/standalone_replay_test.exs",
+        "browser": false
+      },
+      "mutants": [
+        {
+          "id": "build_lapsed",
+          "file": "apps/package_core/lib/package_core.ex",
+          "anchor": "      not seller_active ->\n",
+          "replacement": "      false ->\n",
+          "meaning": "K1: a lapsed seller still packages (redistributes components without membership)"
+        },
+        {
+          "id": "any_bundle",
+          "file": "apps/package_core/lib/package_core.ex",
+          "anchor": "      not Enum.all?(pins, &pinned?(&1, available)) ->",
+          "replacement": "      false ->",
+          "meaning": "K1: a package is built without one of its pinned components"
+        },
+        {
+          "id": "any_lock",
+          "file": "apps/package_core/lib/package_core.ex",
+          "anchor": "      not locked?(package.release, package.manifest) ->",
+          "replacement": "      false ->",
+          "meaning": "K2: a package whose manifest is not its release lock installs"
+        },
+        {
+          "id": "any_component",
+          "file": "apps/package_core/lib/package_core.ex",
+          "anchor": "      not components?(package) ->",
+          "replacement": "      false ->",
+          "meaning": "K3: a component whose bytes are not its pinned digest installs"
+        },
+        {
+          "id": "any_entitlement_holder",
+          "file": "apps/package_core/lib/package_core.ex",
+          "anchor": "EntitlementCore.verify(e, holder, package.release[\"manifest_sha256\"], keys)",
+          "replacement": "EntitlementCore.verify(e, e.holder, package.release[\"manifest_sha256\"], keys)",
+          "meaning": "K4: another buyer's entitlement installs"
+        },
+        {
+          "id": "unsigned_licence",
+          "file": "apps/package_core/lib/package_core.ex",
+          "anchor": "        Canonical.signed_by?(\n",
+          "replacement": "        (fn _, _, _ -> true end).(\n",
+          "meaning": "K5: a runtime licence a rogue key signed under the seller's key id installs"
+        },
+        {
+          "id": "any_licence_holder",
+          "file": "apps/package_core/lib/package_core.ex",
+          "anchor": "      licence.holder != holder -> :licence_holder",
+          "replacement": "      false -> :licence_holder",
+          "meaning": "K5: another buyer's runtime licence installs"
+        },
+        {
+          "id": "any_licence_product",
+          "file": "apps/package_core/lib/package_core.ex",
+          "anchor": "      not for_package?(licence, package) -> :licence_product",
+          "replacement": "      false -> :licence_product",
+          "meaning": "K5: a runtime licence for another product installs"
+        },
+        {
+          "id": "any_use",
+          "file": "apps/package_core/lib/package_core.ex",
+          "anchor": "  def permits?(%Installed{}, _use), do: false",
+          "replacement": "  def permits?(%Installed{}, _use), do: true",
+          "meaning": "K6: an installed product may be used to build, not only run"
+        }
+      ],
+      "lean": {
+        "module": "BizKitPackageCoreStandalone",
+        "theorem": "BizKitPackageCoreStandalone.reachable_obligation",
+        "witnesses": [
+          "BizKitPackageCoreStandalone.Instances.witness_reachable"
+        ],
+        "controls": [
+          "BizKitPackageCoreStandalone.Instances.control_violates",
+          "BizKitPackageCoreStandalone.Instances.control_uninstalls"
+        ],
+        "agreement": "formal/link/lean/PackageCoreStandaloneAgreement.lean"
+      }
     }
   }
 }
