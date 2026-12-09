@@ -351,7 +351,7 @@
     },
     "membership_core.gate": {
       "app": "membership_core",
-      "stage": "I1",
+      "stage": "I6",
       "kind": "quint",
       "decision": "docs/architecture/2026-12-09-membership-core-gate.md",
       "contract_tests": [

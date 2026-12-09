@@ -716,6 +716,39 @@
     },
     {
       "schema": "biz-kit.proof-bank.characterization.v1",
+      "id": "membership_core",
+      "source_repo": "larsbx/biz-kit",
+      "source_sha": "07ae05ca55befe2b4ff7bbf22db2d5b54c8ff03c",
+      "category": "foundation",
+      "intended_purpose": "Platform membership: the network-service gate and a seller's listings through lapse and grace",
+      "intended_features": [
+        "Network-service gate that never gates local commands",
+        "Grace period that keeps listings sellable",
+        "Withdrawal on lapse without undoing sales"
+      ],
+      "observed_code_paths": [
+        "apps/membership_core/lib/membership_core.ex",
+        "apps/membership_core/lib/membership_core/seller.ex"
+      ],
+      "observed_test_path": "apps/membership_core/test/membership_core_test.exs",
+      "audit_finding": "Built model-first (membership_core.gate: Quint, Apalache, Lean twin) and test-first, replayed through the model with ten mutants; period, grace and price not decided",
+      "first_formal_obligation": "Membership admits a local command whatever its status, network services and publishing only while active, keeps listings sellable through grace, withdraws them only once lapsed, and never undoes a sale",
+      "first_formal_layer": "L2",
+      "priority": "P0",
+      "review_status": "needs_owner_review",
+      "test_result": "not_executed",
+      "implementation_conformance": "not_established",
+      "proof_status": "not_proven",
+      "runtime_conformance": "not_established",
+      "registered_at_sha": "854cd079290536a15c4d536df8e4499cbf15d2c0",
+      "evidence_git_blobs": {
+        "apps/membership_core/lib/membership_core.ex": "fd7f6a8253d57331e6b9b9c3e96908501f21a9f1",
+        "apps/membership_core/lib/membership_core/seller.ex": "e75952d259e898c508450644c728336e8fb774b4",
+        "apps/membership_core/test/membership_core_test.exs": "86511957ad1ae98fd2fa38b150a498e885fc4cb6"
+      }
+    },
+    {
+      "schema": "biz-kit.proof-bank.characterization.v1",
       "id": "order_core",
       "source_repo": "larsbx/biz-kit",
       "source_sha": "07ae05ca55befe2b4ff7bbf22db2d5b54c8ff03c",
@@ -772,7 +805,7 @@
       "runtime_conformance": "not_established",
       "evidence_git_blobs": {
         "apps/proof_bank_core/lib/proof_bank_core.ex": "6e61648ee1ea23ae2f938b1af64d6e45725db4aa",
-        "apps/proof_bank_core/lib/proof_bank_core/portfolio.ex": "fb951c3acb29a45db27b5b3287475c0ebf9e7c1c",
+        "apps/proof_bank_core/lib/proof_bank_core/portfolio.ex": "dc6e0eb18aa9e97a65f11069960716d0d330d3f1",
         "apps/proof_bank_core/test/proof_bank_core_test.exs": "ac75b4c1dbba56e74800528fc756462a9f20c3a1"
       }
     },
@@ -1482,6 +1515,19 @@
       "decision": "owner: register and refresh; re-characterize at the next milestone",
       "registered": [
         "licence_core"
+      ],
+      "refreshed_paths": [
+        "apps/proof_bank_core/lib/proof_bank_core/portfolio.ex"
+      ],
+      "renamed": {},
+      "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"
+    },
+    {
+      "at_sha": "854cd079290536a15c4d536df8e4499cbf15d2c0",
+      "date": "2026-12-09",
+      "decision": "owner: register and refresh; re-characterize at the next milestone",
+      "registered": [
+        "membership_core"
       ],
       "refreshed_paths": [
         "apps/proof_bank_core/lib/proof_bank_core/portfolio.ex"
