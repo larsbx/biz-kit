@@ -302,7 +302,7 @@ defmodule RestaurantHost.DeviceGrantsTest do
           "name" => "Margherita",
           "sku" => "MARG",
           "price_minor" => 1250,
-          "discount_minor" => 250
+          "tags" => ["top_tier"]
         }
       ]
     }
@@ -326,8 +326,18 @@ defmodule RestaurantHost.DeviceGrantsTest do
     assert Orders.price(latest, %{"pepperoni" => 1}) == {:error, :unknown_item}
     assert {:ok, order} = Orders.place(latest, %{"margherita" => 2}, "Ada", "fresh")
 
-    assert %{subtotal: 2000, total: 2120, menu_revision: 1, lines: [%{"discount_minor" => 500}]} =
+    assert %{subtotal: 2500, total: 2650, menu_revision: 1, lines: [%{"discount_minor" => 0}]} =
              Orders.get(r, order)
+
+    assert {:error, {422, _}} =
+             Management.approve(
+               @url,
+               r.chapter,
+               "publish-menu",
+               put_in(menu, ["items", Access.at(0), "discount_minor"], 250)
+               |> Map.put("expected_revision", 1),
+               gov
+             )
 
     assert {:ok, _} =
              Management.approve(

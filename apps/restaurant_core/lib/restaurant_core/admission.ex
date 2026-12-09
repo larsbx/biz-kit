@@ -17,15 +17,16 @@ defmodule RestaurantCore.Admission do
 
   The trusted context is derived from the grant, never from the payload, and
   the outcome is exactly the reducers' outcome (`admit/3` serves both check and
-  fold). `check/2` adds one fence on new grants that the fold never applies:
-  within a chapter no grant holds a declared role key, and a Dispatch key
+  fold). `check/2` adds two fences the fold never applies. A new menu
+  publication carries no discounts (the welcome ladder, `RestaurantCore.Welcome`,
+  replaces them). On new grants: within a chapter no grant holds a declared role key, and a Dispatch key
   shares nothing with its device keys (see `check/2`). Every event is a
   business fact: none asserts payment or settlement.
   Money is Hawala's: nothing here computes, accepts or settles an amount.
   """
 
   alias OrderCore.Placement
-  alias RestaurantCore.{Delivery, Kitchen, Menu}
+  alias RestaurantCore.{Delivery, Kitchen, Menu, Welcome}
 
   @grant "RestaurantDeviceGrantedV1"
   @revoke "RestaurantDeviceRevokedV1"
@@ -141,6 +142,24 @@ defmodule RestaurantCore.Admission do
   def menu(state, chapter, merchant),
     do: get_in(state, [:menus, {chapter, merchant}])
 
+  @doc "The order a checkout with this channel and idempotency key placed, or nil."
+  def checkout_order(state, chapter, merchant, channel, key) do
+    case lookup(@channels, channel) do
+      {:ok, channel} -> get_in(state, [:merchants, {chapter, merchant}, :index, {channel, key}])
+      :error -> nil
+    end
+  end
+
+  @doc "The welcome rung `principal` is on at a merchant (`RestaurantCore.Welcome.rung/1`)."
+  def welcome(state, chapter, merchant, principal) do
+    if Welcome.eligible?(principal) do
+      case get_in(state, [:merchants, {chapter, merchant}]) do
+        nil -> Welcome.rung(0)
+        merchant -> Welcome.rung(visits(merchant, principal))
+      end
+    end
+  end
+
   def active_device?(state, chapter, merchant, signer) do
     case state.grants[{chapter, merchant, signer.key_id}] do
       %{actor: actor, pubkey: pubkey} = grant when actor != :dispatch ->
@@ -224,8 +243,19 @@ defmodule RestaurantCore.Admission do
   """
   def check(env, gate) do
     with {:ok, _} <- admit(env, gate.role_keys, gate.restaurant),
+         :ok <- undiscounted(env),
          do: fence(key_conflicts(env, gate))
   end
+
+  # Restaurants win customers with the welcome ladder, not menu discounts: a
+  # new publication carries none. Menus signed before still replay.
+  defp undiscounted(%{type: @menu, payload: %{"items" => items}}) do
+    if Enum.all?(items, &(Map.get(&1, "discount_minor", 0) == 0)),
+      do: :ok,
+      else: {:error, :menu_discounts_retired}
+  end
+
+  defp undiscounted(_), do: :ok
 
   @key_rules [
     :device_dispatch_key_reuse,
@@ -492,7 +522,7 @@ defmodule RestaurantCore.Admission do
          {:ok, checkout} <-
            placed(
              Placement.apply(projection, trusted, cmd, fn cart, command ->
-               with :ok <- checkout_menu(menu(state, ch, p["merchant_id"]), p),
+               with :ok <- checkout_menu(menu(state, ch, p["merchant_id"]), p, merchant),
                     do: snapshot.(cart, command)
              end),
              merchant,
@@ -576,16 +606,24 @@ defmodule RestaurantCore.Admission do
     end
   end
 
-  defp checkout_menu(nil, payload) do
-    if Map.get(payload, "menu_revision", 0) == 0, do: :ok, else: {:error, :stale_menu}
+  defp checkout_menu(nil, payload, _merchant) do
+    cond do
+      Map.get(payload, "menu_revision", 0) != 0 -> {:error, :stale_menu}
+      Enum.any?(payload["lines"], &Welcome.gift?/1) -> {:error, :welcome_gift_not_offered}
+      true -> :ok
+    end
   end
 
-  defp checkout_menu(menu, payload) do
+  defp checkout_menu(menu, payload, merchant) do
+    {gifts, paid} = Enum.split_with(payload["lines"], &Welcome.gift?/1)
+    principal = payload["principal_id"]
+
     with true <- payload["menu_revision"] == menu.revision or {:error, :stale_menu},
          true <- payload["currency"] == menu.currency or {:error, :menu_currency_mismatch},
          items = Map.new(menu.items, &{&1["id"], &1}),
+         :ok <- Welcome.check(gifts ++ paid, items, principal, visits(merchant, principal)),
          true <-
-           Enum.all?(payload["lines"], fn line ->
+           Enum.all?(paid, fn line ->
              case items[line["item_id"]] do
                nil ->
                  false
@@ -597,6 +635,13 @@ defmodule RestaurantCore.Admission do
            end) or {:error, :menu_line_mismatch} do
       :ok
     end
+  end
+
+  # A visit is a placed order of the principal's that was not cancelled.
+  defp visits(%{checkout: %{orders: placed}, orders: orders, index: index}, principal) do
+    Enum.count(index, fn {key, id} ->
+      placed[key].principal == principal and orders[id].state != :cancelled
+    end)
   end
 
   defp merchant(state, ch, m) do

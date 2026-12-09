@@ -81,7 +81,7 @@ cat > "$work/menu.json" <<JSON
   "expected_revision": 0,
   "currency": "USD",
   "items": [{"id": "margherita", "name": "Margherita special", "sku": "MARG",
-             "price_minor": 1250, "discount_minor": 250}]
+             "price_minor": 1250, "tags": ["top_tier"]}]
 }
 JSON
 HARNESS_KEYS_DIR="$work/keys" env -u RESTAURANT_DEVICE_SEED_STOREFRONT -u RESTAURANT_DEVICE_SEED_BOARD_1 \

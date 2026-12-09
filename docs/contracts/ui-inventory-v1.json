@@ -770,6 +770,7 @@
         "apps/restaurant_core/lib/restaurant_core/delivery.ex",
         "apps/restaurant_core/lib/restaurant_core/kitchen.ex",
         "apps/restaurant_core/lib/restaurant_core/menu.ex",
+        "apps/restaurant_core/lib/restaurant_core/welcome.ex",
         "apps/restaurant_core/mix.exs"
       ]
     },
