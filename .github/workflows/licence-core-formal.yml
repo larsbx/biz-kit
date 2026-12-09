@@ -1,35 +1,62 @@
-name: licence_core verification layer
+name: licence_core
 
-# The models of licence_core.verification, ahead of its code
-# (docs/architecture/2026-12-09-licence-core-verification.md). TLC and the
-# Lean shards also check them in formal-links.yml and lean-proof-shards.yml.
-# Until licence_core exists and is catalogued, its Quint obligation is not in
-# formal/registry.json, so this workflow runs it through the same checker.
+# licence_core's contract tests and the parts of licence_core.verification
+# no shared workflow runs for it yet: fresh sequences and Lean agreement
+# below stage I3 (docs/architecture/2026-12-09-licence-core-verification.md).
+# Its Quint obligation runs in formal-coverage.yml (formal/registry.json),
+# TLC in formal-links.yml, and the Lean twin in lean-proof-shards.yml.
 on:
   pull_request:
     paths:
+      - 'apps/licence_core/**'
       - 'formal/quint/obligations/licence_core_verification.qnt'
-      - 'formal/tla/LicenceOffline*'
       - 'formal/lean/BizKitLicenceCoreVerification.lean'
       - 'formal/link/lean/LicenceCoreVerificationAgreement.lean'
       - 'formal/link/sequences/licence_core_verification.sequences.json'
       - 'formal/link/links.json'
-      - 'formal/check_coverage.sh'
+      - 'mix.exs'
+      - 'mix.lock'
+      - 'config/**'
       - '.github/workflows/licence-core-formal.yml'
   push:
     branches: [main]
 
 concurrency:
-  group: licence-core-formal-${{ github.event.pull_request.number || github.ref }}
+  group: licence-core-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
 
 jobs:
-  verify:
+  contract:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: erlef/setup-beam@v1
+        with:
+          otp-version: '27.3.4'
+          elixir-version: '1.19.0'
+      - name: Install locked dependencies
+        run: mix deps.get --check-locked
+      - name: Validate formatting
+        env:
+          MIX_ENV: test
+        run: mix format --check-formatted apps/licence_core/mix.exs "apps/licence_core/{lib,test}/**/*.{ex,exs}"
+      - name: Compile without warnings
+        working-directory: apps/licence_core
+        run: MIX_ENV=test mix compile --warnings-as-errors
+      - name: Contract tests (R1-R9)
+        working-directory: apps/licence_core
+        run: mix test
+
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
         with:
@@ -40,10 +67,6 @@ jobs:
           node-version: 22
       - name: Install version-pinned Quint
         run: npm install --global --no-audit --no-fund @informalsystems/quint@0.32.0 && bash scripts/quint-evaluator.sh
-      - name: Quint simulation, Apalache to depth 6, the control violates, the witness is reached
-        run: |
-          bash formal/check_coverage.sh <(echo "formal/quint/obligations/licence_core_verification.qnt \
-            licence_core_verification licence_core_verification_control obligation obligationWitness 6 6 3000 25")
       - name: The committed sequences are fresh
         run: |
           cd formal/link && python3 -I -c '
@@ -52,8 +75,6 @@ jobs:
           i = "licence_core.verification"; e = link.load()["links"][i]
           f = link.ROOT / e["sequences"]["file"]
           sys.exit(0 if f.read_text(encoding="utf-8") == link.sequences(i, e) else f"{f} is stale (link.py generate {i})")'
-      - name: TLC (invariants, liveness, witness and controls)
-        run: bash formal/tla/check.sh
       - name: Install the pinned Lean toolchain (formal/lean/lean-toolchain, SHA-256 checked)
         run: |
           bash formal/lean/install-toolchain.sh "$RUNNER_TEMP/lean"

@@ -3,10 +3,12 @@
   "links": {
     "licence_core.verification": {
       "app": "licence_core",
-      "stage": "I0",
+      "stage": "I2",
       "kind": "quint",
       "decision": "docs/architecture/2026-12-09-licence-core-verification.md",
-      "contract_tests": [],
+      "contract_tests": [
+        "apps/licence_core/test/licence_core_test.exs"
+      ],
       "model": {
         "file": "formal/quint/obligations/licence_core_verification.qnt",
         "main": "licence_core_verification",

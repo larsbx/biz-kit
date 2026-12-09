@@ -1,14 +1,15 @@
 # licence_core verification: an owned licence is checked offline and never switches a home off
 
 Induction: `licence_core.verification` in [formal/link/links.json](../../formal/link/links.json),
-following [module induction](../../formal/link/README.md). Stage: **I0**, with
-its models built ahead of the code. Implements invariants O1, O2 and M1 of
+following [module induction](../../formal/link/README.md). Stage: **I2**: the
+models were built first (I0), then the contract tests and the code (I1).
+Implements invariants O1, O2 and M1 of
 [owned software, membership and member marketplace](2026-12-09-owned-software-membership-marketplace.md).
 
-The verification layer comes first: the rules are modelled, checked and
-proved before `licence_core` has code, so the contract tests (I1) and the
-code are written against a model that already holds. The link's later stages
-(the replay through the code, mutants and its CI) follow the code.
+The verification layer came first: the rules were modelled, checked and
+proved before `licence_core` had code, and the contract tests and the code
+were then written against a model that already held. The link's later stages
+(the replay through the code, mutants and their CI) are next.
 
 ## Decisions
 
@@ -23,19 +24,26 @@ code are written against a model that already holds. The link's later stages
 ## Flow
 
 1. The vendor issues a certificate when a licence is bought and signs it.
-2. Installing a release calls `LicenceCore.verify/4` (certificate, pinned
-   keys, release line, accepted revocation list). It succeeds only when the
+2. Installing a release (`LicenceCore.Home.install/3`) calls
+   `LicenceCore.verify/4` (certificate, home, release line, and a
+   `LicenceCore.Trust`: the pinned keys and the accepted revocations). It succeeds only when the
    signer is pinned, the signature covers the fields as given, the
    certificate names this home and this line, and its id is not on the list.
 3. A revocation list reaching the home is accepted only if a pinned key
-   signed it; it is used by later installs, nothing else.
-4. Once installed, the home admits its local commands by its own rules;
-   revocation, membership and the network are not consulted.
+   signed it (`LicenceCore.Trust.accept/2`); it is used by later installs,
+   nothing else.
+4. Once installed, the home admits its local commands
+   (`LicenceCore.Home.admit?/1`); revocation, membership and the network are
+   not consulted.
 
 ## Contract
 
-These become the model's obligation, the contract tests (I1) and the
-mutants (I4), one per rule.
+Each rule is a `describe` block of
+`apps/licence_core/test/licence_core_test.exs`, and will be a mutant (I4).
+Signatures are Ed25519 (OTP `:crypto`) over a domain-separated,
+length-delimited payload of every field but the signature.
+Before committing, one hand-made mutant per rule was run against the tests and
+each was caught; `link.py mutants` makes that a gate at I4.
 
 | Rule | Guarantee | Abstracted in the model as |
 | --- | --- | --- |
@@ -98,10 +106,9 @@ Still to do at I3, when the code exists. `alpha` will read, per home: whether
 a release is installed and on which licence id (the installed licence
 record), the accepted revocation list, membership and connectivity as the
 host reports them, and whether the last command was admitted. Each model
-action becomes a call: `install` → `LicenceCore.verify/4` and the host's
-install; `forgeList` and `deliver` → the host's list intake with a
+action becomes a call: `install` → `LicenceCore.Home.install/3`; `forgeList` and `deliver` → `LicenceCore.Home.receive_list/2` with a
 rogue-signed and a vendor-signed list; `lapse`, `join`, `setOnline` →
-the host's membership and network state; `command` → a local command.
+`set_member/2` and `set_online/2`; `command` → `admit?/1`.
 Mutants, one per rule: drop the pinned-key check (R1), verify the signature
 over fewer fields (R2), skip the holder or line comparison (R3, R4), ignore
 the accepted list (R5), accept unsigned lists (R6), and gate a command or an
@@ -112,11 +119,10 @@ The committed sequences live in `formal/link/sequences/` until
 
 ## Not delivered
 
-- `licence_core` itself, its contract tests and the replay: stages I1–I5.
-- A registry obligation: `formal/registry.json` takes an app only once the
-  proof-bank catalogue records its code. Until then
-  `.github/workflows/licence-core-formal.yml` runs the same Quint, Apalache,
-  TLC and Lean checks.
+- The replay of the committed sequences through `LicenceCore.Home`, its
+  mutants and their CI: stages I3–I5.
+- A host: installing files, storing the home's state and receiving lists are
+  the host's; `LicenceCore.Home` is the pure rules it must call.
 - Cryptography. A signature is abstracted to its signer and whether a field
   was altered; the models assume the scheme is unforgeable and binds every
   field. Choosing and reviewing the scheme, key custody and rotation are
@@ -125,11 +131,15 @@ The committed sequences live in `formal/link/sequences/` until
 - Licence scope (per business, home or device) and moving a licence between
   machines, open questions in the ADR.
 
+The obligation is in `formal/registry.json` (`licence_core.verification`,
+level `dual`), so `formal/check_coverage.sh` and the registry's Lean pins
+check it with every other obligation.
+
 ## Verify
 
 ```sh
-bash formal/check_coverage.sh <(echo "formal/quint/obligations/licence_core_verification.qnt \
-  licence_core_verification licence_core_verification_control obligation obligationWitness 6 6 3000 25")
+(cd apps/licence_core && mix test)
+bash formal/check_coverage.sh   # every registry obligation, this one included
 bash formal/tla/check.sh
 python3 -I formal/link/link.py check
 python3 -I formal/link/link.py agree licence_core.verification   # needs lake
