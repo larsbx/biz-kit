@@ -794,6 +794,104 @@
         "the core records no attribution (the model's state update is a host duty) and authenticates nothing (BizKit.MarketingBridge does)"
       ]
     },
+    "entitlement_core.delivery": {
+      "app": "entitlement_core",
+      "catalog_role": "first_formal_obligation",
+      "catalog_obligation_sha256": "2b201695028f97248d9d133d840b01f02e8d494720ec4ae9724c91b5424dc124",
+      "statement": "EntitlementCore.Owner records an entitlement only for its holder and under a pinned seller key, records each once, installs a release only from a held entitlement whose lock is the package's, and nothing EntitlementCore.Shop does removes an install; what a home holds is always among the shop's sales to it, by entitlement id (S3, S4).",
+      "level": "dual",
+      "model_fit": "abstracted",
+      "quint": {
+        "file": "formal/quint/obligations/entitlement_core_delivery.qnt",
+        "spec": "entitlement_core_delivery_spec",
+        "main": "entitlement_core_delivery",
+        "control": "entitlement_core_delivery_control",
+        "invariant": "obligation",
+        "witnesses": [
+          "obligationWitness"
+        ],
+        "max_steps": 8,
+        "witness_max_steps": 8,
+        "run": {
+          "samples": 10000,
+          "steps": 25
+        }
+      },
+      "lean": {
+        "modules": [
+          "BizKitEntitlementCoreDelivery"
+        ],
+        "model_theorem": {
+          "name": "BizKitEntitlementCoreDelivery.reachable_obligation",
+          "statement": "∀ {s : BizKitEntitlementCoreDelivery.State}, BizKitEntitlementCoreDelivery.Reachable true s → BizKitEntitlementCoreDelivery.Obligation s"
+        },
+        "also": [
+          "BizKitEntitlementCoreDelivery.step_preserves",
+          "BizKitEntitlementCoreDelivery.installed_stays",
+          "BizKitEntitlementCoreDelivery.held_stays"
+        ],
+        "witnesses": {
+          "obligationWitness": "BizKitEntitlementCoreDelivery.Instances.witness_reachable"
+        },
+        "control": "BizKitEntitlementCoreDelivery.Instances.control_violates"
+      },
+      "vacuous_conjuncts": [],
+      "not_established": [
+        "refinement for all histories: the Lean twin proves the obligation for every reachable state of the model; formal/link/lean/EntitlementCoreDeliveryAgreement.lean shows Lean and Quint take the same steps on the committed traces; and apps/entitlement_core/test/entitlement_core/formal/delivery_replay_test.exs drives the real EntitlementCore.Shop and Owner through those traces with nine mutants, one per rule, each failing it (formal/link: entitlement_core.delivery at I6). The link is those traces, not every history",
+        "Ed25519 is assumed unforgeable: the model refuses a forgery outright; the contract tests check that a rogue key, an unpinned key id and each altered field are refused",
+        "the model has one seller, two buyer homes, two releases and three ids; refunds, updates and how a buyer first pins the seller's key are not modelled (ADR open questions)"
+      ]
+    },
+    "membership_core.gate": {
+      "app": "membership_core",
+      "catalog_role": "first_formal_obligation",
+      "catalog_obligation_sha256": "5c95013c482e60f1da7a6af53bf41ee927a4937d87d623f99fb354bb51a81fe1",
+      "statement": "MembershipCore.admit/3 admits a local command whatever the membership (M1) and a network service only while active; MembershipCore.Seller publishes only while active, keeps listings published and sellable through the grace period, withdraws them in sweep/2 only once the home has lapsed, and never undoes a sale (M2, S4).",
+      "level": "dual",
+      "model_fit": "abstracted",
+      "quint": {
+        "file": "formal/quint/obligations/membership_core_gate.qnt",
+        "spec": "membership_core_gate_spec",
+        "main": "membership_core_gate",
+        "control": "membership_core_gate_control",
+        "invariant": "obligation",
+        "witnesses": [
+          "obligationWitness"
+        ],
+        "max_steps": 8,
+        "witness_max_steps": 8,
+        "run": {
+          "samples": 10000,
+          "steps": 25
+        }
+      },
+      "lean": {
+        "modules": [
+          "BizKitMembershipCoreGate"
+        ],
+        "model_theorem": {
+          "name": "BizKitMembershipCoreGate.reachable_obligation",
+          "statement": "∀ {s : BizKitMembershipCoreGate.State}, BizKitMembershipCoreGate.Reachable true s → BizKitMembershipCoreGate.Obligation s"
+        },
+        "also": [
+          "BizKitMembershipCoreGate.step_preserves",
+          "BizKitMembershipCoreGate.local_admitted",
+          "BizKitMembershipCoreGate.network_iff_active",
+          "BizKitMembershipCoreGate.sold_stays",
+          "BizKitMembershipCoreGate.sweep_only_lapsed"
+        ],
+        "witnesses": {
+          "obligationWitness": "BizKitMembershipCoreGate.Instances.witness_reachable"
+        },
+        "control": "BizKitMembershipCoreGate.Instances.control_violates"
+      },
+      "vacuous_conjuncts": [],
+      "not_established": [
+        "refinement for all histories: the Lean twin proves the obligation for every reachable state of the model, for any number of days; formal/link/lean/MembershipCoreGateAgreement.lean shows Lean and Quint take the same steps on the committed traces; and apps/membership_core/test/membership_core/formal/gate_replay_test.exs drives the real MembershipCore.Seller through those traces with ten mutants, one per rule, each failing it (formal/link: membership_core.gate at I6). The link is those traces, not every history",
+        "liveness: that a lapsed home's listings are eventually withdrawn depends on the host running Seller.sweep/2; it is not modelled",
+        "the model has one period (two days) and one grace length (one day); the code takes both as parameters, and the contract tests check zero grace and other days"
+      ]
+    },
     "order_core.authorization": {
       "app": "order_core",
       "catalog_role": "first_formal_obligation",

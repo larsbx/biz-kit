@@ -5537,6 +5537,33 @@
    "status": "pending"
   },
   {
+   "module": "EntitlementCore.Entitlement",
+   "app": "entitlement_core",
+   "path": "apps/entitlement_core/lib/entitlement_core/entitlement.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "EntitlementCore.Owner",
+   "app": "entitlement_core",
+   "path": "apps/entitlement_core/lib/entitlement_core/owner.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "EntitlementCore.Shop",
+   "app": "entitlement_core",
+   "path": "apps/entitlement_core/lib/entitlement_core/shop.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
    "module": "Keel.Asset",
    "app": "keel",
    "path": "apps/keel/lib/keel/primitives.ex",
@@ -5684,6 +5711,24 @@
    "module": "LicenceCore.Trust",
    "app": "licence_core",
    "path": "apps/licence_core/lib/licence_core/trust.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "MembershipCore.Membership",
+   "app": "membership_core",
+   "path": "apps/membership_core/lib/membership_core/membership.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "MembershipCore.Seller",
+   "app": "membership_core",
+   "path": "apps/membership_core/lib/membership_core/seller.ex",
    "shapes": [
     "struct"
    ],

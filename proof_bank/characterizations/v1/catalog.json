@@ -716,6 +716,75 @@
     },
     {
       "schema": "biz-kit.proof-bank.characterization.v1",
+      "id": "entitlement_core",
+      "source_repo": "larsbx/biz-kit",
+      "source_sha": "07ae05ca55befe2b4ff7bbf22db2d5b54c8ff03c",
+      "category": "foundation",
+      "intended_purpose": "Purchase entitlements: the seller's sale and the buyer's signed entitlement, verified offline, with no shared ledger",
+      "intended_features": [
+        "Signed entitlement to an exact release lock",
+        "Offline verification by holder, pinned key and lock",
+        "Idempotent receipt and reconciliation by entitlement id",
+        "Installs kept whatever the seller later does"
+      ],
+      "observed_code_paths": [
+        "apps/entitlement_core/lib/entitlement_core.ex",
+        "apps/entitlement_core/lib/entitlement_core/owner.ex",
+        "apps/entitlement_core/lib/entitlement_core/shop.ex"
+      ],
+      "observed_test_path": "apps/entitlement_core/test/entitlement_core_test.exs",
+      "audit_finding": "Built model-first (entitlement_core.delivery: Quint, Apalache, Lean twin) and test-first, replayed through the model with nine mutants; refunds, updates and key discovery not decided",
+      "first_formal_obligation": "A home records only an entitlement its seller signed for it, records each once, installs only the release whose lock it names, keeps every install whatever the seller does, and holds only ids the seller sold it",
+      "first_formal_layer": "L2",
+      "priority": "P0",
+      "review_status": "needs_owner_review",
+      "test_result": "not_executed",
+      "implementation_conformance": "not_established",
+      "proof_status": "not_proven",
+      "runtime_conformance": "not_established",
+      "registered_at_sha": "adfd1c59ae1adb8dcc9347c90855fa40a382e787",
+      "evidence_git_blobs": {
+        "apps/entitlement_core/lib/entitlement_core.ex": "2376e01d81bcb4327819ee0e3b37f720544a6ef8",
+        "apps/entitlement_core/lib/entitlement_core/owner.ex": "4f4ea8f5f0e54ff057680b51b12f7ee90dd1ac57",
+        "apps/entitlement_core/lib/entitlement_core/shop.ex": "4de0e5130a39eaa9db7e956449e7d6444f4b5eac",
+        "apps/entitlement_core/test/entitlement_core_test.exs": "ee00663029d43b95def9d1c171331cbcf1e37a22"
+      }
+    },
+    {
+      "schema": "biz-kit.proof-bank.characterization.v1",
+      "id": "membership_core",
+      "source_repo": "larsbx/biz-kit",
+      "source_sha": "07ae05ca55befe2b4ff7bbf22db2d5b54c8ff03c",
+      "category": "foundation",
+      "intended_purpose": "Platform membership: the network-service gate and a seller's listings through lapse and grace",
+      "intended_features": [
+        "Network-service gate that never gates local commands",
+        "Grace period that keeps listings sellable",
+        "Withdrawal on lapse without undoing sales"
+      ],
+      "observed_code_paths": [
+        "apps/membership_core/lib/membership_core.ex",
+        "apps/membership_core/lib/membership_core/seller.ex"
+      ],
+      "observed_test_path": "apps/membership_core/test/membership_core_test.exs",
+      "audit_finding": "Built model-first (membership_core.gate: Quint, Apalache, Lean twin) and test-first, replayed through the model with ten mutants; period, grace and price not decided",
+      "first_formal_obligation": "Membership admits a local command whatever its status, network services and publishing only while active, keeps listings sellable through grace, withdraws them only once lapsed, and never undoes a sale",
+      "first_formal_layer": "L2",
+      "priority": "P0",
+      "review_status": "needs_owner_review",
+      "test_result": "not_executed",
+      "implementation_conformance": "not_established",
+      "proof_status": "not_proven",
+      "runtime_conformance": "not_established",
+      "registered_at_sha": "854cd079290536a15c4d536df8e4499cbf15d2c0",
+      "evidence_git_blobs": {
+        "apps/membership_core/lib/membership_core.ex": "fd7f6a8253d57331e6b9b9c3e96908501f21a9f1",
+        "apps/membership_core/lib/membership_core/seller.ex": "e75952d259e898c508450644c728336e8fb774b4",
+        "apps/membership_core/test/membership_core_test.exs": "86511957ad1ae98fd2fa38b150a498e885fc4cb6"
+      }
+    },
+    {
+      "schema": "biz-kit.proof-bank.characterization.v1",
       "id": "order_core",
       "source_repo": "larsbx/biz-kit",
       "source_sha": "07ae05ca55befe2b4ff7bbf22db2d5b54c8ff03c",
@@ -772,7 +841,7 @@
       "runtime_conformance": "not_established",
       "evidence_git_blobs": {
         "apps/proof_bank_core/lib/proof_bank_core.ex": "6e61648ee1ea23ae2f938b1af64d6e45725db4aa",
-        "apps/proof_bank_core/lib/proof_bank_core/portfolio.ex": "fb951c3acb29a45db27b5b3287475c0ebf9e7c1c",
+        "apps/proof_bank_core/lib/proof_bank_core/portfolio.ex": "c86cfad50aba77b44182c58378b36b5496b6d8d7",
         "apps/proof_bank_core/test/proof_bank_core_test.exs": "ac75b4c1dbba56e74800528fc756462a9f20c3a1"
       }
     },
@@ -1485,6 +1554,45 @@
       ],
       "refreshed_paths": [
         "apps/proof_bank_core/lib/proof_bank_core/portfolio.ex"
+      ],
+      "renamed": {},
+      "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"
+    },
+    {
+      "at_sha": "854cd079290536a15c4d536df8e4499cbf15d2c0",
+      "date": "2026-12-09",
+      "decision": "owner: register and refresh; re-characterize at the next milestone",
+      "registered": [
+        "membership_core"
+      ],
+      "refreshed_paths": [
+        "apps/proof_bank_core/lib/proof_bank_core/portfolio.ex"
+      ],
+      "renamed": {},
+      "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"
+    },
+    {
+      "at_sha": "adfd1c59ae1adb8dcc9347c90855fa40a382e787",
+      "date": "2026-12-09",
+      "decision": "owner: register and refresh; re-characterize at the next milestone",
+      "registered": [
+        "entitlement_core"
+      ],
+      "refreshed_paths": [
+        "apps/proof_bank_core/lib/proof_bank_core/portfolio.ex"
+      ],
+      "renamed": {},
+      "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"
+    },
+    {
+      "at_sha": "2b09c94bc94d6ce1be5e60502a7a2a75fbcfdaba",
+      "date": "2026-12-09",
+      "decision": "owner: register and refresh; re-characterize at the next milestone",
+      "registered": [],
+      "refreshed_paths": [
+        "apps/entitlement_core/lib/entitlement_core.ex",
+        "apps/entitlement_core/lib/entitlement_core/owner.ex",
+        "apps/entitlement_core/test/entitlement_core_test.exs"
       ],
       "renamed": {},
       "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"

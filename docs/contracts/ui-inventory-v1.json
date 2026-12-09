@@ -675,6 +675,33 @@
       ]
     },
     {
+      "app": "entitlement_core",
+      "disposition": "domain",
+      "target": "Purchase entitlements: offline verification, install by release lock and ledger reconciliation",
+      "mapping_status": "pending",
+      "source_files": [
+        "apps/entitlement_core/README.md",
+        "apps/entitlement_core/lib/entitlement_core.ex",
+        "apps/entitlement_core/lib/entitlement_core/entitlement.ex",
+        "apps/entitlement_core/lib/entitlement_core/owner.ex",
+        "apps/entitlement_core/lib/entitlement_core/shop.ex",
+        "apps/entitlement_core/mix.exs"
+      ]
+    },
+    {
+      "app": "membership_core",
+      "disposition": "domain",
+      "target": "Platform membership, listing lapse and the network-service gate",
+      "mapping_status": "pending",
+      "source_files": [
+        "apps/membership_core/README.md",
+        "apps/membership_core/lib/membership_core.ex",
+        "apps/membership_core/lib/membership_core/membership.ex",
+        "apps/membership_core/lib/membership_core/seller.ex",
+        "apps/membership_core/mix.exs"
+      ]
+    },
+    {
       "app": "order_core",
       "disposition": "domain",
       "target": "Order placement, ownership and lifecycle",

@@ -1,0 +1,7722 @@
+{
+ "generator": "formal/link/link.py",
+ "link": "entitlement_core.delivery",
+ "model": {
+  "file": "formal/quint/obligations/entitlement_core_delivery.qnt",
+  "invariant": "obligation",
+  "main": "entitlement_core_delivery"
+ },
+ "parameters": {
+  "actions": {
+   "deliver": [
+    "b",
+    "i"
+   ],
+   "forge": [
+    "b",
+    "r",
+    "i"
+   ],
+   "install": [
+    "b",
+    "i",
+    "r"
+   ],
+   "reconcile": [
+    "b"
+   ],
+   "sell": [
+    "b",
+    "r",
+    "i"
+   ],
+   "use": [
+    "b",
+    "r"
+   ],
+   "withdraw": [
+    "r"
+   ]
+  },
+  "cover": 3,
+  "labels": [
+   "sell",
+   "sell_duplicate",
+   "sell_unlisted",
+   "deliver",
+   "deliver_again",
+   "deliver_other",
+   "forge_refused",
+   "install",
+   "install_mismatch",
+   "install_unheld",
+   "withdraw",
+   "withdraw_installed",
+   "withdraw_none",
+   "use",
+   "use_withdrawn",
+   "use_missing",
+   "reconcile_pending",
+   "reconcile_clean"
+  ],
+  "max_steps": 20,
+  "samples": 2000,
+  "seed": "1"
+ },
+ "traces": [
+  {
+   "init": {
+    "held": {
+     "b1": [],
+     "b2": []
+    },
+    "installed": {
+     "b1": [],
+     "b2": []
+    },
+    "keptAfterWithdraw": [],
+    "label": "init",
+    "listed": [
+     "r1",
+     "r2"
+    ],
+    "soldRel": {
+     "e1": "",
+     "e2": "",
+     "e3": ""
+    },
+    "soldTo": {
+     "e1": "",
+     "e2": "",
+     "e3": ""
+    },
+    "violated": false
+   },
+   "steps": [
+    {
+     "action": "forge",
+     "args": {
+      "b": "b2",
+      "i": "e2",
+      "r": "r1"
+     },
+     "label": "forge_refused",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "forge_refused",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "",
+       "e2": "",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "",
+       "e2": "",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "install",
+     "args": {
+      "b": "b1",
+      "i": "e1",
+      "r": "r2"
+     },
+     "label": "install_unheld",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "install_unheld",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "",
+       "e2": "",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "",
+       "e2": "",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "sell",
+     "args": {
+      "b": "b1",
+      "i": "e3",
+      "r": "r1"
+     },
+     "label": "sell",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "sell",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "",
+       "e2": "",
+       "e3": "r1"
+      },
+      "soldTo": {
+       "e1": "",
+       "e2": "",
+       "e3": "b1"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "forge",
+     "args": {
+      "b": "b2",
+      "i": "e1",
+      "r": "r1"
+     },
+     "label": "forge_refused",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "forge_refused",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "",
+       "e2": "",
+       "e3": "r1"
+      },
+      "soldTo": {
+       "e1": "",
+       "e2": "",
+       "e3": "b1"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "sell",
+     "args": {
+      "b": "b1",
+      "i": "e1",
+      "r": "r1"
+     },
+     "label": "sell",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "sell",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "",
+       "e3": "r1"
+      },
+      "soldTo": {
+       "e1": "b1",
+       "e2": "",
+       "e3": "b1"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "b": "b1",
+      "i": "e1"
+     },
+     "label": "deliver",
+     "state": {
+      "held": {
+       "b1": [
+        "e1"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "deliver",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "",
+       "e3": "r1"
+      },
+      "soldTo": {
+       "e1": "b1",
+       "e2": "",
+       "e3": "b1"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "sell",
+     "args": {
+      "b": "b1",
+      "i": "e1",
+      "r": "r1"
+     },
+     "label": "sell_duplicate",
+     "state": {
+      "held": {
+       "b1": [
+        "e1"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "sell_duplicate",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "",
+       "e3": "r1"
+      },
+      "soldTo": {
+       "e1": "b1",
+       "e2": "",
+       "e3": "b1"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "sell",
+     "args": {
+      "b": "b2",
+      "i": "e2",
+      "r": "r1"
+     },
+     "label": "sell",
+     "state": {
+      "held": {
+       "b1": [
+        "e1"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "sell",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "r1",
+       "e3": "r1"
+      },
+      "soldTo": {
+       "e1": "b1",
+       "e2": "b2",
+       "e3": "b1"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "install",
+     "args": {
+      "b": "b1",
+      "i": "e1",
+      "r": "r2"
+     },
+     "label": "install_mismatch",
+     "state": {
+      "held": {
+       "b1": [
+        "e1"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "install_mismatch",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "r1",
+       "e3": "r1"
+      },
+      "soldTo": {
+       "e1": "b1",
+       "e2": "b2",
+       "e3": "b1"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "use",
+     "args": {
+      "b": "b2",
+      "r": "r1"
+     },
+     "label": "use_missing",
+     "state": {
+      "held": {
+       "b1": [
+        "e1"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "use_missing",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "r1",
+       "e3": "r1"
+      },
+      "soldTo": {
+       "e1": "b1",
+       "e2": "b2",
+       "e3": "b1"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "withdraw",
+     "args": {
+      "r": "r1"
+     },
+     "label": "withdraw",
+     "state": {
+      "held": {
+       "b1": [
+        "e1"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "withdraw",
+      "listed": [
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "r1",
+       "e3": "r1"
+      },
+      "soldTo": {
+       "e1": "b1",
+       "e2": "b2",
+       "e3": "b1"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "sell",
+     "args": {
+      "b": "b1",
+      "i": "e3",
+      "r": "r2"
+     },
+     "label": "sell_duplicate",
+     "state": {
+      "held": {
+       "b1": [
+        "e1"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "sell_duplicate",
+      "listed": [
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "r1",
+       "e3": "r1"
+      },
+      "soldTo": {
+       "e1": "b1",
+       "e2": "b2",
+       "e3": "b1"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "forge",
+     "args": {
+      "b": "b1",
+      "i": "e2",
+      "r": "r1"
+     },
+     "label": "forge_refused",
+     "state": {
+      "held": {
+       "b1": [
+        "e1"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "forge_refused",
+      "listed": [
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "r1",
+       "e3": "r1"
+      },
+      "soldTo": {
+       "e1": "b1",
+       "e2": "b2",
+       "e3": "b1"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "b": "b2"
+     },
+     "label": "reconcile_pending",
+     "state": {
+      "held": {
+       "b1": [
+        "e1"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "reconcile_pending",
+      "listed": [
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "r1",
+       "e3": "r1"
+      },
+      "soldTo": {
+       "e1": "b1",
+       "e2": "b2",
+       "e3": "b1"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "b": "b1",
+      "i": "e1"
+     },
+     "label": "deliver_again",
+     "state": {
+      "held": {
+       "b1": [
+        "e1"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "deliver_again",
+      "listed": [
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "r1",
+       "e3": "r1"
+      },
+      "soldTo": {
+       "e1": "b1",
+       "e2": "b2",
+       "e3": "b1"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "withdraw",
+     "args": {
+      "r": "r1"
+     },
+     "label": "withdraw_none",
+     "state": {
+      "held": {
+       "b1": [
+        "e1"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "withdraw_none",
+      "listed": [
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "r1",
+       "e3": "r1"
+      },
+      "soldTo": {
+       "e1": "b1",
+       "e2": "b2",
+       "e3": "b1"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "sell",
+     "args": {
+      "b": "b1",
+      "i": "e1",
+      "r": "r1"
+     },
+     "label": "sell_duplicate",
+     "state": {
+      "held": {
+       "b1": [
+        "e1"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "sell_duplicate",
+      "listed": [
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "r1",
+       "e3": "r1"
+      },
+      "soldTo": {
+       "e1": "b1",
+       "e2": "b2",
+       "e3": "b1"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "sell",
+     "args": {
+      "b": "b1",
+      "i": "e1",
+      "r": "r1"
+     },
+     "label": "sell_duplicate",
+     "state": {
+      "held": {
+       "b1": [
+        "e1"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "sell_duplicate",
+      "listed": [
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "r1",
+       "e3": "r1"
+      },
+      "soldTo": {
+       "e1": "b1",
+       "e2": "b2",
+       "e3": "b1"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "forge",
+     "args": {
+      "b": "b1",
+      "i": "e2",
+      "r": "r1"
+     },
+     "label": "forge_refused",
+     "state": {
+      "held": {
+       "b1": [
+        "e1"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "forge_refused",
+      "listed": [
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "r1",
+       "e3": "r1"
+      },
+      "soldTo": {
+       "e1": "b1",
+       "e2": "b2",
+       "e3": "b1"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "install",
+     "args": {
+      "b": "b2",
+      "i": "e3",
+      "r": "r2"
+     },
+     "label": "install_unheld",
+     "state": {
+      "held": {
+       "b1": [
+        "e1"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "install_unheld",
+      "listed": [
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "r1",
+       "e3": "r1"
+      },
+      "soldTo": {
+       "e1": "b1",
+       "e2": "b2",
+       "e3": "b1"
+      },
+      "violated": false
+     }
+    }
+   ]
+  },
+  {
+   "init": {
+    "held": {
+     "b1": [],
+     "b2": []
+    },
+    "installed": {
+     "b1": [],
+     "b2": []
+    },
+    "keptAfterWithdraw": [],
+    "label": "init",
+    "listed": [
+     "r1",
+     "r2"
+    ],
+    "soldRel": {
+     "e1": "",
+     "e2": "",
+     "e3": ""
+    },
+    "soldTo": {
+     "e1": "",
+     "e2": "",
+     "e3": ""
+    },
+    "violated": false
+   },
+   "steps": [
+    {
+     "action": "install",
+     "args": {
+      "b": "b2",
+      "i": "e1",
+      "r": "r2"
+     },
+     "label": "install_unheld",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "install_unheld",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "",
+       "e2": "",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "",
+       "e2": "",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "forge",
+     "args": {
+      "b": "b1",
+      "i": "e1",
+      "r": "r2"
+     },
+     "label": "forge_refused",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "forge_refused",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "",
+       "e2": "",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "",
+       "e2": "",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "sell",
+     "args": {
+      "b": "b1",
+      "i": "e2",
+      "r": "r2"
+     },
+     "label": "sell",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "sell",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "",
+       "e2": "r2",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "",
+       "e2": "b1",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "install",
+     "args": {
+      "b": "b2",
+      "i": "e3",
+      "r": "r2"
+     },
+     "label": "install_unheld",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "install_unheld",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "",
+       "e2": "r2",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "",
+       "e2": "b1",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "b": "b1"
+     },
+     "label": "reconcile_pending",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "reconcile_pending",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "",
+       "e2": "r2",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "",
+       "e2": "b1",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "withdraw",
+     "args": {
+      "r": "r2"
+     },
+     "label": "withdraw",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "withdraw",
+      "listed": [
+       "r1"
+      ],
+      "soldRel": {
+       "e1": "",
+       "e2": "r2",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "",
+       "e2": "b1",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "b": "b2"
+     },
+     "label": "reconcile_clean",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "reconcile_clean",
+      "listed": [
+       "r1"
+      ],
+      "soldRel": {
+       "e1": "",
+       "e2": "r2",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "",
+       "e2": "b1",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "use",
+     "args": {
+      "b": "b1",
+      "r": "r2"
+     },
+     "label": "use_missing",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "use_missing",
+      "listed": [
+       "r1"
+      ],
+      "soldRel": {
+       "e1": "",
+       "e2": "r2",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "",
+       "e2": "b1",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "b": "b1",
+      "i": "e2"
+     },
+     "label": "deliver",
+     "state": {
+      "held": {
+       "b1": [
+        "e2"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "deliver",
+      "listed": [
+       "r1"
+      ],
+      "soldRel": {
+       "e1": "",
+       "e2": "r2",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "",
+       "e2": "b1",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "sell",
+     "args": {
+      "b": "b1",
+      "i": "e2",
+      "r": "r2"
+     },
+     "label": "sell_duplicate",
+     "state": {
+      "held": {
+       "b1": [
+        "e2"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "sell_duplicate",
+      "listed": [
+       "r1"
+      ],
+      "soldRel": {
+       "e1": "",
+       "e2": "r2",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "",
+       "e2": "b1",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "install",
+     "args": {
+      "b": "b1",
+      "i": "e2",
+      "r": "r2"
+     },
+     "label": "install",
+     "state": {
+      "held": {
+       "b1": [
+        "e2"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [
+        "r2"
+       ],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "install",
+      "listed": [
+       "r1"
+      ],
+      "soldRel": {
+       "e1": "",
+       "e2": "r2",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "",
+       "e2": "b1",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "b": "b2"
+     },
+     "label": "reconcile_clean",
+     "state": {
+      "held": {
+       "b1": [
+        "e2"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [
+        "r2"
+       ],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "reconcile_clean",
+      "listed": [
+       "r1"
+      ],
+      "soldRel": {
+       "e1": "",
+       "e2": "r2",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "",
+       "e2": "b1",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "sell",
+     "args": {
+      "b": "b1",
+      "i": "e3",
+      "r": "r1"
+     },
+     "label": "sell",
+     "state": {
+      "held": {
+       "b1": [
+        "e2"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [
+        "r2"
+       ],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "sell",
+      "listed": [
+       "r1"
+      ],
+      "soldRel": {
+       "e1": "",
+       "e2": "r2",
+       "e3": "r1"
+      },
+      "soldTo": {
+       "e1": "",
+       "e2": "b1",
+       "e3": "b1"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "sell",
+     "args": {
+      "b": "b1",
+      "i": "e3",
+      "r": "r1"
+     },
+     "label": "sell_duplicate",
+     "state": {
+      "held": {
+       "b1": [
+        "e2"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [
+        "r2"
+       ],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "sell_duplicate",
+      "listed": [
+       "r1"
+      ],
+      "soldRel": {
+       "e1": "",
+       "e2": "r2",
+       "e3": "r1"
+      },
+      "soldTo": {
+       "e1": "",
+       "e2": "b1",
+       "e3": "b1"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "withdraw",
+     "args": {
+      "r": "r2"
+     },
+     "label": "withdraw_none",
+     "state": {
+      "held": {
+       "b1": [
+        "e2"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [
+        "r2"
+       ],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "withdraw_none",
+      "listed": [
+       "r1"
+      ],
+      "soldRel": {
+       "e1": "",
+       "e2": "r2",
+       "e3": "r1"
+      },
+      "soldTo": {
+       "e1": "",
+       "e2": "b1",
+       "e3": "b1"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "use",
+     "args": {
+      "b": "b1",
+      "r": "r2"
+     },
+     "label": "use_withdrawn",
+     "state": {
+      "held": {
+       "b1": [
+        "e2"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [
+        "r2"
+       ],
+       "b2": []
+      },
+      "keptAfterWithdraw": [
+       "b1"
+      ],
+      "label": "use_withdrawn",
+      "listed": [
+       "r1"
+      ],
+      "soldRel": {
+       "e1": "",
+       "e2": "r2",
+       "e3": "r1"
+      },
+      "soldTo": {
+       "e1": "",
+       "e2": "b1",
+       "e3": "b1"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "sell",
+     "args": {
+      "b": "b1",
+      "i": "e2",
+      "r": "r2"
+     },
+     "label": "sell_duplicate",
+     "state": {
+      "held": {
+       "b1": [
+        "e2"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [
+        "r2"
+       ],
+       "b2": []
+      },
+      "keptAfterWithdraw": [
+       "b1"
+      ],
+      "label": "sell_duplicate",
+      "listed": [
+       "r1"
+      ],
+      "soldRel": {
+       "e1": "",
+       "e2": "r2",
+       "e3": "r1"
+      },
+      "soldTo": {
+       "e1": "",
+       "e2": "b1",
+       "e3": "b1"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "b": "b1"
+     },
+     "label": "reconcile_pending",
+     "state": {
+      "held": {
+       "b1": [
+        "e2"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [
+        "r2"
+       ],
+       "b2": []
+      },
+      "keptAfterWithdraw": [
+       "b1"
+      ],
+      "label": "reconcile_pending",
+      "listed": [
+       "r1"
+      ],
+      "soldRel": {
+       "e1": "",
+       "e2": "r2",
+       "e3": "r1"
+      },
+      "soldTo": {
+       "e1": "",
+       "e2": "b1",
+       "e3": "b1"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "use",
+     "args": {
+      "b": "b2",
+      "r": "r1"
+     },
+     "label": "use_missing",
+     "state": {
+      "held": {
+       "b1": [
+        "e2"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [
+        "r2"
+       ],
+       "b2": []
+      },
+      "keptAfterWithdraw": [
+       "b1"
+      ],
+      "label": "use_missing",
+      "listed": [
+       "r1"
+      ],
+      "soldRel": {
+       "e1": "",
+       "e2": "r2",
+       "e3": "r1"
+      },
+      "soldTo": {
+       "e1": "",
+       "e2": "b1",
+       "e3": "b1"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "withdraw",
+     "args": {
+      "r": "r1"
+     },
+     "label": "withdraw",
+     "state": {
+      "held": {
+       "b1": [
+        "e2"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [
+        "r2"
+       ],
+       "b2": []
+      },
+      "keptAfterWithdraw": [
+       "b1"
+      ],
+      "label": "withdraw",
+      "listed": [],
+      "soldRel": {
+       "e1": "",
+       "e2": "r2",
+       "e3": "r1"
+      },
+      "soldTo": {
+       "e1": "",
+       "e2": "b1",
+       "e3": "b1"
+      },
+      "violated": false
+     }
+    }
+   ]
+  },
+  {
+   "init": {
+    "held": {
+     "b1": [],
+     "b2": []
+    },
+    "installed": {
+     "b1": [],
+     "b2": []
+    },
+    "keptAfterWithdraw": [],
+    "label": "init",
+    "listed": [
+     "r1",
+     "r2"
+    ],
+    "soldRel": {
+     "e1": "",
+     "e2": "",
+     "e3": ""
+    },
+    "soldTo": {
+     "e1": "",
+     "e2": "",
+     "e3": ""
+    },
+    "violated": false
+   },
+   "steps": [
+    {
+     "action": "sell",
+     "args": {
+      "b": "b1",
+      "i": "e2",
+      "r": "r2"
+     },
+     "label": "sell",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "sell",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "",
+       "e2": "r2",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "",
+       "e2": "b1",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "install",
+     "args": {
+      "b": "b1",
+      "i": "e3",
+      "r": "r2"
+     },
+     "label": "install_unheld",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "install_unheld",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "",
+       "e2": "r2",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "",
+       "e2": "b1",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "withdraw",
+     "args": {
+      "r": "r2"
+     },
+     "label": "withdraw",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "withdraw",
+      "listed": [
+       "r1"
+      ],
+      "soldRel": {
+       "e1": "",
+       "e2": "r2",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "",
+       "e2": "b1",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "b": "b1"
+     },
+     "label": "reconcile_pending",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "reconcile_pending",
+      "listed": [
+       "r1"
+      ],
+      "soldRel": {
+       "e1": "",
+       "e2": "r2",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "",
+       "e2": "b1",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "forge",
+     "args": {
+      "b": "b1",
+      "i": "e3",
+      "r": "r1"
+     },
+     "label": "forge_refused",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "forge_refused",
+      "listed": [
+       "r1"
+      ],
+      "soldRel": {
+       "e1": "",
+       "e2": "r2",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "",
+       "e2": "b1",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "use",
+     "args": {
+      "b": "b1",
+      "r": "r1"
+     },
+     "label": "use_missing",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "use_missing",
+      "listed": [
+       "r1"
+      ],
+      "soldRel": {
+       "e1": "",
+       "e2": "r2",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "",
+       "e2": "b1",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "use",
+     "args": {
+      "b": "b2",
+      "r": "r2"
+     },
+     "label": "use_missing",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "use_missing",
+      "listed": [
+       "r1"
+      ],
+      "soldRel": {
+       "e1": "",
+       "e2": "r2",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "",
+       "e2": "b1",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "b": "b1",
+      "i": "e2"
+     },
+     "label": "deliver",
+     "state": {
+      "held": {
+       "b1": [
+        "e2"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "deliver",
+      "listed": [
+       "r1"
+      ],
+      "soldRel": {
+       "e1": "",
+       "e2": "r2",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "",
+       "e2": "b1",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "install",
+     "args": {
+      "b": "b1",
+      "i": "e1",
+      "r": "r2"
+     },
+     "label": "install_unheld",
+     "state": {
+      "held": {
+       "b1": [
+        "e2"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "install_unheld",
+      "listed": [
+       "r1"
+      ],
+      "soldRel": {
+       "e1": "",
+       "e2": "r2",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "",
+       "e2": "b1",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "sell",
+     "args": {
+      "b": "b2",
+      "i": "e3",
+      "r": "r2"
+     },
+     "label": "sell_unlisted",
+     "state": {
+      "held": {
+       "b1": [
+        "e2"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "sell_unlisted",
+      "listed": [
+       "r1"
+      ],
+      "soldRel": {
+       "e1": "",
+       "e2": "r2",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "",
+       "e2": "b1",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "withdraw",
+     "args": {
+      "r": "r1"
+     },
+     "label": "withdraw",
+     "state": {
+      "held": {
+       "b1": [
+        "e2"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "withdraw",
+      "listed": [],
+      "soldRel": {
+       "e1": "",
+       "e2": "r2",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "",
+       "e2": "b1",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "withdraw",
+     "args": {
+      "r": "r2"
+     },
+     "label": "withdraw_none",
+     "state": {
+      "held": {
+       "b1": [
+        "e2"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "withdraw_none",
+      "listed": [],
+      "soldRel": {
+       "e1": "",
+       "e2": "r2",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "",
+       "e2": "b1",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "install",
+     "args": {
+      "b": "b1",
+      "i": "e2",
+      "r": "r2"
+     },
+     "label": "install",
+     "state": {
+      "held": {
+       "b1": [
+        "e2"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [
+        "r2"
+       ],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "install",
+      "listed": [],
+      "soldRel": {
+       "e1": "",
+       "e2": "r2",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "",
+       "e2": "b1",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "install",
+     "args": {
+      "b": "b1",
+      "i": "e3",
+      "r": "r1"
+     },
+     "label": "install_unheld",
+     "state": {
+      "held": {
+       "b1": [
+        "e2"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [
+        "r2"
+       ],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "install_unheld",
+      "listed": [],
+      "soldRel": {
+       "e1": "",
+       "e2": "r2",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "",
+       "e2": "b1",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "b": "b2",
+      "i": "e2"
+     },
+     "label": "deliver_other",
+     "state": {
+      "held": {
+       "b1": [
+        "e2"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [
+        "r2"
+       ],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "deliver_other",
+      "listed": [],
+      "soldRel": {
+       "e1": "",
+       "e2": "r2",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "",
+       "e2": "b1",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "forge",
+     "args": {
+      "b": "b2",
+      "i": "e1",
+      "r": "r2"
+     },
+     "label": "forge_refused",
+     "state": {
+      "held": {
+       "b1": [
+        "e2"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [
+        "r2"
+       ],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "forge_refused",
+      "listed": [],
+      "soldRel": {
+       "e1": "",
+       "e2": "r2",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "",
+       "e2": "b1",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "b": "b2"
+     },
+     "label": "reconcile_clean",
+     "state": {
+      "held": {
+       "b1": [
+        "e2"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [
+        "r2"
+       ],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "reconcile_clean",
+      "listed": [],
+      "soldRel": {
+       "e1": "",
+       "e2": "r2",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "",
+       "e2": "b1",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "forge",
+     "args": {
+      "b": "b2",
+      "i": "e3",
+      "r": "r1"
+     },
+     "label": "forge_refused",
+     "state": {
+      "held": {
+       "b1": [
+        "e2"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [
+        "r2"
+       ],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "forge_refused",
+      "listed": [],
+      "soldRel": {
+       "e1": "",
+       "e2": "r2",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "",
+       "e2": "b1",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "b": "b1"
+     },
+     "label": "reconcile_clean",
+     "state": {
+      "held": {
+       "b1": [
+        "e2"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [
+        "r2"
+       ],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "reconcile_clean",
+      "listed": [],
+      "soldRel": {
+       "e1": "",
+       "e2": "r2",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "",
+       "e2": "b1",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "use",
+     "args": {
+      "b": "b1",
+      "r": "r2"
+     },
+     "label": "use_withdrawn",
+     "state": {
+      "held": {
+       "b1": [
+        "e2"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [
+        "r2"
+       ],
+       "b2": []
+      },
+      "keptAfterWithdraw": [
+       "b1"
+      ],
+      "label": "use_withdrawn",
+      "listed": [],
+      "soldRel": {
+       "e1": "",
+       "e2": "r2",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "",
+       "e2": "b1",
+       "e3": ""
+      },
+      "violated": false
+     }
+    }
+   ]
+  },
+  {
+   "init": {
+    "held": {
+     "b1": [],
+     "b2": []
+    },
+    "installed": {
+     "b1": [],
+     "b2": []
+    },
+    "keptAfterWithdraw": [],
+    "label": "init",
+    "listed": [
+     "r1",
+     "r2"
+    ],
+    "soldRel": {
+     "e1": "",
+     "e2": "",
+     "e3": ""
+    },
+    "soldTo": {
+     "e1": "",
+     "e2": "",
+     "e3": ""
+    },
+    "violated": false
+   },
+   "steps": [
+    {
+     "action": "sell",
+     "args": {
+      "b": "b1",
+      "i": "e1",
+      "r": "r1"
+     },
+     "label": "sell",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "sell",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "b1",
+       "e2": "",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "sell",
+     "args": {
+      "b": "b2",
+      "i": "e2",
+      "r": "r1"
+     },
+     "label": "sell",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "sell",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "r1",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "b1",
+       "e2": "b2",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "forge",
+     "args": {
+      "b": "b1",
+      "i": "e1",
+      "r": "r2"
+     },
+     "label": "forge_refused",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "forge_refused",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "r1",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "b1",
+       "e2": "b2",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "sell",
+     "args": {
+      "b": "b2",
+      "i": "e2",
+      "r": "r1"
+     },
+     "label": "sell_duplicate",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "sell_duplicate",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "r1",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "b1",
+       "e2": "b2",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "use",
+     "args": {
+      "b": "b1",
+      "r": "r2"
+     },
+     "label": "use_missing",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "use_missing",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "r1",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "b1",
+       "e2": "b2",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "install",
+     "args": {
+      "b": "b1",
+      "i": "e3",
+      "r": "r2"
+     },
+     "label": "install_unheld",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "install_unheld",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "r1",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "b1",
+       "e2": "b2",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "sell",
+     "args": {
+      "b": "b1",
+      "i": "e3",
+      "r": "r2"
+     },
+     "label": "sell",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "sell",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "r1",
+       "e3": "r2"
+      },
+      "soldTo": {
+       "e1": "b1",
+       "e2": "b2",
+       "e3": "b1"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "forge",
+     "args": {
+      "b": "b2",
+      "i": "e2",
+      "r": "r1"
+     },
+     "label": "forge_refused",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "forge_refused",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "r1",
+       "e3": "r2"
+      },
+      "soldTo": {
+       "e1": "b1",
+       "e2": "b2",
+       "e3": "b1"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "use",
+     "args": {
+      "b": "b2",
+      "r": "r2"
+     },
+     "label": "use_missing",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "use_missing",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "r1",
+       "e3": "r2"
+      },
+      "soldTo": {
+       "e1": "b1",
+       "e2": "b2",
+       "e3": "b1"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "b": "b1",
+      "i": "e1"
+     },
+     "label": "deliver",
+     "state": {
+      "held": {
+       "b1": [
+        "e1"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "deliver",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "r1",
+       "e3": "r2"
+      },
+      "soldTo": {
+       "e1": "b1",
+       "e2": "b2",
+       "e3": "b1"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "forge",
+     "args": {
+      "b": "b1",
+      "i": "e1",
+      "r": "r1"
+     },
+     "label": "forge_refused",
+     "state": {
+      "held": {
+       "b1": [
+        "e1"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "forge_refused",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "r1",
+       "e3": "r2"
+      },
+      "soldTo": {
+       "e1": "b1",
+       "e2": "b2",
+       "e3": "b1"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "b": "b2"
+     },
+     "label": "reconcile_pending",
+     "state": {
+      "held": {
+       "b1": [
+        "e1"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "reconcile_pending",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "r1",
+       "e3": "r2"
+      },
+      "soldTo": {
+       "e1": "b1",
+       "e2": "b2",
+       "e3": "b1"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "b": "b2",
+      "i": "e3"
+     },
+     "label": "deliver_other",
+     "state": {
+      "held": {
+       "b1": [
+        "e1"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "deliver_other",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "r1",
+       "e3": "r2"
+      },
+      "soldTo": {
+       "e1": "b1",
+       "e2": "b2",
+       "e3": "b1"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "b": "b1",
+      "i": "e3"
+     },
+     "label": "deliver",
+     "state": {
+      "held": {
+       "b1": [
+        "e1",
+        "e3"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "deliver",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "r1",
+       "e3": "r2"
+      },
+      "soldTo": {
+       "e1": "b1",
+       "e2": "b2",
+       "e3": "b1"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "use",
+     "args": {
+      "b": "b1",
+      "r": "r1"
+     },
+     "label": "use_missing",
+     "state": {
+      "held": {
+       "b1": [
+        "e1",
+        "e3"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "use_missing",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "r1",
+       "e3": "r2"
+      },
+      "soldTo": {
+       "e1": "b1",
+       "e2": "b2",
+       "e3": "b1"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "install",
+     "args": {
+      "b": "b1",
+      "i": "e1",
+      "r": "r1"
+     },
+     "label": "install",
+     "state": {
+      "held": {
+       "b1": [
+        "e1",
+        "e3"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [
+        "r1"
+       ],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "install",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "r1",
+       "e3": "r2"
+      },
+      "soldTo": {
+       "e1": "b1",
+       "e2": "b2",
+       "e3": "b1"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "install",
+     "args": {
+      "b": "b2",
+      "i": "e3",
+      "r": "r2"
+     },
+     "label": "install_unheld",
+     "state": {
+      "held": {
+       "b1": [
+        "e1",
+        "e3"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [
+        "r1"
+       ],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "install_unheld",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "r1",
+       "e3": "r2"
+      },
+      "soldTo": {
+       "e1": "b1",
+       "e2": "b2",
+       "e3": "b1"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "b": "b2",
+      "i": "e1"
+     },
+     "label": "deliver_other",
+     "state": {
+      "held": {
+       "b1": [
+        "e1",
+        "e3"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [
+        "r1"
+       ],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "deliver_other",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "r1",
+       "e3": "r2"
+      },
+      "soldTo": {
+       "e1": "b1",
+       "e2": "b2",
+       "e3": "b1"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "install",
+     "args": {
+      "b": "b2",
+      "i": "e3",
+      "r": "r2"
+     },
+     "label": "install_unheld",
+     "state": {
+      "held": {
+       "b1": [
+        "e1",
+        "e3"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [
+        "r1"
+       ],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "install_unheld",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "r1",
+       "e3": "r2"
+      },
+      "soldTo": {
+       "e1": "b1",
+       "e2": "b2",
+       "e3": "b1"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "use",
+     "args": {
+      "b": "b1",
+      "r": "r1"
+     },
+     "label": "use",
+     "state": {
+      "held": {
+       "b1": [
+        "e1",
+        "e3"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [
+        "r1"
+       ],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "use",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "r1",
+       "e3": "r2"
+      },
+      "soldTo": {
+       "e1": "b1",
+       "e2": "b2",
+       "e3": "b1"
+      },
+      "violated": false
+     }
+    }
+   ]
+  },
+  {
+   "init": {
+    "held": {
+     "b1": [],
+     "b2": []
+    },
+    "installed": {
+     "b1": [],
+     "b2": []
+    },
+    "keptAfterWithdraw": [],
+    "label": "init",
+    "listed": [
+     "r1",
+     "r2"
+    ],
+    "soldRel": {
+     "e1": "",
+     "e2": "",
+     "e3": ""
+    },
+    "soldTo": {
+     "e1": "",
+     "e2": "",
+     "e3": ""
+    },
+    "violated": false
+   },
+   "steps": [
+    {
+     "action": "use",
+     "args": {
+      "b": "b1",
+      "r": "r1"
+     },
+     "label": "use_missing",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "use_missing",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "",
+       "e2": "",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "",
+       "e2": "",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "b": "b1"
+     },
+     "label": "reconcile_clean",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "reconcile_clean",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "",
+       "e2": "",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "",
+       "e2": "",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "b": "b2"
+     },
+     "label": "reconcile_clean",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "reconcile_clean",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "",
+       "e2": "",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "",
+       "e2": "",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "forge",
+     "args": {
+      "b": "b1",
+      "i": "e1",
+      "r": "r1"
+     },
+     "label": "forge_refused",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "forge_refused",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "",
+       "e2": "",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "",
+       "e2": "",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "sell",
+     "args": {
+      "b": "b2",
+      "i": "e2",
+      "r": "r2"
+     },
+     "label": "sell",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "sell",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "",
+       "e2": "r2",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "",
+       "e2": "b2",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "withdraw",
+     "args": {
+      "r": "r1"
+     },
+     "label": "withdraw",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "withdraw",
+      "listed": [
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "",
+       "e2": "r2",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "",
+       "e2": "b2",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "forge",
+     "args": {
+      "b": "b1",
+      "i": "e2",
+      "r": "r1"
+     },
+     "label": "forge_refused",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "forge_refused",
+      "listed": [
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "",
+       "e2": "r2",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "",
+       "e2": "b2",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "withdraw",
+     "args": {
+      "r": "r2"
+     },
+     "label": "withdraw",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "withdraw",
+      "listed": [],
+      "soldRel": {
+       "e1": "",
+       "e2": "r2",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "",
+       "e2": "b2",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "b": "b2",
+      "i": "e2"
+     },
+     "label": "deliver",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": [
+        "e2"
+       ]
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "deliver",
+      "listed": [],
+      "soldRel": {
+       "e1": "",
+       "e2": "r2",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "",
+       "e2": "b2",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "use",
+     "args": {
+      "b": "b1",
+      "r": "r2"
+     },
+     "label": "use_missing",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": [
+        "e2"
+       ]
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "use_missing",
+      "listed": [],
+      "soldRel": {
+       "e1": "",
+       "e2": "r2",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "",
+       "e2": "b2",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "sell",
+     "args": {
+      "b": "b2",
+      "i": "e2",
+      "r": "r2"
+     },
+     "label": "sell_duplicate",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": [
+        "e2"
+       ]
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "sell_duplicate",
+      "listed": [],
+      "soldRel": {
+       "e1": "",
+       "e2": "r2",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "",
+       "e2": "b2",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "install",
+     "args": {
+      "b": "b2",
+      "i": "e3",
+      "r": "r2"
+     },
+     "label": "install_unheld",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": [
+        "e2"
+       ]
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "install_unheld",
+      "listed": [],
+      "soldRel": {
+       "e1": "",
+       "e2": "r2",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "",
+       "e2": "b2",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "forge",
+     "args": {
+      "b": "b1",
+      "i": "e3",
+      "r": "r2"
+     },
+     "label": "forge_refused",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": [
+        "e2"
+       ]
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "forge_refused",
+      "listed": [],
+      "soldRel": {
+       "e1": "",
+       "e2": "r2",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "",
+       "e2": "b2",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "b": "b1",
+      "i": "e2"
+     },
+     "label": "deliver_other",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": [
+        "e2"
+       ]
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "deliver_other",
+      "listed": [],
+      "soldRel": {
+       "e1": "",
+       "e2": "r2",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "",
+       "e2": "b2",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "install",
+     "args": {
+      "b": "b1",
+      "i": "e1",
+      "r": "r2"
+     },
+     "label": "install_unheld",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": [
+        "e2"
+       ]
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "install_unheld",
+      "listed": [],
+      "soldRel": {
+       "e1": "",
+       "e2": "r2",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "",
+       "e2": "b2",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "sell",
+     "args": {
+      "b": "b1",
+      "i": "e1",
+      "r": "r2"
+     },
+     "label": "sell_unlisted",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": [
+        "e2"
+       ]
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "sell_unlisted",
+      "listed": [],
+      "soldRel": {
+       "e1": "",
+       "e2": "r2",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "",
+       "e2": "b2",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "b": "b2",
+      "i": "e2"
+     },
+     "label": "deliver_again",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": [
+        "e2"
+       ]
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "deliver_again",
+      "listed": [],
+      "soldRel": {
+       "e1": "",
+       "e2": "r2",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "",
+       "e2": "b2",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "forge",
+     "args": {
+      "b": "b2",
+      "i": "e3",
+      "r": "r2"
+     },
+     "label": "forge_refused",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": [
+        "e2"
+       ]
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "forge_refused",
+      "listed": [],
+      "soldRel": {
+       "e1": "",
+       "e2": "r2",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "",
+       "e2": "b2",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "install",
+     "args": {
+      "b": "b2",
+      "i": "e2",
+      "r": "r1"
+     },
+     "label": "install_mismatch",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": [
+        "e2"
+       ]
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "install_mismatch",
+      "listed": [],
+      "soldRel": {
+       "e1": "",
+       "e2": "r2",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "",
+       "e2": "b2",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "sell",
+     "args": {
+      "b": "b2",
+      "i": "e3",
+      "r": "r2"
+     },
+     "label": "sell_unlisted",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": [
+        "e2"
+       ]
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "sell_unlisted",
+      "listed": [],
+      "soldRel": {
+       "e1": "",
+       "e2": "r2",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "",
+       "e2": "b2",
+       "e3": ""
+      },
+      "violated": false
+     }
+    }
+   ]
+  },
+  {
+   "init": {
+    "held": {
+     "b1": [],
+     "b2": []
+    },
+    "installed": {
+     "b1": [],
+     "b2": []
+    },
+    "keptAfterWithdraw": [],
+    "label": "init",
+    "listed": [
+     "r1",
+     "r2"
+    ],
+    "soldRel": {
+     "e1": "",
+     "e2": "",
+     "e3": ""
+    },
+    "soldTo": {
+     "e1": "",
+     "e2": "",
+     "e3": ""
+    },
+    "violated": false
+   },
+   "steps": [
+    {
+     "action": "reconcile",
+     "args": {
+      "b": "b1"
+     },
+     "label": "reconcile_clean",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "reconcile_clean",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "",
+       "e2": "",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "",
+       "e2": "",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "sell",
+     "args": {
+      "b": "b1",
+      "i": "e3",
+      "r": "r2"
+     },
+     "label": "sell",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "sell",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "",
+       "e2": "",
+       "e3": "r2"
+      },
+      "soldTo": {
+       "e1": "",
+       "e2": "",
+       "e3": "b1"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "b": "b2"
+     },
+     "label": "reconcile_clean",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "reconcile_clean",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "",
+       "e2": "",
+       "e3": "r2"
+      },
+      "soldTo": {
+       "e1": "",
+       "e2": "",
+       "e3": "b1"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "sell",
+     "args": {
+      "b": "b1",
+      "i": "e1",
+      "r": "r1"
+     },
+     "label": "sell",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "sell",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "",
+       "e3": "r2"
+      },
+      "soldTo": {
+       "e1": "b1",
+       "e2": "",
+       "e3": "b1"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "use",
+     "args": {
+      "b": "b1",
+      "r": "r2"
+     },
+     "label": "use_missing",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "use_missing",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "",
+       "e3": "r2"
+      },
+      "soldTo": {
+       "e1": "b1",
+       "e2": "",
+       "e3": "b1"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "b": "b2",
+      "i": "e3"
+     },
+     "label": "deliver_other",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "deliver_other",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "",
+       "e3": "r2"
+      },
+      "soldTo": {
+       "e1": "b1",
+       "e2": "",
+       "e3": "b1"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "install",
+     "args": {
+      "b": "b1",
+      "i": "e3",
+      "r": "r2"
+     },
+     "label": "install_unheld",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "install_unheld",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "",
+       "e3": "r2"
+      },
+      "soldTo": {
+       "e1": "b1",
+       "e2": "",
+       "e3": "b1"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "b": "b1"
+     },
+     "label": "reconcile_pending",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "reconcile_pending",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "",
+       "e3": "r2"
+      },
+      "soldTo": {
+       "e1": "b1",
+       "e2": "",
+       "e3": "b1"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "b": "b1",
+      "i": "e3"
+     },
+     "label": "deliver",
+     "state": {
+      "held": {
+       "b1": [
+        "e3"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "deliver",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "",
+       "e3": "r2"
+      },
+      "soldTo": {
+       "e1": "b1",
+       "e2": "",
+       "e3": "b1"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "install",
+     "args": {
+      "b": "b1",
+      "i": "e3",
+      "r": "r2"
+     },
+     "label": "install",
+     "state": {
+      "held": {
+       "b1": [
+        "e3"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [
+        "r2"
+       ],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "install",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "",
+       "e3": "r2"
+      },
+      "soldTo": {
+       "e1": "b1",
+       "e2": "",
+       "e3": "b1"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "use",
+     "args": {
+      "b": "b2",
+      "r": "r1"
+     },
+     "label": "use_missing",
+     "state": {
+      "held": {
+       "b1": [
+        "e3"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [
+        "r2"
+       ],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "use_missing",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "",
+       "e3": "r2"
+      },
+      "soldTo": {
+       "e1": "b1",
+       "e2": "",
+       "e3": "b1"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "withdraw",
+     "args": {
+      "r": "r1"
+     },
+     "label": "withdraw",
+     "state": {
+      "held": {
+       "b1": [
+        "e3"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [
+        "r2"
+       ],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "withdraw",
+      "listed": [
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "",
+       "e3": "r2"
+      },
+      "soldTo": {
+       "e1": "b1",
+       "e2": "",
+       "e3": "b1"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "forge",
+     "args": {
+      "b": "b2",
+      "i": "e1",
+      "r": "r1"
+     },
+     "label": "forge_refused",
+     "state": {
+      "held": {
+       "b1": [
+        "e3"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [
+        "r2"
+       ],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "forge_refused",
+      "listed": [
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "",
+       "e3": "r2"
+      },
+      "soldTo": {
+       "e1": "b1",
+       "e2": "",
+       "e3": "b1"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "sell",
+     "args": {
+      "b": "b2",
+      "i": "e1",
+      "r": "r1"
+     },
+     "label": "sell_duplicate",
+     "state": {
+      "held": {
+       "b1": [
+        "e3"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [
+        "r2"
+       ],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "sell_duplicate",
+      "listed": [
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "",
+       "e3": "r2"
+      },
+      "soldTo": {
+       "e1": "b1",
+       "e2": "",
+       "e3": "b1"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "use",
+     "args": {
+      "b": "b1",
+      "r": "r1"
+     },
+     "label": "use_missing",
+     "state": {
+      "held": {
+       "b1": [
+        "e3"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [
+        "r2"
+       ],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "use_missing",
+      "listed": [
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "",
+       "e3": "r2"
+      },
+      "soldTo": {
+       "e1": "b1",
+       "e2": "",
+       "e3": "b1"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "b": "b2"
+     },
+     "label": "reconcile_clean",
+     "state": {
+      "held": {
+       "b1": [
+        "e3"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [
+        "r2"
+       ],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "reconcile_clean",
+      "listed": [
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "",
+       "e3": "r2"
+      },
+      "soldTo": {
+       "e1": "b1",
+       "e2": "",
+       "e3": "b1"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "install",
+     "args": {
+      "b": "b2",
+      "i": "e3",
+      "r": "r2"
+     },
+     "label": "install_unheld",
+     "state": {
+      "held": {
+       "b1": [
+        "e3"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [
+        "r2"
+       ],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "install_unheld",
+      "listed": [
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "",
+       "e3": "r2"
+      },
+      "soldTo": {
+       "e1": "b1",
+       "e2": "",
+       "e3": "b1"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "withdraw",
+     "args": {
+      "r": "r1"
+     },
+     "label": "withdraw_none",
+     "state": {
+      "held": {
+       "b1": [
+        "e3"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [
+        "r2"
+       ],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "withdraw_none",
+      "listed": [
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "",
+       "e3": "r2"
+      },
+      "soldTo": {
+       "e1": "b1",
+       "e2": "",
+       "e3": "b1"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "sell",
+     "args": {
+      "b": "b1",
+      "i": "e1",
+      "r": "r2"
+     },
+     "label": "sell_duplicate",
+     "state": {
+      "held": {
+       "b1": [
+        "e3"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [
+        "r2"
+       ],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "sell_duplicate",
+      "listed": [
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "",
+       "e3": "r2"
+      },
+      "soldTo": {
+       "e1": "b1",
+       "e2": "",
+       "e3": "b1"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "withdraw",
+     "args": {
+      "r": "r2"
+     },
+     "label": "withdraw_installed",
+     "state": {
+      "held": {
+       "b1": [
+        "e3"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [
+        "r2"
+       ],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "withdraw_installed",
+      "listed": [],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "",
+       "e3": "r2"
+      },
+      "soldTo": {
+       "e1": "b1",
+       "e2": "",
+       "e3": "b1"
+      },
+      "violated": false
+     }
+    }
+   ]
+  },
+  {
+   "init": {
+    "held": {
+     "b1": [],
+     "b2": []
+    },
+    "installed": {
+     "b1": [],
+     "b2": []
+    },
+    "keptAfterWithdraw": [],
+    "label": "init",
+    "listed": [
+     "r1",
+     "r2"
+    ],
+    "soldRel": {
+     "e1": "",
+     "e2": "",
+     "e3": ""
+    },
+    "soldTo": {
+     "e1": "",
+     "e2": "",
+     "e3": ""
+    },
+    "violated": false
+   },
+   "steps": [
+    {
+     "action": "use",
+     "args": {
+      "b": "b2",
+      "r": "r1"
+     },
+     "label": "use_missing",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "use_missing",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "",
+       "e2": "",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "",
+       "e2": "",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "sell",
+     "args": {
+      "b": "b1",
+      "i": "e1",
+      "r": "r1"
+     },
+     "label": "sell",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "sell",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "b1",
+       "e2": "",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "forge",
+     "args": {
+      "b": "b2",
+      "i": "e1",
+      "r": "r1"
+     },
+     "label": "forge_refused",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "forge_refused",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "b1",
+       "e2": "",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "install",
+     "args": {
+      "b": "b1",
+      "i": "e3",
+      "r": "r2"
+     },
+     "label": "install_unheld",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "install_unheld",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "b1",
+       "e2": "",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "sell",
+     "args": {
+      "b": "b1",
+      "i": "e1",
+      "r": "r1"
+     },
+     "label": "sell_duplicate",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "sell_duplicate",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "b1",
+       "e2": "",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "b": "b1",
+      "i": "e1"
+     },
+     "label": "deliver",
+     "state": {
+      "held": {
+       "b1": [
+        "e1"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "deliver",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "b1",
+       "e2": "",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "install",
+     "args": {
+      "b": "b2",
+      "i": "e2",
+      "r": "r2"
+     },
+     "label": "install_unheld",
+     "state": {
+      "held": {
+       "b1": [
+        "e1"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "install_unheld",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "b1",
+       "e2": "",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "sell",
+     "args": {
+      "b": "b1",
+      "i": "e2",
+      "r": "r2"
+     },
+     "label": "sell",
+     "state": {
+      "held": {
+       "b1": [
+        "e1"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "sell",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "r2",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "b1",
+       "e2": "b1",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "use",
+     "args": {
+      "b": "b2",
+      "r": "r2"
+     },
+     "label": "use_missing",
+     "state": {
+      "held": {
+       "b1": [
+        "e1"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "use_missing",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "r2",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "b1",
+       "e2": "b1",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "install",
+     "args": {
+      "b": "b1",
+      "i": "e1",
+      "r": "r1"
+     },
+     "label": "install",
+     "state": {
+      "held": {
+       "b1": [
+        "e1"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [
+        "r1"
+       ],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "install",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "r2",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "b1",
+       "e2": "b1",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "b": "b2"
+     },
+     "label": "reconcile_clean",
+     "state": {
+      "held": {
+       "b1": [
+        "e1"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [
+        "r1"
+       ],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "reconcile_clean",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "r2",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "b1",
+       "e2": "b1",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "forge",
+     "args": {
+      "b": "b1",
+      "i": "e2",
+      "r": "r2"
+     },
+     "label": "forge_refused",
+     "state": {
+      "held": {
+       "b1": [
+        "e1"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [
+        "r1"
+       ],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "forge_refused",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "r2",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "b1",
+       "e2": "b1",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "b": "b1"
+     },
+     "label": "reconcile_pending",
+     "state": {
+      "held": {
+       "b1": [
+        "e1"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [
+        "r1"
+       ],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "reconcile_pending",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "r2",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "b1",
+       "e2": "b1",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "b": "b1"
+     },
+     "label": "reconcile_pending",
+     "state": {
+      "held": {
+       "b1": [
+        "e1"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [
+        "r1"
+       ],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "reconcile_pending",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "r2",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "b1",
+       "e2": "b1",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "use",
+     "args": {
+      "b": "b1",
+      "r": "r2"
+     },
+     "label": "use_missing",
+     "state": {
+      "held": {
+       "b1": [
+        "e1"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [
+        "r1"
+       ],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "use_missing",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "r2",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "b1",
+       "e2": "b1",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "b": "b2"
+     },
+     "label": "reconcile_clean",
+     "state": {
+      "held": {
+       "b1": [
+        "e1"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [
+        "r1"
+       ],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "reconcile_clean",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "r2",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "b1",
+       "e2": "b1",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "withdraw",
+     "args": {
+      "r": "r1"
+     },
+     "label": "withdraw_installed",
+     "state": {
+      "held": {
+       "b1": [
+        "e1"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [
+        "r1"
+       ],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "withdraw_installed",
+      "listed": [
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "r2",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "b1",
+       "e2": "b1",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "use",
+     "args": {
+      "b": "b1",
+      "r": "r1"
+     },
+     "label": "use_withdrawn",
+     "state": {
+      "held": {
+       "b1": [
+        "e1"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [
+        "r1"
+       ],
+       "b2": []
+      },
+      "keptAfterWithdraw": [
+       "b1"
+      ],
+      "label": "use_withdrawn",
+      "listed": [
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "r2",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "b1",
+       "e2": "b1",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "install",
+     "args": {
+      "b": "b1",
+      "i": "e2",
+      "r": "r1"
+     },
+     "label": "install_unheld",
+     "state": {
+      "held": {
+       "b1": [
+        "e1"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [
+        "r1"
+       ],
+       "b2": []
+      },
+      "keptAfterWithdraw": [
+       "b1"
+      ],
+      "label": "install_unheld",
+      "listed": [
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "r2",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "b1",
+       "e2": "b1",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "use",
+     "args": {
+      "b": "b2",
+      "r": "r2"
+     },
+     "label": "use_missing",
+     "state": {
+      "held": {
+       "b1": [
+        "e1"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [
+        "r1"
+       ],
+       "b2": []
+      },
+      "keptAfterWithdraw": [
+       "b1"
+      ],
+      "label": "use_missing",
+      "listed": [
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "r2",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "b1",
+       "e2": "b1",
+       "e3": ""
+      },
+      "violated": false
+     }
+    }
+   ]
+  },
+  {
+   "init": {
+    "held": {
+     "b1": [],
+     "b2": []
+    },
+    "installed": {
+     "b1": [],
+     "b2": []
+    },
+    "keptAfterWithdraw": [],
+    "label": "init",
+    "listed": [
+     "r1",
+     "r2"
+    ],
+    "soldRel": {
+     "e1": "",
+     "e2": "",
+     "e3": ""
+    },
+    "soldTo": {
+     "e1": "",
+     "e2": "",
+     "e3": ""
+    },
+    "violated": false
+   },
+   "steps": [
+    {
+     "action": "withdraw",
+     "args": {
+      "r": "r2"
+     },
+     "label": "withdraw",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "withdraw",
+      "listed": [
+       "r1"
+      ],
+      "soldRel": {
+       "e1": "",
+       "e2": "",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "",
+       "e2": "",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "sell",
+     "args": {
+      "b": "b1",
+      "i": "e1",
+      "r": "r1"
+     },
+     "label": "sell",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "sell",
+      "listed": [
+       "r1"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "b1",
+       "e2": "",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "forge",
+     "args": {
+      "b": "b2",
+      "i": "e1",
+      "r": "r1"
+     },
+     "label": "forge_refused",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "forge_refused",
+      "listed": [
+       "r1"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "b1",
+       "e2": "",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "use",
+     "args": {
+      "b": "b2",
+      "r": "r2"
+     },
+     "label": "use_missing",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "use_missing",
+      "listed": [
+       "r1"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "b1",
+       "e2": "",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "sell",
+     "args": {
+      "b": "b2",
+      "i": "e1",
+      "r": "r1"
+     },
+     "label": "sell_duplicate",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "sell_duplicate",
+      "listed": [
+       "r1"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "b1",
+       "e2": "",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "withdraw",
+     "args": {
+      "r": "r2"
+     },
+     "label": "withdraw_none",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "withdraw_none",
+      "listed": [
+       "r1"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "b1",
+       "e2": "",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "b": "b1",
+      "i": "e1"
+     },
+     "label": "deliver",
+     "state": {
+      "held": {
+       "b1": [
+        "e1"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "deliver",
+      "listed": [
+       "r1"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "b1",
+       "e2": "",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "install",
+     "args": {
+      "b": "b1",
+      "i": "e1",
+      "r": "r1"
+     },
+     "label": "install",
+     "state": {
+      "held": {
+       "b1": [
+        "e1"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [
+        "r1"
+       ],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "install",
+      "listed": [
+       "r1"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "b1",
+       "e2": "",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "install",
+     "args": {
+      "b": "b2",
+      "i": "e1",
+      "r": "r2"
+     },
+     "label": "install_unheld",
+     "state": {
+      "held": {
+       "b1": [
+        "e1"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [
+        "r1"
+       ],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "install_unheld",
+      "listed": [
+       "r1"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "b1",
+       "e2": "",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "forge",
+     "args": {
+      "b": "b2",
+      "i": "e3",
+      "r": "r2"
+     },
+     "label": "forge_refused",
+     "state": {
+      "held": {
+       "b1": [
+        "e1"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [
+        "r1"
+       ],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "forge_refused",
+      "listed": [
+       "r1"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "b1",
+       "e2": "",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "sell",
+     "args": {
+      "b": "b1",
+      "i": "e1",
+      "r": "r1"
+     },
+     "label": "sell_duplicate",
+     "state": {
+      "held": {
+       "b1": [
+        "e1"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [
+        "r1"
+       ],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "sell_duplicate",
+      "listed": [
+       "r1"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "b1",
+       "e2": "",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "withdraw",
+     "args": {
+      "r": "r1"
+     },
+     "label": "withdraw_installed",
+     "state": {
+      "held": {
+       "b1": [
+        "e1"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [
+        "r1"
+       ],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "withdraw_installed",
+      "listed": [],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "b1",
+       "e2": "",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "install",
+     "args": {
+      "b": "b1",
+      "i": "e1",
+      "r": "r2"
+     },
+     "label": "install_mismatch",
+     "state": {
+      "held": {
+       "b1": [
+        "e1"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [
+        "r1"
+       ],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "install_mismatch",
+      "listed": [],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "b1",
+       "e2": "",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "b": "b2"
+     },
+     "label": "reconcile_clean",
+     "state": {
+      "held": {
+       "b1": [
+        "e1"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [
+        "r1"
+       ],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "reconcile_clean",
+      "listed": [],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "b1",
+       "e2": "",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "forge",
+     "args": {
+      "b": "b1",
+      "i": "e3",
+      "r": "r2"
+     },
+     "label": "forge_refused",
+     "state": {
+      "held": {
+       "b1": [
+        "e1"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [
+        "r1"
+       ],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "forge_refused",
+      "listed": [],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "b1",
+       "e2": "",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "sell",
+     "args": {
+      "b": "b1",
+      "i": "e3",
+      "r": "r2"
+     },
+     "label": "sell_unlisted",
+     "state": {
+      "held": {
+       "b1": [
+        "e1"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [
+        "r1"
+       ],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "sell_unlisted",
+      "listed": [],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "b1",
+       "e2": "",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "forge",
+     "args": {
+      "b": "b1",
+      "i": "e3",
+      "r": "r1"
+     },
+     "label": "forge_refused",
+     "state": {
+      "held": {
+       "b1": [
+        "e1"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [
+        "r1"
+       ],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "forge_refused",
+      "listed": [],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "b1",
+       "e2": "",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "b": "b1",
+      "i": "e1"
+     },
+     "label": "deliver_again",
+     "state": {
+      "held": {
+       "b1": [
+        "e1"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [
+        "r1"
+       ],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "deliver_again",
+      "listed": [],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "b1",
+       "e2": "",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "sell",
+     "args": {
+      "b": "b1",
+      "i": "e3",
+      "r": "r1"
+     },
+     "label": "sell_unlisted",
+     "state": {
+      "held": {
+       "b1": [
+        "e1"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [
+        "r1"
+       ],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "sell_unlisted",
+      "listed": [],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "b1",
+       "e2": "",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "b": "b2"
+     },
+     "label": "reconcile_clean",
+     "state": {
+      "held": {
+       "b1": [
+        "e1"
+       ],
+       "b2": []
+      },
+      "installed": {
+       "b1": [
+        "r1"
+       ],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "reconcile_clean",
+      "listed": [],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "b1",
+       "e2": "",
+       "e3": ""
+      },
+      "violated": false
+     }
+    }
+   ]
+  },
+  {
+   "init": {
+    "held": {
+     "b1": [],
+     "b2": []
+    },
+    "installed": {
+     "b1": [],
+     "b2": []
+    },
+    "keptAfterWithdraw": [],
+    "label": "init",
+    "listed": [
+     "r1",
+     "r2"
+    ],
+    "soldRel": {
+     "e1": "",
+     "e2": "",
+     "e3": ""
+    },
+    "soldTo": {
+     "e1": "",
+     "e2": "",
+     "e3": ""
+    },
+    "violated": false
+   },
+   "steps": [
+    {
+     "action": "install",
+     "args": {
+      "b": "b2",
+      "i": "e3",
+      "r": "r1"
+     },
+     "label": "install_unheld",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "install_unheld",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "",
+       "e2": "",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "",
+       "e2": "",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "sell",
+     "args": {
+      "b": "b1",
+      "i": "e3",
+      "r": "r1"
+     },
+     "label": "sell",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "sell",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "",
+       "e2": "",
+       "e3": "r1"
+      },
+      "soldTo": {
+       "e1": "",
+       "e2": "",
+       "e3": "b1"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "sell",
+     "args": {
+      "b": "b2",
+      "i": "e1",
+      "r": "r1"
+     },
+     "label": "sell",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "sell",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "",
+       "e3": "r1"
+      },
+      "soldTo": {
+       "e1": "b2",
+       "e2": "",
+       "e3": "b1"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "forge",
+     "args": {
+      "b": "b2",
+      "i": "e2",
+      "r": "r2"
+     },
+     "label": "forge_refused",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "forge_refused",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "",
+       "e3": "r1"
+      },
+      "soldTo": {
+       "e1": "b2",
+       "e2": "",
+       "e3": "b1"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "b": "b2",
+      "i": "e1"
+     },
+     "label": "deliver",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": [
+        "e1"
+       ]
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "deliver",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "",
+       "e3": "r1"
+      },
+      "soldTo": {
+       "e1": "b2",
+       "e2": "",
+       "e3": "b1"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "forge",
+     "args": {
+      "b": "b2",
+      "i": "e3",
+      "r": "r2"
+     },
+     "label": "forge_refused",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": [
+        "e1"
+       ]
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "forge_refused",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "",
+       "e3": "r1"
+      },
+      "soldTo": {
+       "e1": "b2",
+       "e2": "",
+       "e3": "b1"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "install",
+     "args": {
+      "b": "b2",
+      "i": "e1",
+      "r": "r1"
+     },
+     "label": "install",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": [
+        "e1"
+       ]
+      },
+      "installed": {
+       "b1": [],
+       "b2": [
+        "r1"
+       ]
+      },
+      "keptAfterWithdraw": [],
+      "label": "install",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "",
+       "e3": "r1"
+      },
+      "soldTo": {
+       "e1": "b2",
+       "e2": "",
+       "e3": "b1"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "sell",
+     "args": {
+      "b": "b2",
+      "i": "e2",
+      "r": "r1"
+     },
+     "label": "sell",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": [
+        "e1"
+       ]
+      },
+      "installed": {
+       "b1": [],
+       "b2": [
+        "r1"
+       ]
+      },
+      "keptAfterWithdraw": [],
+      "label": "sell",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "r1",
+       "e3": "r1"
+      },
+      "soldTo": {
+       "e1": "b2",
+       "e2": "b2",
+       "e3": "b1"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "use",
+     "args": {
+      "b": "b1",
+      "r": "r2"
+     },
+     "label": "use_missing",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": [
+        "e1"
+       ]
+      },
+      "installed": {
+       "b1": [],
+       "b2": [
+        "r1"
+       ]
+      },
+      "keptAfterWithdraw": [],
+      "label": "use_missing",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "r1",
+       "e3": "r1"
+      },
+      "soldTo": {
+       "e1": "b2",
+       "e2": "b2",
+       "e3": "b1"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "b": "b2"
+     },
+     "label": "reconcile_pending",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": [
+        "e1"
+       ]
+      },
+      "installed": {
+       "b1": [],
+       "b2": [
+        "r1"
+       ]
+      },
+      "keptAfterWithdraw": [],
+      "label": "reconcile_pending",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "r1",
+       "e3": "r1"
+      },
+      "soldTo": {
+       "e1": "b2",
+       "e2": "b2",
+       "e3": "b1"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "sell",
+     "args": {
+      "b": "b1",
+      "i": "e2",
+      "r": "r2"
+     },
+     "label": "sell_duplicate",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": [
+        "e1"
+       ]
+      },
+      "installed": {
+       "b1": [],
+       "b2": [
+        "r1"
+       ]
+      },
+      "keptAfterWithdraw": [],
+      "label": "sell_duplicate",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "r1",
+       "e3": "r1"
+      },
+      "soldTo": {
+       "e1": "b2",
+       "e2": "b2",
+       "e3": "b1"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "b": "b1"
+     },
+     "label": "reconcile_pending",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": [
+        "e1"
+       ]
+      },
+      "installed": {
+       "b1": [],
+       "b2": [
+        "r1"
+       ]
+      },
+      "keptAfterWithdraw": [],
+      "label": "reconcile_pending",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "r1",
+       "e3": "r1"
+      },
+      "soldTo": {
+       "e1": "b2",
+       "e2": "b2",
+       "e3": "b1"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "use",
+     "args": {
+      "b": "b2",
+      "r": "r1"
+     },
+     "label": "use",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": [
+        "e1"
+       ]
+      },
+      "installed": {
+       "b1": [],
+       "b2": [
+        "r1"
+       ]
+      },
+      "keptAfterWithdraw": [],
+      "label": "use",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "r1",
+       "e3": "r1"
+      },
+      "soldTo": {
+       "e1": "b2",
+       "e2": "b2",
+       "e3": "b1"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "sell",
+     "args": {
+      "b": "b2",
+      "i": "e1",
+      "r": "r1"
+     },
+     "label": "sell_duplicate",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": [
+        "e1"
+       ]
+      },
+      "installed": {
+       "b1": [],
+       "b2": [
+        "r1"
+       ]
+      },
+      "keptAfterWithdraw": [],
+      "label": "sell_duplicate",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "r1",
+       "e3": "r1"
+      },
+      "soldTo": {
+       "e1": "b2",
+       "e2": "b2",
+       "e3": "b1"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "use",
+     "args": {
+      "b": "b1",
+      "r": "r2"
+     },
+     "label": "use_missing",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": [
+        "e1"
+       ]
+      },
+      "installed": {
+       "b1": [],
+       "b2": [
+        "r1"
+       ]
+      },
+      "keptAfterWithdraw": [],
+      "label": "use_missing",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "r1",
+       "e3": "r1"
+      },
+      "soldTo": {
+       "e1": "b2",
+       "e2": "b2",
+       "e3": "b1"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "forge",
+     "args": {
+      "b": "b2",
+      "i": "e1",
+      "r": "r2"
+     },
+     "label": "forge_refused",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": [
+        "e1"
+       ]
+      },
+      "installed": {
+       "b1": [],
+       "b2": [
+        "r1"
+       ]
+      },
+      "keptAfterWithdraw": [],
+      "label": "forge_refused",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "r1",
+       "e3": "r1"
+      },
+      "soldTo": {
+       "e1": "b2",
+       "e2": "b2",
+       "e3": "b1"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "forge",
+     "args": {
+      "b": "b1",
+      "i": "e1",
+      "r": "r2"
+     },
+     "label": "forge_refused",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": [
+        "e1"
+       ]
+      },
+      "installed": {
+       "b1": [],
+       "b2": [
+        "r1"
+       ]
+      },
+      "keptAfterWithdraw": [],
+      "label": "forge_refused",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "r1",
+       "e3": "r1"
+      },
+      "soldTo": {
+       "e1": "b2",
+       "e2": "b2",
+       "e3": "b1"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "withdraw",
+     "args": {
+      "r": "r2"
+     },
+     "label": "withdraw",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": [
+        "e1"
+       ]
+      },
+      "installed": {
+       "b1": [],
+       "b2": [
+        "r1"
+       ]
+      },
+      "keptAfterWithdraw": [],
+      "label": "withdraw",
+      "listed": [
+       "r1"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "r1",
+       "e3": "r1"
+      },
+      "soldTo": {
+       "e1": "b2",
+       "e2": "b2",
+       "e3": "b1"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "forge",
+     "args": {
+      "b": "b2",
+      "i": "e1",
+      "r": "r1"
+     },
+     "label": "forge_refused",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": [
+        "e1"
+       ]
+      },
+      "installed": {
+       "b1": [],
+       "b2": [
+        "r1"
+       ]
+      },
+      "keptAfterWithdraw": [],
+      "label": "forge_refused",
+      "listed": [
+       "r1"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "r1",
+       "e3": "r1"
+      },
+      "soldTo": {
+       "e1": "b2",
+       "e2": "b2",
+       "e3": "b1"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "sell",
+     "args": {
+      "b": "b1",
+      "i": "e2",
+      "r": "r1"
+     },
+     "label": "sell_duplicate",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": [
+        "e1"
+       ]
+      },
+      "installed": {
+       "b1": [],
+       "b2": [
+        "r1"
+       ]
+      },
+      "keptAfterWithdraw": [],
+      "label": "sell_duplicate",
+      "listed": [
+       "r1"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "r1",
+       "e3": "r1"
+      },
+      "soldTo": {
+       "e1": "b2",
+       "e2": "b2",
+       "e3": "b1"
+      },
+      "violated": false
+     }
+    }
+   ]
+  },
+  {
+   "init": {
+    "held": {
+     "b1": [],
+     "b2": []
+    },
+    "installed": {
+     "b1": [],
+     "b2": []
+    },
+    "keptAfterWithdraw": [],
+    "label": "init",
+    "listed": [
+     "r1",
+     "r2"
+    ],
+    "soldRel": {
+     "e1": "",
+     "e2": "",
+     "e3": ""
+    },
+    "soldTo": {
+     "e1": "",
+     "e2": "",
+     "e3": ""
+    },
+    "violated": false
+   },
+   "steps": [
+    {
+     "action": "sell",
+     "args": {
+      "b": "b2",
+      "i": "e2",
+      "r": "r2"
+     },
+     "label": "sell",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "sell",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "",
+       "e2": "r2",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "",
+       "e2": "b2",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "b": "b1"
+     },
+     "label": "reconcile_clean",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "reconcile_clean",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "",
+       "e2": "r2",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "",
+       "e2": "b2",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "b": "b2"
+     },
+     "label": "reconcile_pending",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "reconcile_pending",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "",
+       "e2": "r2",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "",
+       "e2": "b2",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "forge",
+     "args": {
+      "b": "b2",
+      "i": "e1",
+      "r": "r2"
+     },
+     "label": "forge_refused",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "forge_refused",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "",
+       "e2": "r2",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "",
+       "e2": "b2",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "install",
+     "args": {
+      "b": "b2",
+      "i": "e2",
+      "r": "r1"
+     },
+     "label": "install_unheld",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "install_unheld",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "",
+       "e2": "r2",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "",
+       "e2": "b2",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "use",
+     "args": {
+      "b": "b2",
+      "r": "r1"
+     },
+     "label": "use_missing",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "use_missing",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "",
+       "e2": "r2",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "",
+       "e2": "b2",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "b": "b1"
+     },
+     "label": "reconcile_clean",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": []
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "reconcile_clean",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "",
+       "e2": "r2",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "",
+       "e2": "b2",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "b": "b2",
+      "i": "e2"
+     },
+     "label": "deliver",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": [
+        "e2"
+       ]
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "deliver",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "",
+       "e2": "r2",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "",
+       "e2": "b2",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "b": "b1"
+     },
+     "label": "reconcile_clean",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": [
+        "e2"
+       ]
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "reconcile_clean",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "",
+       "e2": "r2",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "",
+       "e2": "b2",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "forge",
+     "args": {
+      "b": "b1",
+      "i": "e1",
+      "r": "r2"
+     },
+     "label": "forge_refused",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": [
+        "e2"
+       ]
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "forge_refused",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "",
+       "e2": "r2",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "",
+       "e2": "b2",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "b": "b1"
+     },
+     "label": "reconcile_clean",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": [
+        "e2"
+       ]
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "reconcile_clean",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "",
+       "e2": "r2",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "",
+       "e2": "b2",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "sell",
+     "args": {
+      "b": "b2",
+      "i": "e1",
+      "r": "r1"
+     },
+     "label": "sell",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": [
+        "e2"
+       ]
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "sell",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "r2",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "b2",
+       "e2": "b2",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "use",
+     "args": {
+      "b": "b1",
+      "r": "r2"
+     },
+     "label": "use_missing",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": [
+        "e2"
+       ]
+      },
+      "installed": {
+       "b1": [],
+       "b2": []
+      },
+      "keptAfterWithdraw": [],
+      "label": "use_missing",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "r2",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "b2",
+       "e2": "b2",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "install",
+     "args": {
+      "b": "b2",
+      "i": "e2",
+      "r": "r2"
+     },
+     "label": "install",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": [
+        "e2"
+       ]
+      },
+      "installed": {
+       "b1": [],
+       "b2": [
+        "r2"
+       ]
+      },
+      "keptAfterWithdraw": [],
+      "label": "install",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "r2",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "b2",
+       "e2": "b2",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "use",
+     "args": {
+      "b": "b2",
+      "r": "r2"
+     },
+     "label": "use",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": [
+        "e2"
+       ]
+      },
+      "installed": {
+       "b1": [],
+       "b2": [
+        "r2"
+       ]
+      },
+      "keptAfterWithdraw": [],
+      "label": "use",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "r2",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "b2",
+       "e2": "b2",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "install",
+     "args": {
+      "b": "b1",
+      "i": "e1",
+      "r": "r2"
+     },
+     "label": "install_unheld",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": [
+        "e2"
+       ]
+      },
+      "installed": {
+       "b1": [],
+       "b2": [
+        "r2"
+       ]
+      },
+      "keptAfterWithdraw": [],
+      "label": "install_unheld",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "r2",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "b2",
+       "e2": "b2",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "use",
+     "args": {
+      "b": "b1",
+      "r": "r2"
+     },
+     "label": "use_missing",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": [
+        "e2"
+       ]
+      },
+      "installed": {
+       "b1": [],
+       "b2": [
+        "r2"
+       ]
+      },
+      "keptAfterWithdraw": [],
+      "label": "use_missing",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "r2",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "b2",
+       "e2": "b2",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "forge",
+     "args": {
+      "b": "b1",
+      "i": "e2",
+      "r": "r2"
+     },
+     "label": "forge_refused",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": [
+        "e2"
+       ]
+      },
+      "installed": {
+       "b1": [],
+       "b2": [
+        "r2"
+       ]
+      },
+      "keptAfterWithdraw": [],
+      "label": "forge_refused",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "r2",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "b2",
+       "e2": "b2",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "b": "b2"
+     },
+     "label": "reconcile_pending",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": [
+        "e2"
+       ]
+      },
+      "installed": {
+       "b1": [],
+       "b2": [
+        "r2"
+       ]
+      },
+      "keptAfterWithdraw": [],
+      "label": "reconcile_pending",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "r2",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "b2",
+       "e2": "b2",
+       "e3": ""
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "use",
+     "args": {
+      "b": "b2",
+      "r": "r1"
+     },
+     "label": "use_missing",
+     "state": {
+      "held": {
+       "b1": [],
+       "b2": [
+        "e2"
+       ]
+      },
+      "installed": {
+       "b1": [],
+       "b2": [
+        "r2"
+       ]
+      },
+      "keptAfterWithdraw": [],
+      "label": "use_missing",
+      "listed": [
+       "r1",
+       "r2"
+      ],
+      "soldRel": {
+       "e1": "r1",
+       "e2": "r2",
+       "e3": ""
+      },
+      "soldTo": {
+       "e1": "b2",
+       "e2": "b2",
+       "e3": ""
+      },
+      "violated": false
+     }
+    }
+   ]
+  }
+ ]
+}
