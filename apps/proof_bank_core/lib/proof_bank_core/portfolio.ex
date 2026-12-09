@@ -54,6 +54,8 @@ defmodule ProofBankCore.Portfolio do
      "Concurrent reservations must preserve stock availability and versioned reservation invariants."},
     {"keel", :foundation, :conformance,
      "Ownership and operator relationships must not grant access beyond current authorized scope."},
+    {"licence_core", :foundation, :lean,
+     "A home installs only on a certificate a pinned key signed for it and its line, and nothing remote stops an installed home."},
     {"marketing_core", :capability, :conformance,
      "Marketing attribution and promotions must not circumvent current consent or independently commit money."},
     # Registered without review by owner decision (2026-11-03); characterize
@@ -96,6 +98,7 @@ defmodule ProofBankCore.Portfolio do
     "dispatch" => "formal/lean/BizKitDispatch.lean",
     "agent_ops_store" => "formal/lean/BizKitLeases.lean",
     "dispatch_core" => "formal/quint/dispatch_trip.qnt",
+    "licence_core" => "formal/lean/BizKitLicenceCoreVerification.lean",
     "spruce_goose" => "formal/quint/event_cursor.qnt"
   }
 

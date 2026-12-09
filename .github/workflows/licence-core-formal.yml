@@ -1,0 +1,83 @@
+name: licence_core
+
+# licence_core's contract tests and the parts of licence_core.verification
+# no shared workflow runs for it yet: fresh sequences and Lean agreement
+# below stage I3 (docs/architecture/2026-12-09-licence-core-verification.md).
+# Its Quint obligation runs in formal-coverage.yml (formal/registry.json),
+# TLC in formal-links.yml, and the Lean twin in lean-proof-shards.yml.
+on:
+  pull_request:
+    paths:
+      - 'apps/licence_core/**'
+      - 'formal/quint/obligations/licence_core_verification.qnt'
+      - 'formal/lean/BizKitLicenceCoreVerification.lean'
+      - 'formal/link/lean/LicenceCoreVerificationAgreement.lean'
+      - 'formal/link/sequences/licence_core_verification.sequences.json'
+      - 'formal/link/links.json'
+      - 'mix.exs'
+      - 'mix.lock'
+      - 'config/**'
+      - '.github/workflows/licence-core-formal.yml'
+  push:
+    branches: [main]
+
+concurrency:
+  group: licence-core-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  contract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: erlef/setup-beam@v1
+        with:
+          otp-version: '27.3.4'
+          elixir-version: '1.19.0'
+      - name: Install locked dependencies
+        run: mix deps.get --check-locked
+      - name: Validate formatting
+        env:
+          MIX_ENV: test
+        run: mix format --check-formatted apps/licence_core/mix.exs "apps/licence_core/{lib,test}/**/*.{ex,exs}"
+      - name: Compile without warnings
+        working-directory: apps/licence_core
+        run: MIX_ENV=test mix compile --warnings-as-errors
+      - name: Contract tests (R1-R9)
+        working-directory: apps/licence_core
+        run: mix test
+
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Install version-pinned Quint
+        run: npm install --global --no-audit --no-fund @informalsystems/quint@0.32.0 && bash scripts/quint-evaluator.sh
+      - name: The committed sequences are fresh
+        run: |
+          cd formal/link && python3 -I -c '
+          import sys; sys.path.insert(0, ".")
+          import link
+          i = "licence_core.verification"; e = link.load()["links"][i]
+          f = link.ROOT / e["sequences"]["file"]
+          sys.exit(0 if f.read_text(encoding="utf-8") == link.sequences(i, e) else f"{f} is stale (link.py generate {i})")'
+      - name: Install the pinned Lean toolchain (formal/lean/lean-toolchain, SHA-256 checked)
+        run: |
+          bash formal/lean/install-toolchain.sh "$RUNNER_TEMP/lean"
+          echo "$RUNNER_TEMP/lean/bin" >> "$GITHUB_PATH"
+      - name: The Lean twin builds, uses only the allowed axioms and agrees with the sequences
+        run: python3 -I formal/link/link.py agree licence_core.verification

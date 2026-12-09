@@ -652,6 +652,39 @@
     },
     {
       "schema": "biz-kit.proof-bank.characterization.v1",
+      "id": "licence_core",
+      "source_repo": "larsbx/biz-kit",
+      "source_sha": "07ae05ca55befe2b4ff7bbf22db2d5b54c8ff03c",
+      "category": "foundation",
+      "intended_purpose": "Offline licence certificate verification and a home's licence state",
+      "intended_features": [
+        "Offline certificate verification",
+        "Signed revocation lists",
+        "No remote kill switch"
+      ],
+      "observed_code_paths": [
+        "apps/licence_core/lib/licence_core.ex",
+        "apps/licence_core/lib/licence_core/home.ex"
+      ],
+      "observed_test_path": "apps/licence_core/test/licence_core_test.exs",
+      "audit_finding": "Built model-first (licence_core.verification: Quint, Apalache, TLC, Lean twin) and test-first; signature scheme and key custody not yet reviewed",
+      "first_formal_obligation": "A home installs only on a certificate a pinned key signed for that home and line and not revoked to it, accepts only lists a pinned key signed, and revocation, membership and the network never stop it or decide its local commands",
+      "first_formal_layer": "L2",
+      "priority": "P0",
+      "review_status": "needs_owner_review",
+      "test_result": "not_executed",
+      "implementation_conformance": "not_established",
+      "proof_status": "not_proven",
+      "runtime_conformance": "not_established",
+      "registered_at_sha": "efa9585bff11ab8f3b4dd775f7a4547bcc26a7b8",
+      "evidence_git_blobs": {
+        "apps/licence_core/lib/licence_core.ex": "af377686e357022d43835a864ede0c13b13e3962",
+        "apps/licence_core/lib/licence_core/home.ex": "ce8f7c56d5bdd3b7dbde8a765189fa193272288e",
+        "apps/licence_core/test/licence_core_test.exs": "a0b9e35a6a18fedfa1d537208787692b79722a84"
+      }
+    },
+    {
+      "schema": "biz-kit.proof-bank.characterization.v1",
       "id": "marketing_core",
       "source_repo": "larsbx/biz-kit",
       "source_sha": "07ae05ca55befe2b4ff7bbf22db2d5b54c8ff03c",
@@ -739,7 +772,7 @@
       "runtime_conformance": "not_established",
       "evidence_git_blobs": {
         "apps/proof_bank_core/lib/proof_bank_core.ex": "6e61648ee1ea23ae2f938b1af64d6e45725db4aa",
-        "apps/proof_bank_core/lib/proof_bank_core/portfolio.ex": "22ad40c7b99239c0afdc7bb1042f223149be7568",
+        "apps/proof_bank_core/lib/proof_bank_core/portfolio.ex": "fb951c3acb29a45db27b5b3287475c0ebf9e7c1c",
         "apps/proof_bank_core/test/proof_bank_core_test.exs": "ac75b4c1dbba56e74800528fc756462a9f20c3a1"
       }
     },
@@ -1442,6 +1475,19 @@
       ],
       "renamed": {},
       "meaning": "Registered without characterization; pinned bytes are the registration evidence. Portfolio bytes re-pinned for the scf_host entry without re-inspection."
+    },
+    {
+      "at_sha": "efa9585bff11ab8f3b4dd775f7a4547bcc26a7b8",
+      "date": "2026-12-09",
+      "decision": "owner: register and refresh; re-characterize at the next milestone",
+      "registered": [
+        "licence_core"
+      ],
+      "refreshed_paths": [
+        "apps/proof_bank_core/lib/proof_bank_core/portfolio.ex"
+      ],
+      "renamed": {},
+      "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"
     }
   ]
 }

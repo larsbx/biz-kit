@@ -646,6 +646,22 @@
       ]
     },
     {
+      "app": "licence_core",
+      "disposition": "domain",
+      "target": "Licences, revocation lists and installation state",
+      "mapping_status": "pending",
+      "source_files": [
+        "apps/licence_core/README.md",
+        "apps/licence_core/lib/licence_core.ex",
+        "apps/licence_core/lib/licence_core/canonical.ex",
+        "apps/licence_core/lib/licence_core/certificate.ex",
+        "apps/licence_core/lib/licence_core/home.ex",
+        "apps/licence_core/lib/licence_core/revocation_list.ex",
+        "apps/licence_core/lib/licence_core/trust.ex",
+        "apps/licence_core/mix.exs"
+      ]
+    },
+    {
       "app": "marketing_core",
       "disposition": "domain",
       "target": "Attribution, redemption and consent",

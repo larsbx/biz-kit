@@ -1,0 +1,3669 @@
+{
+ "generator": "formal/link/link.py",
+ "link": "licence_core.verification",
+ "model": {
+  "file": "formal/quint/obligations/licence_core_verification.qnt",
+  "invariant": "obligation",
+  "main": "licence_core_verification"
+ },
+ "parameters": {
+  "actions": {
+   "command": [
+    "h"
+   ],
+   "deliver": [
+    "h"
+   ],
+   "forgeList": [
+    "h",
+    "i"
+   ],
+   "install": [
+    "h",
+    "k",
+    "l"
+   ],
+   "join": [
+    "h"
+   ],
+   "lapse": [
+    "h"
+   ],
+   "revoke": [
+    "i"
+   ],
+   "setOnline": [
+    "b"
+   ]
+  },
+  "cover": 3,
+  "labels": [
+   "install_ok",
+   "install_forged",
+   "install_tampered",
+   "install_wrong_holder",
+   "install_wrong_line",
+   "install_revoked",
+   "revoke",
+   "deliver",
+   "deliver_offline",
+   "forged_list",
+   "lapse",
+   "join",
+   "online",
+   "offline",
+   "command",
+   "command_not_installed"
+  ],
+  "max_steps": 16,
+  "samples": 2000,
+  "seed": "1"
+ },
+ "traces": [
+  {
+   "init": {
+    "cutServed": [],
+    "known": {
+     "acme": [],
+     "beta": []
+    },
+    "label": "init",
+    "licence": {
+     "acme": "",
+     "beta": ""
+    },
+    "member": {
+     "acme": true,
+     "beta": true
+    },
+    "online": true,
+    "revoked": [],
+    "running": [],
+    "violated": false
+   },
+   "steps": [
+    {
+     "action": "deliver",
+     "args": {
+      "h": "acme"
+     },
+     "label": "deliver",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [],
+       "beta": []
+      },
+      "label": "deliver",
+      "licence": {
+       "acme": "",
+       "beta": ""
+      },
+      "member": {
+       "acme": true,
+       "beta": true
+      },
+      "online": true,
+      "revoked": [],
+      "running": [],
+      "violated": false
+     }
+    },
+    {
+     "action": "revoke",
+     "args": {
+      "i": "f1"
+     },
+     "label": "revoke",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [],
+       "beta": []
+      },
+      "label": "revoke",
+      "licence": {
+       "acme": "",
+       "beta": ""
+      },
+      "member": {
+       "acme": true,
+       "beta": true
+      },
+      "online": true,
+      "revoked": [
+       "f1"
+      ],
+      "running": [],
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "h": "acme"
+     },
+     "label": "deliver",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [
+        "f1"
+       ],
+       "beta": []
+      },
+      "label": "deliver",
+      "licence": {
+       "acme": "",
+       "beta": ""
+      },
+      "member": {
+       "acme": true,
+       "beta": true
+      },
+      "online": true,
+      "revoked": [
+       "f1"
+      ],
+      "running": [],
+      "violated": false
+     }
+    },
+    {
+     "action": "join",
+     "args": {
+      "h": "beta"
+     },
+     "label": "join",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [
+        "f1"
+       ],
+       "beta": []
+      },
+      "label": "join",
+      "licence": {
+       "acme": "",
+       "beta": ""
+      },
+      "member": {
+       "acme": true,
+       "beta": true
+      },
+      "online": true,
+      "revoked": [
+       "f1"
+      ],
+      "running": [],
+      "violated": false
+     }
+    },
+    {
+     "action": "revoke",
+     "args": {
+      "i": "c1"
+     },
+     "label": "revoke",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [
+        "f1"
+       ],
+       "beta": []
+      },
+      "label": "revoke",
+      "licence": {
+       "acme": "",
+       "beta": ""
+      },
+      "member": {
+       "acme": true,
+       "beta": true
+      },
+      "online": true,
+      "revoked": [
+       "c1",
+       "f1"
+      ],
+      "running": [],
+      "violated": false
+     }
+    },
+    {
+     "action": "join",
+     "args": {
+      "h": "acme"
+     },
+     "label": "join",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [
+        "f1"
+       ],
+       "beta": []
+      },
+      "label": "join",
+      "licence": {
+       "acme": "",
+       "beta": ""
+      },
+      "member": {
+       "acme": true,
+       "beta": true
+      },
+      "online": true,
+      "revoked": [
+       "c1",
+       "f1"
+      ],
+      "running": [],
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "h": "acme"
+     },
+     "label": "deliver",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [
+        "c1",
+        "f1"
+       ],
+       "beta": []
+      },
+      "label": "deliver",
+      "licence": {
+       "acme": "",
+       "beta": ""
+      },
+      "member": {
+       "acme": true,
+       "beta": true
+      },
+      "online": true,
+      "revoked": [
+       "c1",
+       "f1"
+      ],
+      "running": [],
+      "violated": false
+     }
+    },
+    {
+     "action": "join",
+     "args": {
+      "h": "beta"
+     },
+     "label": "join",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [
+        "c1",
+        "f1"
+       ],
+       "beta": []
+      },
+      "label": "join",
+      "licence": {
+       "acme": "",
+       "beta": ""
+      },
+      "member": {
+       "acme": true,
+       "beta": true
+      },
+      "online": true,
+      "revoked": [
+       "c1",
+       "f1"
+      ],
+      "running": [],
+      "violated": false
+     }
+    },
+    {
+     "action": "forgeList",
+     "args": {
+      "h": "beta",
+      "i": "c1"
+     },
+     "label": "forged_list",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [
+        "c1",
+        "f1"
+       ],
+       "beta": []
+      },
+      "label": "forged_list",
+      "licence": {
+       "acme": "",
+       "beta": ""
+      },
+      "member": {
+       "acme": true,
+       "beta": true
+      },
+      "online": true,
+      "revoked": [
+       "c1",
+       "f1"
+      ],
+      "running": [],
+      "violated": false
+     }
+    },
+    {
+     "action": "revoke",
+     "args": {
+      "i": "c1"
+     },
+     "label": "revoke",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [
+        "c1",
+        "f1"
+       ],
+       "beta": []
+      },
+      "label": "revoke",
+      "licence": {
+       "acme": "",
+       "beta": ""
+      },
+      "member": {
+       "acme": true,
+       "beta": true
+      },
+      "online": true,
+      "revoked": [
+       "c1",
+       "f1"
+      ],
+      "running": [],
+      "violated": false
+     }
+    },
+    {
+     "action": "install",
+     "args": {
+      "h": "acme",
+      "k": "acme_l1",
+      "l": 1
+     },
+     "label": "install_revoked",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [
+        "c1",
+        "f1"
+       ],
+       "beta": []
+      },
+      "label": "install_revoked",
+      "licence": {
+       "acme": "",
+       "beta": ""
+      },
+      "member": {
+       "acme": true,
+       "beta": true
+      },
+      "online": true,
+      "revoked": [
+       "c1",
+       "f1"
+      ],
+      "running": [],
+      "violated": false
+     }
+    },
+    {
+     "action": "join",
+     "args": {
+      "h": "acme"
+     },
+     "label": "join",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [
+        "c1",
+        "f1"
+       ],
+       "beta": []
+      },
+      "label": "join",
+      "licence": {
+       "acme": "",
+       "beta": ""
+      },
+      "member": {
+       "acme": true,
+       "beta": true
+      },
+      "online": true,
+      "revoked": [
+       "c1",
+       "f1"
+      ],
+      "running": [],
+      "violated": false
+     }
+    },
+    {
+     "action": "install",
+     "args": {
+      "h": "beta",
+      "k": "tampered",
+      "l": 1
+     },
+     "label": "install_tampered",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [
+        "c1",
+        "f1"
+       ],
+       "beta": []
+      },
+      "label": "install_tampered",
+      "licence": {
+       "acme": "",
+       "beta": ""
+      },
+      "member": {
+       "acme": true,
+       "beta": true
+      },
+      "online": true,
+      "revoked": [
+       "c1",
+       "f1"
+      ],
+      "running": [],
+      "violated": false
+     }
+    },
+    {
+     "action": "install",
+     "args": {
+      "h": "acme",
+      "k": "beta_l2",
+      "l": 2
+     },
+     "label": "install_wrong_holder",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [
+        "c1",
+        "f1"
+       ],
+       "beta": []
+      },
+      "label": "install_wrong_holder",
+      "licence": {
+       "acme": "",
+       "beta": ""
+      },
+      "member": {
+       "acme": true,
+       "beta": true
+      },
+      "online": true,
+      "revoked": [
+       "c1",
+       "f1"
+      ],
+      "running": [],
+      "violated": false
+     }
+    },
+    {
+     "action": "lapse",
+     "args": {
+      "h": "beta"
+     },
+     "label": "lapse",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [
+        "c1",
+        "f1"
+       ],
+       "beta": []
+      },
+      "label": "lapse",
+      "licence": {
+       "acme": "",
+       "beta": ""
+      },
+      "member": {
+       "acme": true,
+       "beta": false
+      },
+      "online": true,
+      "revoked": [
+       "c1",
+       "f1"
+      ],
+      "running": [],
+      "violated": false
+     }
+    },
+    {
+     "action": "join",
+     "args": {
+      "h": "beta"
+     },
+     "label": "join",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [
+        "c1",
+        "f1"
+       ],
+       "beta": []
+      },
+      "label": "join",
+      "licence": {
+       "acme": "",
+       "beta": ""
+      },
+      "member": {
+       "acme": true,
+       "beta": true
+      },
+      "online": true,
+      "revoked": [
+       "c1",
+       "f1"
+      ],
+      "running": [],
+      "violated": false
+     }
+    }
+   ]
+  },
+  {
+   "init": {
+    "cutServed": [],
+    "known": {
+     "acme": [],
+     "beta": []
+    },
+    "label": "init",
+    "licence": {
+     "acme": "",
+     "beta": ""
+    },
+    "member": {
+     "acme": true,
+     "beta": true
+    },
+    "online": true,
+    "revoked": [],
+    "running": [],
+    "violated": false
+   },
+   "steps": [
+    {
+     "action": "lapse",
+     "args": {
+      "h": "acme"
+     },
+     "label": "lapse",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [],
+       "beta": []
+      },
+      "label": "lapse",
+      "licence": {
+       "acme": "",
+       "beta": ""
+      },
+      "member": {
+       "acme": false,
+       "beta": true
+      },
+      "online": true,
+      "revoked": [],
+      "running": [],
+      "violated": false
+     }
+    },
+    {
+     "action": "lapse",
+     "args": {
+      "h": "acme"
+     },
+     "label": "lapse",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [],
+       "beta": []
+      },
+      "label": "lapse",
+      "licence": {
+       "acme": "",
+       "beta": ""
+      },
+      "member": {
+       "acme": false,
+       "beta": true
+      },
+      "online": true,
+      "revoked": [],
+      "running": [],
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "h": "acme"
+     },
+     "label": "deliver",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [],
+       "beta": []
+      },
+      "label": "deliver",
+      "licence": {
+       "acme": "",
+       "beta": ""
+      },
+      "member": {
+       "acme": false,
+       "beta": true
+      },
+      "online": true,
+      "revoked": [],
+      "running": [],
+      "violated": false
+     }
+    },
+    {
+     "action": "install",
+     "args": {
+      "h": "acme",
+      "k": "beta_l2",
+      "l": 2
+     },
+     "label": "install_wrong_holder",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [],
+       "beta": []
+      },
+      "label": "install_wrong_holder",
+      "licence": {
+       "acme": "",
+       "beta": ""
+      },
+      "member": {
+       "acme": false,
+       "beta": true
+      },
+      "online": true,
+      "revoked": [],
+      "running": [],
+      "violated": false
+     }
+    },
+    {
+     "action": "install",
+     "args": {
+      "h": "beta",
+      "k": "forged",
+      "l": 1
+     },
+     "label": "install_forged",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [],
+       "beta": []
+      },
+      "label": "install_forged",
+      "licence": {
+       "acme": "",
+       "beta": ""
+      },
+      "member": {
+       "acme": false,
+       "beta": true
+      },
+      "online": true,
+      "revoked": [],
+      "running": [],
+      "violated": false
+     }
+    },
+    {
+     "action": "join",
+     "args": {
+      "h": "beta"
+     },
+     "label": "join",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [],
+       "beta": []
+      },
+      "label": "join",
+      "licence": {
+       "acme": "",
+       "beta": ""
+      },
+      "member": {
+       "acme": false,
+       "beta": true
+      },
+      "online": true,
+      "revoked": [],
+      "running": [],
+      "violated": false
+     }
+    },
+    {
+     "action": "lapse",
+     "args": {
+      "h": "beta"
+     },
+     "label": "lapse",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [],
+       "beta": []
+      },
+      "label": "lapse",
+      "licence": {
+       "acme": "",
+       "beta": ""
+      },
+      "member": {
+       "acme": false,
+       "beta": false
+      },
+      "online": true,
+      "revoked": [],
+      "running": [],
+      "violated": false
+     }
+    },
+    {
+     "action": "install",
+     "args": {
+      "h": "acme",
+      "k": "tampered",
+      "l": 2
+     },
+     "label": "install_tampered",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [],
+       "beta": []
+      },
+      "label": "install_tampered",
+      "licence": {
+       "acme": "",
+       "beta": ""
+      },
+      "member": {
+       "acme": false,
+       "beta": false
+      },
+      "online": true,
+      "revoked": [],
+      "running": [],
+      "violated": false
+     }
+    },
+    {
+     "action": "revoke",
+     "args": {
+      "i": "c2"
+     },
+     "label": "revoke",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [],
+       "beta": []
+      },
+      "label": "revoke",
+      "licence": {
+       "acme": "",
+       "beta": ""
+      },
+      "member": {
+       "acme": false,
+       "beta": false
+      },
+      "online": true,
+      "revoked": [
+       "c2"
+      ],
+      "running": [],
+      "violated": false
+     }
+    },
+    {
+     "action": "setOnline",
+     "args": {
+      "b": true
+     },
+     "label": "online",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [],
+       "beta": []
+      },
+      "label": "online",
+      "licence": {
+       "acme": "",
+       "beta": ""
+      },
+      "member": {
+       "acme": false,
+       "beta": false
+      },
+      "online": true,
+      "revoked": [
+       "c2"
+      ],
+      "running": [],
+      "violated": false
+     }
+    },
+    {
+     "action": "forgeList",
+     "args": {
+      "h": "acme",
+      "i": "c1"
+     },
+     "label": "forged_list",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [],
+       "beta": []
+      },
+      "label": "forged_list",
+      "licence": {
+       "acme": "",
+       "beta": ""
+      },
+      "member": {
+       "acme": false,
+       "beta": false
+      },
+      "online": true,
+      "revoked": [
+       "c2"
+      ],
+      "running": [],
+      "violated": false
+     }
+    },
+    {
+     "action": "join",
+     "args": {
+      "h": "acme"
+     },
+     "label": "join",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [],
+       "beta": []
+      },
+      "label": "join",
+      "licence": {
+       "acme": "",
+       "beta": ""
+      },
+      "member": {
+       "acme": true,
+       "beta": false
+      },
+      "online": true,
+      "revoked": [
+       "c2"
+      ],
+      "running": [],
+      "violated": false
+     }
+    },
+    {
+     "action": "setOnline",
+     "args": {
+      "b": false
+     },
+     "label": "offline",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [],
+       "beta": []
+      },
+      "label": "offline",
+      "licence": {
+       "acme": "",
+       "beta": ""
+      },
+      "member": {
+       "acme": true,
+       "beta": false
+      },
+      "online": false,
+      "revoked": [
+       "c2"
+      ],
+      "running": [],
+      "violated": false
+     }
+    },
+    {
+     "action": "command",
+     "args": {
+      "h": "beta"
+     },
+     "label": "command_not_installed",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [],
+       "beta": []
+      },
+      "label": "command_not_installed",
+      "licence": {
+       "acme": "",
+       "beta": ""
+      },
+      "member": {
+       "acme": true,
+       "beta": false
+      },
+      "online": false,
+      "revoked": [
+       "c2"
+      ],
+      "running": [],
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "h": "beta"
+     },
+     "label": "deliver_offline",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [],
+       "beta": []
+      },
+      "label": "deliver_offline",
+      "licence": {
+       "acme": "",
+       "beta": ""
+      },
+      "member": {
+       "acme": true,
+       "beta": false
+      },
+      "online": false,
+      "revoked": [
+       "c2"
+      ],
+      "running": [],
+      "violated": false
+     }
+    },
+    {
+     "action": "install",
+     "args": {
+      "h": "acme",
+      "k": "acme_l1",
+      "l": 2
+     },
+     "label": "install_wrong_line",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [],
+       "beta": []
+      },
+      "label": "install_wrong_line",
+      "licence": {
+       "acme": "",
+       "beta": ""
+      },
+      "member": {
+       "acme": true,
+       "beta": false
+      },
+      "online": false,
+      "revoked": [
+       "c2"
+      ],
+      "running": [],
+      "violated": false
+     }
+    }
+   ]
+  },
+  {
+   "init": {
+    "cutServed": [],
+    "known": {
+     "acme": [],
+     "beta": []
+    },
+    "label": "init",
+    "licence": {
+     "acme": "",
+     "beta": ""
+    },
+    "member": {
+     "acme": true,
+     "beta": true
+    },
+    "online": true,
+    "revoked": [],
+    "running": [],
+    "violated": false
+   },
+   "steps": [
+    {
+     "action": "setOnline",
+     "args": {
+      "b": false
+     },
+     "label": "offline",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [],
+       "beta": []
+      },
+      "label": "offline",
+      "licence": {
+       "acme": "",
+       "beta": ""
+      },
+      "member": {
+       "acme": true,
+       "beta": true
+      },
+      "online": false,
+      "revoked": [],
+      "running": [],
+      "violated": false
+     }
+    },
+    {
+     "action": "lapse",
+     "args": {
+      "h": "beta"
+     },
+     "label": "lapse",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [],
+       "beta": []
+      },
+      "label": "lapse",
+      "licence": {
+       "acme": "",
+       "beta": ""
+      },
+      "member": {
+       "acme": true,
+       "beta": false
+      },
+      "online": false,
+      "revoked": [],
+      "running": [],
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "h": "beta"
+     },
+     "label": "deliver_offline",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [],
+       "beta": []
+      },
+      "label": "deliver_offline",
+      "licence": {
+       "acme": "",
+       "beta": ""
+      },
+      "member": {
+       "acme": true,
+       "beta": false
+      },
+      "online": false,
+      "revoked": [],
+      "running": [],
+      "violated": false
+     }
+    },
+    {
+     "action": "revoke",
+     "args": {
+      "i": "f1"
+     },
+     "label": "revoke",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [],
+       "beta": []
+      },
+      "label": "revoke",
+      "licence": {
+       "acme": "",
+       "beta": ""
+      },
+      "member": {
+       "acme": true,
+       "beta": false
+      },
+      "online": false,
+      "revoked": [
+       "f1"
+      ],
+      "running": [],
+      "violated": false
+     }
+    },
+    {
+     "action": "install",
+     "args": {
+      "h": "acme",
+      "k": "tampered",
+      "l": 2
+     },
+     "label": "install_tampered",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [],
+       "beta": []
+      },
+      "label": "install_tampered",
+      "licence": {
+       "acme": "",
+       "beta": ""
+      },
+      "member": {
+       "acme": true,
+       "beta": false
+      },
+      "online": false,
+      "revoked": [
+       "f1"
+      ],
+      "running": [],
+      "violated": false
+     }
+    },
+    {
+     "action": "join",
+     "args": {
+      "h": "acme"
+     },
+     "label": "join",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [],
+       "beta": []
+      },
+      "label": "join",
+      "licence": {
+       "acme": "",
+       "beta": ""
+      },
+      "member": {
+       "acme": true,
+       "beta": false
+      },
+      "online": false,
+      "revoked": [
+       "f1"
+      ],
+      "running": [],
+      "violated": false
+     }
+    },
+    {
+     "action": "install",
+     "args": {
+      "h": "acme",
+      "k": "acme_l1",
+      "l": 1
+     },
+     "label": "install_ok",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [],
+       "beta": []
+      },
+      "label": "install_ok",
+      "licence": {
+       "acme": "c1",
+       "beta": ""
+      },
+      "member": {
+       "acme": true,
+       "beta": false
+      },
+      "online": false,
+      "revoked": [
+       "f1"
+      ],
+      "running": [
+       "acme"
+      ],
+      "violated": false
+     }
+    },
+    {
+     "action": "install",
+     "args": {
+      "h": "acme",
+      "k": "tampered",
+      "l": 2
+     },
+     "label": "install_tampered",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [],
+       "beta": []
+      },
+      "label": "install_tampered",
+      "licence": {
+       "acme": "c1",
+       "beta": ""
+      },
+      "member": {
+       "acme": true,
+       "beta": false
+      },
+      "online": false,
+      "revoked": [
+       "f1"
+      ],
+      "running": [
+       "acme"
+      ],
+      "violated": false
+     }
+    },
+    {
+     "action": "setOnline",
+     "args": {
+      "b": true
+     },
+     "label": "online",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [],
+       "beta": []
+      },
+      "label": "online",
+      "licence": {
+       "acme": "c1",
+       "beta": ""
+      },
+      "member": {
+       "acme": true,
+       "beta": false
+      },
+      "online": true,
+      "revoked": [
+       "f1"
+      ],
+      "running": [
+       "acme"
+      ],
+      "violated": false
+     }
+    },
+    {
+     "action": "revoke",
+     "args": {
+      "i": "c2"
+     },
+     "label": "revoke",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [],
+       "beta": []
+      },
+      "label": "revoke",
+      "licence": {
+       "acme": "c1",
+       "beta": ""
+      },
+      "member": {
+       "acme": true,
+       "beta": false
+      },
+      "online": true,
+      "revoked": [
+       "c2",
+       "f1"
+      ],
+      "running": [
+       "acme"
+      ],
+      "violated": false
+     }
+    },
+    {
+     "action": "lapse",
+     "args": {
+      "h": "acme"
+     },
+     "label": "lapse",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [],
+       "beta": []
+      },
+      "label": "lapse",
+      "licence": {
+       "acme": "c1",
+       "beta": ""
+      },
+      "member": {
+       "acme": false,
+       "beta": false
+      },
+      "online": true,
+      "revoked": [
+       "c2",
+       "f1"
+      ],
+      "running": [
+       "acme"
+      ],
+      "violated": false
+     }
+    },
+    {
+     "action": "install",
+     "args": {
+      "h": "beta",
+      "k": "forged",
+      "l": 1
+     },
+     "label": "install_forged",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [],
+       "beta": []
+      },
+      "label": "install_forged",
+      "licence": {
+       "acme": "c1",
+       "beta": ""
+      },
+      "member": {
+       "acme": false,
+       "beta": false
+      },
+      "online": true,
+      "revoked": [
+       "c2",
+       "f1"
+      ],
+      "running": [
+       "acme"
+      ],
+      "violated": false
+     }
+    },
+    {
+     "action": "lapse",
+     "args": {
+      "h": "acme"
+     },
+     "label": "lapse",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [],
+       "beta": []
+      },
+      "label": "lapse",
+      "licence": {
+       "acme": "c1",
+       "beta": ""
+      },
+      "member": {
+       "acme": false,
+       "beta": false
+      },
+      "online": true,
+      "revoked": [
+       "c2",
+       "f1"
+      ],
+      "running": [
+       "acme"
+      ],
+      "violated": false
+     }
+    },
+    {
+     "action": "forgeList",
+     "args": {
+      "h": "acme",
+      "i": "c1"
+     },
+     "label": "forged_list",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [],
+       "beta": []
+      },
+      "label": "forged_list",
+      "licence": {
+       "acme": "c1",
+       "beta": ""
+      },
+      "member": {
+       "acme": false,
+       "beta": false
+      },
+      "online": true,
+      "revoked": [
+       "c2",
+       "f1"
+      ],
+      "running": [
+       "acme"
+      ],
+      "violated": false
+     }
+    },
+    {
+     "action": "command",
+     "args": {
+      "h": "acme"
+     },
+     "label": "command",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [],
+       "beta": []
+      },
+      "label": "command",
+      "licence": {
+       "acme": "c1",
+       "beta": ""
+      },
+      "member": {
+       "acme": false,
+       "beta": false
+      },
+      "online": true,
+      "revoked": [
+       "c2",
+       "f1"
+      ],
+      "running": [
+       "acme"
+      ],
+      "violated": false
+     }
+    },
+    {
+     "action": "setOnline",
+     "args": {
+      "b": true
+     },
+     "label": "online",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [],
+       "beta": []
+      },
+      "label": "online",
+      "licence": {
+       "acme": "c1",
+       "beta": ""
+      },
+      "member": {
+       "acme": false,
+       "beta": false
+      },
+      "online": true,
+      "revoked": [
+       "c2",
+       "f1"
+      ],
+      "running": [
+       "acme"
+      ],
+      "violated": false
+     }
+    }
+   ]
+  },
+  {
+   "init": {
+    "cutServed": [],
+    "known": {
+     "acme": [],
+     "beta": []
+    },
+    "label": "init",
+    "licence": {
+     "acme": "",
+     "beta": ""
+    },
+    "member": {
+     "acme": true,
+     "beta": true
+    },
+    "online": true,
+    "revoked": [],
+    "running": [],
+    "violated": false
+   },
+   "steps": [
+    {
+     "action": "deliver",
+     "args": {
+      "h": "beta"
+     },
+     "label": "deliver",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [],
+       "beta": []
+      },
+      "label": "deliver",
+      "licence": {
+       "acme": "",
+       "beta": ""
+      },
+      "member": {
+       "acme": true,
+       "beta": true
+      },
+      "online": true,
+      "revoked": [],
+      "running": [],
+      "violated": false
+     }
+    },
+    {
+     "action": "command",
+     "args": {
+      "h": "acme"
+     },
+     "label": "command_not_installed",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [],
+       "beta": []
+      },
+      "label": "command_not_installed",
+      "licence": {
+       "acme": "",
+       "beta": ""
+      },
+      "member": {
+       "acme": true,
+       "beta": true
+      },
+      "online": true,
+      "revoked": [],
+      "running": [],
+      "violated": false
+     }
+    },
+    {
+     "action": "forgeList",
+     "args": {
+      "h": "beta",
+      "i": "c2"
+     },
+     "label": "forged_list",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [],
+       "beta": []
+      },
+      "label": "forged_list",
+      "licence": {
+       "acme": "",
+       "beta": ""
+      },
+      "member": {
+       "acme": true,
+       "beta": true
+      },
+      "online": true,
+      "revoked": [],
+      "running": [],
+      "violated": false
+     }
+    },
+    {
+     "action": "install",
+     "args": {
+      "h": "beta",
+      "k": "tampered",
+      "l": 1
+     },
+     "label": "install_tampered",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [],
+       "beta": []
+      },
+      "label": "install_tampered",
+      "licence": {
+       "acme": "",
+       "beta": ""
+      },
+      "member": {
+       "acme": true,
+       "beta": true
+      },
+      "online": true,
+      "revoked": [],
+      "running": [],
+      "violated": false
+     }
+    },
+    {
+     "action": "lapse",
+     "args": {
+      "h": "acme"
+     },
+     "label": "lapse",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [],
+       "beta": []
+      },
+      "label": "lapse",
+      "licence": {
+       "acme": "",
+       "beta": ""
+      },
+      "member": {
+       "acme": false,
+       "beta": true
+      },
+      "online": true,
+      "revoked": [],
+      "running": [],
+      "violated": false
+     }
+    },
+    {
+     "action": "join",
+     "args": {
+      "h": "acme"
+     },
+     "label": "join",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [],
+       "beta": []
+      },
+      "label": "join",
+      "licence": {
+       "acme": "",
+       "beta": ""
+      },
+      "member": {
+       "acme": true,
+       "beta": true
+      },
+      "online": true,
+      "revoked": [],
+      "running": [],
+      "violated": false
+     }
+    },
+    {
+     "action": "install",
+     "args": {
+      "h": "beta",
+      "k": "beta_l2",
+      "l": 2
+     },
+     "label": "install_ok",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [],
+       "beta": []
+      },
+      "label": "install_ok",
+      "licence": {
+       "acme": "",
+       "beta": "c2"
+      },
+      "member": {
+       "acme": true,
+       "beta": true
+      },
+      "online": true,
+      "revoked": [],
+      "running": [
+       "beta"
+      ],
+      "violated": false
+     }
+    },
+    {
+     "action": "install",
+     "args": {
+      "h": "beta",
+      "k": "forged",
+      "l": 2
+     },
+     "label": "install_forged",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [],
+       "beta": []
+      },
+      "label": "install_forged",
+      "licence": {
+       "acme": "",
+       "beta": "c2"
+      },
+      "member": {
+       "acme": true,
+       "beta": true
+      },
+      "online": true,
+      "revoked": [],
+      "running": [
+       "beta"
+      ],
+      "violated": false
+     }
+    },
+    {
+     "action": "setOnline",
+     "args": {
+      "b": false
+     },
+     "label": "offline",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [],
+       "beta": []
+      },
+      "label": "offline",
+      "licence": {
+       "acme": "",
+       "beta": "c2"
+      },
+      "member": {
+       "acme": true,
+       "beta": true
+      },
+      "online": false,
+      "revoked": [],
+      "running": [
+       "beta"
+      ],
+      "violated": false
+     }
+    },
+    {
+     "action": "setOnline",
+     "args": {
+      "b": true
+     },
+     "label": "online",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [],
+       "beta": []
+      },
+      "label": "online",
+      "licence": {
+       "acme": "",
+       "beta": "c2"
+      },
+      "member": {
+       "acme": true,
+       "beta": true
+      },
+      "online": true,
+      "revoked": [],
+      "running": [
+       "beta"
+      ],
+      "violated": false
+     }
+    },
+    {
+     "action": "command",
+     "args": {
+      "h": "acme"
+     },
+     "label": "command_not_installed",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [],
+       "beta": []
+      },
+      "label": "command_not_installed",
+      "licence": {
+       "acme": "",
+       "beta": "c2"
+      },
+      "member": {
+       "acme": true,
+       "beta": true
+      },
+      "online": true,
+      "revoked": [],
+      "running": [
+       "beta"
+      ],
+      "violated": false
+     }
+    },
+    {
+     "action": "setOnline",
+     "args": {
+      "b": false
+     },
+     "label": "offline",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [],
+       "beta": []
+      },
+      "label": "offline",
+      "licence": {
+       "acme": "",
+       "beta": "c2"
+      },
+      "member": {
+       "acme": true,
+       "beta": true
+      },
+      "online": false,
+      "revoked": [],
+      "running": [
+       "beta"
+      ],
+      "violated": false
+     }
+    },
+    {
+     "action": "install",
+     "args": {
+      "h": "beta",
+      "k": "acme_l1",
+      "l": 2
+     },
+     "label": "install_wrong_holder",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [],
+       "beta": []
+      },
+      "label": "install_wrong_holder",
+      "licence": {
+       "acme": "",
+       "beta": "c2"
+      },
+      "member": {
+       "acme": true,
+       "beta": true
+      },
+      "online": false,
+      "revoked": [],
+      "running": [
+       "beta"
+      ],
+      "violated": false
+     }
+    },
+    {
+     "action": "command",
+     "args": {
+      "h": "beta"
+     },
+     "label": "command",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [],
+       "beta": []
+      },
+      "label": "command",
+      "licence": {
+       "acme": "",
+       "beta": "c2"
+      },
+      "member": {
+       "acme": true,
+       "beta": true
+      },
+      "online": false,
+      "revoked": [],
+      "running": [
+       "beta"
+      ],
+      "violated": false
+     }
+    },
+    {
+     "action": "install",
+     "args": {
+      "h": "acme",
+      "k": "beta_l2",
+      "l": 1
+     },
+     "label": "install_wrong_holder",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [],
+       "beta": []
+      },
+      "label": "install_wrong_holder",
+      "licence": {
+       "acme": "",
+       "beta": "c2"
+      },
+      "member": {
+       "acme": true,
+       "beta": true
+      },
+      "online": false,
+      "revoked": [],
+      "running": [
+       "beta"
+      ],
+      "violated": false
+     }
+    },
+    {
+     "action": "revoke",
+     "args": {
+      "i": "f1"
+     },
+     "label": "revoke",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [],
+       "beta": []
+      },
+      "label": "revoke",
+      "licence": {
+       "acme": "",
+       "beta": "c2"
+      },
+      "member": {
+       "acme": true,
+       "beta": true
+      },
+      "online": false,
+      "revoked": [
+       "f1"
+      ],
+      "running": [
+       "beta"
+      ],
+      "violated": false
+     }
+    }
+   ]
+  },
+  {
+   "init": {
+    "cutServed": [],
+    "known": {
+     "acme": [],
+     "beta": []
+    },
+    "label": "init",
+    "licence": {
+     "acme": "",
+     "beta": ""
+    },
+    "member": {
+     "acme": true,
+     "beta": true
+    },
+    "online": true,
+    "revoked": [],
+    "running": [],
+    "violated": false
+   },
+   "steps": [
+    {
+     "action": "setOnline",
+     "args": {
+      "b": false
+     },
+     "label": "offline",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [],
+       "beta": []
+      },
+      "label": "offline",
+      "licence": {
+       "acme": "",
+       "beta": ""
+      },
+      "member": {
+       "acme": true,
+       "beta": true
+      },
+      "online": false,
+      "revoked": [],
+      "running": [],
+      "violated": false
+     }
+    },
+    {
+     "action": "forgeList",
+     "args": {
+      "h": "beta",
+      "i": "c2"
+     },
+     "label": "forged_list",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [],
+       "beta": []
+      },
+      "label": "forged_list",
+      "licence": {
+       "acme": "",
+       "beta": ""
+      },
+      "member": {
+       "acme": true,
+       "beta": true
+      },
+      "online": false,
+      "revoked": [],
+      "running": [],
+      "violated": false
+     }
+    },
+    {
+     "action": "lapse",
+     "args": {
+      "h": "beta"
+     },
+     "label": "lapse",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [],
+       "beta": []
+      },
+      "label": "lapse",
+      "licence": {
+       "acme": "",
+       "beta": ""
+      },
+      "member": {
+       "acme": true,
+       "beta": false
+      },
+      "online": false,
+      "revoked": [],
+      "running": [],
+      "violated": false
+     }
+    },
+    {
+     "action": "revoke",
+     "args": {
+      "i": "c2"
+     },
+     "label": "revoke",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [],
+       "beta": []
+      },
+      "label": "revoke",
+      "licence": {
+       "acme": "",
+       "beta": ""
+      },
+      "member": {
+       "acme": true,
+       "beta": false
+      },
+      "online": false,
+      "revoked": [
+       "c2"
+      ],
+      "running": [],
+      "violated": false
+     }
+    },
+    {
+     "action": "revoke",
+     "args": {
+      "i": "f1"
+     },
+     "label": "revoke",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [],
+       "beta": []
+      },
+      "label": "revoke",
+      "licence": {
+       "acme": "",
+       "beta": ""
+      },
+      "member": {
+       "acme": true,
+       "beta": false
+      },
+      "online": false,
+      "revoked": [
+       "c2",
+       "f1"
+      ],
+      "running": [],
+      "violated": false
+     }
+    },
+    {
+     "action": "forgeList",
+     "args": {
+      "h": "beta",
+      "i": "f1"
+     },
+     "label": "forged_list",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [],
+       "beta": []
+      },
+      "label": "forged_list",
+      "licence": {
+       "acme": "",
+       "beta": ""
+      },
+      "member": {
+       "acme": true,
+       "beta": false
+      },
+      "online": false,
+      "revoked": [
+       "c2",
+       "f1"
+      ],
+      "running": [],
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "h": "acme"
+     },
+     "label": "deliver_offline",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [],
+       "beta": []
+      },
+      "label": "deliver_offline",
+      "licence": {
+       "acme": "",
+       "beta": ""
+      },
+      "member": {
+       "acme": true,
+       "beta": false
+      },
+      "online": false,
+      "revoked": [
+       "c2",
+       "f1"
+      ],
+      "running": [],
+      "violated": false
+     }
+    },
+    {
+     "action": "lapse",
+     "args": {
+      "h": "acme"
+     },
+     "label": "lapse",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [],
+       "beta": []
+      },
+      "label": "lapse",
+      "licence": {
+       "acme": "",
+       "beta": ""
+      },
+      "member": {
+       "acme": false,
+       "beta": false
+      },
+      "online": false,
+      "revoked": [
+       "c2",
+       "f1"
+      ],
+      "running": [],
+      "violated": false
+     }
+    },
+    {
+     "action": "setOnline",
+     "args": {
+      "b": true
+     },
+     "label": "online",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [],
+       "beta": []
+      },
+      "label": "online",
+      "licence": {
+       "acme": "",
+       "beta": ""
+      },
+      "member": {
+       "acme": false,
+       "beta": false
+      },
+      "online": true,
+      "revoked": [
+       "c2",
+       "f1"
+      ],
+      "running": [],
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "h": "beta"
+     },
+     "label": "deliver",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [],
+       "beta": [
+        "c2",
+        "f1"
+       ]
+      },
+      "label": "deliver",
+      "licence": {
+       "acme": "",
+       "beta": ""
+      },
+      "member": {
+       "acme": false,
+       "beta": false
+      },
+      "online": true,
+      "revoked": [
+       "c2",
+       "f1"
+      ],
+      "running": [],
+      "violated": false
+     }
+    },
+    {
+     "action": "revoke",
+     "args": {
+      "i": "c1"
+     },
+     "label": "revoke",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [],
+       "beta": [
+        "c2",
+        "f1"
+       ]
+      },
+      "label": "revoke",
+      "licence": {
+       "acme": "",
+       "beta": ""
+      },
+      "member": {
+       "acme": false,
+       "beta": false
+      },
+      "online": true,
+      "revoked": [
+       "c1",
+       "c2",
+       "f1"
+      ],
+      "running": [],
+      "violated": false
+     }
+    },
+    {
+     "action": "setOnline",
+     "args": {
+      "b": true
+     },
+     "label": "online",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [],
+       "beta": [
+        "c2",
+        "f1"
+       ]
+      },
+      "label": "online",
+      "licence": {
+       "acme": "",
+       "beta": ""
+      },
+      "member": {
+       "acme": false,
+       "beta": false
+      },
+      "online": true,
+      "revoked": [
+       "c1",
+       "c2",
+       "f1"
+      ],
+      "running": [],
+      "violated": false
+     }
+    },
+    {
+     "action": "install",
+     "args": {
+      "h": "beta",
+      "k": "beta_l2",
+      "l": 2
+     },
+     "label": "install_revoked",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [],
+       "beta": [
+        "c2",
+        "f1"
+       ]
+      },
+      "label": "install_revoked",
+      "licence": {
+       "acme": "",
+       "beta": ""
+      },
+      "member": {
+       "acme": false,
+       "beta": false
+      },
+      "online": true,
+      "revoked": [
+       "c1",
+       "c2",
+       "f1"
+      ],
+      "running": [],
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "h": "beta"
+     },
+     "label": "deliver",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [],
+       "beta": [
+        "c1",
+        "c2",
+        "f1"
+       ]
+      },
+      "label": "deliver",
+      "licence": {
+       "acme": "",
+       "beta": ""
+      },
+      "member": {
+       "acme": false,
+       "beta": false
+      },
+      "online": true,
+      "revoked": [
+       "c1",
+       "c2",
+       "f1"
+      ],
+      "running": [],
+      "violated": false
+     }
+    },
+    {
+     "action": "forgeList",
+     "args": {
+      "h": "acme",
+      "i": "f1"
+     },
+     "label": "forged_list",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [],
+       "beta": [
+        "c1",
+        "c2",
+        "f1"
+       ]
+      },
+      "label": "forged_list",
+      "licence": {
+       "acme": "",
+       "beta": ""
+      },
+      "member": {
+       "acme": false,
+       "beta": false
+      },
+      "online": true,
+      "revoked": [
+       "c1",
+       "c2",
+       "f1"
+      ],
+      "running": [],
+      "violated": false
+     }
+    },
+    {
+     "action": "lapse",
+     "args": {
+      "h": "acme"
+     },
+     "label": "lapse",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [],
+       "beta": [
+        "c1",
+        "c2",
+        "f1"
+       ]
+      },
+      "label": "lapse",
+      "licence": {
+       "acme": "",
+       "beta": ""
+      },
+      "member": {
+       "acme": false,
+       "beta": false
+      },
+      "online": true,
+      "revoked": [
+       "c1",
+       "c2",
+       "f1"
+      ],
+      "running": [],
+      "violated": false
+     }
+    }
+   ]
+  },
+  {
+   "init": {
+    "cutServed": [],
+    "known": {
+     "acme": [],
+     "beta": []
+    },
+    "label": "init",
+    "licence": {
+     "acme": "",
+     "beta": ""
+    },
+    "member": {
+     "acme": true,
+     "beta": true
+    },
+    "online": true,
+    "revoked": [],
+    "running": [],
+    "violated": false
+   },
+   "steps": [
+    {
+     "action": "install",
+     "args": {
+      "h": "acme",
+      "k": "acme_l1",
+      "l": 2
+     },
+     "label": "install_wrong_line",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [],
+       "beta": []
+      },
+      "label": "install_wrong_line",
+      "licence": {
+       "acme": "",
+       "beta": ""
+      },
+      "member": {
+       "acme": true,
+       "beta": true
+      },
+      "online": true,
+      "revoked": [],
+      "running": [],
+      "violated": false
+     }
+    },
+    {
+     "action": "join",
+     "args": {
+      "h": "beta"
+     },
+     "label": "join",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [],
+       "beta": []
+      },
+      "label": "join",
+      "licence": {
+       "acme": "",
+       "beta": ""
+      },
+      "member": {
+       "acme": true,
+       "beta": true
+      },
+      "online": true,
+      "revoked": [],
+      "running": [],
+      "violated": false
+     }
+    },
+    {
+     "action": "join",
+     "args": {
+      "h": "beta"
+     },
+     "label": "join",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [],
+       "beta": []
+      },
+      "label": "join",
+      "licence": {
+       "acme": "",
+       "beta": ""
+      },
+      "member": {
+       "acme": true,
+       "beta": true
+      },
+      "online": true,
+      "revoked": [],
+      "running": [],
+      "violated": false
+     }
+    },
+    {
+     "action": "install",
+     "args": {
+      "h": "acme",
+      "k": "tampered",
+      "l": 1
+     },
+     "label": "install_tampered",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [],
+       "beta": []
+      },
+      "label": "install_tampered",
+      "licence": {
+       "acme": "",
+       "beta": ""
+      },
+      "member": {
+       "acme": true,
+       "beta": true
+      },
+      "online": true,
+      "revoked": [],
+      "running": [],
+      "violated": false
+     }
+    },
+    {
+     "action": "revoke",
+     "args": {
+      "i": "c2"
+     },
+     "label": "revoke",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [],
+       "beta": []
+      },
+      "label": "revoke",
+      "licence": {
+       "acme": "",
+       "beta": ""
+      },
+      "member": {
+       "acme": true,
+       "beta": true
+      },
+      "online": true,
+      "revoked": [
+       "c2"
+      ],
+      "running": [],
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "h": "acme"
+     },
+     "label": "deliver",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [
+        "c2"
+       ],
+       "beta": []
+      },
+      "label": "deliver",
+      "licence": {
+       "acme": "",
+       "beta": ""
+      },
+      "member": {
+       "acme": true,
+       "beta": true
+      },
+      "online": true,
+      "revoked": [
+       "c2"
+      ],
+      "running": [],
+      "violated": false
+     }
+    },
+    {
+     "action": "install",
+     "args": {
+      "h": "acme",
+      "k": "acme_l1",
+      "l": 1
+     },
+     "label": "install_ok",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [
+        "c2"
+       ],
+       "beta": []
+      },
+      "label": "install_ok",
+      "licence": {
+       "acme": "c1",
+       "beta": ""
+      },
+      "member": {
+       "acme": true,
+       "beta": true
+      },
+      "online": true,
+      "revoked": [
+       "c2"
+      ],
+      "running": [
+       "acme"
+      ],
+      "violated": false
+     }
+    },
+    {
+     "action": "command",
+     "args": {
+      "h": "beta"
+     },
+     "label": "command_not_installed",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [
+        "c2"
+       ],
+       "beta": []
+      },
+      "label": "command_not_installed",
+      "licence": {
+       "acme": "c1",
+       "beta": ""
+      },
+      "member": {
+       "acme": true,
+       "beta": true
+      },
+      "online": true,
+      "revoked": [
+       "c2"
+      ],
+      "running": [
+       "acme"
+      ],
+      "violated": false
+     }
+    },
+    {
+     "action": "join",
+     "args": {
+      "h": "acme"
+     },
+     "label": "join",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [
+        "c2"
+       ],
+       "beta": []
+      },
+      "label": "join",
+      "licence": {
+       "acme": "c1",
+       "beta": ""
+      },
+      "member": {
+       "acme": true,
+       "beta": true
+      },
+      "online": true,
+      "revoked": [
+       "c2"
+      ],
+      "running": [
+       "acme"
+      ],
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "h": "beta"
+     },
+     "label": "deliver",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [
+        "c2"
+       ],
+       "beta": [
+        "c2"
+       ]
+      },
+      "label": "deliver",
+      "licence": {
+       "acme": "c1",
+       "beta": ""
+      },
+      "member": {
+       "acme": true,
+       "beta": true
+      },
+      "online": true,
+      "revoked": [
+       "c2"
+      ],
+      "running": [
+       "acme"
+      ],
+      "violated": false
+     }
+    },
+    {
+     "action": "forgeList",
+     "args": {
+      "h": "acme",
+      "i": "c1"
+     },
+     "label": "forged_list",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [
+        "c2"
+       ],
+       "beta": [
+        "c2"
+       ]
+      },
+      "label": "forged_list",
+      "licence": {
+       "acme": "c1",
+       "beta": ""
+      },
+      "member": {
+       "acme": true,
+       "beta": true
+      },
+      "online": true,
+      "revoked": [
+       "c2"
+      ],
+      "running": [
+       "acme"
+      ],
+      "violated": false
+     }
+    },
+    {
+     "action": "install",
+     "args": {
+      "h": "acme",
+      "k": "forged",
+      "l": 2
+     },
+     "label": "install_forged",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [
+        "c2"
+       ],
+       "beta": [
+        "c2"
+       ]
+      },
+      "label": "install_forged",
+      "licence": {
+       "acme": "c1",
+       "beta": ""
+      },
+      "member": {
+       "acme": true,
+       "beta": true
+      },
+      "online": true,
+      "revoked": [
+       "c2"
+      ],
+      "running": [
+       "acme"
+      ],
+      "violated": false
+     }
+    },
+    {
+     "action": "install",
+     "args": {
+      "h": "beta",
+      "k": "beta_l2",
+      "l": 2
+     },
+     "label": "install_revoked",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [
+        "c2"
+       ],
+       "beta": [
+        "c2"
+       ]
+      },
+      "label": "install_revoked",
+      "licence": {
+       "acme": "c1",
+       "beta": ""
+      },
+      "member": {
+       "acme": true,
+       "beta": true
+      },
+      "online": true,
+      "revoked": [
+       "c2"
+      ],
+      "running": [
+       "acme"
+      ],
+      "violated": false
+     }
+    },
+    {
+     "action": "join",
+     "args": {
+      "h": "acme"
+     },
+     "label": "join",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [
+        "c2"
+       ],
+       "beta": [
+        "c2"
+       ]
+      },
+      "label": "join",
+      "licence": {
+       "acme": "c1",
+       "beta": ""
+      },
+      "member": {
+       "acme": true,
+       "beta": true
+      },
+      "online": true,
+      "revoked": [
+       "c2"
+      ],
+      "running": [
+       "acme"
+      ],
+      "violated": false
+     }
+    },
+    {
+     "action": "install",
+     "args": {
+      "h": "beta",
+      "k": "beta_l2",
+      "l": 2
+     },
+     "label": "install_revoked",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [
+        "c2"
+       ],
+       "beta": [
+        "c2"
+       ]
+      },
+      "label": "install_revoked",
+      "licence": {
+       "acme": "c1",
+       "beta": ""
+      },
+      "member": {
+       "acme": true,
+       "beta": true
+      },
+      "online": true,
+      "revoked": [
+       "c2"
+      ],
+      "running": [
+       "acme"
+      ],
+      "violated": false
+     }
+    },
+    {
+     "action": "revoke",
+     "args": {
+      "i": "c2"
+     },
+     "label": "revoke",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [
+        "c2"
+       ],
+       "beta": [
+        "c2"
+       ]
+      },
+      "label": "revoke",
+      "licence": {
+       "acme": "c1",
+       "beta": ""
+      },
+      "member": {
+       "acme": true,
+       "beta": true
+      },
+      "online": true,
+      "revoked": [
+       "c2"
+      ],
+      "running": [
+       "acme"
+      ],
+      "violated": false
+     }
+    }
+   ]
+  },
+  {
+   "init": {
+    "cutServed": [],
+    "known": {
+     "acme": [],
+     "beta": []
+    },
+    "label": "init",
+    "licence": {
+     "acme": "",
+     "beta": ""
+    },
+    "member": {
+     "acme": true,
+     "beta": true
+    },
+    "online": true,
+    "revoked": [],
+    "running": [],
+    "violated": false
+   },
+   "steps": [
+    {
+     "action": "install",
+     "args": {
+      "h": "beta",
+      "k": "beta_l2",
+      "l": 1
+     },
+     "label": "install_wrong_line",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [],
+       "beta": []
+      },
+      "label": "install_wrong_line",
+      "licence": {
+       "acme": "",
+       "beta": ""
+      },
+      "member": {
+       "acme": true,
+       "beta": true
+      },
+      "online": true,
+      "revoked": [],
+      "running": [],
+      "violated": false
+     }
+    },
+    {
+     "action": "setOnline",
+     "args": {
+      "b": false
+     },
+     "label": "offline",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [],
+       "beta": []
+      },
+      "label": "offline",
+      "licence": {
+       "acme": "",
+       "beta": ""
+      },
+      "member": {
+       "acme": true,
+       "beta": true
+      },
+      "online": false,
+      "revoked": [],
+      "running": [],
+      "violated": false
+     }
+    },
+    {
+     "action": "join",
+     "args": {
+      "h": "acme"
+     },
+     "label": "join",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [],
+       "beta": []
+      },
+      "label": "join",
+      "licence": {
+       "acme": "",
+       "beta": ""
+      },
+      "member": {
+       "acme": true,
+       "beta": true
+      },
+      "online": false,
+      "revoked": [],
+      "running": [],
+      "violated": false
+     }
+    },
+    {
+     "action": "command",
+     "args": {
+      "h": "beta"
+     },
+     "label": "command_not_installed",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [],
+       "beta": []
+      },
+      "label": "command_not_installed",
+      "licence": {
+       "acme": "",
+       "beta": ""
+      },
+      "member": {
+       "acme": true,
+       "beta": true
+      },
+      "online": false,
+      "revoked": [],
+      "running": [],
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "h": "acme"
+     },
+     "label": "deliver_offline",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [],
+       "beta": []
+      },
+      "label": "deliver_offline",
+      "licence": {
+       "acme": "",
+       "beta": ""
+      },
+      "member": {
+       "acme": true,
+       "beta": true
+      },
+      "online": false,
+      "revoked": [],
+      "running": [],
+      "violated": false
+     }
+    },
+    {
+     "action": "lapse",
+     "args": {
+      "h": "beta"
+     },
+     "label": "lapse",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [],
+       "beta": []
+      },
+      "label": "lapse",
+      "licence": {
+       "acme": "",
+       "beta": ""
+      },
+      "member": {
+       "acme": true,
+       "beta": false
+      },
+      "online": false,
+      "revoked": [],
+      "running": [],
+      "violated": false
+     }
+    },
+    {
+     "action": "setOnline",
+     "args": {
+      "b": true
+     },
+     "label": "online",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [],
+       "beta": []
+      },
+      "label": "online",
+      "licence": {
+       "acme": "",
+       "beta": ""
+      },
+      "member": {
+       "acme": true,
+       "beta": false
+      },
+      "online": true,
+      "revoked": [],
+      "running": [],
+      "violated": false
+     }
+    },
+    {
+     "action": "forgeList",
+     "args": {
+      "h": "beta",
+      "i": "c2"
+     },
+     "label": "forged_list",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [],
+       "beta": []
+      },
+      "label": "forged_list",
+      "licence": {
+       "acme": "",
+       "beta": ""
+      },
+      "member": {
+       "acme": true,
+       "beta": false
+      },
+      "online": true,
+      "revoked": [],
+      "running": [],
+      "violated": false
+     }
+    },
+    {
+     "action": "revoke",
+     "args": {
+      "i": "c2"
+     },
+     "label": "revoke",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [],
+       "beta": []
+      },
+      "label": "revoke",
+      "licence": {
+       "acme": "",
+       "beta": ""
+      },
+      "member": {
+       "acme": true,
+       "beta": false
+      },
+      "online": true,
+      "revoked": [
+       "c2"
+      ],
+      "running": [],
+      "violated": false
+     }
+    },
+    {
+     "action": "install",
+     "args": {
+      "h": "acme",
+      "k": "acme_l1",
+      "l": 1
+     },
+     "label": "install_ok",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [],
+       "beta": []
+      },
+      "label": "install_ok",
+      "licence": {
+       "acme": "c1",
+       "beta": ""
+      },
+      "member": {
+       "acme": true,
+       "beta": false
+      },
+      "online": true,
+      "revoked": [
+       "c2"
+      ],
+      "running": [
+       "acme"
+      ],
+      "violated": false
+     }
+    },
+    {
+     "action": "forgeList",
+     "args": {
+      "h": "acme",
+      "i": "c1"
+     },
+     "label": "forged_list",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [],
+       "beta": []
+      },
+      "label": "forged_list",
+      "licence": {
+       "acme": "c1",
+       "beta": ""
+      },
+      "member": {
+       "acme": true,
+       "beta": false
+      },
+      "online": true,
+      "revoked": [
+       "c2"
+      ],
+      "running": [
+       "acme"
+      ],
+      "violated": false
+     }
+    },
+    {
+     "action": "join",
+     "args": {
+      "h": "beta"
+     },
+     "label": "join",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [],
+       "beta": []
+      },
+      "label": "join",
+      "licence": {
+       "acme": "c1",
+       "beta": ""
+      },
+      "member": {
+       "acme": true,
+       "beta": true
+      },
+      "online": true,
+      "revoked": [
+       "c2"
+      ],
+      "running": [
+       "acme"
+      ],
+      "violated": false
+     }
+    },
+    {
+     "action": "setOnline",
+     "args": {
+      "b": true
+     },
+     "label": "online",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [],
+       "beta": []
+      },
+      "label": "online",
+      "licence": {
+       "acme": "c1",
+       "beta": ""
+      },
+      "member": {
+       "acme": true,
+       "beta": true
+      },
+      "online": true,
+      "revoked": [
+       "c2"
+      ],
+      "running": [
+       "acme"
+      ],
+      "violated": false
+     }
+    },
+    {
+     "action": "command",
+     "args": {
+      "h": "acme"
+     },
+     "label": "command",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [],
+       "beta": []
+      },
+      "label": "command",
+      "licence": {
+       "acme": "c1",
+       "beta": ""
+      },
+      "member": {
+       "acme": true,
+       "beta": true
+      },
+      "online": true,
+      "revoked": [
+       "c2"
+      ],
+      "running": [
+       "acme"
+      ],
+      "violated": false
+     }
+    },
+    {
+     "action": "install",
+     "args": {
+      "h": "beta",
+      "k": "acme_l1",
+      "l": 1
+     },
+     "label": "install_wrong_holder",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [],
+       "beta": []
+      },
+      "label": "install_wrong_holder",
+      "licence": {
+       "acme": "c1",
+       "beta": ""
+      },
+      "member": {
+       "acme": true,
+       "beta": true
+      },
+      "online": true,
+      "revoked": [
+       "c2"
+      ],
+      "running": [
+       "acme"
+      ],
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "h": "acme"
+     },
+     "label": "deliver",
+     "state": {
+      "cutServed": [],
+      "known": {
+       "acme": [
+        "c2"
+       ],
+       "beta": []
+      },
+      "label": "deliver",
+      "licence": {
+       "acme": "c1",
+       "beta": ""
+      },
+      "member": {
+       "acme": true,
+       "beta": true
+      },
+      "online": true,
+      "revoked": [
+       "c2"
+      ],
+      "running": [
+       "acme"
+      ],
+      "violated": false
+     }
+    }
+   ]
+  }
+ ]
+}

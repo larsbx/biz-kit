@@ -67,7 +67,12 @@ defmodule CoopSubstrate.SigningDomainTest do
       ~r/when is_map\(value\) do\s+"\{" <>/,
     "federation_service/lib/federation_service/gossip_lease.ex" => ~r/GossipSync\.canonical\(/,
     "group_buy_core/lib/group_buy_core/escrow_proof.ex" =>
-      ~r/@domain "bizkit\..*\{:ok, @domain <> encoded\}/s
+      ~r/@domain "bizkit\..*\{:ok, @domain <> encoded\}/s,
+    # Canonical only encodes, and only verifies, payloads matching
+    # `@domain <> _` with @domain "biz-kit.", so a Hawala-prefixed payload is
+    # refused before :crypto is reached (LicenceCore.CanonicalTest).
+    "licence_core/lib/licence_core/canonical.ex" =>
+      ~r/@domain "biz-kit\.".*def signed_by\?\(@domain <> _ = payload/s
   }
 
   test "direct Ed25519 call sites are exactly the reviewed, non-Hawala-prefixed ones" do
