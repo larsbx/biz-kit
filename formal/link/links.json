@@ -805,8 +805,8 @@
       "sequences": {
         "file": "apps/package_core/test/fixtures/formal/standalone.sequences.json",
         "seed": "1",
-        "samples": 20000,
-        "max_steps": 25,
+        "samples": 2000,
+        "max_steps": 50,
         "cover": 3,
         "labels": [
           "build",

@@ -78,8 +78,8 @@ after its seller lapsed.
 | Control | Quint simulation | violates |
 | Witness within 8 steps | Quint and Apalache | reached |
 | Every reachable state | Lean, `formal/lean/BizKitPackageCoreStandalone.lean` | proved |
-| Lean and Quint take the same steps | `formal/link/lean/PackageCoreStandaloneAgreement.lean` | 11 traces, 275 steps |
-| The code takes the model's steps | replay through `PackageCore` | 11 traces, 275 steps |
+| Lean and Quint take the same steps | `formal/link/lean/PackageCoreStandaloneAgreement.lean` | 10 traces, 500 steps |
+| The code takes the model's steps | replay through `PackageCore` | 10 traces, 500 steps |
 | Each rule is checked by that replay | `link.py mutants` | 9 of 9 mutants fail it |
 
 The Lean twin proves `reachable_obligation` for every reachable state of the
