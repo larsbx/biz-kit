@@ -643,4 +643,89 @@ defmodule CoopSubstrate.GroupBuyAuthorityTest do
       Membership.handle_event(env, missing_grant)
     end
   end
+
+  # #81: the product-neutral signed catalog, with group-buy sellers as its first merchants.
+
+  defp catalog(ctx, version, usd, changes \\ %{}, signer \\ nil) do
+    product =
+      Map.merge(
+        %{
+          "schema" => "bizkit.catalog.product.v1",
+          "merchant" => @seller,
+          "expected_version" => version,
+          "id" => "parts",
+          "sku" => "parts",
+          "visibility" => "published",
+          "prices" => [%{"currency" => "USD", "minor_units" => usd}],
+          "variants" => [],
+          "tax_context" => "goods"
+        },
+        changes
+      )
+
+    signed_event(signer || ctx.seller, "CommerceCatalogProductPutV1", %{
+      "seller_id" => @seller,
+      "product" => product
+    })
+  end
+
+  defp campaign(ctx, id, changes) do
+    %{"offer" => raw} = ctx.posted.payload
+    offer = raw |> Map.merge(%{"id" => id}) |> Map.merge(changes)
+
+    signed_event(ctx.seller, "GroupBuyOfferPostedV1", %{
+      "seller_id" => @seller,
+      "campaign_id" => id,
+      "offer" => offer,
+      "policy" => GroupBuys.policy()
+    })
+  end
+
+  test "an offer posted before the seller's first catalog stays admitted and replays", ctx do
+    assert {:ok, _} = GroupBuys.submit(catalog(ctx, 0, 12_000))
+    assert Log.gate().group_buys.offers[@key]
+    restart_log()
+    assert {:ok, replayed} = Log.replay(Membership)
+    assert replayed.group_buys == Log.gate().group_buys
+  end
+
+  test "once published, an offer binds to the catalog price of its SKU", ctx do
+    assert {:ok, _} = GroupBuys.submit(catalog(ctx, 0, 10_000))
+
+    rejected(
+      campaign(ctx, @campaign <> "/cheap", %{"solo_unit_minor" => 9_999}),
+      :offer_price_not_catalog_price
+    )
+
+    rejected(campaign(ctx, @campaign <> "/other", %{"sku" => "bolts"}), :unknown_catalog_sku)
+    rejected(campaign(ctx, @campaign <> "/eur", %{"currency" => "EUR"}), :currency_not_offered)
+    assert {:ok, _} = GroupBuys.submit(campaign(ctx, @campaign <> "/ok", %{}))
+  end
+
+  test "a hidden product cannot back a new offer", ctx do
+    assert {:ok, _} = GroupBuys.submit(catalog(ctx, 0, 10_000, %{"visibility" => "hidden"}))
+    rejected(campaign(ctx, @campaign <> "/hidden", %{}), :not_published)
+  end
+
+  test "repricing applies to later offers only, at the next revision", ctx do
+    assert {:ok, _} = GroupBuys.submit(catalog(ctx, 0, 10_000))
+    rejected(catalog(ctx, 0, 11_000), :stale_catalog_revision)
+    assert {:ok, _} = GroupBuys.submit(catalog(ctx, 1, 11_000))
+    rejected(campaign(ctx, @campaign <> "/old", %{}), :offer_price_not_catalog_price)
+
+    assert {:ok, _} =
+             GroupBuys.submit(campaign(ctx, @campaign <> "/new", %{"solo_unit_minor" => 11_000}))
+
+    restart_log()
+    assert {:ok, replayed} = Log.replay(Membership)
+    assert replayed.group_buys == Log.gate().group_buys
+    assert :ok = Log.verify_chains()
+  end
+
+  test "only the seller's own pinned key publishes, and only for that seller", ctx do
+    impostor = new_member("group_seller")
+    rejected(catalog(ctx, 0, 10_000, %{}, impostor), :invalid_or_expired_group_buy_credential)
+    rejected(catalog(ctx, 0, 10_000, %{"merchant" => @other}), :wrong_merchant)
+    refute Map.has_key?(Log.gate().group_buys.catalogs, {@ch, @seller})
+  end
 end

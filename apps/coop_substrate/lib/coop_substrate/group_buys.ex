@@ -15,6 +15,7 @@ defmodule CoopSubstrate.GroupBuys do
   alias CoopSubstrate.Protocol.Envelope
   alias CoopSubstrate.GroupBuys.EscrowAdmission
   alias CoopSubstrate.GroupBuys.Stock
+  alias CommerceCore.CatalogAdmission
   alias GroupBuyCore.Escrow
   alias GroupBuyCore.BindingRound, as: Round
 
@@ -36,6 +37,10 @@ defmodule CoopSubstrate.GroupBuys do
   @provider_authority "GroupBuyEscrowProviderAuthorizedV1"
   @provider_pin "GroupBuyEscrowProviderPinnedV2"
   @funded_accept "GroupBuyFundedContractAdmittedV1"
+  # Product-neutral catalog (#81). Group-buy sellers are its first merchants:
+  # the governance-pinned seller key signs its own catalog, and once a seller
+  # has published, its offers bind to the published SKU price.
+  @catalog "CommerceCatalogProductPutV1"
   @offer_keys ~w(id seller sku unit currency revision expires_at capacity solo_unit_minor tiers)a
   @pledge_keys ~w(id buyer offer_id offer_revision quantity max_group_unit_minor expires_at)a
 
@@ -58,7 +63,8 @@ defmodule CoopSubstrate.GroupBuys do
       escrow_provider_events: %{},
       escrow_custody_claims: %{},
       stock_aggregates: %{},
-      stock_claims: %{}
+      stock_claims: %{},
+      catalogs: %{}
     }
 
   def event_types do
@@ -89,6 +95,7 @@ defmodule CoopSubstrate.GroupBuys do
           "policy" => :string
         }),
       @close => spec("group_seller", %{"seller_id" => :string, "campaign_id" => :string}),
+      @catalog => spec("group_seller", %{"seller_id" => :string, "product" => :any}),
       @consent =>
         spec("group_buyer", %{
           "seller_id" => :string,
@@ -245,6 +252,7 @@ defmodule CoopSubstrate.GroupBuys do
          @member,
          @offer,
          @close,
+         @catalog,
          @accept,
          @escrow_provider,
          @escrow_evidence,
@@ -436,6 +444,7 @@ defmodule CoopSubstrate.GroupBuys do
          true <- offer.id == p["campaign_id"] and offer.seller == p["seller_id"],
          {:ok, round} <- Round.new(offer, now),
          {:ok, escrow} <- Escrow.new(offer, now),
+         :ok <- catalog_price(gate.group_buys.catalogs, {env.chapter_id, p["seller_id"]}, offer),
          {:ok, hash} <- terms_hash(env) do
       row = %{
         envelope: env,
@@ -452,6 +461,16 @@ defmodule CoopSubstrate.GroupBuys do
     else
       false -> {:error, :immutable_or_mismatched_offer}
       error -> error
+    end
+  end
+
+  defp transition(%Envelope{type: @catalog, chapter_id: ch, payload: p} = env, gate, now) do
+    seller_id = p["seller_id"]
+
+    with {:ok, _} <- seller(env, gate, now),
+         {:ok, catalogs} <-
+           commerce(:put, [gate.group_buys.catalogs, {ch, seller_id}, seller_id, p["product"]]) do
+      {:ok, %{gate.group_buys | catalogs: catalogs}}
     end
   end
 
@@ -580,6 +599,25 @@ defmodule CoopSubstrate.GroupBuys do
       if eligible, do: :ok, else: {:error, :pending_member_ineligible}
     else
       :ok
+    end
+  end
+
+  # An offer is bound only once its seller has published, so a seller without a
+  # catalog never needs the commerce kernel.
+  defp catalog_price(catalogs, scope, offer) when is_map_key(catalogs, scope),
+    do:
+      commerce(:offer_price, [catalogs, scope, offer.sku, offer.currency, offer.solo_unit_minor])
+
+  defp catalog_price(_, _, _), do: :ok
+
+  # Hosts that admit catalog events include CommerceCore in their release
+  # closure. Keep the substrate compilable for narrow hosts without it: an
+  # absent kernel is an explicit rejection (and a historical catalog event
+  # fails replay closed), never a bypass.
+  defp commerce(fun, args) do
+    case Code.ensure_loaded(CatalogAdmission) do
+      {:module, CatalogAdmission} -> apply(CatalogAdmission, fun, args)
+      _ -> {:error, :commerce_kernel_unavailable}
     end
   end
 
