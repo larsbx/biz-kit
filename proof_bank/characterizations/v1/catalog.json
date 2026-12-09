@@ -872,7 +872,7 @@
       "runtime_conformance": "not_established",
       "registered_at_sha": "5fec85d8f1d975f8267ccf0d5a7ffea1fde5de7a",
       "evidence_git_blobs": {
-        "apps/restaurant_core/lib/restaurant_core/admission.ex": "09a53b273105fd1cf1854ec4d2aa3311389dc997",
+        "apps/restaurant_core/lib/restaurant_core/admission.ex": "9d561507be8545b7d89b82ac3b4d361fa7d3ef60",
         "apps/restaurant_core/lib/restaurant_core/kitchen.ex": "3e6118cdcf95d5486880d21dd5c33b118592482f",
         "apps/restaurant_core/test/admission_test.exs": "24946d7a2e7874130b2d4c1d88d38b7003de1637"
       }
@@ -906,8 +906,8 @@
       "registered_at_sha": "5fec85d8f1d975f8267ccf0d5a7ffea1fde5de7a",
       "evidence_git_blobs": {
         "apps/restaurant_host/lib/restaurant_host/device_grants.ex": "9645ebbb7617643dee3f99f0209ba837f0d86753",
-        "apps/restaurant_host/lib/restaurant_host/orders.ex": "ffcaa7679b80d0c5b0fd57839285f1ffa635bfbd",
-        "apps/restaurant_host/test/device_grants_test.exs": "2c17ccdafdc0eba7328603dd3ac8473a7e1e6976"
+        "apps/restaurant_host/lib/restaurant_host/orders.ex": "b206ef19a2ea366a6a9bb17848f102acd7b1b511",
+        "apps/restaurant_host/test/device_grants_test.exs": "1dd20633c7e6eb25b5762962d63c6e516fddd3fc"
       }
     },
     {
@@ -1593,6 +1593,19 @@
         "apps/entitlement_core/lib/entitlement_core.ex",
         "apps/entitlement_core/lib/entitlement_core/owner.ex",
         "apps/entitlement_core/test/entitlement_core_test.exs"
+      ],
+      "renamed": {},
+      "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"
+    },
+    {
+      "at_sha": "3c3644345486d6ff64daa461796413e634bf0e9b",
+      "date": "2026-12-09",
+      "decision": "owner: register and refresh; re-characterize at the next milestone",
+      "registered": [],
+      "refreshed_paths": [
+        "apps/restaurant_core/lib/restaurant_core/admission.ex",
+        "apps/restaurant_host/lib/restaurant_host/orders.ex",
+        "apps/restaurant_host/test/device_grants_test.exs"
       ],
       "renamed": {},
       "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"
