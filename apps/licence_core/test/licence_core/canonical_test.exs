@@ -23,6 +23,13 @@ defmodule LicenceCore.CanonicalTest do
     end
   end
 
+  test "the encoding is the one formal/lean/BizKitLicenceCoreEncoding.lean proves injective" do
+    # BizKitLicenceCoreEncoding.vector: the tag, then each field after its
+    # 32-bit big-endian byte size.
+    assert Canonical.encode("biz-kit.t", ["a", ""]) ==
+             "biz-kit.t" <> <<0, 0, 0, 1, ?a>> <> <<0, 0, 0, 0>>
+  end
+
   test "encoding refuses a tag outside the domain" do
     for tag <- ["hawala.licence.v1", "licence.v1", ""] do
       assert_raise FunctionClauseError, fn -> Canonical.encode(tag, []) end

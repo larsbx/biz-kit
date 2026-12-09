@@ -15,7 +15,9 @@
 //   R7 offline  installing needs no network (O2)
 //   R8 no kill  revocation, lapse and the network never stop a running home (O1)
 //   R9 local    a local command is admitted iff the home is installed (M1)
-// Tested by: the licence_core contract tests (stage I1, not yet written).
+// Tested by: apps/licence_core/test/licence_core_test.exs (contract, R1-R9), and
+// linked by apps/licence_core/test/licence_core/formal/verification_replay_test.exs,
+// which drives LicenceCore.Home through this model's committed traces.
 // Abstracted: two homes, two release lines, one pinned and one rogue key and
 // four certificates, one per way a certificate can be wrong, are enough to
 // exhibit each rule. A signature is abstracted to (signer, tampered): the
@@ -105,7 +107,9 @@ module licence_core_verification_spec {
         running' = running.exclude(killed), licence' = licence, revoked' = revoked,
         known' = known.set(h, revoked),
         member' = member, online' = online, cutServed' = cutServed,
-        violated' = (violated or killed != Set()), label' = "deliver",
+        violated' = (violated or killed != Set()),
+        // R8 at its sharpest: the list revokes the licence the home runs on.
+        label' = if (running.contains(h) and revoked.contains(licence.get(h))) "deliver_revoking" else "deliver",
       }
     } else all {
       running' = running, licence' = licence, revoked' = revoked, known' = known,

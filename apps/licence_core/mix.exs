@@ -1,9 +1,10 @@
 defmodule LicenceCore.MixProject do
   use Mix.Project
 
-  # No dependencies, by design: verifying a licence needs nothing but the
-  # certificate, the pinned keys and OTP's :crypto. A host supplies storage,
-  # transport and the decision to install.
+  # No runtime dependencies, by design: verifying a licence needs nothing but
+  # the certificate, the pinned keys and OTP's :crypto. A host supplies storage,
+  # transport and the decision to install. Jason only decodes the committed
+  # model sequences in the formal replay (test/support/formal_link.ex).
   def project do
     [
       app: :licence_core,
@@ -11,7 +12,7 @@ defmodule LicenceCore.MixProject do
       elixir: "~> 1.18",
       start_permanent: Mix.env() == :prod,
       elixirc_paths: if(Mix.env() == :test, do: ["lib", "test/support"], else: ["lib"]),
-      deps: []
+      deps: [{:jason, "~> 1.4", only: :test}]
     ] ++ umbrella_paths()
   end
 

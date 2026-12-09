@@ -1,15 +1,18 @@
 # licence_core verification: an owned licence is checked offline and never switches a home off
 
 Induction: `licence_core.verification` in [formal/link/links.json](../../formal/link/links.json),
-following [module induction](../../formal/link/README.md). Stage: **I2**: the
-models were built first (I0), then the contract tests and the code (I1).
+following [module induction](../../formal/link/README.md). Stage: **I6**: the
+models were built first (I0, I2), then the contract tests and the code (I1),
+then the replay of the code through the model, its mutants and their CI
+(I3–I5), alongside the Lean twin (I6).
 Implements invariants O1, O2 and M1 of
 [owned software, membership and member marketplace](2026-12-09-owned-software-membership-marketplace.md).
 
 The verification layer came first: the rules were modelled, checked and
 proved before `licence_core` had code, and the contract tests and the code
-were then written against a model that already held. The link's later stages
-(the replay through the code, mutants and their CI) are next.
+were then written against a model that already held. The real code was then
+linked to the model: it takes the model's committed steps, and removing any
+one rule from it makes that replay fail.
 
 ## Decisions
 
@@ -39,11 +42,11 @@ were then written against a model that already held. The link's later stages
 ## Contract
 
 Each rule is a `describe` block of
-`apps/licence_core/test/licence_core_test.exs`, and will be a mutant (I4).
+`apps/licence_core/test/licence_core_test.exs`, and a mutant the replay must kill (I4).
 Signatures are Ed25519 (OTP `:crypto`) over a domain-separated,
 length-delimited payload of every field but the signature.
 Before committing, one hand-made mutant per rule was run against the tests and
-each was caught; `link.py mutants` makes that a gate at I4.
+each was caught; `link.py mutants` now makes that a gate (below).
 
 | Rule | Guarantee | Abstracted in the model as |
 | --- | --- | --- |
@@ -72,13 +75,16 @@ is revoked, with its membership lapsed and no network, still served.
 
 | Check | Tool | Result |
 | --- | --- | --- |
-| Sampled safety, 3000 runs of 25 steps | Quint | holds |
-| Bounded safety to depth 6 | Apalache, through `quint verify` | holds |
+| Sampled safety, 10000 runs of 25 steps | Quint | holds |
+| Bounded safety to depth 12 | Apalache, through `quint verify` | holds |
 | Control | Quint simulation | violates |
-| Witness within 6 steps | Quint and Apalache | reached |
+| Witness within 8 steps | Quint and Apalache | reached |
 | Interleavings and liveness | TLC on `formal/tla/LicenceOffline.tla` | see below |
 | Every reachable state, unbounded | Lean, `formal/lean/BizKitLicenceCoreVerification.lean` | proved |
-| Lean and Quint take the same steps | `formal/link/lean/LicenceCoreVerificationAgreement.lean` | 7 traces, 112 steps |
+| Lean and Quint take the same steps | `formal/link/lean/LicenceCoreVerificationAgreement.lean` | 10 traces, 160 steps |
+| The code takes the model's steps | replay through `LicenceCore.Home` | 10 traces, 160 steps |
+| Each rule is checked by that replay | `link.py mutants` | 10 of 10 mutants fail it |
+| The signed bytes bind every field, in their own domain | Lean, `formal/lean/BizKitLicenceCoreEncoding.lean` | proved |
 
 `LicenceOffline.tla` checks what only interleavings and fairness show. The
 vendor, a rogue key holder, the membership service and a network that drops,
@@ -102,32 +108,56 @@ forged list). All use only `propext` and `Quot.sound`.
 
 ### Linking the code to the model
 
-Still to do at I3, when the code exists. `alpha` will read, per home: whether
-a release is installed and on which licence id (the installed licence
-record), the accepted revocation list, membership and connectivity as the
-host reports them, and whether the last command was admitted. Each model
-action becomes a call: `install` → `LicenceCore.Home.install/3`; `forgeList` and `deliver` → `LicenceCore.Home.receive_list/2` with a
-rogue-signed and a vendor-signed list; `lapse`, `join`, `setOnline` →
-`set_member/2` and `set_online/2`; `command` → `admit?/1`.
-Mutants, one per rule: drop the pinned-key check (R1), verify the signature
-over fewer fields (R2), skip the holder or line comparison (R3, R4), ignore
-the accepted list (R5), accept unsigned lists (R6), and gate a command or an
-install on membership or the network (R7–R9).
+`apps/licence_core/test/licence_core/formal/verification_replay_test.exs`
+drives two real `LicenceCore.Home`s through every committed trace
+(`apps/licence_core/test/fixtures/formal/verification.sequences.json`) and
+compares state after every step. The replay plays the vendor and the
+transport, which are not licence_core's: the vendor's key signs the model's
+certificates and lists, a rogue key signs the forged ones, and a list
+reaches a home only while the network is up. Each model action is a call:
+`install` → `Home.install/3`; `deliver` and `forgeList` →
+`Home.receive_list/2` with a vendor-signed and a rogue-signed list; `lapse`,
+`join`, `setOnline` → `set_member/2` and `set_online/2`; `command` →
+`admit?/1`. `alpha` reads, per home, what is installed and on which licence,
+the ids its trust accepted, and its membership and network. The ghosts are
+assertions about what the code did: `violated` is set if an installed home
+lost its release, a command's admission differed from whether the home is
+installed, or `install/3` disagreed with `verify/4`. Each step's label is
+also derived from the code's outcome and must equal the trace's, so a
+refusal for the wrong reason fails too.
 
-The committed sequences live in `formal/link/sequences/` until
-`apps/licence_core` exists, then move to its `test/fixtures/formal/`.
+Ten mutants, one per rule, each make that replay fail (`link.py mutants
+licence_core.verification`, run by `.github/workflows/licence-core-formal.yml`):
+accept an unpinned key (R1), leave the licensee out of the signed bytes
+(R2), skip the holder or line check (R3, R4), ignore accepted revocations
+(R5), accept any list (R6), install only online (R7), uninstall on a
+revoking list or on a lapse (R8), and admit a command only for an online
+member (R9). The first run left the kill switch alive: the sampled traces
+covered every label but never delivered a list revoking a running home's
+licence. The model now labels that step `deliver_revoking`, so the
+generator keeps traces that take it.
+
+`formal/lean/BizKitLicenceCoreEncoding.lean` proves the assumption that the
+signature binds every field, for every input: `Canonical.encode` is
+injective under one tag (`encode_injective`, by a decoder that inverts it),
+certificate and revocation-list payloads never coincide
+(`licence_never_list`), and every payload starts with `biz-kit.`, never
+Hawala's `hawala` (`never_hawala`). A test vector pins the Lean encoder to
+the Elixir one (`LicenceCore.CanonicalTest`).
 
 ## Not delivered
 
-- The replay of the committed sequences through `LicenceCore.Home`, its
-  mutants and their CI: stages I3–I5.
 - A host: installing files, storing the home's state and receiving lists are
   the host's; `LicenceCore.Home` is the pure rules it must call.
-- Cryptography. A signature is abstracted to its signer and whether a field
-  was altered; the models assume the scheme is unforgeable and binds every
-  field. Choosing and reviewing the scheme, key custody and rotation are
-  separate decisions.
-- Refinement for all histories: the link will be the committed sequences.
+- Ed25519 itself. The models assume the scheme is unforgeable; key custody
+  and rotation are separate decisions. That `Integer.to_string/1` and
+  `Date.to_iso8601/1` are injective is assumed, and the Lean encoder is tied
+  to the Elixir one by a test vector, not a proof.
+- Refinement for all histories: the link is the committed sequences.
+- `LicenceOffline.tla` is checked by TLC but not linked to the code. The
+  sequence generator assumes one initial state, and TLC's action labels omit
+  `Deliver(m)`'s argument, so a replay would have to guess which list
+  arrived. Linking it needs both in `formal/link/link.py`.
 - Licence scope (per business, home or device) and moving a licence between
   machines, open questions in the ADR.
 
@@ -138,7 +168,8 @@ check it with every other obligation.
 ## Verify
 
 ```sh
-(cd apps/licence_core && mix test)
+(cd apps/licence_core && mix test)   # contract, encoding and the model replay
+python3 -I formal/link/link.py mutants licence_core.verification
 bash formal/check_coverage.sh   # every registry obligation, this one included
 bash formal/tla/check.sh
 python3 -I formal/link/link.py check
