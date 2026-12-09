@@ -657,6 +657,61 @@
         ],
         "agreement": "formal/link/lean/EntitlementCoreDeliveryAgreement.lean"
       }
+    },
+    "listing_core.profile": {
+      "app": "listing_core",
+      "stage": "I1",
+      "kind": "quint",
+      "decision": "docs/architecture/2026-12-09-listing-core-profile.md",
+      "contract_tests": [
+        "apps/listing_core/test/listing_core_test.exs"
+      ],
+      "model": {
+        "file": "formal/quint/obligations/listing_core_profile.qnt",
+        "main": "listing_core_profile",
+        "invariant": "obligation"
+      },
+      "sequences": {
+        "file": "apps/listing_core/test/fixtures/formal/profile.sequences.json",
+        "seed": "1",
+        "samples": 2000,
+        "max_steps": 20,
+        "cover": 3,
+        "labels": [
+          "refuse_commit",
+          "refuse_identity",
+          "refuse_fingerprint",
+          "refuse_bundle",
+          "refuse_overclaim",
+          "refuse_status",
+          "refuse_receipt",
+          "refuse_label",
+          "admit_unreviewed",
+          "admit_modest",
+          "admit_extension",
+          "admit_standalone",
+          "admit_both"
+        ],
+        "actions": {
+          "submit": [
+            "lock",
+            "commit",
+            "forms",
+            "bundle",
+            "claimed",
+            "verified",
+            "status",
+            "generated",
+            "receipt",
+            "reviewed",
+            "unreviewed"
+          ]
+        }
+      },
+      "replay": {
+        "test": "apps/listing_core/test/listing_core/formal/profile_replay_test.exs",
+        "browser": false
+      }
     }
   }
 }

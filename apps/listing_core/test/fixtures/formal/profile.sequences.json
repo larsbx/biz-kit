@@ -1,0 +1,7412 @@
+{
+ "generator": "formal/link/link.py",
+ "link": "listing_core.profile",
+ "model": {
+  "file": "formal/quint/obligations/listing_core_profile.qnt",
+  "invariant": "obligation",
+  "main": "listing_core_profile"
+ },
+ "parameters": {
+  "actions": {
+   "submit": [
+    "lock",
+    "commit",
+    "forms",
+    "bundle",
+    "claimed",
+    "verified",
+    "status",
+    "generated",
+    "receipt",
+    "reviewed",
+    "unreviewed"
+   ]
+  },
+  "cover": 3,
+  "labels": [
+   "refuse_commit",
+   "refuse_identity",
+   "refuse_fingerprint",
+   "refuse_bundle",
+   "refuse_overclaim",
+   "refuse_status",
+   "refuse_receipt",
+   "refuse_label",
+   "admit_unreviewed",
+   "admit_modest",
+   "admit_extension",
+   "admit_standalone",
+   "admit_both"
+  ],
+  "max_steps": 20,
+  "samples": 2000,
+  "seed": "1"
+ },
+ "traces": [
+  {
+   "init": {
+    "admitted": 0,
+    "honestGenerated": false,
+    "label": "init",
+    "refused": 0,
+    "violated": false
+   },
+   "steps": [
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 0,
+      "commit": "short",
+      "forms": "extension",
+      "generated": false,
+      "lock": "match",
+      "receipt": false,
+      "reviewed": false,
+      "status": "same",
+      "unreviewed": false,
+      "verified": 1
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 1,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 0,
+      "commit": "full",
+      "forms": "standalone",
+      "generated": true,
+      "lock": "fingerprint",
+      "receipt": true,
+      "reviewed": true,
+      "status": "other",
+      "unreviewed": false,
+      "verified": 5
+     },
+     "label": "refuse_fingerprint",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_fingerprint",
+      "refused": 2,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 4,
+      "commit": "short",
+      "forms": "standalone",
+      "generated": true,
+      "lock": "identity",
+      "receipt": false,
+      "reviewed": false,
+      "status": "same",
+      "unreviewed": true,
+      "verified": 1
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 3,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "partial",
+      "claimed": 3,
+      "commit": "short",
+      "forms": "standalone",
+      "generated": false,
+      "lock": "fingerprint",
+      "receipt": true,
+      "reviewed": false,
+      "status": "same",
+      "unreviewed": true,
+      "verified": 1
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 4,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 1,
+      "commit": "full",
+      "forms": "extension",
+      "generated": true,
+      "lock": "match",
+      "receipt": true,
+      "reviewed": true,
+      "status": "same",
+      "unreviewed": false,
+      "verified": 2
+     },
+     "label": "admit_modest",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "admit_modest",
+      "refused": 4,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "partial",
+      "claimed": 6,
+      "commit": "full",
+      "forms": "both",
+      "generated": false,
+      "lock": "match",
+      "receipt": false,
+      "reviewed": false,
+      "status": "other",
+      "unreviewed": true,
+      "verified": 2
+     },
+     "label": "refuse_bundle",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_bundle",
+      "refused": 5,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "partial",
+      "claimed": 3,
+      "commit": "short",
+      "forms": "both",
+      "generated": true,
+      "lock": "match",
+      "receipt": false,
+      "reviewed": true,
+      "status": "other",
+      "unreviewed": false,
+      "verified": 1
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 6,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 2,
+      "commit": "short",
+      "forms": "both",
+      "generated": true,
+      "lock": "match",
+      "receipt": false,
+      "reviewed": true,
+      "status": "other",
+      "unreviewed": false,
+      "verified": 5
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 7,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "partial",
+      "claimed": 3,
+      "commit": "short",
+      "forms": "extension",
+      "generated": true,
+      "lock": "identity",
+      "receipt": false,
+      "reviewed": true,
+      "status": "same",
+      "unreviewed": true,
+      "verified": 6
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 8,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 1,
+      "commit": "short",
+      "forms": "extension",
+      "generated": true,
+      "lock": "identity",
+      "receipt": false,
+      "reviewed": false,
+      "status": "other",
+      "unreviewed": false,
+      "verified": 5
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 9,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 4,
+      "commit": "full",
+      "forms": "extension",
+      "generated": false,
+      "lock": "fingerprint",
+      "receipt": true,
+      "reviewed": false,
+      "status": "same",
+      "unreviewed": false,
+      "verified": 5
+     },
+     "label": "refuse_fingerprint",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_fingerprint",
+      "refused": 10,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 1,
+      "commit": "full",
+      "forms": "both",
+      "generated": false,
+      "lock": "identity",
+      "receipt": true,
+      "reviewed": false,
+      "status": "other",
+      "unreviewed": false,
+      "verified": 3
+     },
+     "label": "refuse_identity",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_identity",
+      "refused": 11,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "partial",
+      "claimed": 5,
+      "commit": "short",
+      "forms": "standalone",
+      "generated": true,
+      "lock": "fingerprint",
+      "receipt": true,
+      "reviewed": false,
+      "status": "other",
+      "unreviewed": true,
+      "verified": 4
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 12,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "partial",
+      "claimed": 6,
+      "commit": "short",
+      "forms": "extension",
+      "generated": true,
+      "lock": "match",
+      "receipt": false,
+      "reviewed": true,
+      "status": "same",
+      "unreviewed": true,
+      "verified": 5
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 13,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 5,
+      "commit": "full",
+      "forms": "extension",
+      "generated": true,
+      "lock": "match",
+      "receipt": true,
+      "reviewed": true,
+      "status": "other",
+      "unreviewed": false,
+      "verified": 5
+     },
+     "label": "refuse_status",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_status",
+      "refused": 14,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "partial",
+      "claimed": 2,
+      "commit": "full",
+      "forms": "both",
+      "generated": false,
+      "lock": "fingerprint",
+      "receipt": false,
+      "reviewed": false,
+      "status": "same",
+      "unreviewed": false,
+      "verified": 1
+     },
+     "label": "refuse_fingerprint",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_fingerprint",
+      "refused": 15,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 2,
+      "commit": "full",
+      "forms": "standalone",
+      "generated": false,
+      "lock": "identity",
+      "receipt": true,
+      "reviewed": true,
+      "status": "other",
+      "unreviewed": true,
+      "verified": 2
+     },
+     "label": "refuse_identity",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_identity",
+      "refused": 16,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 2,
+      "commit": "full",
+      "forms": "standalone",
+      "generated": false,
+      "lock": "match",
+      "receipt": true,
+      "reviewed": true,
+      "status": "same",
+      "unreviewed": true,
+      "verified": 1
+     },
+     "label": "refuse_bundle",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_bundle",
+      "refused": 17,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 4,
+      "commit": "short",
+      "forms": "standalone",
+      "generated": false,
+      "lock": "match",
+      "receipt": true,
+      "reviewed": false,
+      "status": "other",
+      "unreviewed": true,
+      "verified": 1
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 18,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 6,
+      "commit": "short",
+      "forms": "both",
+      "generated": true,
+      "lock": "identity",
+      "receipt": false,
+      "reviewed": true,
+      "status": "other",
+      "unreviewed": false,
+      "verified": 6
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 19,
+      "violated": false
+     }
+    }
+   ]
+  },
+  {
+   "init": {
+    "admitted": 0,
+    "honestGenerated": false,
+    "label": "init",
+    "refused": 0,
+    "violated": false
+   },
+   "steps": [
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "partial",
+      "claimed": 1,
+      "commit": "short",
+      "forms": "both",
+      "generated": true,
+      "lock": "match",
+      "receipt": false,
+      "reviewed": true,
+      "status": "other",
+      "unreviewed": false,
+      "verified": 2
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 1,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 2,
+      "commit": "full",
+      "forms": "standalone",
+      "generated": false,
+      "lock": "match",
+      "receipt": false,
+      "reviewed": false,
+      "status": "same",
+      "unreviewed": false,
+      "verified": 2
+     },
+     "label": "admit_standalone",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "admit_standalone",
+      "refused": 1,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 2,
+      "commit": "full",
+      "forms": "extension",
+      "generated": false,
+      "lock": "fingerprint",
+      "receipt": true,
+      "reviewed": false,
+      "status": "other",
+      "unreviewed": false,
+      "verified": 0
+     },
+     "label": "refuse_fingerprint",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_fingerprint",
+      "refused": 2,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 0,
+      "commit": "full",
+      "forms": "standalone",
+      "generated": true,
+      "lock": "fingerprint",
+      "receipt": false,
+      "reviewed": true,
+      "status": "same",
+      "unreviewed": false,
+      "verified": 3
+     },
+     "label": "refuse_fingerprint",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_fingerprint",
+      "refused": 3,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 2,
+      "commit": "full",
+      "forms": "standalone",
+      "generated": false,
+      "lock": "identity",
+      "receipt": false,
+      "reviewed": false,
+      "status": "other",
+      "unreviewed": false,
+      "verified": 6
+     },
+     "label": "refuse_identity",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_identity",
+      "refused": 4,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 6,
+      "commit": "short",
+      "forms": "extension",
+      "generated": false,
+      "lock": "match",
+      "receipt": true,
+      "reviewed": true,
+      "status": "same",
+      "unreviewed": true,
+      "verified": 3
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 5,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "partial",
+      "claimed": 0,
+      "commit": "full",
+      "forms": "standalone",
+      "generated": false,
+      "lock": "match",
+      "receipt": false,
+      "reviewed": true,
+      "status": "same",
+      "unreviewed": false,
+      "verified": 2
+     },
+     "label": "refuse_bundle",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_bundle",
+      "refused": 6,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 1,
+      "commit": "full",
+      "forms": "standalone",
+      "generated": true,
+      "lock": "fingerprint",
+      "receipt": true,
+      "reviewed": false,
+      "status": "same",
+      "unreviewed": false,
+      "verified": 6
+     },
+     "label": "refuse_fingerprint",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_fingerprint",
+      "refused": 7,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 4,
+      "commit": "short",
+      "forms": "standalone",
+      "generated": true,
+      "lock": "fingerprint",
+      "receipt": false,
+      "reviewed": true,
+      "status": "same",
+      "unreviewed": false,
+      "verified": 2
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 8,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "partial",
+      "claimed": 2,
+      "commit": "full",
+      "forms": "standalone",
+      "generated": true,
+      "lock": "fingerprint",
+      "receipt": true,
+      "reviewed": false,
+      "status": "other",
+      "unreviewed": true,
+      "verified": 4
+     },
+     "label": "refuse_fingerprint",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_fingerprint",
+      "refused": 9,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "partial",
+      "claimed": 6,
+      "commit": "short",
+      "forms": "standalone",
+      "generated": false,
+      "lock": "fingerprint",
+      "receipt": true,
+      "reviewed": false,
+      "status": "same",
+      "unreviewed": false,
+      "verified": 6
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 10,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 1,
+      "commit": "short",
+      "forms": "extension",
+      "generated": true,
+      "lock": "fingerprint",
+      "receipt": true,
+      "reviewed": true,
+      "status": "same",
+      "unreviewed": true,
+      "verified": 2
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 11,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 2,
+      "commit": "full",
+      "forms": "extension",
+      "generated": false,
+      "lock": "match",
+      "receipt": true,
+      "reviewed": true,
+      "status": "same",
+      "unreviewed": true,
+      "verified": 5
+     },
+     "label": "refuse_receipt",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_receipt",
+      "refused": 12,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "partial",
+      "claimed": 3,
+      "commit": "full",
+      "forms": "standalone",
+      "generated": true,
+      "lock": "identity",
+      "receipt": false,
+      "reviewed": false,
+      "status": "other",
+      "unreviewed": false,
+      "verified": 6
+     },
+     "label": "refuse_identity",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_identity",
+      "refused": 13,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 1,
+      "commit": "short",
+      "forms": "both",
+      "generated": true,
+      "lock": "fingerprint",
+      "receipt": true,
+      "reviewed": true,
+      "status": "other",
+      "unreviewed": false,
+      "verified": 0
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 14,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "partial",
+      "claimed": 4,
+      "commit": "full",
+      "forms": "standalone",
+      "generated": false,
+      "lock": "fingerprint",
+      "receipt": true,
+      "reviewed": false,
+      "status": "other",
+      "unreviewed": false,
+      "verified": 0
+     },
+     "label": "refuse_fingerprint",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_fingerprint",
+      "refused": 15,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 0,
+      "commit": "full",
+      "forms": "both",
+      "generated": true,
+      "lock": "match",
+      "receipt": true,
+      "reviewed": false,
+      "status": "other",
+      "unreviewed": false,
+      "verified": 4
+     },
+     "label": "refuse_status",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_status",
+      "refused": 16,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "partial",
+      "claimed": 5,
+      "commit": "short",
+      "forms": "both",
+      "generated": false,
+      "lock": "identity",
+      "receipt": true,
+      "reviewed": true,
+      "status": "other",
+      "unreviewed": false,
+      "verified": 2
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 17,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 1,
+      "commit": "full",
+      "forms": "standalone",
+      "generated": false,
+      "lock": "identity",
+      "receipt": false,
+      "reviewed": true,
+      "status": "other",
+      "unreviewed": true,
+      "verified": 5
+     },
+     "label": "refuse_identity",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_identity",
+      "refused": 18,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "partial",
+      "claimed": 1,
+      "commit": "full",
+      "forms": "both",
+      "generated": true,
+      "lock": "fingerprint",
+      "receipt": false,
+      "reviewed": true,
+      "status": "other",
+      "unreviewed": false,
+      "verified": 6
+     },
+     "label": "refuse_fingerprint",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_fingerprint",
+      "refused": 19,
+      "violated": false
+     }
+    }
+   ]
+  },
+  {
+   "init": {
+    "admitted": 0,
+    "honestGenerated": false,
+    "label": "init",
+    "refused": 0,
+    "violated": false
+   },
+   "steps": [
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 0,
+      "commit": "short",
+      "forms": "both",
+      "generated": true,
+      "lock": "match",
+      "receipt": true,
+      "reviewed": true,
+      "status": "other",
+      "unreviewed": false,
+      "verified": 4
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 1,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 5,
+      "commit": "full",
+      "forms": "extension",
+      "generated": false,
+      "lock": "fingerprint",
+      "receipt": false,
+      "reviewed": false,
+      "status": "same",
+      "unreviewed": false,
+      "verified": 6
+     },
+     "label": "refuse_fingerprint",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_fingerprint",
+      "refused": 2,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 1,
+      "commit": "full",
+      "forms": "standalone",
+      "generated": true,
+      "lock": "fingerprint",
+      "receipt": false,
+      "reviewed": true,
+      "status": "same",
+      "unreviewed": false,
+      "verified": 3
+     },
+     "label": "refuse_fingerprint",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_fingerprint",
+      "refused": 3,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 0,
+      "commit": "full",
+      "forms": "standalone",
+      "generated": false,
+      "lock": "identity",
+      "receipt": false,
+      "reviewed": true,
+      "status": "same",
+      "unreviewed": true,
+      "verified": 5
+     },
+     "label": "refuse_identity",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_identity",
+      "refused": 4,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "partial",
+      "claimed": 2,
+      "commit": "short",
+      "forms": "standalone",
+      "generated": false,
+      "lock": "match",
+      "receipt": false,
+      "reviewed": true,
+      "status": "same",
+      "unreviewed": true,
+      "verified": 0
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 5,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "partial",
+      "claimed": 3,
+      "commit": "full",
+      "forms": "extension",
+      "generated": false,
+      "lock": "identity",
+      "receipt": true,
+      "reviewed": true,
+      "status": "same",
+      "unreviewed": true,
+      "verified": 5
+     },
+     "label": "refuse_identity",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_identity",
+      "refused": 6,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 6,
+      "commit": "full",
+      "forms": "standalone",
+      "generated": false,
+      "lock": "match",
+      "receipt": true,
+      "reviewed": false,
+      "status": "other",
+      "unreviewed": true,
+      "verified": 1
+     },
+     "label": "refuse_bundle",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_bundle",
+      "refused": 7,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 4,
+      "commit": "full",
+      "forms": "both",
+      "generated": false,
+      "lock": "match",
+      "receipt": false,
+      "reviewed": false,
+      "status": "same",
+      "unreviewed": true,
+      "verified": 3
+     },
+     "label": "refuse_bundle",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_bundle",
+      "refused": 8,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 4,
+      "commit": "short",
+      "forms": "extension",
+      "generated": true,
+      "lock": "fingerprint",
+      "receipt": false,
+      "reviewed": false,
+      "status": "other",
+      "unreviewed": true,
+      "verified": 4
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 9,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 5,
+      "commit": "short",
+      "forms": "extension",
+      "generated": false,
+      "lock": "match",
+      "receipt": true,
+      "reviewed": true,
+      "status": "other",
+      "unreviewed": true,
+      "verified": 5
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 10,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 0,
+      "commit": "full",
+      "forms": "extension",
+      "generated": false,
+      "lock": "match",
+      "receipt": false,
+      "reviewed": true,
+      "status": "same",
+      "unreviewed": false,
+      "verified": 0
+     },
+     "label": "admit_extension",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "admit_extension",
+      "refused": 10,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 4,
+      "commit": "short",
+      "forms": "extension",
+      "generated": true,
+      "lock": "identity",
+      "receipt": false,
+      "reviewed": false,
+      "status": "other",
+      "unreviewed": false,
+      "verified": 5
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 11,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "partial",
+      "claimed": 3,
+      "commit": "short",
+      "forms": "both",
+      "generated": true,
+      "lock": "identity",
+      "receipt": true,
+      "reviewed": true,
+      "status": "other",
+      "unreviewed": false,
+      "verified": 3
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 12,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 0,
+      "commit": "full",
+      "forms": "standalone",
+      "generated": true,
+      "lock": "fingerprint",
+      "receipt": true,
+      "reviewed": true,
+      "status": "other",
+      "unreviewed": true,
+      "verified": 5
+     },
+     "label": "refuse_fingerprint",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_fingerprint",
+      "refused": 13,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "partial",
+      "claimed": 3,
+      "commit": "short",
+      "forms": "standalone",
+      "generated": false,
+      "lock": "fingerprint",
+      "receipt": false,
+      "reviewed": true,
+      "status": "other",
+      "unreviewed": true,
+      "verified": 0
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 14,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "partial",
+      "claimed": 1,
+      "commit": "full",
+      "forms": "both",
+      "generated": true,
+      "lock": "identity",
+      "receipt": false,
+      "reviewed": true,
+      "status": "other",
+      "unreviewed": true,
+      "verified": 1
+     },
+     "label": "refuse_identity",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_identity",
+      "refused": 15,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 4,
+      "commit": "full",
+      "forms": "extension",
+      "generated": true,
+      "lock": "match",
+      "receipt": false,
+      "reviewed": false,
+      "status": "other",
+      "unreviewed": true,
+      "verified": 4
+     },
+     "label": "refuse_bundle",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_bundle",
+      "refused": 16,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 4,
+      "commit": "full",
+      "forms": "standalone",
+      "generated": true,
+      "lock": "match",
+      "receipt": false,
+      "reviewed": true,
+      "status": "same",
+      "unreviewed": false,
+      "verified": 2
+     },
+     "label": "refuse_bundle",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_bundle",
+      "refused": 17,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 0,
+      "commit": "full",
+      "forms": "both",
+      "generated": true,
+      "lock": "identity",
+      "receipt": true,
+      "reviewed": true,
+      "status": "same",
+      "unreviewed": false,
+      "verified": 5
+     },
+     "label": "refuse_identity",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_identity",
+      "refused": 18,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "partial",
+      "claimed": 1,
+      "commit": "full",
+      "forms": "extension",
+      "generated": true,
+      "lock": "match",
+      "receipt": false,
+      "reviewed": false,
+      "status": "same",
+      "unreviewed": false,
+      "verified": 1
+     },
+     "label": "refuse_bundle",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_bundle",
+      "refused": 19,
+      "violated": false
+     }
+    }
+   ]
+  },
+  {
+   "init": {
+    "admitted": 0,
+    "honestGenerated": false,
+    "label": "init",
+    "refused": 0,
+    "violated": false
+   },
+   "steps": [
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 1,
+      "commit": "full",
+      "forms": "extension",
+      "generated": false,
+      "lock": "identity",
+      "receipt": true,
+      "reviewed": true,
+      "status": "same",
+      "unreviewed": false,
+      "verified": 4
+     },
+     "label": "refuse_identity",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_identity",
+      "refused": 1,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 6,
+      "commit": "full",
+      "forms": "both",
+      "generated": true,
+      "lock": "match",
+      "receipt": false,
+      "reviewed": false,
+      "status": "same",
+      "unreviewed": false,
+      "verified": 5
+     },
+     "label": "refuse_overclaim",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_overclaim",
+      "refused": 2,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 5,
+      "commit": "full",
+      "forms": "both",
+      "generated": true,
+      "lock": "match",
+      "receipt": false,
+      "reviewed": false,
+      "status": "other",
+      "unreviewed": true,
+      "verified": 4
+     },
+     "label": "refuse_bundle",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_bundle",
+      "refused": 3,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "partial",
+      "claimed": 0,
+      "commit": "full",
+      "forms": "both",
+      "generated": true,
+      "lock": "match",
+      "receipt": true,
+      "reviewed": true,
+      "status": "same",
+      "unreviewed": true,
+      "verified": 2
+     },
+     "label": "refuse_bundle",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_bundle",
+      "refused": 4,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 5,
+      "commit": "short",
+      "forms": "both",
+      "generated": true,
+      "lock": "identity",
+      "receipt": true,
+      "reviewed": true,
+      "status": "same",
+      "unreviewed": true,
+      "verified": 5
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 5,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 3,
+      "commit": "short",
+      "forms": "extension",
+      "generated": true,
+      "lock": "fingerprint",
+      "receipt": false,
+      "reviewed": false,
+      "status": "other",
+      "unreviewed": false,
+      "verified": 0
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 6,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 5,
+      "commit": "short",
+      "forms": "extension",
+      "generated": true,
+      "lock": "fingerprint",
+      "receipt": true,
+      "reviewed": true,
+      "status": "other",
+      "unreviewed": false,
+      "verified": 1
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 7,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "partial",
+      "claimed": 6,
+      "commit": "short",
+      "forms": "standalone",
+      "generated": false,
+      "lock": "match",
+      "receipt": false,
+      "reviewed": false,
+      "status": "other",
+      "unreviewed": false,
+      "verified": 2
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 8,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "partial",
+      "claimed": 0,
+      "commit": "short",
+      "forms": "both",
+      "generated": true,
+      "lock": "identity",
+      "receipt": true,
+      "reviewed": false,
+      "status": "same",
+      "unreviewed": true,
+      "verified": 3
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 9,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 2,
+      "commit": "full",
+      "forms": "extension",
+      "generated": false,
+      "lock": "fingerprint",
+      "receipt": true,
+      "reviewed": true,
+      "status": "other",
+      "unreviewed": true,
+      "verified": 4
+     },
+     "label": "refuse_fingerprint",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_fingerprint",
+      "refused": 10,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 2,
+      "commit": "short",
+      "forms": "extension",
+      "generated": true,
+      "lock": "identity",
+      "receipt": true,
+      "reviewed": true,
+      "status": "other",
+      "unreviewed": true,
+      "verified": 3
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 11,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "partial",
+      "claimed": 3,
+      "commit": "short",
+      "forms": "both",
+      "generated": true,
+      "lock": "fingerprint",
+      "receipt": true,
+      "reviewed": true,
+      "status": "same",
+      "unreviewed": false,
+      "verified": 6
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 12,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 5,
+      "commit": "full",
+      "forms": "both",
+      "generated": false,
+      "lock": "identity",
+      "receipt": true,
+      "reviewed": true,
+      "status": "same",
+      "unreviewed": true,
+      "verified": 4
+     },
+     "label": "refuse_identity",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_identity",
+      "refused": 13,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 3,
+      "commit": "short",
+      "forms": "both",
+      "generated": false,
+      "lock": "fingerprint",
+      "receipt": true,
+      "reviewed": false,
+      "status": "other",
+      "unreviewed": true,
+      "verified": 3
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 14,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "partial",
+      "claimed": 1,
+      "commit": "short",
+      "forms": "extension",
+      "generated": true,
+      "lock": "match",
+      "receipt": true,
+      "reviewed": false,
+      "status": "other",
+      "unreviewed": true,
+      "verified": 6
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 15,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 4,
+      "commit": "short",
+      "forms": "both",
+      "generated": false,
+      "lock": "identity",
+      "receipt": false,
+      "reviewed": false,
+      "status": "same",
+      "unreviewed": false,
+      "verified": 1
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 16,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 5,
+      "commit": "full",
+      "forms": "both",
+      "generated": false,
+      "lock": "fingerprint",
+      "receipt": true,
+      "reviewed": true,
+      "status": "other",
+      "unreviewed": true,
+      "verified": 5
+     },
+     "label": "refuse_fingerprint",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_fingerprint",
+      "refused": 17,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 0,
+      "commit": "short",
+      "forms": "extension",
+      "generated": false,
+      "lock": "fingerprint",
+      "receipt": false,
+      "reviewed": false,
+      "status": "other",
+      "unreviewed": false,
+      "verified": 5
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 18,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 3,
+      "commit": "full",
+      "forms": "extension",
+      "generated": false,
+      "lock": "match",
+      "receipt": false,
+      "reviewed": true,
+      "status": "same",
+      "unreviewed": false,
+      "verified": 3
+     },
+     "label": "admit_extension",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "admit_extension",
+      "refused": 18,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "partial",
+      "claimed": 1,
+      "commit": "full",
+      "forms": "both",
+      "generated": false,
+      "lock": "match",
+      "receipt": false,
+      "reviewed": true,
+      "status": "other",
+      "unreviewed": false,
+      "verified": 0
+     },
+     "label": "refuse_bundle",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_bundle",
+      "refused": 19,
+      "violated": false
+     }
+    }
+   ]
+  },
+  {
+   "init": {
+    "admitted": 0,
+    "honestGenerated": false,
+    "label": "init",
+    "refused": 0,
+    "violated": false
+   },
+   "steps": [
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 4,
+      "commit": "full",
+      "forms": "standalone",
+      "generated": true,
+      "lock": "fingerprint",
+      "receipt": true,
+      "reviewed": false,
+      "status": "other",
+      "unreviewed": false,
+      "verified": 0
+     },
+     "label": "refuse_fingerprint",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_fingerprint",
+      "refused": 1,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 0,
+      "commit": "full",
+      "forms": "extension",
+      "generated": false,
+      "lock": "fingerprint",
+      "receipt": false,
+      "reviewed": false,
+      "status": "other",
+      "unreviewed": false,
+      "verified": 2
+     },
+     "label": "refuse_fingerprint",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_fingerprint",
+      "refused": 2,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 4,
+      "commit": "full",
+      "forms": "extension",
+      "generated": true,
+      "lock": "identity",
+      "receipt": true,
+      "reviewed": false,
+      "status": "other",
+      "unreviewed": true,
+      "verified": 6
+     },
+     "label": "refuse_identity",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_identity",
+      "refused": 3,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "partial",
+      "claimed": 1,
+      "commit": "short",
+      "forms": "both",
+      "generated": true,
+      "lock": "identity",
+      "receipt": true,
+      "reviewed": true,
+      "status": "other",
+      "unreviewed": true,
+      "verified": 6
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 4,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 4,
+      "commit": "full",
+      "forms": "both",
+      "generated": true,
+      "lock": "identity",
+      "receipt": true,
+      "reviewed": true,
+      "status": "same",
+      "unreviewed": true,
+      "verified": 0
+     },
+     "label": "refuse_identity",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_identity",
+      "refused": 5,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 6,
+      "commit": "full",
+      "forms": "both",
+      "generated": true,
+      "lock": "fingerprint",
+      "receipt": true,
+      "reviewed": false,
+      "status": "same",
+      "unreviewed": true,
+      "verified": 6
+     },
+     "label": "refuse_fingerprint",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_fingerprint",
+      "refused": 6,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 0,
+      "commit": "short",
+      "forms": "standalone",
+      "generated": false,
+      "lock": "match",
+      "receipt": false,
+      "reviewed": true,
+      "status": "same",
+      "unreviewed": false,
+      "verified": 4
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 7,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 4,
+      "commit": "short",
+      "forms": "both",
+      "generated": false,
+      "lock": "identity",
+      "receipt": false,
+      "reviewed": true,
+      "status": "same",
+      "unreviewed": true,
+      "verified": 2
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 8,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 2,
+      "commit": "short",
+      "forms": "standalone",
+      "generated": true,
+      "lock": "fingerprint",
+      "receipt": false,
+      "reviewed": false,
+      "status": "other",
+      "unreviewed": false,
+      "verified": 5
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 9,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 5,
+      "commit": "full",
+      "forms": "both",
+      "generated": false,
+      "lock": "match",
+      "receipt": false,
+      "reviewed": false,
+      "status": "same",
+      "unreviewed": false,
+      "verified": 6
+     },
+     "label": "admit_modest",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "admit_modest",
+      "refused": 9,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 5,
+      "commit": "full",
+      "forms": "standalone",
+      "generated": true,
+      "lock": "identity",
+      "receipt": true,
+      "reviewed": true,
+      "status": "other",
+      "unreviewed": false,
+      "verified": 6
+     },
+     "label": "refuse_identity",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_identity",
+      "refused": 10,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 5,
+      "commit": "full",
+      "forms": "both",
+      "generated": true,
+      "lock": "match",
+      "receipt": true,
+      "reviewed": false,
+      "status": "other",
+      "unreviewed": true,
+      "verified": 4
+     },
+     "label": "refuse_bundle",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_bundle",
+      "refused": 11,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "partial",
+      "claimed": 1,
+      "commit": "short",
+      "forms": "standalone",
+      "generated": true,
+      "lock": "match",
+      "receipt": true,
+      "reviewed": false,
+      "status": "other",
+      "unreviewed": false,
+      "verified": 3
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 12,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 2,
+      "commit": "full",
+      "forms": "standalone",
+      "generated": false,
+      "lock": "fingerprint",
+      "receipt": true,
+      "reviewed": true,
+      "status": "other",
+      "unreviewed": true,
+      "verified": 4
+     },
+     "label": "refuse_fingerprint",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_fingerprint",
+      "refused": 13,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 3,
+      "commit": "short",
+      "forms": "extension",
+      "generated": false,
+      "lock": "match",
+      "receipt": true,
+      "reviewed": true,
+      "status": "other",
+      "unreviewed": true,
+      "verified": 1
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 14,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "partial",
+      "claimed": 1,
+      "commit": "full",
+      "forms": "extension",
+      "generated": true,
+      "lock": "fingerprint",
+      "receipt": true,
+      "reviewed": true,
+      "status": "other",
+      "unreviewed": true,
+      "verified": 5
+     },
+     "label": "refuse_fingerprint",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_fingerprint",
+      "refused": 15,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 2,
+      "commit": "full",
+      "forms": "extension",
+      "generated": true,
+      "lock": "match",
+      "receipt": true,
+      "reviewed": false,
+      "status": "same",
+      "unreviewed": true,
+      "verified": 5
+     },
+     "label": "admit_unreviewed",
+     "state": {
+      "admitted": 2,
+      "honestGenerated": true,
+      "label": "admit_unreviewed",
+      "refused": 15,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 1,
+      "commit": "short",
+      "forms": "extension",
+      "generated": true,
+      "lock": "identity",
+      "receipt": false,
+      "reviewed": false,
+      "status": "same",
+      "unreviewed": true,
+      "verified": 0
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 2,
+      "honestGenerated": true,
+      "label": "refuse_commit",
+      "refused": 16,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 0,
+      "commit": "short",
+      "forms": "extension",
+      "generated": false,
+      "lock": "match",
+      "receipt": true,
+      "reviewed": true,
+      "status": "other",
+      "unreviewed": true,
+      "verified": 5
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 2,
+      "honestGenerated": true,
+      "label": "refuse_commit",
+      "refused": 17,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 5,
+      "commit": "full",
+      "forms": "extension",
+      "generated": false,
+      "lock": "match",
+      "receipt": true,
+      "reviewed": false,
+      "status": "other",
+      "unreviewed": false,
+      "verified": 2
+     },
+     "label": "refuse_overclaim",
+     "state": {
+      "admitted": 2,
+      "honestGenerated": true,
+      "label": "refuse_overclaim",
+      "refused": 18,
+      "violated": false
+     }
+    }
+   ]
+  },
+  {
+   "init": {
+    "admitted": 0,
+    "honestGenerated": false,
+    "label": "init",
+    "refused": 0,
+    "violated": false
+   },
+   "steps": [
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 2,
+      "commit": "full",
+      "forms": "standalone",
+      "generated": false,
+      "lock": "identity",
+      "receipt": false,
+      "reviewed": false,
+      "status": "same",
+      "unreviewed": false,
+      "verified": 0
+     },
+     "label": "refuse_identity",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_identity",
+      "refused": 1,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 4,
+      "commit": "full",
+      "forms": "both",
+      "generated": false,
+      "lock": "match",
+      "receipt": false,
+      "reviewed": true,
+      "status": "same",
+      "unreviewed": false,
+      "verified": 4
+     },
+     "label": "admit_both",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "admit_both",
+      "refused": 1,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 1,
+      "commit": "short",
+      "forms": "extension",
+      "generated": false,
+      "lock": "fingerprint",
+      "receipt": true,
+      "reviewed": true,
+      "status": "same",
+      "unreviewed": true,
+      "verified": 6
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 2,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 0,
+      "commit": "short",
+      "forms": "standalone",
+      "generated": true,
+      "lock": "match",
+      "receipt": true,
+      "reviewed": false,
+      "status": "same",
+      "unreviewed": true,
+      "verified": 2
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 3,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 4,
+      "commit": "full",
+      "forms": "standalone",
+      "generated": false,
+      "lock": "fingerprint",
+      "receipt": false,
+      "reviewed": false,
+      "status": "same",
+      "unreviewed": true,
+      "verified": 1
+     },
+     "label": "refuse_fingerprint",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_fingerprint",
+      "refused": 4,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 6,
+      "commit": "full",
+      "forms": "both",
+      "generated": true,
+      "lock": "identity",
+      "receipt": false,
+      "reviewed": false,
+      "status": "other",
+      "unreviewed": false,
+      "verified": 2
+     },
+     "label": "refuse_identity",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_identity",
+      "refused": 5,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "partial",
+      "claimed": 0,
+      "commit": "short",
+      "forms": "extension",
+      "generated": false,
+      "lock": "fingerprint",
+      "receipt": true,
+      "reviewed": true,
+      "status": "same",
+      "unreviewed": true,
+      "verified": 4
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 6,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "partial",
+      "claimed": 4,
+      "commit": "short",
+      "forms": "both",
+      "generated": true,
+      "lock": "fingerprint",
+      "receipt": true,
+      "reviewed": true,
+      "status": "same",
+      "unreviewed": true,
+      "verified": 2
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 7,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "partial",
+      "claimed": 1,
+      "commit": "short",
+      "forms": "extension",
+      "generated": true,
+      "lock": "fingerprint",
+      "receipt": true,
+      "reviewed": false,
+      "status": "other",
+      "unreviewed": true,
+      "verified": 0
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 8,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 4,
+      "commit": "short",
+      "forms": "extension",
+      "generated": false,
+      "lock": "identity",
+      "receipt": true,
+      "reviewed": false,
+      "status": "same",
+      "unreviewed": false,
+      "verified": 1
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 9,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 4,
+      "commit": "full",
+      "forms": "standalone",
+      "generated": true,
+      "lock": "fingerprint",
+      "receipt": false,
+      "reviewed": false,
+      "status": "other",
+      "unreviewed": false,
+      "verified": 6
+     },
+     "label": "refuse_fingerprint",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_fingerprint",
+      "refused": 10,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "partial",
+      "claimed": 5,
+      "commit": "full",
+      "forms": "both",
+      "generated": true,
+      "lock": "fingerprint",
+      "receipt": false,
+      "reviewed": false,
+      "status": "other",
+      "unreviewed": true,
+      "verified": 3
+     },
+     "label": "refuse_fingerprint",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_fingerprint",
+      "refused": 11,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "partial",
+      "claimed": 5,
+      "commit": "short",
+      "forms": "both",
+      "generated": false,
+      "lock": "fingerprint",
+      "receipt": true,
+      "reviewed": false,
+      "status": "same",
+      "unreviewed": true,
+      "verified": 4
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 12,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 2,
+      "commit": "full",
+      "forms": "both",
+      "generated": false,
+      "lock": "match",
+      "receipt": true,
+      "reviewed": true,
+      "status": "other",
+      "unreviewed": false,
+      "verified": 0
+     },
+     "label": "refuse_bundle",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_bundle",
+      "refused": 13,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 6,
+      "commit": "full",
+      "forms": "extension",
+      "generated": true,
+      "lock": "match",
+      "receipt": true,
+      "reviewed": false,
+      "status": "other",
+      "unreviewed": true,
+      "verified": 0
+     },
+     "label": "refuse_overclaim",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_overclaim",
+      "refused": 14,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "partial",
+      "claimed": 2,
+      "commit": "short",
+      "forms": "standalone",
+      "generated": true,
+      "lock": "identity",
+      "receipt": true,
+      "reviewed": true,
+      "status": "other",
+      "unreviewed": true,
+      "verified": 1
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 15,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 3,
+      "commit": "short",
+      "forms": "standalone",
+      "generated": true,
+      "lock": "fingerprint",
+      "receipt": false,
+      "reviewed": true,
+      "status": "same",
+      "unreviewed": true,
+      "verified": 6
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 16,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 3,
+      "commit": "short",
+      "forms": "both",
+      "generated": true,
+      "lock": "identity",
+      "receipt": false,
+      "reviewed": false,
+      "status": "same",
+      "unreviewed": true,
+      "verified": 6
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 17,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 1,
+      "commit": "full",
+      "forms": "extension",
+      "generated": false,
+      "lock": "identity",
+      "receipt": false,
+      "reviewed": false,
+      "status": "other",
+      "unreviewed": true,
+      "verified": 4
+     },
+     "label": "refuse_identity",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_identity",
+      "refused": 18,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "partial",
+      "claimed": 1,
+      "commit": "short",
+      "forms": "both",
+      "generated": true,
+      "lock": "match",
+      "receipt": true,
+      "reviewed": false,
+      "status": "other",
+      "unreviewed": true,
+      "verified": 6
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 19,
+      "violated": false
+     }
+    }
+   ]
+  },
+  {
+   "init": {
+    "admitted": 0,
+    "honestGenerated": false,
+    "label": "init",
+    "refused": 0,
+    "violated": false
+   },
+   "steps": [
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 1,
+      "commit": "full",
+      "forms": "standalone",
+      "generated": true,
+      "lock": "fingerprint",
+      "receipt": true,
+      "reviewed": false,
+      "status": "same",
+      "unreviewed": false,
+      "verified": 2
+     },
+     "label": "refuse_fingerprint",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_fingerprint",
+      "refused": 1,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 1,
+      "commit": "full",
+      "forms": "standalone",
+      "generated": true,
+      "lock": "match",
+      "receipt": true,
+      "reviewed": true,
+      "status": "same",
+      "unreviewed": false,
+      "verified": 1
+     },
+     "label": "admit_standalone",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "admit_standalone",
+      "refused": 1,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 4,
+      "commit": "full",
+      "forms": "both",
+      "generated": false,
+      "lock": "fingerprint",
+      "receipt": false,
+      "reviewed": false,
+      "status": "same",
+      "unreviewed": false,
+      "verified": 0
+     },
+     "label": "refuse_fingerprint",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_fingerprint",
+      "refused": 2,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 5,
+      "commit": "full",
+      "forms": "standalone",
+      "generated": false,
+      "lock": "fingerprint",
+      "receipt": true,
+      "reviewed": false,
+      "status": "same",
+      "unreviewed": true,
+      "verified": 4
+     },
+     "label": "refuse_fingerprint",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_fingerprint",
+      "refused": 3,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 4,
+      "commit": "short",
+      "forms": "standalone",
+      "generated": false,
+      "lock": "match",
+      "receipt": false,
+      "reviewed": false,
+      "status": "other",
+      "unreviewed": true,
+      "verified": 3
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 4,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "partial",
+      "claimed": 4,
+      "commit": "full",
+      "forms": "both",
+      "generated": false,
+      "lock": "match",
+      "receipt": true,
+      "reviewed": false,
+      "status": "same",
+      "unreviewed": false,
+      "verified": 3
+     },
+     "label": "refuse_bundle",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_bundle",
+      "refused": 5,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 1,
+      "commit": "full",
+      "forms": "standalone",
+      "generated": true,
+      "lock": "match",
+      "receipt": true,
+      "reviewed": false,
+      "status": "same",
+      "unreviewed": true,
+      "verified": 5
+     },
+     "label": "refuse_bundle",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_bundle",
+      "refused": 6,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "partial",
+      "claimed": 6,
+      "commit": "short",
+      "forms": "both",
+      "generated": true,
+      "lock": "match",
+      "receipt": false,
+      "reviewed": false,
+      "status": "same",
+      "unreviewed": false,
+      "verified": 6
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 7,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 2,
+      "commit": "full",
+      "forms": "both",
+      "generated": true,
+      "lock": "match",
+      "receipt": false,
+      "reviewed": false,
+      "status": "other",
+      "unreviewed": true,
+      "verified": 1
+     },
+     "label": "refuse_overclaim",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_overclaim",
+      "refused": 8,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "partial",
+      "claimed": 0,
+      "commit": "full",
+      "forms": "both",
+      "generated": false,
+      "lock": "fingerprint",
+      "receipt": false,
+      "reviewed": true,
+      "status": "same",
+      "unreviewed": false,
+      "verified": 5
+     },
+     "label": "refuse_fingerprint",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_fingerprint",
+      "refused": 9,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 6,
+      "commit": "short",
+      "forms": "standalone",
+      "generated": false,
+      "lock": "identity",
+      "receipt": true,
+      "reviewed": true,
+      "status": "same",
+      "unreviewed": false,
+      "verified": 3
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 10,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 2,
+      "commit": "short",
+      "forms": "both",
+      "generated": true,
+      "lock": "fingerprint",
+      "receipt": false,
+      "reviewed": false,
+      "status": "same",
+      "unreviewed": false,
+      "verified": 0
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 11,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 1,
+      "commit": "full",
+      "forms": "standalone",
+      "generated": true,
+      "lock": "match",
+      "receipt": false,
+      "reviewed": false,
+      "status": "same",
+      "unreviewed": true,
+      "verified": 0
+     },
+     "label": "refuse_overclaim",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_overclaim",
+      "refused": 12,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 1,
+      "commit": "short",
+      "forms": "extension",
+      "generated": false,
+      "lock": "match",
+      "receipt": true,
+      "reviewed": true,
+      "status": "other",
+      "unreviewed": true,
+      "verified": 3
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 13,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 4,
+      "commit": "full",
+      "forms": "extension",
+      "generated": false,
+      "lock": "match",
+      "receipt": false,
+      "reviewed": false,
+      "status": "same",
+      "unreviewed": false,
+      "verified": 6
+     },
+     "label": "refuse_bundle",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_bundle",
+      "refused": 14,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 6,
+      "commit": "short",
+      "forms": "both",
+      "generated": false,
+      "lock": "match",
+      "receipt": true,
+      "reviewed": true,
+      "status": "other",
+      "unreviewed": false,
+      "verified": 3
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 15,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "partial",
+      "claimed": 4,
+      "commit": "short",
+      "forms": "standalone",
+      "generated": true,
+      "lock": "fingerprint",
+      "receipt": true,
+      "reviewed": false,
+      "status": "same",
+      "unreviewed": false,
+      "verified": 0
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 16,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 1,
+      "commit": "short",
+      "forms": "both",
+      "generated": true,
+      "lock": "fingerprint",
+      "receipt": true,
+      "reviewed": true,
+      "status": "same",
+      "unreviewed": false,
+      "verified": 3
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 17,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 1,
+      "commit": "full",
+      "forms": "standalone",
+      "generated": true,
+      "lock": "identity",
+      "receipt": true,
+      "reviewed": true,
+      "status": "same",
+      "unreviewed": true,
+      "verified": 4
+     },
+     "label": "refuse_identity",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_identity",
+      "refused": 18,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 2,
+      "commit": "short",
+      "forms": "standalone",
+      "generated": false,
+      "lock": "identity",
+      "receipt": true,
+      "reviewed": false,
+      "status": "other",
+      "unreviewed": true,
+      "verified": 0
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 19,
+      "violated": false
+     }
+    }
+   ]
+  },
+  {
+   "init": {
+    "admitted": 0,
+    "honestGenerated": false,
+    "label": "init",
+    "refused": 0,
+    "violated": false
+   },
+   "steps": [
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 0,
+      "commit": "short",
+      "forms": "extension",
+      "generated": true,
+      "lock": "match",
+      "receipt": true,
+      "reviewed": false,
+      "status": "other",
+      "unreviewed": false,
+      "verified": 0
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 1,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "partial",
+      "claimed": 5,
+      "commit": "short",
+      "forms": "standalone",
+      "generated": true,
+      "lock": "fingerprint",
+      "receipt": true,
+      "reviewed": true,
+      "status": "other",
+      "unreviewed": true,
+      "verified": 1
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 2,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 3,
+      "commit": "full",
+      "forms": "standalone",
+      "generated": false,
+      "lock": "fingerprint",
+      "receipt": false,
+      "reviewed": true,
+      "status": "same",
+      "unreviewed": true,
+      "verified": 0
+     },
+     "label": "refuse_fingerprint",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_fingerprint",
+      "refused": 3,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "partial",
+      "claimed": 3,
+      "commit": "short",
+      "forms": "extension",
+      "generated": true,
+      "lock": "match",
+      "receipt": true,
+      "reviewed": true,
+      "status": "same",
+      "unreviewed": true,
+      "verified": 5
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 4,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "partial",
+      "claimed": 3,
+      "commit": "full",
+      "forms": "standalone",
+      "generated": true,
+      "lock": "fingerprint",
+      "receipt": false,
+      "reviewed": true,
+      "status": "other",
+      "unreviewed": false,
+      "verified": 5
+     },
+     "label": "refuse_fingerprint",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_fingerprint",
+      "refused": 5,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "partial",
+      "claimed": 6,
+      "commit": "short",
+      "forms": "standalone",
+      "generated": false,
+      "lock": "fingerprint",
+      "receipt": true,
+      "reviewed": true,
+      "status": "other",
+      "unreviewed": false,
+      "verified": 2
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 6,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 3,
+      "commit": "short",
+      "forms": "standalone",
+      "generated": true,
+      "lock": "match",
+      "receipt": true,
+      "reviewed": false,
+      "status": "same",
+      "unreviewed": false,
+      "verified": 2
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 7,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 5,
+      "commit": "full",
+      "forms": "standalone",
+      "generated": false,
+      "lock": "match",
+      "receipt": true,
+      "reviewed": false,
+      "status": "other",
+      "unreviewed": false,
+      "verified": 2
+     },
+     "label": "refuse_bundle",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_bundle",
+      "refused": 8,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 3,
+      "commit": "full",
+      "forms": "both",
+      "generated": false,
+      "lock": "match",
+      "receipt": true,
+      "reviewed": true,
+      "status": "other",
+      "unreviewed": false,
+      "verified": 4
+     },
+     "label": "refuse_status",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_status",
+      "refused": 9,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 6,
+      "commit": "full",
+      "forms": "standalone",
+      "generated": true,
+      "lock": "match",
+      "receipt": true,
+      "reviewed": true,
+      "status": "same",
+      "unreviewed": false,
+      "verified": 6
+     },
+     "label": "admit_standalone",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "admit_standalone",
+      "refused": 9,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 0,
+      "commit": "full",
+      "forms": "standalone",
+      "generated": false,
+      "lock": "match",
+      "receipt": false,
+      "reviewed": false,
+      "status": "same",
+      "unreviewed": true,
+      "verified": 0
+     },
+     "label": "refuse_label",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_label",
+      "refused": 10,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "partial",
+      "claimed": 5,
+      "commit": "short",
+      "forms": "both",
+      "generated": false,
+      "lock": "match",
+      "receipt": false,
+      "reviewed": true,
+      "status": "other",
+      "unreviewed": true,
+      "verified": 3
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 11,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "partial",
+      "claimed": 1,
+      "commit": "short",
+      "forms": "both",
+      "generated": true,
+      "lock": "match",
+      "receipt": false,
+      "reviewed": false,
+      "status": "same",
+      "unreviewed": true,
+      "verified": 0
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 12,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 6,
+      "commit": "short",
+      "forms": "both",
+      "generated": true,
+      "lock": "match",
+      "receipt": false,
+      "reviewed": true,
+      "status": "other",
+      "unreviewed": false,
+      "verified": 4
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 13,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 1,
+      "commit": "short",
+      "forms": "standalone",
+      "generated": false,
+      "lock": "match",
+      "receipt": true,
+      "reviewed": false,
+      "status": "same",
+      "unreviewed": true,
+      "verified": 4
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 14,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 3,
+      "commit": "full",
+      "forms": "both",
+      "generated": false,
+      "lock": "identity",
+      "receipt": false,
+      "reviewed": false,
+      "status": "other",
+      "unreviewed": false,
+      "verified": 2
+     },
+     "label": "refuse_identity",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_identity",
+      "refused": 15,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "partial",
+      "claimed": 0,
+      "commit": "full",
+      "forms": "standalone",
+      "generated": false,
+      "lock": "identity",
+      "receipt": false,
+      "reviewed": false,
+      "status": "same",
+      "unreviewed": true,
+      "verified": 3
+     },
+     "label": "refuse_identity",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_identity",
+      "refused": 16,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "partial",
+      "claimed": 5,
+      "commit": "full",
+      "forms": "extension",
+      "generated": false,
+      "lock": "match",
+      "receipt": false,
+      "reviewed": true,
+      "status": "same",
+      "unreviewed": false,
+      "verified": 3
+     },
+     "label": "refuse_bundle",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_bundle",
+      "refused": 17,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "partial",
+      "claimed": 6,
+      "commit": "full",
+      "forms": "standalone",
+      "generated": false,
+      "lock": "match",
+      "receipt": false,
+      "reviewed": false,
+      "status": "other",
+      "unreviewed": false,
+      "verified": 3
+     },
+     "label": "refuse_bundle",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_bundle",
+      "refused": 18,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 0,
+      "commit": "full",
+      "forms": "extension",
+      "generated": false,
+      "lock": "match",
+      "receipt": false,
+      "reviewed": false,
+      "status": "same",
+      "unreviewed": true,
+      "verified": 2
+     },
+     "label": "refuse_label",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_label",
+      "refused": 19,
+      "violated": false
+     }
+    }
+   ]
+  },
+  {
+   "init": {
+    "admitted": 0,
+    "honestGenerated": false,
+    "label": "init",
+    "refused": 0,
+    "violated": false
+   },
+   "steps": [
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 1,
+      "commit": "full",
+      "forms": "extension",
+      "generated": false,
+      "lock": "fingerprint",
+      "receipt": true,
+      "reviewed": true,
+      "status": "other",
+      "unreviewed": false,
+      "verified": 0
+     },
+     "label": "refuse_fingerprint",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_fingerprint",
+      "refused": 1,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 3,
+      "commit": "full",
+      "forms": "standalone",
+      "generated": false,
+      "lock": "match",
+      "receipt": false,
+      "reviewed": true,
+      "status": "same",
+      "unreviewed": false,
+      "verified": 4
+     },
+     "label": "admit_modest",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "admit_modest",
+      "refused": 1,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 0,
+      "commit": "full",
+      "forms": "both",
+      "generated": true,
+      "lock": "match",
+      "receipt": true,
+      "reviewed": false,
+      "status": "same",
+      "unreviewed": true,
+      "verified": 0
+     },
+     "label": "admit_unreviewed",
+     "state": {
+      "admitted": 2,
+      "honestGenerated": true,
+      "label": "admit_unreviewed",
+      "refused": 1,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 5,
+      "commit": "full",
+      "forms": "both",
+      "generated": false,
+      "lock": "fingerprint",
+      "receipt": false,
+      "reviewed": true,
+      "status": "same",
+      "unreviewed": false,
+      "verified": 1
+     },
+     "label": "refuse_fingerprint",
+     "state": {
+      "admitted": 2,
+      "honestGenerated": true,
+      "label": "refuse_fingerprint",
+      "refused": 2,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "partial",
+      "claimed": 2,
+      "commit": "full",
+      "forms": "standalone",
+      "generated": false,
+      "lock": "identity",
+      "receipt": false,
+      "reviewed": true,
+      "status": "same",
+      "unreviewed": true,
+      "verified": 4
+     },
+     "label": "refuse_identity",
+     "state": {
+      "admitted": 2,
+      "honestGenerated": true,
+      "label": "refuse_identity",
+      "refused": 3,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 3,
+      "commit": "full",
+      "forms": "extension",
+      "generated": false,
+      "lock": "identity",
+      "receipt": true,
+      "reviewed": true,
+      "status": "same",
+      "unreviewed": false,
+      "verified": 4
+     },
+     "label": "refuse_identity",
+     "state": {
+      "admitted": 2,
+      "honestGenerated": true,
+      "label": "refuse_identity",
+      "refused": 4,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 5,
+      "commit": "full",
+      "forms": "both",
+      "generated": false,
+      "lock": "match",
+      "receipt": true,
+      "reviewed": false,
+      "status": "same",
+      "unreviewed": true,
+      "verified": 4
+     },
+     "label": "refuse_overclaim",
+     "state": {
+      "admitted": 2,
+      "honestGenerated": true,
+      "label": "refuse_overclaim",
+      "refused": 5,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 1,
+      "commit": "short",
+      "forms": "standalone",
+      "generated": true,
+      "lock": "identity",
+      "receipt": true,
+      "reviewed": true,
+      "status": "other",
+      "unreviewed": false,
+      "verified": 0
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 2,
+      "honestGenerated": true,
+      "label": "refuse_commit",
+      "refused": 6,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "partial",
+      "claimed": 0,
+      "commit": "full",
+      "forms": "both",
+      "generated": true,
+      "lock": "match",
+      "receipt": false,
+      "reviewed": true,
+      "status": "other",
+      "unreviewed": true,
+      "verified": 0
+     },
+     "label": "refuse_bundle",
+     "state": {
+      "admitted": 2,
+      "honestGenerated": true,
+      "label": "refuse_bundle",
+      "refused": 7,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "partial",
+      "claimed": 4,
+      "commit": "full",
+      "forms": "standalone",
+      "generated": true,
+      "lock": "fingerprint",
+      "receipt": true,
+      "reviewed": true,
+      "status": "same",
+      "unreviewed": true,
+      "verified": 2
+     },
+     "label": "refuse_fingerprint",
+     "state": {
+      "admitted": 2,
+      "honestGenerated": true,
+      "label": "refuse_fingerprint",
+      "refused": 8,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "partial",
+      "claimed": 0,
+      "commit": "short",
+      "forms": "standalone",
+      "generated": true,
+      "lock": "fingerprint",
+      "receipt": false,
+      "reviewed": false,
+      "status": "other",
+      "unreviewed": true,
+      "verified": 5
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 2,
+      "honestGenerated": true,
+      "label": "refuse_commit",
+      "refused": 9,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 1,
+      "commit": "short",
+      "forms": "extension",
+      "generated": true,
+      "lock": "identity",
+      "receipt": true,
+      "reviewed": true,
+      "status": "same",
+      "unreviewed": true,
+      "verified": 1
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 2,
+      "honestGenerated": true,
+      "label": "refuse_commit",
+      "refused": 10,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "partial",
+      "claimed": 4,
+      "commit": "short",
+      "forms": "both",
+      "generated": true,
+      "lock": "identity",
+      "receipt": true,
+      "reviewed": false,
+      "status": "same",
+      "unreviewed": true,
+      "verified": 1
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 2,
+      "honestGenerated": true,
+      "label": "refuse_commit",
+      "refused": 11,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 6,
+      "commit": "full",
+      "forms": "standalone",
+      "generated": false,
+      "lock": "identity",
+      "receipt": true,
+      "reviewed": false,
+      "status": "same",
+      "unreviewed": true,
+      "verified": 5
+     },
+     "label": "refuse_identity",
+     "state": {
+      "admitted": 2,
+      "honestGenerated": true,
+      "label": "refuse_identity",
+      "refused": 12,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 2,
+      "commit": "short",
+      "forms": "standalone",
+      "generated": false,
+      "lock": "identity",
+      "receipt": false,
+      "reviewed": false,
+      "status": "same",
+      "unreviewed": false,
+      "verified": 2
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 2,
+      "honestGenerated": true,
+      "label": "refuse_commit",
+      "refused": 13,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 0,
+      "commit": "short",
+      "forms": "both",
+      "generated": true,
+      "lock": "fingerprint",
+      "receipt": true,
+      "reviewed": true,
+      "status": "same",
+      "unreviewed": false,
+      "verified": 3
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 2,
+      "honestGenerated": true,
+      "label": "refuse_commit",
+      "refused": 14,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "partial",
+      "claimed": 0,
+      "commit": "short",
+      "forms": "both",
+      "generated": false,
+      "lock": "identity",
+      "receipt": false,
+      "reviewed": true,
+      "status": "same",
+      "unreviewed": false,
+      "verified": 5
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 2,
+      "honestGenerated": true,
+      "label": "refuse_commit",
+      "refused": 15,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 2,
+      "commit": "full",
+      "forms": "standalone",
+      "generated": false,
+      "lock": "fingerprint",
+      "receipt": true,
+      "reviewed": false,
+      "status": "other",
+      "unreviewed": false,
+      "verified": 5
+     },
+     "label": "refuse_fingerprint",
+     "state": {
+      "admitted": 2,
+      "honestGenerated": true,
+      "label": "refuse_fingerprint",
+      "refused": 16,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 5,
+      "commit": "full",
+      "forms": "both",
+      "generated": false,
+      "lock": "match",
+      "receipt": true,
+      "reviewed": false,
+      "status": "same",
+      "unreviewed": true,
+      "verified": 5
+     },
+     "label": "refuse_bundle",
+     "state": {
+      "admitted": 2,
+      "honestGenerated": true,
+      "label": "refuse_bundle",
+      "refused": 17,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 6,
+      "commit": "short",
+      "forms": "standalone",
+      "generated": false,
+      "lock": "fingerprint",
+      "receipt": true,
+      "reviewed": true,
+      "status": "same",
+      "unreviewed": true,
+      "verified": 0
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 2,
+      "honestGenerated": true,
+      "label": "refuse_commit",
+      "refused": 18,
+      "violated": false
+     }
+    }
+   ]
+  },
+  {
+   "init": {
+    "admitted": 0,
+    "honestGenerated": false,
+    "label": "init",
+    "refused": 0,
+    "violated": false
+   },
+   "steps": [
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 1,
+      "commit": "short",
+      "forms": "extension",
+      "generated": true,
+      "lock": "match",
+      "receipt": true,
+      "reviewed": true,
+      "status": "other",
+      "unreviewed": true,
+      "verified": 4
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 1,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 3,
+      "commit": "short",
+      "forms": "both",
+      "generated": true,
+      "lock": "match",
+      "receipt": false,
+      "reviewed": true,
+      "status": "other",
+      "unreviewed": false,
+      "verified": 2
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 2,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "partial",
+      "claimed": 2,
+      "commit": "short",
+      "forms": "both",
+      "generated": true,
+      "lock": "match",
+      "receipt": true,
+      "reviewed": true,
+      "status": "same",
+      "unreviewed": false,
+      "verified": 0
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 3,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 4,
+      "commit": "full",
+      "forms": "both",
+      "generated": false,
+      "lock": "fingerprint",
+      "receipt": true,
+      "reviewed": true,
+      "status": "same",
+      "unreviewed": true,
+      "verified": 0
+     },
+     "label": "refuse_fingerprint",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_fingerprint",
+      "refused": 4,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 2,
+      "commit": "full",
+      "forms": "both",
+      "generated": true,
+      "lock": "fingerprint",
+      "receipt": false,
+      "reviewed": false,
+      "status": "same",
+      "unreviewed": false,
+      "verified": 1
+     },
+     "label": "refuse_fingerprint",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_fingerprint",
+      "refused": 5,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 1,
+      "commit": "full",
+      "forms": "extension",
+      "generated": true,
+      "lock": "fingerprint",
+      "receipt": true,
+      "reviewed": true,
+      "status": "other",
+      "unreviewed": false,
+      "verified": 0
+     },
+     "label": "refuse_fingerprint",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_fingerprint",
+      "refused": 6,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 4,
+      "commit": "short",
+      "forms": "both",
+      "generated": true,
+      "lock": "match",
+      "receipt": false,
+      "reviewed": true,
+      "status": "other",
+      "unreviewed": true,
+      "verified": 1
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 7,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 5,
+      "commit": "full",
+      "forms": "standalone",
+      "generated": false,
+      "lock": "match",
+      "receipt": false,
+      "reviewed": false,
+      "status": "other",
+      "unreviewed": false,
+      "verified": 1
+     },
+     "label": "refuse_bundle",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_bundle",
+      "refused": 8,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "partial",
+      "claimed": 2,
+      "commit": "full",
+      "forms": "standalone",
+      "generated": true,
+      "lock": "identity",
+      "receipt": true,
+      "reviewed": true,
+      "status": "same",
+      "unreviewed": true,
+      "verified": 5
+     },
+     "label": "refuse_identity",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_identity",
+      "refused": 9,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 0,
+      "commit": "full",
+      "forms": "standalone",
+      "generated": true,
+      "lock": "match",
+      "receipt": true,
+      "reviewed": false,
+      "status": "other",
+      "unreviewed": true,
+      "verified": 0
+     },
+     "label": "refuse_bundle",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_bundle",
+      "refused": 10,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "partial",
+      "claimed": 3,
+      "commit": "full",
+      "forms": "extension",
+      "generated": false,
+      "lock": "match",
+      "receipt": false,
+      "reviewed": true,
+      "status": "other",
+      "unreviewed": false,
+      "verified": 6
+     },
+     "label": "refuse_bundle",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_bundle",
+      "refused": 11,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 0,
+      "commit": "full",
+      "forms": "both",
+      "generated": false,
+      "lock": "match",
+      "receipt": true,
+      "reviewed": true,
+      "status": "other",
+      "unreviewed": true,
+      "verified": 1
+     },
+     "label": "refuse_status",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_status",
+      "refused": 12,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 4,
+      "commit": "short",
+      "forms": "standalone",
+      "generated": true,
+      "lock": "match",
+      "receipt": false,
+      "reviewed": false,
+      "status": "other",
+      "unreviewed": true,
+      "verified": 0
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 13,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "partial",
+      "claimed": 6,
+      "commit": "short",
+      "forms": "both",
+      "generated": false,
+      "lock": "identity",
+      "receipt": true,
+      "reviewed": false,
+      "status": "same",
+      "unreviewed": true,
+      "verified": 2
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 14,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 3,
+      "commit": "full",
+      "forms": "extension",
+      "generated": true,
+      "lock": "fingerprint",
+      "receipt": true,
+      "reviewed": true,
+      "status": "other",
+      "unreviewed": false,
+      "verified": 0
+     },
+     "label": "refuse_fingerprint",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_fingerprint",
+      "refused": 15,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 6,
+      "commit": "full",
+      "forms": "both",
+      "generated": false,
+      "lock": "match",
+      "receipt": false,
+      "reviewed": false,
+      "status": "same",
+      "unreviewed": false,
+      "verified": 6
+     },
+     "label": "admit_both",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "admit_both",
+      "refused": 15,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "partial",
+      "claimed": 4,
+      "commit": "full",
+      "forms": "both",
+      "generated": true,
+      "lock": "match",
+      "receipt": false,
+      "reviewed": false,
+      "status": "same",
+      "unreviewed": true,
+      "verified": 6
+     },
+     "label": "refuse_bundle",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_bundle",
+      "refused": 16,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "partial",
+      "claimed": 2,
+      "commit": "short",
+      "forms": "extension",
+      "generated": false,
+      "lock": "fingerprint",
+      "receipt": true,
+      "reviewed": true,
+      "status": "same",
+      "unreviewed": false,
+      "verified": 5
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 17,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 0,
+      "commit": "full",
+      "forms": "both",
+      "generated": true,
+      "lock": "match",
+      "receipt": false,
+      "reviewed": true,
+      "status": "same",
+      "unreviewed": false,
+      "verified": 3
+     },
+     "label": "refuse_receipt",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_receipt",
+      "refused": 18,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 3,
+      "commit": "short",
+      "forms": "both",
+      "generated": false,
+      "lock": "match",
+      "receipt": false,
+      "reviewed": true,
+      "status": "other",
+      "unreviewed": true,
+      "verified": 5
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 19,
+      "violated": false
+     }
+    }
+   ]
+  },
+  {
+   "init": {
+    "admitted": 0,
+    "honestGenerated": false,
+    "label": "init",
+    "refused": 0,
+    "violated": false
+   },
+   "steps": [
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 3,
+      "commit": "full",
+      "forms": "standalone",
+      "generated": false,
+      "lock": "identity",
+      "receipt": true,
+      "reviewed": false,
+      "status": "same",
+      "unreviewed": true,
+      "verified": 3
+     },
+     "label": "refuse_identity",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_identity",
+      "refused": 1,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 3,
+      "commit": "full",
+      "forms": "both",
+      "generated": false,
+      "lock": "match",
+      "receipt": true,
+      "reviewed": false,
+      "status": "other",
+      "unreviewed": false,
+      "verified": 0
+     },
+     "label": "refuse_overclaim",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_overclaim",
+      "refused": 2,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "partial",
+      "claimed": 4,
+      "commit": "full",
+      "forms": "standalone",
+      "generated": false,
+      "lock": "fingerprint",
+      "receipt": true,
+      "reviewed": false,
+      "status": "other",
+      "unreviewed": true,
+      "verified": 2
+     },
+     "label": "refuse_fingerprint",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_fingerprint",
+      "refused": 3,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 2,
+      "commit": "full",
+      "forms": "extension",
+      "generated": false,
+      "lock": "match",
+      "receipt": true,
+      "reviewed": false,
+      "status": "same",
+      "unreviewed": false,
+      "verified": 4
+     },
+     "label": "refuse_receipt",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_receipt",
+      "refused": 4,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 6,
+      "commit": "full",
+      "forms": "standalone",
+      "generated": false,
+      "lock": "identity",
+      "receipt": false,
+      "reviewed": false,
+      "status": "same",
+      "unreviewed": true,
+      "verified": 2
+     },
+     "label": "refuse_identity",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_identity",
+      "refused": 5,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 5,
+      "commit": "full",
+      "forms": "both",
+      "generated": false,
+      "lock": "identity",
+      "receipt": false,
+      "reviewed": false,
+      "status": "other",
+      "unreviewed": false,
+      "verified": 2
+     },
+     "label": "refuse_identity",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_identity",
+      "refused": 6,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 5,
+      "commit": "short",
+      "forms": "both",
+      "generated": true,
+      "lock": "match",
+      "receipt": true,
+      "reviewed": false,
+      "status": "same",
+      "unreviewed": false,
+      "verified": 2
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 7,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 0,
+      "commit": "full",
+      "forms": "standalone",
+      "generated": true,
+      "lock": "match",
+      "receipt": true,
+      "reviewed": false,
+      "status": "other",
+      "unreviewed": false,
+      "verified": 2
+     },
+     "label": "refuse_status",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_status",
+      "refused": 8,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 1,
+      "commit": "full",
+      "forms": "standalone",
+      "generated": true,
+      "lock": "fingerprint",
+      "receipt": true,
+      "reviewed": false,
+      "status": "other",
+      "unreviewed": true,
+      "verified": 3
+     },
+     "label": "refuse_fingerprint",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_fingerprint",
+      "refused": 9,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 1,
+      "commit": "full",
+      "forms": "extension",
+      "generated": false,
+      "lock": "identity",
+      "receipt": false,
+      "reviewed": true,
+      "status": "same",
+      "unreviewed": false,
+      "verified": 3
+     },
+     "label": "refuse_identity",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_identity",
+      "refused": 10,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 0,
+      "commit": "full",
+      "forms": "extension",
+      "generated": false,
+      "lock": "match",
+      "receipt": true,
+      "reviewed": true,
+      "status": "other",
+      "unreviewed": false,
+      "verified": 6
+     },
+     "label": "refuse_status",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_status",
+      "refused": 11,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 1,
+      "commit": "full",
+      "forms": "standalone",
+      "generated": true,
+      "lock": "match",
+      "receipt": true,
+      "reviewed": false,
+      "status": "same",
+      "unreviewed": true,
+      "verified": 2
+     },
+     "label": "admit_unreviewed",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": true,
+      "label": "admit_unreviewed",
+      "refused": 11,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 3,
+      "commit": "short",
+      "forms": "extension",
+      "generated": true,
+      "lock": "identity",
+      "receipt": true,
+      "reviewed": false,
+      "status": "same",
+      "unreviewed": false,
+      "verified": 5
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": true,
+      "label": "refuse_commit",
+      "refused": 12,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "partial",
+      "claimed": 4,
+      "commit": "short",
+      "forms": "extension",
+      "generated": false,
+      "lock": "fingerprint",
+      "receipt": true,
+      "reviewed": true,
+      "status": "same",
+      "unreviewed": false,
+      "verified": 4
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": true,
+      "label": "refuse_commit",
+      "refused": 13,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "partial",
+      "claimed": 0,
+      "commit": "short",
+      "forms": "both",
+      "generated": true,
+      "lock": "match",
+      "receipt": true,
+      "reviewed": true,
+      "status": "same",
+      "unreviewed": true,
+      "verified": 4
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": true,
+      "label": "refuse_commit",
+      "refused": 14,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 2,
+      "commit": "short",
+      "forms": "both",
+      "generated": true,
+      "lock": "identity",
+      "receipt": false,
+      "reviewed": false,
+      "status": "other",
+      "unreviewed": false,
+      "verified": 4
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": true,
+      "label": "refuse_commit",
+      "refused": 15,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 1,
+      "commit": "full",
+      "forms": "both",
+      "generated": false,
+      "lock": "match",
+      "receipt": true,
+      "reviewed": true,
+      "status": "other",
+      "unreviewed": true,
+      "verified": 5
+     },
+     "label": "refuse_bundle",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": true,
+      "label": "refuse_bundle",
+      "refused": 16,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 1,
+      "commit": "short",
+      "forms": "standalone",
+      "generated": false,
+      "lock": "match",
+      "receipt": true,
+      "reviewed": true,
+      "status": "other",
+      "unreviewed": true,
+      "verified": 0
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": true,
+      "label": "refuse_commit",
+      "refused": 17,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 6,
+      "commit": "short",
+      "forms": "extension",
+      "generated": true,
+      "lock": "match",
+      "receipt": false,
+      "reviewed": true,
+      "status": "other",
+      "unreviewed": false,
+      "verified": 0
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": true,
+      "label": "refuse_commit",
+      "refused": 18,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "partial",
+      "claimed": 0,
+      "commit": "short",
+      "forms": "standalone",
+      "generated": true,
+      "lock": "identity",
+      "receipt": false,
+      "reviewed": false,
+      "status": "same",
+      "unreviewed": true,
+      "verified": 1
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": true,
+      "label": "refuse_commit",
+      "refused": 19,
+      "violated": false
+     }
+    }
+   ]
+  },
+  {
+   "init": {
+    "admitted": 0,
+    "honestGenerated": false,
+    "label": "init",
+    "refused": 0,
+    "violated": false
+   },
+   "steps": [
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 2,
+      "commit": "full",
+      "forms": "both",
+      "generated": true,
+      "lock": "match",
+      "receipt": true,
+      "reviewed": true,
+      "status": "other",
+      "unreviewed": true,
+      "verified": 3
+     },
+     "label": "refuse_status",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_status",
+      "refused": 1,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 3,
+      "commit": "full",
+      "forms": "both",
+      "generated": false,
+      "lock": "identity",
+      "receipt": false,
+      "reviewed": false,
+      "status": "same",
+      "unreviewed": true,
+      "verified": 1
+     },
+     "label": "refuse_identity",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_identity",
+      "refused": 2,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 0,
+      "commit": "short",
+      "forms": "both",
+      "generated": true,
+      "lock": "fingerprint",
+      "receipt": true,
+      "reviewed": true,
+      "status": "same",
+      "unreviewed": true,
+      "verified": 5
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 3,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "partial",
+      "claimed": 1,
+      "commit": "full",
+      "forms": "extension",
+      "generated": true,
+      "lock": "identity",
+      "receipt": false,
+      "reviewed": false,
+      "status": "same",
+      "unreviewed": true,
+      "verified": 2
+     },
+     "label": "refuse_identity",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_identity",
+      "refused": 4,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 0,
+      "commit": "short",
+      "forms": "extension",
+      "generated": false,
+      "lock": "match",
+      "receipt": false,
+      "reviewed": false,
+      "status": "other",
+      "unreviewed": true,
+      "verified": 0
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 5,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 5,
+      "commit": "full",
+      "forms": "both",
+      "generated": true,
+      "lock": "identity",
+      "receipt": false,
+      "reviewed": true,
+      "status": "other",
+      "unreviewed": true,
+      "verified": 4
+     },
+     "label": "refuse_identity",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_identity",
+      "refused": 6,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 0,
+      "commit": "full",
+      "forms": "standalone",
+      "generated": true,
+      "lock": "identity",
+      "receipt": false,
+      "reviewed": false,
+      "status": "other",
+      "unreviewed": true,
+      "verified": 2
+     },
+     "label": "refuse_identity",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_identity",
+      "refused": 7,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "partial",
+      "claimed": 2,
+      "commit": "full",
+      "forms": "standalone",
+      "generated": false,
+      "lock": "match",
+      "receipt": false,
+      "reviewed": false,
+      "status": "same",
+      "unreviewed": false,
+      "verified": 5
+     },
+     "label": "refuse_bundle",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_bundle",
+      "refused": 8,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 2,
+      "commit": "full",
+      "forms": "standalone",
+      "generated": true,
+      "lock": "fingerprint",
+      "receipt": true,
+      "reviewed": true,
+      "status": "other",
+      "unreviewed": false,
+      "verified": 2
+     },
+     "label": "refuse_fingerprint",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_fingerprint",
+      "refused": 9,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 1,
+      "commit": "full",
+      "forms": "standalone",
+      "generated": false,
+      "lock": "identity",
+      "receipt": true,
+      "reviewed": true,
+      "status": "other",
+      "unreviewed": false,
+      "verified": 5
+     },
+     "label": "refuse_identity",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_identity",
+      "refused": 10,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "partial",
+      "claimed": 5,
+      "commit": "full",
+      "forms": "both",
+      "generated": false,
+      "lock": "fingerprint",
+      "receipt": false,
+      "reviewed": false,
+      "status": "other",
+      "unreviewed": false,
+      "verified": 3
+     },
+     "label": "refuse_fingerprint",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_fingerprint",
+      "refused": 11,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 1,
+      "commit": "full",
+      "forms": "both",
+      "generated": true,
+      "lock": "identity",
+      "receipt": true,
+      "reviewed": true,
+      "status": "same",
+      "unreviewed": true,
+      "verified": 6
+     },
+     "label": "refuse_identity",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_identity",
+      "refused": 12,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 0,
+      "commit": "short",
+      "forms": "standalone",
+      "generated": false,
+      "lock": "identity",
+      "receipt": true,
+      "reviewed": true,
+      "status": "other",
+      "unreviewed": false,
+      "verified": 1
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 13,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 2,
+      "commit": "short",
+      "forms": "both",
+      "generated": false,
+      "lock": "identity",
+      "receipt": false,
+      "reviewed": false,
+      "status": "same",
+      "unreviewed": true,
+      "verified": 2
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 14,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "partial",
+      "claimed": 6,
+      "commit": "full",
+      "forms": "extension",
+      "generated": true,
+      "lock": "fingerprint",
+      "receipt": false,
+      "reviewed": false,
+      "status": "same",
+      "unreviewed": false,
+      "verified": 1
+     },
+     "label": "refuse_fingerprint",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_fingerprint",
+      "refused": 15,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 3,
+      "commit": "short",
+      "forms": "both",
+      "generated": false,
+      "lock": "fingerprint",
+      "receipt": true,
+      "reviewed": true,
+      "status": "same",
+      "unreviewed": true,
+      "verified": 0
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 16,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "partial",
+      "claimed": 4,
+      "commit": "full",
+      "forms": "standalone",
+      "generated": true,
+      "lock": "identity",
+      "receipt": true,
+      "reviewed": true,
+      "status": "other",
+      "unreviewed": false,
+      "verified": 5
+     },
+     "label": "refuse_identity",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_identity",
+      "refused": 17,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 4,
+      "commit": "full",
+      "forms": "extension",
+      "generated": true,
+      "lock": "fingerprint",
+      "receipt": true,
+      "reviewed": true,
+      "status": "other",
+      "unreviewed": false,
+      "verified": 0
+     },
+     "label": "refuse_fingerprint",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_fingerprint",
+      "refused": 18,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "partial",
+      "claimed": 4,
+      "commit": "short",
+      "forms": "standalone",
+      "generated": true,
+      "lock": "fingerprint",
+      "receipt": true,
+      "reviewed": false,
+      "status": "other",
+      "unreviewed": false,
+      "verified": 3
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 19,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 5,
+      "commit": "full",
+      "forms": "extension",
+      "generated": false,
+      "lock": "match",
+      "receipt": false,
+      "reviewed": false,
+      "status": "same",
+      "unreviewed": false,
+      "verified": 5
+     },
+     "label": "admit_extension",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "admit_extension",
+      "refused": 19,
+      "violated": false
+     }
+    }
+   ]
+  },
+  {
+   "init": {
+    "admitted": 0,
+    "honestGenerated": false,
+    "label": "init",
+    "refused": 0,
+    "violated": false
+   },
+   "steps": [
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "partial",
+      "claimed": 6,
+      "commit": "full",
+      "forms": "extension",
+      "generated": true,
+      "lock": "match",
+      "receipt": true,
+      "reviewed": false,
+      "status": "other",
+      "unreviewed": true,
+      "verified": 5
+     },
+     "label": "refuse_bundle",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_bundle",
+      "refused": 1,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 2,
+      "commit": "short",
+      "forms": "both",
+      "generated": true,
+      "lock": "match",
+      "receipt": false,
+      "reviewed": true,
+      "status": "other",
+      "unreviewed": true,
+      "verified": 2
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 2,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 0,
+      "commit": "short",
+      "forms": "standalone",
+      "generated": true,
+      "lock": "identity",
+      "receipt": false,
+      "reviewed": false,
+      "status": "other",
+      "unreviewed": false,
+      "verified": 6
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 3,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 2,
+      "commit": "full",
+      "forms": "both",
+      "generated": false,
+      "lock": "identity",
+      "receipt": false,
+      "reviewed": true,
+      "status": "other",
+      "unreviewed": true,
+      "verified": 4
+     },
+     "label": "refuse_identity",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_identity",
+      "refused": 4,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 2,
+      "commit": "full",
+      "forms": "extension",
+      "generated": true,
+      "lock": "match",
+      "receipt": false,
+      "reviewed": false,
+      "status": "other",
+      "unreviewed": true,
+      "verified": 5
+     },
+     "label": "refuse_status",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_status",
+      "refused": 5,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 4,
+      "commit": "short",
+      "forms": "extension",
+      "generated": true,
+      "lock": "identity",
+      "receipt": true,
+      "reviewed": false,
+      "status": "same",
+      "unreviewed": false,
+      "verified": 3
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 6,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 2,
+      "commit": "full",
+      "forms": "both",
+      "generated": true,
+      "lock": "match",
+      "receipt": true,
+      "reviewed": true,
+      "status": "same",
+      "unreviewed": true,
+      "verified": 5
+     },
+     "label": "refuse_label",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_label",
+      "refused": 7,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 1,
+      "commit": "short",
+      "forms": "standalone",
+      "generated": true,
+      "lock": "match",
+      "receipt": true,
+      "reviewed": false,
+      "status": "other",
+      "unreviewed": false,
+      "verified": 1
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 8,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "partial",
+      "claimed": 2,
+      "commit": "short",
+      "forms": "both",
+      "generated": true,
+      "lock": "identity",
+      "receipt": true,
+      "reviewed": true,
+      "status": "same",
+      "unreviewed": false,
+      "verified": 5
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 9,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "partial",
+      "claimed": 0,
+      "commit": "short",
+      "forms": "both",
+      "generated": false,
+      "lock": "match",
+      "receipt": true,
+      "reviewed": false,
+      "status": "other",
+      "unreviewed": true,
+      "verified": 5
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 10,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 0,
+      "commit": "full",
+      "forms": "both",
+      "generated": true,
+      "lock": "identity",
+      "receipt": true,
+      "reviewed": false,
+      "status": "same",
+      "unreviewed": true,
+      "verified": 2
+     },
+     "label": "refuse_identity",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_identity",
+      "refused": 11,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "partial",
+      "claimed": 1,
+      "commit": "full",
+      "forms": "extension",
+      "generated": true,
+      "lock": "match",
+      "receipt": false,
+      "reviewed": true,
+      "status": "other",
+      "unreviewed": false,
+      "verified": 0
+     },
+     "label": "refuse_bundle",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_bundle",
+      "refused": 12,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 0,
+      "commit": "full",
+      "forms": "standalone",
+      "generated": true,
+      "lock": "match",
+      "receipt": false,
+      "reviewed": true,
+      "status": "same",
+      "unreviewed": true,
+      "verified": 6
+     },
+     "label": "refuse_receipt",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_receipt",
+      "refused": 13,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 0,
+      "commit": "short",
+      "forms": "both",
+      "generated": true,
+      "lock": "identity",
+      "receipt": true,
+      "reviewed": true,
+      "status": "same",
+      "unreviewed": false,
+      "verified": 5
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 14,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 5,
+      "commit": "full",
+      "forms": "extension",
+      "generated": false,
+      "lock": "fingerprint",
+      "receipt": false,
+      "reviewed": true,
+      "status": "same",
+      "unreviewed": false,
+      "verified": 2
+     },
+     "label": "refuse_fingerprint",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_fingerprint",
+      "refused": 15,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 1,
+      "commit": "full",
+      "forms": "both",
+      "generated": true,
+      "lock": "match",
+      "receipt": true,
+      "reviewed": false,
+      "status": "same",
+      "unreviewed": false,
+      "verified": 5
+     },
+     "label": "refuse_label",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_label",
+      "refused": 16,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 2,
+      "commit": "full",
+      "forms": "standalone",
+      "generated": false,
+      "lock": "match",
+      "receipt": false,
+      "reviewed": true,
+      "status": "same",
+      "unreviewed": true,
+      "verified": 1
+     },
+     "label": "refuse_overclaim",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_overclaim",
+      "refused": 17,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "partial",
+      "claimed": 6,
+      "commit": "short",
+      "forms": "standalone",
+      "generated": false,
+      "lock": "match",
+      "receipt": false,
+      "reviewed": false,
+      "status": "other",
+      "unreviewed": false,
+      "verified": 3
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 18,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 3,
+      "commit": "short",
+      "forms": "both",
+      "generated": true,
+      "lock": "identity",
+      "receipt": true,
+      "reviewed": true,
+      "status": "other",
+      "unreviewed": false,
+      "verified": 1
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 19,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "partial",
+      "claimed": 5,
+      "commit": "short",
+      "forms": "extension",
+      "generated": true,
+      "lock": "match",
+      "receipt": false,
+      "reviewed": false,
+      "status": "other",
+      "unreviewed": true,
+      "verified": 1
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 20,
+      "violated": false
+     }
+    }
+   ]
+  },
+  {
+   "init": {
+    "admitted": 0,
+    "honestGenerated": false,
+    "label": "init",
+    "refused": 0,
+    "violated": false
+   },
+   "steps": [
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 6,
+      "commit": "short",
+      "forms": "both",
+      "generated": true,
+      "lock": "match",
+      "receipt": true,
+      "reviewed": false,
+      "status": "other",
+      "unreviewed": false,
+      "verified": 6
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 1,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 6,
+      "commit": "full",
+      "forms": "both",
+      "generated": false,
+      "lock": "match",
+      "receipt": true,
+      "reviewed": false,
+      "status": "other",
+      "unreviewed": false,
+      "verified": 6
+     },
+     "label": "refuse_status",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_status",
+      "refused": 2,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 6,
+      "commit": "full",
+      "forms": "standalone",
+      "generated": false,
+      "lock": "identity",
+      "receipt": true,
+      "reviewed": true,
+      "status": "same",
+      "unreviewed": false,
+      "verified": 1
+     },
+     "label": "refuse_identity",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_identity",
+      "refused": 3,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 3,
+      "commit": "full",
+      "forms": "both",
+      "generated": false,
+      "lock": "match",
+      "receipt": false,
+      "reviewed": true,
+      "status": "same",
+      "unreviewed": true,
+      "verified": 4
+     },
+     "label": "refuse_label",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_label",
+      "refused": 4,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "partial",
+      "claimed": 3,
+      "commit": "short",
+      "forms": "extension",
+      "generated": true,
+      "lock": "identity",
+      "receipt": true,
+      "reviewed": false,
+      "status": "other",
+      "unreviewed": false,
+      "verified": 2
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 5,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 1,
+      "commit": "short",
+      "forms": "standalone",
+      "generated": true,
+      "lock": "fingerprint",
+      "receipt": true,
+      "reviewed": true,
+      "status": "other",
+      "unreviewed": true,
+      "verified": 3
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 6,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 1,
+      "commit": "full",
+      "forms": "standalone",
+      "generated": true,
+      "lock": "match",
+      "receipt": false,
+      "reviewed": false,
+      "status": "same",
+      "unreviewed": true,
+      "verified": 5
+     },
+     "label": "refuse_receipt",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_receipt",
+      "refused": 7,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "partial",
+      "claimed": 2,
+      "commit": "full",
+      "forms": "extension",
+      "generated": true,
+      "lock": "match",
+      "receipt": false,
+      "reviewed": false,
+      "status": "same",
+      "unreviewed": false,
+      "verified": 1
+     },
+     "label": "refuse_bundle",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_bundle",
+      "refused": 8,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "partial",
+      "claimed": 1,
+      "commit": "short",
+      "forms": "standalone",
+      "generated": false,
+      "lock": "identity",
+      "receipt": true,
+      "reviewed": false,
+      "status": "same",
+      "unreviewed": false,
+      "verified": 2
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 9,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "partial",
+      "claimed": 0,
+      "commit": "full",
+      "forms": "both",
+      "generated": false,
+      "lock": "fingerprint",
+      "receipt": false,
+      "reviewed": false,
+      "status": "other",
+      "unreviewed": true,
+      "verified": 2
+     },
+     "label": "refuse_fingerprint",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_fingerprint",
+      "refused": 10,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "partial",
+      "claimed": 3,
+      "commit": "short",
+      "forms": "extension",
+      "generated": true,
+      "lock": "fingerprint",
+      "receipt": false,
+      "reviewed": false,
+      "status": "other",
+      "unreviewed": false,
+      "verified": 6
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 11,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 2,
+      "commit": "short",
+      "forms": "both",
+      "generated": true,
+      "lock": "fingerprint",
+      "receipt": false,
+      "reviewed": true,
+      "status": "same",
+      "unreviewed": true,
+      "verified": 2
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 12,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "partial",
+      "claimed": 0,
+      "commit": "full",
+      "forms": "extension",
+      "generated": false,
+      "lock": "fingerprint",
+      "receipt": true,
+      "reviewed": false,
+      "status": "same",
+      "unreviewed": false,
+      "verified": 3
+     },
+     "label": "refuse_fingerprint",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_fingerprint",
+      "refused": 13,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 1,
+      "commit": "short",
+      "forms": "extension",
+      "generated": true,
+      "lock": "identity",
+      "receipt": false,
+      "reviewed": true,
+      "status": "same",
+      "unreviewed": true,
+      "verified": 6
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 14,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 6,
+      "commit": "short",
+      "forms": "both",
+      "generated": false,
+      "lock": "fingerprint",
+      "receipt": false,
+      "reviewed": true,
+      "status": "other",
+      "unreviewed": true,
+      "verified": 1
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 15,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 2,
+      "commit": "short",
+      "forms": "extension",
+      "generated": false,
+      "lock": "fingerprint",
+      "receipt": true,
+      "reviewed": false,
+      "status": "other",
+      "unreviewed": true,
+      "verified": 6
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 16,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 2,
+      "commit": "short",
+      "forms": "standalone",
+      "generated": false,
+      "lock": "match",
+      "receipt": true,
+      "reviewed": false,
+      "status": "same",
+      "unreviewed": true,
+      "verified": 1
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 17,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 3,
+      "commit": "full",
+      "forms": "standalone",
+      "generated": true,
+      "lock": "match",
+      "receipt": false,
+      "reviewed": false,
+      "status": "other",
+      "unreviewed": false,
+      "verified": 0
+     },
+     "label": "refuse_overclaim",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_overclaim",
+      "refused": 18,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 1,
+      "commit": "short",
+      "forms": "both",
+      "generated": false,
+      "lock": "fingerprint",
+      "receipt": false,
+      "reviewed": true,
+      "status": "same",
+      "unreviewed": true,
+      "verified": 6
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 19,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 2,
+      "commit": "short",
+      "forms": "standalone",
+      "generated": false,
+      "lock": "fingerprint",
+      "receipt": false,
+      "reviewed": false,
+      "status": "same",
+      "unreviewed": false,
+      "verified": 2
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 20,
+      "violated": false
+     }
+    }
+   ]
+  },
+  {
+   "init": {
+    "admitted": 0,
+    "honestGenerated": false,
+    "label": "init",
+    "refused": 0,
+    "violated": false
+   },
+   "steps": [
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 1,
+      "commit": "full",
+      "forms": "extension",
+      "generated": false,
+      "lock": "identity",
+      "receipt": true,
+      "reviewed": false,
+      "status": "other",
+      "unreviewed": false,
+      "verified": 6
+     },
+     "label": "refuse_identity",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_identity",
+      "refused": 1,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 0,
+      "commit": "full",
+      "forms": "both",
+      "generated": false,
+      "lock": "fingerprint",
+      "receipt": true,
+      "reviewed": false,
+      "status": "other",
+      "unreviewed": false,
+      "verified": 5
+     },
+     "label": "refuse_fingerprint",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_fingerprint",
+      "refused": 2,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 2,
+      "commit": "short",
+      "forms": "extension",
+      "generated": true,
+      "lock": "identity",
+      "receipt": false,
+      "reviewed": true,
+      "status": "other",
+      "unreviewed": true,
+      "verified": 1
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 3,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 2,
+      "commit": "full",
+      "forms": "standalone",
+      "generated": true,
+      "lock": "fingerprint",
+      "receipt": true,
+      "reviewed": true,
+      "status": "other",
+      "unreviewed": false,
+      "verified": 6
+     },
+     "label": "refuse_fingerprint",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_fingerprint",
+      "refused": 4,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "partial",
+      "claimed": 5,
+      "commit": "short",
+      "forms": "extension",
+      "generated": false,
+      "lock": "match",
+      "receipt": false,
+      "reviewed": false,
+      "status": "same",
+      "unreviewed": true,
+      "verified": 6
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 5,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 1,
+      "commit": "short",
+      "forms": "extension",
+      "generated": true,
+      "lock": "match",
+      "receipt": false,
+      "reviewed": true,
+      "status": "same",
+      "unreviewed": false,
+      "verified": 1
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 6,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 0,
+      "commit": "short",
+      "forms": "both",
+      "generated": false,
+      "lock": "identity",
+      "receipt": false,
+      "reviewed": false,
+      "status": "same",
+      "unreviewed": true,
+      "verified": 2
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 7,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 1,
+      "commit": "short",
+      "forms": "extension",
+      "generated": true,
+      "lock": "fingerprint",
+      "receipt": true,
+      "reviewed": true,
+      "status": "other",
+      "unreviewed": true,
+      "verified": 4
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 8,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 5,
+      "commit": "full",
+      "forms": "both",
+      "generated": true,
+      "lock": "match",
+      "receipt": true,
+      "reviewed": false,
+      "status": "same",
+      "unreviewed": true,
+      "verified": 2
+     },
+     "label": "refuse_bundle",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_bundle",
+      "refused": 9,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 0,
+      "commit": "short",
+      "forms": "extension",
+      "generated": false,
+      "lock": "fingerprint",
+      "receipt": true,
+      "reviewed": false,
+      "status": "other",
+      "unreviewed": false,
+      "verified": 1
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 10,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "none",
+      "claimed": 3,
+      "commit": "full",
+      "forms": "both",
+      "generated": false,
+      "lock": "match",
+      "receipt": false,
+      "reviewed": false,
+      "status": "same",
+      "unreviewed": true,
+      "verified": 5
+     },
+     "label": "refuse_bundle",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_bundle",
+      "refused": 11,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "partial",
+      "claimed": 4,
+      "commit": "short",
+      "forms": "standalone",
+      "generated": false,
+      "lock": "identity",
+      "receipt": true,
+      "reviewed": true,
+      "status": "other",
+      "unreviewed": true,
+      "verified": 1
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 0,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 12,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 0,
+      "commit": "full",
+      "forms": "both",
+      "generated": false,
+      "lock": "match",
+      "receipt": false,
+      "reviewed": true,
+      "status": "same",
+      "unreviewed": false,
+      "verified": 0
+     },
+     "label": "admit_both",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "admit_both",
+      "refused": 12,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 4,
+      "commit": "short",
+      "forms": "extension",
+      "generated": true,
+      "lock": "identity",
+      "receipt": true,
+      "reviewed": true,
+      "status": "other",
+      "unreviewed": false,
+      "verified": 3
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 13,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "partial",
+      "claimed": 3,
+      "commit": "full",
+      "forms": "standalone",
+      "generated": false,
+      "lock": "identity",
+      "receipt": true,
+      "reviewed": true,
+      "status": "same",
+      "unreviewed": true,
+      "verified": 0
+     },
+     "label": "refuse_identity",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_identity",
+      "refused": 14,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "partial",
+      "claimed": 3,
+      "commit": "full",
+      "forms": "extension",
+      "generated": true,
+      "lock": "match",
+      "receipt": false,
+      "reviewed": false,
+      "status": "other",
+      "unreviewed": false,
+      "verified": 4
+     },
+     "label": "refuse_bundle",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_bundle",
+      "refused": 15,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "partial",
+      "claimed": 1,
+      "commit": "short",
+      "forms": "standalone",
+      "generated": false,
+      "lock": "identity",
+      "receipt": false,
+      "reviewed": true,
+      "status": "other",
+      "unreviewed": false,
+      "verified": 1
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 16,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "partial",
+      "claimed": 6,
+      "commit": "short",
+      "forms": "extension",
+      "generated": true,
+      "lock": "identity",
+      "receipt": false,
+      "reviewed": false,
+      "status": "other",
+      "unreviewed": false,
+      "verified": 2
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 17,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 2,
+      "commit": "short",
+      "forms": "standalone",
+      "generated": true,
+      "lock": "match",
+      "receipt": false,
+      "reviewed": false,
+      "status": "other",
+      "unreviewed": true,
+      "verified": 6
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 18,
+      "violated": false
+     }
+    },
+    {
+     "action": "submit",
+     "args": {
+      "bundle": "exact",
+      "claimed": 5,
+      "commit": "short",
+      "forms": "both",
+      "generated": false,
+      "lock": "match",
+      "receipt": true,
+      "reviewed": true,
+      "status": "other",
+      "unreviewed": false,
+      "verified": 5
+     },
+     "label": "refuse_commit",
+     "state": {
+      "admitted": 1,
+      "honestGenerated": false,
+      "label": "refuse_commit",
+      "refused": 19,
+      "violated": false
+     }
+    }
+   ]
+  }
+ ]
+}
