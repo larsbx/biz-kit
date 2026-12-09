@@ -13,7 +13,8 @@ defmodule EntitlementCore.Formal.DeliveryReplayTest do
   - deliver(b, i): `Owner.accept/2` on b of the entitlement sold as i;
   - forge(b, r, i): `Owner.accept/2` on b of an entitlement for b and r under
     id i that a rogue key signed under the seller's key id;
-  - install(b, i, r): `Owner.install/3` on b of the package with r's lock;
+  - install(b, i, r): `Owner.install/3` on b of the package with r's lock,
+    from the entitlement `{"acme", i}` (the model has one seller);
   - withdraw(r): `Shop.withdraw/2`;
   - use(b, r): `Owner.admit?/2`;
   - reconcile(b): `EntitlementCore.reconcile/2` of the shop and b.
@@ -118,7 +119,7 @@ defmodule EntitlementCore.Formal.DeliveryReplayTest do
   end
 
   defp act("install", %{"b" => b, "i" => i, "r" => r}, world) do
-    case Owner.install(world.owners[b], i, @locks[r]) do
+    case Owner.install(world.owners[b], {"acme", i}, @locks[r]) do
       {:ok, owner} -> {put_owner(world, b, owner), "install"}
       {:error, :not_held, owner} -> {put_owner(world, b, owner), "install_unheld"}
       {:error, :lock_mismatch, owner} -> {put_owner(world, b, owner), "install_mismatch"}
@@ -129,7 +130,7 @@ defmodule EntitlementCore.Formal.DeliveryReplayTest do
     before = installs(world)
     {shop, was} = Shop.withdraw(world.shop, r)
     world = %{world | shop: shop}
-    holders = Enum.filter(@buyers, &Owner.admit?(world.owners[&1], r))
+    holders = Enum.filter(@buyers, &Owner.admit?(world.owners[&1], {"acme", r}))
 
     label =
       cond do
@@ -145,7 +146,7 @@ defmodule EntitlementCore.Formal.DeliveryReplayTest do
     listed = MapSet.member?(Shop.listed(world.shop), r)
 
     cond do
-      not Owner.admit?(world.owners[b], r) -> {world, "use_missing"}
+      not Owner.admit?(world.owners[b], {"acme", r}) -> {world, "use_missing"}
       listed -> {world, "use"}
       true -> {%{world | kept: MapSet.put(world.kept, b)}, "use_withdrawn"}
     end
@@ -175,9 +176,12 @@ defmodule EntitlementCore.Formal.DeliveryReplayTest do
       "listed" => world.shop |> Shop.listed() |> Enum.sort(),
       "soldTo" => sold.(:holder),
       "soldRel" => sold.(:release),
-      "held" => Map.new(world.owners, fn {b, o} -> {b, o |> Owner.held() |> Enum.sort()} end),
+      "held" =>
+        Map.new(world.owners, fn {b, o} -> {b, o |> Owner.held("acme") |> Enum.sort()} end),
       "installed" =>
-        Map.new(world.owners, fn {b, o} -> {b, o |> Owner.installed() |> Enum.sort()} end),
+        Map.new(world.owners, fn {b, o} ->
+          {b, for({"acme", r} <- Owner.installed(o), do: r) |> Enum.sort()}
+        end),
       "keptAfterWithdraw" => Enum.sort(world.kept),
       "violated" => world.violated
     }

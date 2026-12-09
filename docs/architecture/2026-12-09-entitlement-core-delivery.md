@@ -32,6 +32,11 @@ and keeps B1 (anyone may buy) and O2 (one certificate format).
   records an entitlement only for its holder and only under a pinned key, and
   a second delivery is `:again`. `Owner.install/3` installs a package only
   from a held entitlement whose lock is the package's.
+- **Ids and release names are each seller's own.** A home holds entitlements
+  from many sellers, so it names one by `{seller, id}` and an install by
+  `{seller, release}`: the same id from two sellers is two purchases, and
+  `reconcile/2` compares a shop's sales only with what the home holds from
+  that shop. No global id namespace is assumed.
 - **Nothing removes an install (S4).** `Owner` has no function that removes
   an entitlement or an install; withdrawing a listing changes only what the
   shop sells. Entitlements have no revocation list, unlike licences.

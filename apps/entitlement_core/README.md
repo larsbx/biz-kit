@@ -9,7 +9,7 @@ Entitlement without a shared ledger: a pure kernel for a sale's two sides
 | `EntitlementCore` | `verify/4`: offline verification of an entitlement for a holder and a package lock; `reconcile/2`: the two ledgers compared by entitlement id |
 | `EntitlementCore.Entitlement` | The signed certificate: holder, seller, release, lock, issue date, id; the licence's canonical encoding under its own tag (O2) |
 | `EntitlementCore.Shop` | The seller's side: listed releases and their locks, `sell/5` (records the sale, issues the entitlement), `withdraw/2` |
-| `EntitlementCore.Owner` | The buyer's side: pinned seller keys, `accept/2` (records an entitlement once), `install/3`, `admit?/2`; nothing removes an install |
+| `EntitlementCore.Owner` | The buyer's side: pinned seller keys, `accept/2` (records an entitlement once), `install/3`, `admit?/2`, by `{seller, id}` and `{seller, release}`; nothing removes an install |
 
 A sale is recorded in the seller's shop; the buyer gets an entitlement to
 the exact release and verifies it with no service (S3); what a home

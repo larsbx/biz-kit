@@ -103,7 +103,22 @@ defmodule EntitlementCoreTest do
 
       assert {:ok, :new, owner} = Owner.accept(owner, e)
       assert {:ok, :again, ^owner} = Owner.accept(owner, e)
-      assert Owner.held(owner) == MapSet.new(["e1"])
+      assert Owner.held(owner, "acme") == MapSet.new(["e1"])
+    end
+
+    test "the same id from two sellers is two entitlements", %{shop: shop, seller: seller} do
+      other = Keys.keypair()
+      beta = Shop.new("beta", @locks, "beta-1", Keys.signer(other))
+      owner = Owner.new("b1", %{"acme-1" => seller.public, "beta-1" => other.public})
+      {_, from_acme} = sell!(shop, "e1", "b1", "r1")
+      {_, from_beta} = sell!(beta, "e1", "b1", "r2")
+
+      {:ok, :new, owner} = Owner.accept(owner, from_acme)
+      assert {:ok, :new, owner} = Owner.accept(owner, from_beta)
+      assert {:ok, owner} = Owner.install(owner, {"beta", "e1"}, @locks["r2"])
+      assert Owner.installed(owner) == MapSet.new([{"beta", "r2"}])
+      assert Owner.held(owner, "acme") == MapSet.new(["e1"])
+      assert Owner.held(owner, "beta") == MapSet.new(["e1"])
     end
 
     test "a home refuses another home's entitlement", %{shop: shop, owner: owner} do
@@ -116,11 +131,11 @@ defmodule EntitlementCoreTest do
     test "only from a held entitlement whose lock is the package's", %{shop: shop, owner: owner} do
       {_, e} = sell!(shop, "e1", "b1", "r1")
 
-      assert {:error, :not_held, ^owner} = Owner.install(owner, "e1", @locks["r1"])
+      assert {:error, :not_held, ^owner} = Owner.install(owner, {"acme", "e1"}, @locks["r1"])
       {:ok, :new, owner} = Owner.accept(owner, e)
-      assert {:error, :lock_mismatch, ^owner} = Owner.install(owner, "e1", @locks["r2"])
-      assert {:ok, owner} = Owner.install(owner, "e1", @locks["r1"])
-      assert Owner.installed(owner) == MapSet.new(["r1"])
+      assert {:error, :lock_mismatch, ^owner} = Owner.install(owner, {"acme", "e1"}, @locks["r2"])
+      assert {:ok, owner} = Owner.install(owner, {"acme", "e1"}, @locks["r1"])
+      assert Owner.installed(owner) == MapSet.new([{"acme", "r1"}])
     end
   end
 
@@ -129,11 +144,11 @@ defmodule EntitlementCoreTest do
          %{shop: shop, owner: owner} do
       {shop, e} = sell!(shop, "e1", "b1", "r1")
       {:ok, :new, owner} = Owner.accept(owner, e)
-      {:ok, owner} = Owner.install(owner, "e1", @locks["r1"])
+      {:ok, owner} = Owner.install(owner, {"acme", "e1"}, @locks["r1"])
 
       {_shop, true} = Shop.withdraw(shop, "r1")
-      assert Owner.admit?(owner, "r1")
-      refute Owner.admit?(owner, "r2")
+      assert Owner.admit?(owner, {"acme", "r1"})
+      refute Owner.admit?(owner, {"acme", "r2"})
     end
 
     test "nothing in the owner's API removes an install" do
@@ -154,6 +169,25 @@ defmodule EntitlementCoreTest do
                unreceived: MapSet.new(["e2"]),
                unknown: MapSet.new()
              }
+    end
+
+    test "only against that seller: another seller's entitlements are not unknown",
+         %{shop: shop, seller: seller} do
+      other = Keys.keypair()
+      beta = Shop.new("beta", @locks, "beta-1", Keys.signer(other))
+      owner = Owner.new("b1", %{"acme-1" => seller.public, "beta-1" => other.public})
+      {shop, from_acme} = sell!(shop, "e1", "b1", "r1")
+      {beta, from_beta} = sell!(beta, "e7", "b1", "r2")
+      {:ok, :new, owner} = Owner.accept(owner, from_acme)
+      {:ok, :new, owner} = Owner.accept(owner, from_beta)
+
+      for {s, id} <- [{shop, "e1"}, {beta, "e7"}] do
+        assert EntitlementCore.reconcile(s, owner) == %{
+                 matched: MapSet.new([id]),
+                 unreceived: MapSet.new(),
+                 unknown: MapSet.new()
+               }
+      end
     end
   end
 end

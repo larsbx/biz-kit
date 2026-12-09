@@ -1,9 +1,12 @@
 defmodule EntitlementCore.Owner do
   @moduledoc """
   A buyer's side, as pure transitions: the seller keys it pinned when it
-  bought, the entitlements it holds by id, and the releases it installed.
-  Only `accept/2` adds to what it holds (E2-E4) and only `install/3` to what
-  it installed (E5); no function removes either (E6, S4).
+  bought, the entitlements it holds and the releases it installed. Ids and
+  release names are each seller's own, so a home names an entitlement by
+  `{seller, id}` and an install by `{seller, release}`: the same id or release
+  from two sellers is two things. Only `accept/2` adds to what it holds
+  (E2-E4) and only `install/3` to what it installed (E5); no function removes
+  either (E6, S4).
   """
 
   alias EntitlementCore.Entitlement
@@ -11,11 +14,13 @@ defmodule EntitlementCore.Owner do
   @enforce_keys [:holder, :keys]
   defstruct holder: nil, keys: %{}, held: %{}, installed: MapSet.new()
 
+  @typedoc "A seller and its id or release name."
+  @type ref :: {String.t(), String.t()}
   @type t :: %__MODULE__{
           holder: String.t(),
           keys: %{String.t() => binary()},
-          held: %{String.t() => Entitlement.t()},
-          installed: MapSet.t(String.t())
+          held: %{ref() => Entitlement.t()},
+          installed: MapSet.t(ref())
         }
 
   @spec new(String.t(), %{String.t() => binary()}) :: t()
@@ -31,33 +36,45 @@ defmodule EntitlementCore.Owner do
     lock = if Entitlement.well_formed?(entitlement), do: entitlement.lock
 
     case EntitlementCore.verify(entitlement, owner.holder, lock, owner.keys) do
-      :ok when is_map_key(owner.held, entitlement.id) -> {:ok, :again, owner}
-      :ok -> {:ok, :new, put_in(owner.held[entitlement.id], entitlement)}
-      {:error, reason} -> {:error, reason, owner}
+      :ok when is_map_key(owner.held, {entitlement.seller, entitlement.id}) ->
+        {:ok, :again, owner}
+
+      :ok ->
+        {:ok, :new, put_in(owner.held[{entitlement.seller, entitlement.id}], entitlement)}
+
+      {:error, reason} ->
+        {:error, reason, owner}
     end
   end
 
-  @doc "Installs the package whose lock is `lock` from the held entitlement `id` (E5)."
-  @spec install(t(), String.t(), String.t()) ::
+  @doc "Installs the package whose lock is `lock` from the held entitlement `{seller, id}` (E5)."
+  @spec install(t(), ref(), String.t()) ::
           {:ok, t()} | {:error, :not_held | EntitlementCore.reason(), t()}
-  def install(%__MODULE__{} = owner, id, lock) do
-    with {:ok, entitlement} <- Map.fetch(owner.held, id) |> fetched(),
+  def install(%__MODULE__{} = owner, {_seller, _id} = ref, lock) do
+    with {:ok, entitlement} <- Map.fetch(owner.held, ref) |> fetched(),
          :ok <- EntitlementCore.verify(entitlement, owner.holder, lock, owner.keys) do
-      {:ok, %{owner | installed: MapSet.put(owner.installed, entitlement.release)}}
+      {:ok,
+       %{
+         owner
+         | installed: MapSet.put(owner.installed, {entitlement.seller, entitlement.release})
+       }}
     else
       {:error, reason} -> {:error, reason, owner}
     end
   end
 
-  @spec held(t()) :: MapSet.t(String.t())
-  def held(%__MODULE__{held: held}), do: held |> Map.keys() |> MapSet.new()
+  @doc "The ids this home holds from `seller`."
+  @spec held(t(), String.t()) :: MapSet.t(String.t())
+  def held(%__MODULE__{held: held}, seller),
+    do: for({^seller, id} <- Map.keys(held), into: MapSet.new(), do: id)
 
-  @spec installed(t()) :: MapSet.t(String.t())
+  @spec installed(t()) :: MapSet.t(ref())
   def installed(%__MODULE__{installed: installed}), do: installed
 
-  @doc "Whether `release` runs: exactly when it is installed (E6)."
-  @spec admit?(t(), String.t()) :: boolean()
-  def admit?(%__MODULE__{installed: installed}, release), do: MapSet.member?(installed, release)
+  @doc "Whether `{seller, release}` runs: exactly when it is installed (E6)."
+  @spec admit?(t(), ref()) :: boolean()
+  def admit?(%__MODULE__{installed: installed}, {_seller, _release} = ref),
+    do: MapSet.member?(installed, ref)
 
   defp fetched(:error), do: {:error, :not_held}
   defp fetched(ok), do: ok

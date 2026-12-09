@@ -611,8 +611,8 @@
         {
           "id": "again_is_new",
           "file": "apps/entitlement_core/lib/entitlement_core/owner.ex",
-          "anchor": ":ok when is_map_key(owner.held, entitlement.id) -> {:ok, :again, owner}",
-          "replacement": ":ok when false -> {:ok, :again, owner}",
+          "anchor": ":ok when is_map_key(owner.held, {entitlement.seller, entitlement.id}) ->",
+          "replacement": ":ok when false ->",
           "meaning": "E4: a repeated delivery is recorded as new"
         },
         {

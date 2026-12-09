@@ -32,7 +32,8 @@ defmodule EntitlementCore do
   end
 
   @doc """
-  The seller's sales to `owner`'s holder against what `owner` holds, by id
+  The seller's sales to `owner`'s holder against what `owner` holds from
+  that seller, by id
   (E7): `matched`, `unreceived` (sold, not yet held) and `unknown` (held, not
   sold). With unforgeable signatures `unknown` is always empty.
   """
@@ -45,7 +46,7 @@ defmodule EntitlementCore do
     sold =
       for {id, %{holder: h}} <- Shop.sales(shop), h == owner.holder, into: MapSet.new(), do: id
 
-    held = Owner.held(owner)
+    held = Owner.held(owner, shop.seller)
 
     %{
       matched: MapSet.intersection(sold, held),
