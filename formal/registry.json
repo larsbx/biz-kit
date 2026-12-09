@@ -794,6 +794,54 @@
         "the core records no attribution (the model's state update is a host duty) and authenticates nothing (BizKit.MarketingBridge does)"
       ]
     },
+    "entitlement_core.delivery": {
+      "app": "entitlement_core",
+      "catalog_role": "first_formal_obligation",
+      "catalog_obligation_sha256": "2b201695028f97248d9d133d840b01f02e8d494720ec4ae9724c91b5424dc124",
+      "statement": "EntitlementCore.Owner records an entitlement only for its holder and under a pinned seller key, records each once, installs a release only from a held entitlement whose lock is the package's, and nothing EntitlementCore.Shop does removes an install; what a home holds is always among the shop's sales to it, by entitlement id (S3, S4).",
+      "level": "dual",
+      "model_fit": "abstracted",
+      "quint": {
+        "file": "formal/quint/obligations/entitlement_core_delivery.qnt",
+        "spec": "entitlement_core_delivery_spec",
+        "main": "entitlement_core_delivery",
+        "control": "entitlement_core_delivery_control",
+        "invariant": "obligation",
+        "witnesses": [
+          "obligationWitness"
+        ],
+        "max_steps": 10,
+        "witness_max_steps": 8,
+        "run": {
+          "samples": 10000,
+          "steps": 25
+        }
+      },
+      "lean": {
+        "modules": [
+          "BizKitEntitlementCoreDelivery"
+        ],
+        "model_theorem": {
+          "name": "BizKitEntitlementCoreDelivery.reachable_obligation",
+          "statement": "∀ {s : BizKitEntitlementCoreDelivery.State}, BizKitEntitlementCoreDelivery.Reachable true s → BizKitEntitlementCoreDelivery.Obligation s"
+        },
+        "also": [
+          "BizKitEntitlementCoreDelivery.step_preserves",
+          "BizKitEntitlementCoreDelivery.installed_stays",
+          "BizKitEntitlementCoreDelivery.held_stays"
+        ],
+        "witnesses": {
+          "obligationWitness": "BizKitEntitlementCoreDelivery.Instances.witness_reachable"
+        },
+        "control": "BizKitEntitlementCoreDelivery.Instances.control_violates"
+      },
+      "vacuous_conjuncts": [],
+      "not_established": [
+        "refinement for all histories: the Lean twin proves the obligation for every reachable state of the model; formal/link/lean/EntitlementCoreDeliveryAgreement.lean shows Lean and Quint take the same steps on the committed traces; and apps/entitlement_core/test/entitlement_core/formal/delivery_replay_test.exs drives the real EntitlementCore.Shop and Owner through those traces with nine mutants, one per rule, each failing it (formal/link: entitlement_core.delivery at I6). The link is those traces, not every history",
+        "Ed25519 is assumed unforgeable: the model refuses a forgery outright; the contract tests check that a rogue key, an unpinned key id and each altered field are refused",
+        "the model has one seller, two buyer homes, two releases and three ids; refunds, updates and how a buyer first pins the seller's key are not modelled (ADR open questions)"
+      ]
+    },
     "membership_core.gate": {
       "app": "membership_core",
       "catalog_role": "first_formal_obligation",

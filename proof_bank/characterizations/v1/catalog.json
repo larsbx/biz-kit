@@ -716,6 +716,42 @@
     },
     {
       "schema": "biz-kit.proof-bank.characterization.v1",
+      "id": "entitlement_core",
+      "source_repo": "larsbx/biz-kit",
+      "source_sha": "07ae05ca55befe2b4ff7bbf22db2d5b54c8ff03c",
+      "category": "foundation",
+      "intended_purpose": "Purchase entitlements: the seller's sale and the buyer's signed entitlement, verified offline, with no shared ledger",
+      "intended_features": [
+        "Signed entitlement to an exact release lock",
+        "Offline verification by holder, pinned key and lock",
+        "Idempotent receipt and reconciliation by entitlement id",
+        "Installs kept whatever the seller later does"
+      ],
+      "observed_code_paths": [
+        "apps/entitlement_core/lib/entitlement_core.ex",
+        "apps/entitlement_core/lib/entitlement_core/owner.ex",
+        "apps/entitlement_core/lib/entitlement_core/shop.ex"
+      ],
+      "observed_test_path": "apps/entitlement_core/test/entitlement_core_test.exs",
+      "audit_finding": "Built model-first (entitlement_core.delivery: Quint, Apalache, Lean twin) and test-first, replayed through the model with nine mutants; refunds, updates and key discovery not decided",
+      "first_formal_obligation": "A home records only an entitlement its seller signed for it, records each once, installs only the release whose lock it names, keeps every install whatever the seller does, and holds only ids the seller sold it",
+      "first_formal_layer": "L2",
+      "priority": "P0",
+      "review_status": "needs_owner_review",
+      "test_result": "not_executed",
+      "implementation_conformance": "not_established",
+      "proof_status": "not_proven",
+      "runtime_conformance": "not_established",
+      "registered_at_sha": "adfd1c59ae1adb8dcc9347c90855fa40a382e787",
+      "evidence_git_blobs": {
+        "apps/entitlement_core/lib/entitlement_core.ex": "269b3611cfb19d9a2478ca090dd763bdcf0a3264",
+        "apps/entitlement_core/lib/entitlement_core/owner.ex": "f5b94cbfe1a2d76ebe59592c0329261b013d33f8",
+        "apps/entitlement_core/lib/entitlement_core/shop.ex": "4de0e5130a39eaa9db7e956449e7d6444f4b5eac",
+        "apps/entitlement_core/test/entitlement_core_test.exs": "ab9e6a392abaac6435210a4b043be6b42c77191c"
+      }
+    },
+    {
+      "schema": "biz-kit.proof-bank.characterization.v1",
       "id": "membership_core",
       "source_repo": "larsbx/biz-kit",
       "source_sha": "07ae05ca55befe2b4ff7bbf22db2d5b54c8ff03c",
@@ -805,7 +841,7 @@
       "runtime_conformance": "not_established",
       "evidence_git_blobs": {
         "apps/proof_bank_core/lib/proof_bank_core.ex": "6e61648ee1ea23ae2f938b1af64d6e45725db4aa",
-        "apps/proof_bank_core/lib/proof_bank_core/portfolio.ex": "dc6e0eb18aa9e97a65f11069960716d0d330d3f1",
+        "apps/proof_bank_core/lib/proof_bank_core/portfolio.ex": "c86cfad50aba77b44182c58378b36b5496b6d8d7",
         "apps/proof_bank_core/test/proof_bank_core_test.exs": "ac75b4c1dbba56e74800528fc756462a9f20c3a1"
       }
     },
@@ -1528,6 +1564,19 @@
       "decision": "owner: register and refresh; re-characterize at the next milestone",
       "registered": [
         "membership_core"
+      ],
+      "refreshed_paths": [
+        "apps/proof_bank_core/lib/proof_bank_core/portfolio.ex"
+      ],
+      "renamed": {},
+      "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"
+    },
+    {
+      "at_sha": "adfd1c59ae1adb8dcc9347c90855fa40a382e787",
+      "date": "2026-12-09",
+      "decision": "owner: register and refresh; re-characterize at the next milestone",
+      "registered": [
+        "entitlement_core"
       ],
       "refreshed_paths": [
         "apps/proof_bank_core/lib/proof_bank_core/portfolio.ex"
