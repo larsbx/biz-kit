@@ -39,7 +39,7 @@ Biz-kit is offered as three distinct things, each with one job:
 | --- | --- | --- | --- |
 | **Licence** | once | The right to install, run and modify the purchased Biz-kit release line on the business's own machines, for ever, local-first and peer-to-peer | Network access, other members, the marketplace |
 | **Membership** | recurring | Community access (member directory, peering and relays), professional guidance, and the right to **sell** generated software on the marketplace | The member's local data, commands or installed software |
-| **Marketplace** | per sale, seller's own price | Discovery and sale of member-generated software to other Biz-kit owners | Either party's ledger, the buyer's activation decision |
+| **Marketplace** | per sale, seller's own price | Discovery and sale of member-generated software to **any buyer**: a member, a Biz-kit owner, or a business with no Biz-kit at all | Either party's ledger, the buyer's activation decision |
 
 The licence is the product; membership is the network around it. A business
 that never joins, or stops paying, keeps a working business system.
@@ -71,23 +71,40 @@ written to be inducted (I0) and then modelled as the components arrive.
   central payment processor or listing authority. Payment runs through a
   payment adapter chosen per home (a merchant-of-record provider, direct card
   processing, or a regional rail), and its fees are shown to both parties.
+- **B1 Anyone may buy.** Selling requires membership; buying requires
+  nothing: no membership, no Biz-kit licence and no Biz-kit home. Listings
+  are therefore published both to the federation and as a public web
+  storefront that a buyer with only a browser can use.
 - **S2 Listing is evidence, not activation.** A software listing binds the
   ExtensionV1 manifest, its release lock (full source commit and manifest
   fingerprint), the generation custody receipt where generated, and the
-  declared evidence level (below). Buying never installs or activates: the
-  buyer's own host verifies the lock and makes its own governance decision,
-  and the extension starts hidden in the registry as today.
-- **S3 Entitlement in both ledgers.** A sale is recorded in the seller's home;
-  the buyer's home records a signed entitlement to the exact locked release it
-  bought, verifiable offline against the seller's key. Durable cross-reference
-  ids reconcile the two; no atomic cross-ledger commit is assumed.
-- **S4 Bought software is owned too.** O1 applies to purchased extensions: an
-  installed, entitled release keeps working whatever later happens to the
-  seller, its membership or its listing.
-- **P1 Components are dependencies, not copies.** Generated software declares
-  the Biz-kit components it uses by pinned version; it does not redistribute
-  them. A buyer runs it on its own licensed installation, so the buyer must
-  hold a licence compatible with those pins. The listing states them.
+  declared evidence level (below). Buying never installs or activates. A
+  buyer with a Biz-kit home verifies the lock on its own host and makes its
+  own governance decision, and the extension starts hidden in the registry as
+  today. A buyer without one receives a standalone package that verifies the
+  same lock when it is installed.
+- **S3 Entitlement without a shared ledger.** A sale is recorded in the
+  seller's home. The buyer receives a signed entitlement to the exact locked
+  release it bought, verifiable offline against the seller's key with no
+  Biz-kit service; it is the same certificate format as the licence (O2). A
+  buyer with a Biz-kit home also records it in its own ledger, and durable
+  cross-reference ids reconcile the two. No atomic cross-ledger commit is
+  assumed.
+- **S4 Bought software is owned too.** O1 applies to purchased software: an
+  installed, entitled release keeps working, with or without Biz-kit,
+  whatever later happens to the seller, its membership or its listing.
+- **P1 Two package forms.** Generated software declares the Biz-kit
+  components it uses by pinned version and is sold in one or both forms,
+  stated on the listing:
+  - an **extension**, which depends on the buyer's own licensed Biz-kit
+    installation and redistributes no components; or
+  - a **standalone product**, which bundles exactly the pinned components it
+    needs as a self-contained release. The buyer receives a **runtime
+    licence** for those components, limited to running that product: it is
+    not a Biz-kit licence and does not permit building or generating other
+    software. The seller's membership carries the right to redistribute
+    components this way, and the right survives for every copy already sold
+    (S4) if the membership lapses.
 - **P2 Truthful evidence levels.** Each listing shows the induction stage its
   rules have reached (I0 decision to I6 Lean twin) and its Proof Bank status.
   A listing may not claim a stage that `formal/link/link.py check` would not
@@ -107,6 +124,11 @@ written to be inducted (I0) and then modelled as the components arrive.
 | Shallow analytics | Analytics are projections over the member's signed ledger, each figure traceable to its events |
 | Buyers cannot check what they buy | Every listing carries a source-pinned lock and a stated, checkable evidence level (S2, P2) |
 | Software sellers locked to one platform | Listings federate; any member home can carry them |
+| Sellers limited to the platform's own users | Members sell to any business; standalone products carry their own runtime licence (B1, P1) |
+
+Every standalone product also puts Biz-kit components into a business that
+has never used Biz-kit. Those buyers are the natural audience for a full
+licence, so the marketplace is also how Biz-kit itself is distributed.
 
 And beyond selling: members can combine the marketplace with existing Biz-kit
 capabilities (group buys, barter and commercial setoff, Dispatch fulfilment,
@@ -122,7 +144,9 @@ Each enters through module induction, contract first, and starts inert.
 | `licence_core` | Pure licence certificate format and offline verification (O2) | Contract tests with forged, wrong-key and wrong-line certificates; I2 model of O1 |
 | `membership_core` | Membership state, lapse and grace; the gate predicate for network services (M1, M2) | Model proving M1 for every local command |
 | `entitlement_core` | Signed entitlement to an exact release lock; offline verification; reconciliation ids (S3, S4) | Replay of sale/entitlement sequences across two homes |
-| Software listing profile v1 | `bizkit.marketplace.listing.v1` extended for software: manifest, release lock, component pins, evidence level (S2, P1, P2) | Exact-shape parser with substitution and over-claim negatives |
+| Software listing profile v1 | `bizkit.marketplace.listing.v1` extended for software: manifest, release lock, component pins, package forms, evidence level (S2, P1, P2) | Exact-shape parser with substitution and over-claim negatives |
+| Standalone packaging | Builds a self-contained release from a locked extension and its pinned components, with the runtime licence embedded (P1) | Package installs and verifies its lock and entitlement on a machine with no Biz-kit |
+| Public storefront | Read-only web projection of a home's listings and checkout for buyers without Biz-kit (B1) | Purchase by a browser-only buyer yields a verifiable entitlement |
 | `payment_port` | Adapter port for per-home payment providers (S1) | Pure port and a test adapter; no live provider |
 
 ## Phases
@@ -132,7 +156,7 @@ Each enters through module induction, contract first, and starts inert.
 | C0 | Licence and offline verification in the packaged releases | A release installs, verifies its licence and runs with all networking disabled |
 | C1 | Membership and guidance grants | A lapsed home passes the same local test suite as a member home; an advisor grant is issued, used and revoked |
 | C2 | First-party listings | Biz-kit's own extensions are listed, sold through one payment adapter and installed by a second home from its entitlement |
-| C3 | Member listings | A member sells a generated extension to another member; both ledgers reconcile; the buyer's host refuses a lock mismatch |
+| C3 | Member listings | A member sells a generated extension to another member, and a standalone product to a buyer with no Biz-kit; both entitlements verify offline; the buyer's host refuses a lock mismatch |
 | C4 | Federation | Two independently run homes discover and buy each other's listings without a central service |
 
 ## Consequences
@@ -165,7 +189,9 @@ Each enters through module induction, contract first, and starts inert.
    line should be free under any option.
 2. **Selling fee.** Proposed: no percentage of sales. Alternative: a small
    flat listing fee. Either must be shown to the seller before it lists.
-3. **Buyers.** Proposed: any licence holder may buy; only members may sell.
+3. **Runtime licence terms.** May a standalone buyer modify the product,
+   or receive its source? And may a seller charge separately for support or
+   updates of a standalone product?
 4. **Relation to cooperative membership.** The producer-capital preview models
    an annual membership class. Is the platform membership the same
    instrument, a separate one, or a tier of it?
