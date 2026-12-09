@@ -139,6 +139,7 @@
       "source_files": [
         "apps/commerce_core/README.md",
         "apps/commerce_core/lib/commerce_core/catalog.ex",
+        "apps/commerce_core/lib/commerce_core/catalog_admission.ex",
         "apps/commerce_core/lib/commerce_core/catalog_wire.ex",
         "apps/commerce_core/lib/commerce_core/checkout.ex",
         "apps/commerce_core/lib/commerce_core/merchant_pilot.ex",
@@ -794,6 +795,7 @@
         "apps/restaurant_core/lib/restaurant_core/delivery.ex",
         "apps/restaurant_core/lib/restaurant_core/kitchen.ex",
         "apps/restaurant_core/lib/restaurant_core/menu.ex",
+        "apps/restaurant_core/lib/restaurant_core/welcome.ex",
         "apps/restaurant_core/mix.exs"
       ]
     },

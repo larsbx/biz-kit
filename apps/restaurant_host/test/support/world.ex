@@ -72,6 +72,16 @@ defmodule RestaurantHost.World do
     %{restaurant: r, secret: secret, chapter: chapter, governance: gov}
   end
 
+  @doc "Publish `items` as the restaurant's next signed menu, by its governance key."
+  def publish_menu!(%{chapter: chapter, governance: gov}, items, expected_revision \\ 0) do
+    append!(chapter, gov, "RestaurantMenuPublishedV1", %{
+      "merchant_id" => "shop",
+      "currency" => "USD",
+      "expected_revision" => expected_revision,
+      "items" => items
+    })
+  end
+
   defp key(role) do
     {pubkey, seed} = Crypto.generate_keypair()
     key_id = "k-" <> Base.encode16(binary_part(pubkey, 0, 6), case: :lower)
