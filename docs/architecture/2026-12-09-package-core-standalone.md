@@ -25,7 +25,8 @@ Biz-kit (B1).
   every copy already sold stays installable and runnable after the seller
   lapses.
 - **The runtime licence is its own certificate (O2).** It names the holder,
-  the seller, the product, its lock, every bundled pin with its digest, the
+  the seller, the product, its source commit and lock (the whole
+  source-pinned release, S2), every bundled pin with its digest, the
   scope `"run"`, the issue date and the key id, and is signed under its own
   tag `biz-kit.runtime-licence.v1` with `licence_core`'s canonical encoding,
   so it is never a licence or an entitlement. It has no expiry and names no
@@ -51,7 +52,7 @@ Biz-kit (B1).
 | K2 lock | A package installs only if its manifest's id, version and fingerprint are its release lock (S2) |
 | K3 components | Every bundled component's bytes are its pinned digest, none missing, none extra (P1) |
 | K4 entitlement | The buyer holds the seller's entitlement to this release and lock, verified offline (S3) |
-| K5 licence | The buyer holds a runtime licence a pinned seller key signed, for this holder, product, lock and exactly the bundled pins, scoped to running (P1) |
+| K5 licence | The buyer holds a runtime licence a pinned seller key signed, for this holder, product, source commit, lock and exactly the bundled pins, scoped to running (P1, S2) |
 | K6 scope | An install permits running that product only (P1) |
 | K7 kept | Nothing the seller does, a lapse included, removes an install or stops it running (S4) |
 

@@ -813,9 +813,9 @@
       "runtime_conformance": "not_established",
       "registered_at_sha": "23ca5838e9409b1941f59e31427bf095e6302390",
       "evidence_git_blobs": {
-        "apps/package_core/lib/package_core.ex": "df06b47d8ad073006e0b02fa6dbf89db06eb202d",
-        "apps/package_core/lib/package_core/runtime_licence.ex": "7046f651ebe4d4283b2a952630f8d8a4325ff303",
-        "apps/package_core/test/package_core_test.exs": "4f7f5994709e3ecef73337f66fc542d5dcc77fd0"
+        "apps/package_core/lib/package_core.ex": "75dc2eb21dbb32ee0319bb37b49da984a78c1df7",
+        "apps/package_core/lib/package_core/runtime_licence.ex": "a0aea039c75da8ee1ded437fb7f675f9fd383e93",
+        "apps/package_core/test/package_core_test.exs": "7778393d1f460db87022d8821ad38d3805b29ac4"
       }
     },
     {
@@ -1683,6 +1683,19 @@
       "registered": [],
       "refreshed_paths": [
         "apps/proof_bank_core/lib/proof_bank_core/portfolio.ex"
+      ],
+      "renamed": {},
+      "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"
+    },
+    {
+      "at_sha": "fd1b9955ec9438e24c0ca97a05217900b969ee1d",
+      "date": "2026-12-09",
+      "decision": "owner: register and refresh; re-characterize at the next milestone",
+      "registered": [],
+      "refreshed_paths": [
+        "apps/package_core/lib/package_core.ex",
+        "apps/package_core/lib/package_core/runtime_licence.ex",
+        "apps/package_core/test/package_core_test.exs"
       ],
       "renamed": {},
       "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"

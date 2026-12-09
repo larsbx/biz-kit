@@ -72,6 +72,7 @@ defmodule PackageCore do
         holder: holder,
         seller: seller,
         product: package.release["id"],
+        source_commit: package.release["source_commit"],
         lock: package.release["manifest_sha256"],
         pins: package.pins,
         scope: "run",
@@ -140,7 +141,8 @@ defmodule PackageCore do
   defp entitled?(_, _, _, _), do: false
 
   # K5: the first fault of a runtime licence, or nil when it is this
-  # holder's own licence to run exactly this package.
+  # holder's own licence to run exactly this package: its product at the
+  # source commit and lock the release pins (S2), with exactly its pins.
   defp licence_fault(licence, package, holder, keys) do
     cond do
       not signed_licence?(licence, keys) -> :licence_forged
@@ -163,5 +165,6 @@ defmodule PackageCore do
   defp for_package?(licence, package),
     do:
       licence.product == package.release["id"] and
+        licence.source_commit == package.release["source_commit"] and
         licence.lock == package.release["manifest_sha256"] and licence.pins == package.pins
 end

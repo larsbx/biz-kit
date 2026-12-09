@@ -1,7 +1,7 @@
 defmodule PackageCore.RuntimeLicence do
   @moduledoc """
   The runtime licence of a standalone product (P1): it lets its holder run
-  that one product, whose lock it names, with exactly the bundled components
+  that one product, at the source commit and lock it names, with exactly the bundled components
   it pins; its scope is `"run"`, so it is not a Biz-kit licence and permits
   no building or generating. Signed like a licence (O2) under its own tag,
   so it is never a licence or an entitlement. It has no expiry and names no
@@ -15,6 +15,7 @@ defmodule PackageCore.RuntimeLicence do
     :holder,
     :seller,
     :product,
+    :source_commit,
     :lock,
     :pins,
     :scope,
@@ -29,6 +30,7 @@ defmodule PackageCore.RuntimeLicence do
           holder: String.t(),
           seller: String.t(),
           product: String.t(),
+          source_commit: String.t(),
           lock: String.t(),
           pins: [%{String.t() => String.t()}],
           scope: String.t(),
@@ -46,7 +48,15 @@ defmodule PackageCore.RuntimeLicence do
 
     Canonical.encode(
       @tag,
-      [l.id, l.holder, l.seller, l.product, l.lock, Integer.to_string(length(l.pins))] ++
+      [
+        l.id,
+        l.holder,
+        l.seller,
+        l.product,
+        l.source_commit,
+        l.lock,
+        Integer.to_string(length(l.pins))
+      ] ++
         pins ++ [l.scope, Date.to_iso8601(l.issued_on), l.key_id]
     )
   end
@@ -60,7 +70,7 @@ defmodule PackageCore.RuntimeLicence do
   @spec well_formed?(term()) :: boolean()
   def well_formed?(%__MODULE__{issued_on: %Date{}, pins: pins} = l) when is_list(pins) do
     Enum.all?(
-      [l.id, l.holder, l.seller, l.product, l.lock, l.scope, l.key_id],
+      [l.id, l.holder, l.seller, l.product, l.source_commit, l.lock, l.scope, l.key_id],
       &Canonical.text?/1
     ) and
       Enum.all?(pins, &pin?/1) and is_binary(l.signature)

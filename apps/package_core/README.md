@@ -10,7 +10,7 @@ offline and may only run
 | --- | --- |
 | `PackageCore` | `build/5` (K1: membership active, release is the manifest's lock, exactly the pins), `issue_licence/7`, `install/5` (K2–K5: lock, component digests, entitlement, runtime licence) and `permits?/2` (K6: run that product only) |
 | `PackageCore.Package` | The release, its manifest, the pins with each component's SHA-256, and the component bytes |
-| `PackageCore.RuntimeLicence` | The buyer's signed licence to run one product with exactly its bundled pins; its own tag, no expiry, no membership |
+| `PackageCore.RuntimeLicence` | The buyer's signed licence to run one product at its source commit and lock, with exactly its bundled pins; its own tag, no expiry, no membership |
 | `PackageCore.Installed` | An install; nothing removes it (K7) |
 
 Install reads no network, clock, listing or membership, so a lapsed seller's

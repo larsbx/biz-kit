@@ -171,6 +171,15 @@ defmodule PackageCoreTest do
                install(ctx, %{licence: Keys.licence("l4", "b1", other, "acme-1", ctx.seller)})
     end
 
+    test "binds the source-pinned release: a package at another source commit is refused", ctx do
+      moved = %{
+        ctx.package
+        | release: Map.put(ctx.package.release, "source_commit", String.duplicate("cd", 20))
+      }
+
+      assert {:error, :licence_product} = install(ctx, %{package: moved})
+    end
+
     test "refuses a seller-signed licence whose scope is not running", ctx do
       build =
         PackageCore.RuntimeLicence.sign(%{ctx.licence | scope: "build"}, Keys.signer(ctx.seller))
