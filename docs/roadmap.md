@@ -1,5 +1,53 @@
 # biz-kit roadmap
 
+## Open work — reconciled 2026-12-09
+
+Issue triage against main `73e1451`: each open issue was checked against code
+and merged PRs, not its checkboxes. This section supersedes the dated "Next"
+lists below where they disagree.
+
+Closed in this pass: #101 and #244 (legacy Eatsbot retired by #426); #259,
+#265 and #273 (delivered and green on main); #125 (historical; a residual
+offline-precondition flake in the d-patch harness remains); #131 and #136
+(deferred by #304/#308); #321 (#505 and #511 clear the hex advisories, and
+`full-lock-audit` is blocking with no ignores).
+
+### Unblocked engineering
+
+| Track | Delivered | Next | Size |
+| --- | --- | --- | --- |
+| Schema-driven UI (#460) | U1 inventory #461, coverage gate #469/#478, descriptor pilot #462, generated AgentCore candidates #465 | U3: descriptor bindings so coverage items become `mapped` (0 of 1206 today), then a TaskHost list/detail pilot with one signed command | L |
+| Commerce catalog (#81) | `CommerceCore` catalog and tax, signed `RestaurantMenuPublishedV1` with stale-revision fencing | Product-neutral signed catalog/price event shared by restaurant and procurement; discount precedence | M |
+| Inventory reservations (#82) | `InventoryCore`, signed group-buy stock admission | Reserve restaurant stock atomically with order placement; crash and concurrency test. After #81 | M–L |
+| Commerce–Dispatch (#83) | Restaurant checkout to courier delivery #402, outage/cancel #457 | Hosted two-release acceptance with a signed Dispatch receipt; Dispatch rows on the ledger (overlaps #161) | M |
+| ExtensionV1 host (#225) | Registry #252, release lock #260, upgrade preflight #266, startup pins #358 | E1: ledger-admitted activation, enable/disable, health and rollback. Blocks #239 and ADR #508 | L |
+| Tenant isolation (#233) | T0 inventory and Dispatch fixes #234 | Re-run `tools/tenant_inventory.py` now that Eatsbot is gone; T2 RLS plan | S, then L |
+| Proof Bank (#237 → #238) | Formal layer: #324, #466, #470, module induction | B1 wire contracts (`IdeaV1`, `InterviewV1`, `RequirementSetV1`); map remaining B2 onto `formal/link/link.py` | L / M |
+| Inventory proofs (#248) | Bounded two-location refinement #285 | N locations and multiple holds; crash/persistence faults | L |
+| Platform alignment (#161) | Cursor/replay #159/#160/#162–#170, admin race #234 | Rewrite as an index of the per-cutover issues | S |
+
+### Waiting on owner decisions
+
+| Decision | Issues held |
+| --- | --- |
+| Pilot metro and category, 5–10 merchants, nonbinding terms | #308 → #304, #302 |
+| Legal form of the $250 producer capital, bylaws, tax | #328 |
+| Legal effect and classification of ledger-first clearing | #290 |
+| Approve SchoolOps private-practice interfaces and pin a revision | #300 |
+| Escrow/custody provider; whether group buys stay in scope | #143 → #137 |
+| Domain reviewers sign requirement revisions | #242 |
+| Accept ADR #508 and its open questions; Mojo/MAX scope | #240 (also needs #239, #225) |
+| Required checks and estate onboarding (`ESTATE.toml`) | #245 |
+| Hosted agent backend and credentials | #92 |
+| Lawful basis and jurisdiction rules for consent | #84 |
+| Keep or defer federation now that #308 makes it optional | #115, #153 |
+| Destroy the Fly app, revoke `FLY_API_TOKEN*`, archive `larsbx/eatsbot`, set `ADDER_WS_CD` | #176 |
+
+Hawala: draft hawala-core#62 (private Plaid/Teller sandbox reads) is green on
+main and covers most of hawala-core#63; enrollment placement and sandbox
+credentials are owner decisions. hawala-core#59 (bank provenance and ZK) waits
+on a proof-system and provenance choice.
+
 ## Legacy retirement — reconciled 2026-11-23
 
 This is the current retirement status. Older dated sections below retain
@@ -8,7 +56,7 @@ decisions or establish a production cutover.
 
 | Scope | Delivered source | Next evidence |
 | --- | --- | --- |
-| SpruceGoose retained orchestration | Task host, native sessions, hierarchy, `TaskBlueprintAppliedV1`, signed task rules; archive export, verified preflight and writer fence | Production owner backfill, explained parity, quiesced final history, durable verified copies, outbox disposition, fence and post-fence replay |
+| SpruceGoose retained orchestration | Task host, native sessions, hierarchy, `TaskBlueprintAppliedV1`, signed task rules; archive export, verified preflight and writer fence; read-only task parity report against the ledger (#467) | Production owner backfill, explained parity, quiesced final history, durable verified copies, outbox disposition, fence and post-fence replay |
 | Standalone Mama | Existing source/authority history; an earlier Evergreen-to-Mama migration | New Mama-to-Biz-kit consumer/authority succession and verified-retirement record; the old migration is not this cutover |
 | Legacy Eatsbot in Biz-kit | #426 removes the five legacy apps/release and serves `restaurant_host`; #348/#349/#378 retain selected commerce/delivery paths; #402 delivery fixture merged | Observe actual replacement host revision/health; finish host/CD acceptance |
 | Standalone Eatsbot | eatsbot #41 removes main's Fly deployment files | Cloud app/database disposition if present, credential revocation, restricted retention and read-only repository archival |
