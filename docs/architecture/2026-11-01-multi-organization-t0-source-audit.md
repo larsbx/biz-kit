@@ -30,9 +30,19 @@ Classify its source ownership and trace the actual runtime call path.
 | Administrative mutation | `apps/dispatch/lib/dispatch/accounts/administration.ex` | At baseline, a preloaded actor was checked under the organization lock without refreshing actor/grant status. PR #234 locks actor role, participant, user, organization and role-definition rows after the organization advisory lock, then revalidates before grant/revoke. A two-connection PostgreSQL race test is included but **hosted results remain unverified**. Audit every independent revocation/offboarding path for the same serialization boundary. |
 | Dispatch transport bookkeeping | `apps/dispatch/lib/dispatch/{idempotency/record,outbox/event}.ex` | Plain Ecto schemas with `tenant_id`, outside Ash's tenancy checks. `Idempotency` scopes claim/replay by tenant and role assignment; `purge_expired` is a global maintenance operation. `Outbox.Publisher` globally polls pending rows, publishes topic/payload and marks them published. Trace writers, topic names and SSE subscribers to verify tenant-namespaced notifications and no payload leakage. |
 | Agent operational persistence | `apps/agent_ops_store/lib/agent_ops_store/postgres.ex` | Raw SQL uses effect IDs and carries tenant/chapter/project identifiers. Its module contract explicitly requires an already-authorized trusted host. Verify host admission, DB role privileges, effect ID uniqueness/replay and every read/claim path across tenants; an ID alone is not an authority grant. |
-| Existing Eatsbot commercial model | `apps/eatsbot_core/lib/products/{product,variant,price}.ex`, `carts/cart.ex`, `orders/order.ex` | **Shared-tenant rollout blocker.** Inspected Ash resources do not declare `multitenancy` or a tenant/merchant owner attribute. Product's read policy broadly allows reads; Cart has an `always()` bypass policy. Order identity `[:channel,:idempotency_key]` is not merchant-scoped. These resources belong to Eatsbot's existing isolated product/runtime, not a safe multi-merchant shared writer. |
+| Restaurant (rebuilt; legacy Eatsbot retired) | `apps/restaurant_core/lib/restaurant_core/admission.ex`; `apps/restaurant_host`, `apps/order_core` | The legacy `apps/eatsbot_core` blocker recorded at baseline is gone: #426 removed the Eatsbot apps. The rebuilt restaurant has no Ash resources, Ecto schemas or `Repo.*` calls, so the scanner reports no candidates for it. Its writes are signed ledger events admitted per device grant; event keys carry `merchant_id` (and `tenant_id` on orders), and state is keyed by `{chapter, merchant}`. **Not yet proven:** that every read and projection is home- and merchant-scoped, and negative cross-merchant tests at the host boundary. |
 | Legacy SpruceGoose workflow model | `apps/spruce_goose/lib/spruce_goose/workflows/{project,task}.ex`; `actors/grant.ex` | **Shared-tenant rollout blocker until legacy writer retirement or explicit migration.** Inspected resources have no Ash tenancy block; grants use fleet/project scopes rather than home tenant boundaries. The one-ledger cutover remains incomplete; do not treat an unscoped legacy view as independently isolated shared tenancy. |
 | Provider and transport | `apps/biz_kit_identity/lib/biz_kit/identity/resolver.ex`; federation draft docs | Provider issuer/subject binding is intentionally provider-neutral; do not substitute provider organizations for business authorization. Federation over Iroh/Halaqa remains an independently staged protocol and does not satisfy shared SQL tenancy. NetBird and WorkOS expansion remain deferred. |
+
+## Re-run 2026-12-09
+
+At `main` `fe41b256061773d333d809c42aef4c3057e94bc9` the scanner reports 93 review-queue entries, all in
+`dispatch` (62) and `spruce_goose` (31): 20 attribute-tenanted Ash
+resources, 2 other-tenancy Ash, 32 unscoped Ash (dispatch 17,
+spruce_goose 15), 4 plain Ecto schemas, and 35 source-review files (636
+observations). No other app produces a candidate, including the rebuilt
+restaurant apps, which persist through the signed ledger. As stated above,
+an absent candidate is not evidence of isolation.
 
 ## Next reproducible acceptance obligations
 
@@ -53,8 +63,9 @@ test is not enough.
 **T2 exit** requires PostgreSQL/PostGIS hosted integration and a reviewed
 transaction-local tenant/RLS or equivalent enforced DB policy. Include
 same-home positive controls and foreign-key/upsert/join/aggregate/cache/SSE
-negative controls. For Eatsbot, first decide merchant ownership, scope all
-public reads and writers, and migrate uniqueness/idempotency semantics.
+negative controls. For the rebuilt restaurant, prove merchant-scoped reads
+and projections at the host boundary (the legacy Eatsbot uniqueness and
+idempotency migration no longer applies).
 For SpruceGoose, first prove one authoritative writer and preserve accepted
 ledger history. No automatic production schema cutover is implied.
 
