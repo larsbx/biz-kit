@@ -1,6 +1,90 @@
 {
   "schema": "biz-kit.formal-links.v1",
   "links": {
+    "licence_core.verification": {
+      "app": "licence_core",
+      "stage": "I0",
+      "kind": "quint",
+      "decision": "docs/architecture/2026-12-09-licence-core-verification.md",
+      "contract_tests": [],
+      "model": {
+        "file": "formal/quint/obligations/licence_core_verification.qnt",
+        "main": "licence_core_verification",
+        "invariant": "obligation"
+      },
+      "sequences": {
+        "file": "formal/link/sequences/licence_core_verification.sequences.json",
+        "seed": "1",
+        "samples": 2000,
+        "max_steps": 16,
+        "cover": 3,
+        "labels": [
+          "install_ok",
+          "install_forged",
+          "install_tampered",
+          "install_wrong_holder",
+          "install_wrong_line",
+          "install_revoked",
+          "revoke",
+          "deliver",
+          "deliver_offline",
+          "forged_list",
+          "lapse",
+          "join",
+          "online",
+          "offline",
+          "command",
+          "command_not_installed"
+        ],
+        "actions": {
+          "install": [
+            "h",
+            "k",
+            "l"
+          ],
+          "revoke": [
+            "i"
+          ],
+          "deliver": [
+            "h"
+          ],
+          "forgeList": [
+            "h",
+            "i"
+          ],
+          "lapse": [
+            "h"
+          ],
+          "join": [
+            "h"
+          ],
+          "setOnline": [
+            "b"
+          ],
+          "command": [
+            "h"
+          ]
+        }
+      },
+      "replay": {
+        "test": "apps/licence_core/test/licence_core/formal/verification_replay_test.exs",
+        "browser": false
+      },
+      "mutants": [],
+      "lean": {
+        "module": "BizKitLicenceCoreVerification",
+        "theorem": "BizKitLicenceCoreVerification.reachable_obligation",
+        "witnesses": [
+          "BizKitLicenceCoreVerification.Instances.witness_reachable"
+        ],
+        "controls": [
+          "BizKitLicenceCoreVerification.Instances.control_violates",
+          "BizKitLicenceCoreVerification.Instances.control_kill_switch",
+          "BizKitLicenceCoreVerification.Instances.control_forged_list"
+        ],
+        "agreement": "formal/link/lean/LicenceCoreVerificationAgreement.lean"
+      }
+    },
     "task_host.assistant_effects": {
       "app": "task_host",
       "stage": "I6",

@@ -60,3 +60,8 @@ expect_violation OperationsChat.tla OperationsChatWitness.cfg NeverInline
 expect_violation OperationsChat.tla OperationsChatBugLookup.cfg ChatAttached
 expect_violation OperationsChat.tla OperationsChatBugEarlyReturn.cfg NoOrphanSlot
 expect_temporal_violation OperationsChat.tla OperationsChatUnfair.cfg Returns
+expect_pass LicenceOffline.tla LicenceOffline.cfg
+expect_violation LicenceOffline.tla LicenceOfflineWitness.cfg NeverCutServed
+expect_violation LicenceOffline.tla LicenceOfflineBugKillSwitch.cfg NeverStopped
+expect_violation LicenceOffline.tla LicenceOfflineBugRogue.cfg OnlyVendorLists
+expect_temporal_violation LicenceOffline.tla LicenceOfflineBugPhoneHome.cfg InstallsOffline
