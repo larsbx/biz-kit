@@ -6144,6 +6144,10 @@
    "status": "pending"
   },
   {
+   "app": "listing_core",
+   "status": "pending"
+  },
+  {
    "app": "marketing_core",
    "status": "pending"
   },

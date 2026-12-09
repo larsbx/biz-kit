@@ -842,6 +842,56 @@
         "the model has one seller, two buyer homes, two releases and three ids; refunds, updates and how a buyer first pins the seller's key are not modelled (ADR open questions)"
       ]
     },
+    "listing_core.profile": {
+      "app": "listing_core",
+      "catalog_role": "first_formal_obligation",
+      "catalog_obligation_sha256": "4f5950cbb707417806cf4faadf3e7bd125551ed2a8160792ced24cca624976a5",
+      "statement": "ListingCore.admit/3 admits a software listing exactly when it is truthful: its release names the shipped manifest's id, version and fingerprint at a full commit, its bundle matches its package forms, it claims no more than the verified induction stage and exactly the host's Proof Bank status, it carries the custody receipt exactly when generated, and it is labelled unreviewed exactly when generated and unreviewed (S2, P1, P2).",
+      "level": "dual",
+      "model_fit": "abstracted",
+      "quint": {
+        "file": "formal/quint/obligations/listing_core_profile.qnt",
+        "spec": "listing_core_profile_spec",
+        "main": "listing_core_profile",
+        "control": "listing_core_profile_control",
+        "invariant": "obligation",
+        "witnesses": [
+          "obligationWitness"
+        ],
+        "max_steps": 8,
+        "witness_max_steps": 8,
+        "run": {
+          "samples": 10000,
+          "steps": 25
+        }
+      },
+      "lean": {
+        "modules": [
+          "BizKitListingCoreProfile"
+        ],
+        "model_theorem": {
+          "name": "BizKitListingCoreProfile.reachable_obligation",
+          "statement": "∀ {s : BizKitListingCoreProfile.State}, BizKitListingCoreProfile.Reachable true s → BizKitListingCoreProfile.Obligation s"
+        },
+        "also": [
+          "BizKitListingCoreProfile.admits_iff_truthful",
+          "BizKitListingCoreProfile.step_preserves",
+          "BizKitListingCoreProfile.overclaim_refused",
+          "BizKitListingCoreProfile.substitution_refused",
+          "BizKitListingCoreProfile.unlabelled_refused"
+        ],
+        "witnesses": {
+          "obligationWitness": "BizKitListingCoreProfile.Instances.witness_reachable"
+        },
+        "control": "BizKitListingCoreProfile.Instances.control_violates"
+      },
+      "vacuous_conjuncts": [],
+      "not_established": [
+        "refinement for all histories: the Lean twin proves admission iff truthful for every listing and the obligation for every reachable state; formal/link/lean/ListingCoreProfileAgreement.lean shows Lean and Quint take the same steps on the committed traces; and apps/listing_core/test/listing_core/formal/profile_replay_test.exs drives the real ListingCore.admit/3 through those traces with nine mutants, one per rule and one for the modest mark, each failing it (formal/link: listing_core.profile at I6). The link is those traces, not every listing",
+        "the model abstracts a listing to the outcome of each check; the exact shape, the base listing.v1 snapshot and BizKit.Extension.ReleaseLock's fingerprint are checked by the contract tests, not modelled",
+        "what the host verified (stage, Proof Bank status, custody receipt, review) is trusted as given; how a host learns the verified stage of a release built elsewhere is not decided"
+      ]
+    },
     "membership_core.gate": {
       "app": "membership_core",
       "catalog_role": "first_formal_obligation",

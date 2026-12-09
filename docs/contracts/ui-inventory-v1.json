@@ -702,6 +702,17 @@
       ]
     },
     {
+      "app": "listing_core",
+      "disposition": "domain",
+      "target": "Software listing profile: release lock, package forms and evidence claims checked before publishing",
+      "mapping_status": "pending",
+      "source_files": [
+        "apps/listing_core/README.md",
+        "apps/listing_core/lib/listing_core.ex",
+        "apps/listing_core/mix.exs"
+      ]
+    },
+    {
       "app": "order_core",
       "disposition": "domain",
       "target": "Order placement, ownership and lifecycle",

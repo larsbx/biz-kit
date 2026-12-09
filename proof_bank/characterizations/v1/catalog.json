@@ -752,6 +752,39 @@
     },
     {
       "schema": "biz-kit.proof-bank.characterization.v1",
+      "id": "listing_core",
+      "source_repo": "larsbx/biz-kit",
+      "source_sha": "07ae05ca55befe2b4ff7bbf22db2d5b54c8ff03c",
+      "category": "foundation",
+      "intended_purpose": "Software listing profile v1: a marketplace listing of generated software admitted only when it pins the release it ships and claims no more evidence than the host verified",
+      "intended_features": [
+        "Exact-shape software profile over the listing.v1 snapshot",
+        "Release lock bound to the shipped manifest at a full commit",
+        "Standalone bundle matching the pinned components",
+        "Evidence claims bounded by the verified stage and the host's Proof Bank status",
+        "Generated, unreviewed releases labelled as such"
+      ],
+      "observed_code_paths": [
+        "apps/listing_core/lib/listing_core.ex"
+      ],
+      "observed_test_path": "apps/listing_core/test/listing_core_test.exs",
+      "audit_finding": "Built model-first (listing_core.profile: Quint, Apalache, Lean twin) and test-first, replayed through the model with nine mutants; how a host learns the verified stage of a release built elsewhere is not decided",
+      "first_formal_obligation": "A software listing is admitted exactly when its release lock names the manifest it ships at a full commit, its bundle matches its forms, it claims no more than the verified stage and the host's Proof Bank status, and it is labelled unreviewed exactly when generated and unreviewed",
+      "first_formal_layer": "L2",
+      "priority": "P0",
+      "review_status": "needs_owner_review",
+      "test_result": "not_executed",
+      "implementation_conformance": "not_established",
+      "proof_status": "not_proven",
+      "runtime_conformance": "not_established",
+      "registered_at_sha": "7e926a886cac12de1d9ebb3df66a93c132bb735b",
+      "evidence_git_blobs": {
+        "apps/listing_core/lib/listing_core.ex": "6fa1aa14701a5f3540bbe84bd23e2de98c1e4c1a",
+        "apps/listing_core/test/listing_core_test.exs": "336ba9a1fb6eb532c7beff0127e09bb031782d55"
+      }
+    },
+    {
+      "schema": "biz-kit.proof-bank.characterization.v1",
       "id": "membership_core",
       "source_repo": "larsbx/biz-kit",
       "source_sha": "07ae05ca55befe2b4ff7bbf22db2d5b54c8ff03c",
@@ -841,7 +874,7 @@
       "runtime_conformance": "not_established",
       "evidence_git_blobs": {
         "apps/proof_bank_core/lib/proof_bank_core.ex": "6e61648ee1ea23ae2f938b1af64d6e45725db4aa",
-        "apps/proof_bank_core/lib/proof_bank_core/portfolio.ex": "c86cfad50aba77b44182c58378b36b5496b6d8d7",
+        "apps/proof_bank_core/lib/proof_bank_core/portfolio.ex": "4d23b51af84820b10369a5d2f8ecceaaafecb2a3",
         "apps/proof_bank_core/test/proof_bank_core_test.exs": "ac75b4c1dbba56e74800528fc756462a9f20c3a1"
       }
     },
@@ -1593,6 +1626,17 @@
         "apps/entitlement_core/lib/entitlement_core.ex",
         "apps/entitlement_core/lib/entitlement_core/owner.ex",
         "apps/entitlement_core/test/entitlement_core_test.exs"
+      ],
+      "renamed": {},
+      "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"
+    },
+    {
+      "at_sha": "7e926a886cac12de1d9ebb3df66a93c132bb735b",
+      "date": "2026-12-09",
+      "decision": "owner: register and refresh; re-characterize at the next milestone",
+      "registered": [],
+      "refreshed_paths": [
+        "apps/proof_bank_core/lib/proof_bank_core/portfolio.ex"
       ],
       "renamed": {},
       "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"

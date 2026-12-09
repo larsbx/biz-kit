@@ -56,6 +56,8 @@ defmodule ProofBankCore.Portfolio do
      "Ownership and operator relationships must not grant access beyond current authorized scope."},
     {"licence_core", :foundation, :lean,
      "A home installs only on a certificate a pinned key signed for it and its line, and nothing remote stops an installed home."},
+    {"listing_core", :foundation, :lean,
+     "A software listing is admitted exactly when truthful: its lock names the manifest it ships, and it claims no more evidence than the host verified."},
     {"marketing_core", :capability, :conformance,
      "Marketing attribution and promotions must not circumvent current consent or independently commit money."},
     {"entitlement_core", :foundation, :lean,
@@ -105,6 +107,7 @@ defmodule ProofBankCore.Portfolio do
     "licence_core" => "formal/lean/BizKitLicenceCoreVerification.lean",
     "entitlement_core" => "formal/lean/BizKitEntitlementCoreDelivery.lean",
     "membership_core" => "formal/lean/BizKitMembershipCoreGate.lean",
+    "listing_core" => "formal/lean/BizKitListingCoreProfile.lean",
     "spruce_goose" => "formal/quint/event_cursor.qnt"
   }
 
