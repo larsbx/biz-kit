@@ -51,39 +51,54 @@ defmodule RestaurantHost.WelcomeTest do
         do: {w.rung, Enum.map(w.choices, &{&1.id, minor(&1.price)})}
       )
 
+  defp pick(r, who, id), do: Enum.find(Orders.welcome(r, who).choices, &(&1.id == id))
+  defp forged(id), do: %{id: id, name: id, price: Money.zero(:USD)}
+
   test "a customer picks a gift on each of three visits, then the ladder ends", %{restaurant: r} do
     assert offer(r, "ada") == {{"top_tier", :free}, [{"steak", 0}]}
-    assert {:ok, priced} = Orders.price(r, %{"soda" => 1}, hd(Orders.welcome(r, "ada").choices))
+    steak = pick(r, "ada", "steak")
+    assert {:ok, priced} = Orders.price(r, %{"soda" => 1}, steak)
     assert [%{item_id: "soda"}, %{item_id: "steak", gift: true}] = priced.lines
     # Michigan 6% on the paid soda only.
     assert {minor(priced.subtotal), minor(priced.total)} == {300, 318}
 
-    assert {:ok, o1} = Orders.place(r, %{"soda" => 1}, "Ada", "v1", "ada", "pickup", "steak")
-
+    assert {:ok, o1} = Orders.place(r, %{"soda" => 1}, "Ada", "v1", "ada", "pickup", steak)
     assert %{lines: [_, %{"gift" => true, "unit_minor" => 0}]} = Orders.get(r, o1)
+
+    # A retried checkout returns its order, though its gift is used up.
+    assert {:ok, ^o1} = Orders.place(r, %{"soda" => 1}, "Ada", "v1", "ada", "pickup", steak)
 
     assert offer(r, "ada") == {{"entree", :half}, [{"steak", 1501}, {"pasta", 900}]}
 
-    assert Orders.place(r, %{"soda" => 1}, "Ada", "v2x", "ada", "pickup", "tart") ==
-             {:error, :welcome_gift_not_offered}
+    # A second tab still showing the free steak is not charged the half price.
+    assert Orders.place(r, %{"soda" => 1}, "Ada", "v2x", "ada", "pickup", steak) ==
+             {:error, :welcome_gift_changed}
 
-    assert {:ok, _} = Orders.place(r, %{"soda" => 1}, "Ada", "v2", "ada", "pickup", "pasta")
+    assert Orders.place(r, %{"soda" => 1}, "Ada", "v2y", "ada", "pickup", forged("tart")) ==
+             {:error, :welcome_gift_changed}
+
+    pasta = pick(r, "ada", "pasta")
+    assert {:ok, _} = Orders.place(r, %{"soda" => 1}, "Ada", "v2", "ada", "pickup", pasta)
     assert offer(r, "ada") == {{"dessert", :free}, [{"tart", 0}]}
-    assert {:ok, _} = Orders.place(r, %{"soda" => 1}, "Ada", "v3", "ada")
+    tart = pick(r, "ada", "tart")
+    assert {:ok, o3} = Orders.place(r, %{"soda" => 1}, "Ada", "v3", "ada", "pickup", tart)
     assert offer(r, "ada") == nil
+    assert {:ok, ^o3} = Orders.place(r, %{"soda" => 1}, "Ada", "v3", "ada", "pickup", tart)
 
-    assert Orders.place(r, %{"soda" => 1}, "Ada", "v4", "ada", "pickup", "tart") ==
-             {:error, :welcome_gift_not_offered}
+    assert Orders.place(r, %{"soda" => 1}, "Ada", "v4", "ada", "pickup", tart) ==
+             {:error, :welcome_gift_changed}
   end
 
   test "guests and gift-only baskets get no gift", %{restaurant: r} do
     assert Orders.welcome(r, nil) == nil
     assert Orders.welcome(r, "guest:k") == nil
 
-    assert Orders.place(r, %{"soda" => 1}, "Bo", "g1", nil, "pickup", "steak") ==
-             {:error, :welcome_gift_not_offered}
+    assert Orders.place(r, %{"soda" => 1}, "Bo", "g1", nil, "pickup", forged("steak")) ==
+             {:error, :welcome_gift_changed}
 
-    assert Orders.place(r, %{}, "Ada", "g2", "ada", "pickup", "steak") == {:error, :no_lines}
+    assert Orders.place(r, %{}, "Ada", "g2", "ada", "pickup", pick(r, "ada", "steak")) ==
+             {:error, :no_lines}
+
     assert Orders.welcome(%{r | menu_revision: 0}, "ada") == nil
   end
 

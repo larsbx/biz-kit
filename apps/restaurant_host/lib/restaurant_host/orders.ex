@@ -137,7 +137,8 @@ defmodule RestaurantHost.Orders do
 
   @doc """
   Place a pickup or configured delivery order. `key` identifies this checkout attempt: submitting it
-  again returns the same order rather than a second one.
+  again returns the same order rather than a second one. `gift` is a choice exactly as
+  `welcome/2` offered it; `{:error, :welcome_gift_changed}` if the offer has moved since.
   """
   def place(
         %Restaurant{} = r,
@@ -146,10 +147,11 @@ defmodule RestaurantHost.Orders do
         key,
         principal \\ nil,
         fulfillment \\ "pickup",
-        gift_id \\ nil
+        gift \\ nil
       ) do
-    with :ok <- offered(r, fulfillment, principal),
-         {:ok, gift} <- gift(r, principal, gift_id),
+    with :ok <- placed(r, key),
+         :ok <- offered(r, fulfillment, principal),
+         :ok <- gift(r, principal, gift),
          {:ok, priced} <- price(r, basket, gift) do
       order_id = ULID.generate()
 
@@ -188,20 +190,29 @@ defmodule RestaurantHost.Orders do
         {:error, {:duplicate_checkout, id}} -> {:ok, id}
         error -> error
       end
+    else
+      {:placed, id} -> {:ok, id}
+      error -> error
     end
   end
 
-  defp gift(_, _, nil), do: {:ok, nil}
-
-  defp gift(r, principal, id) do
-    case welcome(r, principal) do
-      %{choices: choices} -> Enum.find(choices, &(&1.id == id)) |> found()
-      nil -> {:error, :welcome_gift_not_offered}
+  # A retried checkout returns its order before anything it was placed
+  # against (the gift it used up) is judged again.
+  defp placed(r, key) do
+    case Admission.checkout_order(Log.gate().restaurant, r.chapter, r.merchant, "web", key) do
+      nil -> :ok
+      id -> {:placed, id}
     end
   end
 
-  defp found(nil), do: {:error, :welcome_gift_not_offered}
-  defp found(choice), do: {:ok, choice}
+  # The gift is placed on exactly the terms the customer was shown; if their
+  # rung moved since, they confirm again.
+  defp gift(_, _, nil), do: :ok
+
+  defp gift(r, principal, choice) do
+    offer = welcome(r, principal)
+    if offer && choice in offer.choices, do: :ok, else: {:error, :welcome_gift_changed}
+  end
 
   defp offered(_, "pickup", _), do: :ok
 

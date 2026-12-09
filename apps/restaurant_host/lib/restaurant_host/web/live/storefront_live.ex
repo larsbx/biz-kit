@@ -75,9 +75,16 @@ defmodule RestaurantHost.Web.StorefrontLive do
     fulfillment = Map.get(params, "fulfillment", "pickup")
 
     with {:ok, principal} <- checkout_principal(reference),
-         gift_id = if(g = socket.assigns.gift, do: g.id),
          {:ok, id} <-
-           Orders.place(r, basket, String.trim(name), key, principal, fulfillment, gift_id) do
+           Orders.place(
+             r,
+             basket,
+             String.trim(name),
+             key,
+             principal,
+             fulfillment,
+             socket.assigns.gift
+           ) do
       if connected?(socket), do: Orders.subscribe()
       {:noreply, assign(socket, order: Orders.get(r, id), error: nil)}
     else
@@ -94,6 +101,16 @@ defmodule RestaurantHost.Web.StorefrontLive do
            welcome: welcome(latest, AuthController.principal(reference)),
            error: "The menu changed. Please review it and add your items again."
          )}
+
+      {:error, :welcome_gift_changed} ->
+        {:noreply,
+         socket
+         |> assign(
+           gift: nil,
+           welcome: welcome(r, AuthController.principal(reference)),
+           error: message(:welcome_gift_changed)
+         )
+         |> reprice()}
 
       {:error, reason} ->
         {:noreply, assign(socket, error: message(reason))}
@@ -152,6 +169,9 @@ defmodule RestaurantHost.Web.StorefrontLive do
 
   defp message(:invalid_fulfillment), do: "Delivery is unavailable. Please choose pickup."
   defp message(:no_lines), do: "Add something to your order first."
+
+  defp message(:welcome_gift_changed),
+    do: "Your welcome gift has changed. Please review it and place your order again."
 
   defp message(reason)
        when reason in [:welcome_gift_not_offered, :welcome_ladder_climbed, :one_welcome_gift],

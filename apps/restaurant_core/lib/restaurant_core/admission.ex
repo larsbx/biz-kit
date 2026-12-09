@@ -142,6 +142,14 @@ defmodule RestaurantCore.Admission do
   def menu(state, chapter, merchant),
     do: get_in(state, [:menus, {chapter, merchant}])
 
+  @doc "The order a checkout with this channel and idempotency key placed, or nil."
+  def checkout_order(state, chapter, merchant, channel, key) do
+    case lookup(@channels, channel) do
+      {:ok, channel} -> get_in(state, [:merchants, {chapter, merchant}, :index, {channel, key}])
+      :error -> nil
+    end
+  end
+
   @doc "The welcome rung `principal` is on at a merchant (`RestaurantCore.Welcome.rung/1`)."
   def welcome(state, chapter, merchant, principal) do
     if Welcome.eligible?(principal) do
