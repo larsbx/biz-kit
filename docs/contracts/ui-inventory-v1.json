@@ -675,6 +675,19 @@
       ]
     },
     {
+      "app": "membership_core",
+      "disposition": "domain",
+      "target": "Platform membership, listing lapse and the network-service gate",
+      "mapping_status": "pending",
+      "source_files": [
+        "apps/membership_core/README.md",
+        "apps/membership_core/lib/membership_core.ex",
+        "apps/membership_core/lib/membership_core/membership.ex",
+        "apps/membership_core/lib/membership_core/seller.ex",
+        "apps/membership_core/mix.exs"
+      ]
+    },
+    {
       "app": "order_core",
       "disposition": "domain",
       "target": "Order placement, ownership and lifecycle",

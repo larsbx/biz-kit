@@ -1,0 +1,5387 @@
+{
+ "generator": "formal/link/link.py",
+ "link": "membership_core.gate",
+ "model": {
+  "file": "formal/quint/obligations/membership_core_gate.qnt",
+  "invariant": "obligation",
+  "main": "membership_core_gate"
+ },
+ "parameters": {
+  "actions": {
+   "buy": [
+    "h",
+    "l"
+   ],
+   "local": [
+    "h"
+   ],
+   "pay": [
+    "h"
+   ],
+   "publish": [
+    "h",
+    "l"
+   ],
+   "service": [
+    "h"
+   ],
+   "sweep": [
+    "h"
+   ],
+   "tick": []
+  },
+  "cover": 3,
+  "labels": [
+   "tick",
+   "pay",
+   "publish",
+   "publish_refused_grace",
+   "publish_refused_lapsed",
+   "buy",
+   "buy_grace",
+   "buy_lapsed",
+   "buy_unlisted",
+   "sweep",
+   "sweep_many",
+   "sweep_kept_active",
+   "sweep_kept_grace",
+   "sweep_none",
+   "local",
+   "local_grace",
+   "local_lapsed",
+   "service",
+   "service_refused_grace",
+   "service_refused_lapsed"
+  ],
+  "max_steps": 20,
+  "samples": 2000,
+  "seed": "1"
+ },
+ "traces": [
+  {
+   "init": {
+    "label": "init",
+    "listing": {
+     "acme": {
+      "l1": "none",
+      "l2": "none"
+     },
+     "beta": {
+      "l1": "none",
+      "l2": "none"
+     }
+    },
+    "now": 0,
+    "ownedAfterLapse": [],
+    "paid": {
+     "acme": 2,
+     "beta": 2
+    },
+    "sold": {
+     "acme": [],
+     "beta": []
+    },
+    "violated": false
+   },
+   "steps": [
+    {
+     "action": "service",
+     "args": {
+      "h": "acme"
+     },
+     "label": "service",
+     "state": {
+      "label": "service",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "none",
+        "l2": "none"
+       }
+      },
+      "now": 0,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "service",
+     "args": {
+      "h": "beta"
+     },
+     "label": "service",
+     "state": {
+      "label": "service",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "none",
+        "l2": "none"
+       }
+      },
+      "now": 0,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "buy",
+     "args": {
+      "h": "beta",
+      "l": "l2"
+     },
+     "label": "buy_unlisted",
+     "state": {
+      "label": "buy_unlisted",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "none",
+        "l2": "none"
+       }
+      },
+      "now": 0,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "sweep",
+     "args": {
+      "h": "acme"
+     },
+     "label": "sweep_none",
+     "state": {
+      "label": "sweep_none",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "none",
+        "l2": "none"
+       }
+      },
+      "now": 0,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "publish",
+     "args": {
+      "h": "acme",
+      "l": "l2"
+     },
+     "label": "publish",
+     "state": {
+      "label": "publish",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "published"
+       },
+       "beta": {
+        "l1": "none",
+        "l2": "none"
+       }
+      },
+      "now": 0,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "service",
+     "args": {
+      "h": "beta"
+     },
+     "label": "service",
+     "state": {
+      "label": "service",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "published"
+       },
+       "beta": {
+        "l1": "none",
+        "l2": "none"
+       }
+      },
+      "now": 0,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "service",
+     "args": {
+      "h": "beta"
+     },
+     "label": "service",
+     "state": {
+      "label": "service",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "published"
+       },
+       "beta": {
+        "l1": "none",
+        "l2": "none"
+       }
+      },
+      "now": 0,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "publish",
+     "args": {
+      "h": "acme",
+      "l": "l1"
+     },
+     "label": "publish",
+     "state": {
+      "label": "publish",
+      "listing": {
+       "acme": {
+        "l1": "published",
+        "l2": "published"
+       },
+       "beta": {
+        "l1": "none",
+        "l2": "none"
+       }
+      },
+      "now": 0,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "local",
+     "args": {
+      "h": "beta"
+     },
+     "label": "local",
+     "state": {
+      "label": "local",
+      "listing": {
+       "acme": {
+        "l1": "published",
+        "l2": "published"
+       },
+       "beta": {
+        "l1": "none",
+        "l2": "none"
+       }
+      },
+      "now": 0,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "tick",
+     "args": {},
+     "label": "tick",
+     "state": {
+      "label": "tick",
+      "listing": {
+       "acme": {
+        "l1": "published",
+        "l2": "published"
+       },
+       "beta": {
+        "l1": "none",
+        "l2": "none"
+       }
+      },
+      "now": 1,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "service",
+     "args": {
+      "h": "acme"
+     },
+     "label": "service",
+     "state": {
+      "label": "service",
+      "listing": {
+       "acme": {
+        "l1": "published",
+        "l2": "published"
+       },
+       "beta": {
+        "l1": "none",
+        "l2": "none"
+       }
+      },
+      "now": 1,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "buy",
+     "args": {
+      "h": "acme",
+      "l": "l2"
+     },
+     "label": "buy",
+     "state": {
+      "label": "buy",
+      "listing": {
+       "acme": {
+        "l1": "published",
+        "l2": "published"
+       },
+       "beta": {
+        "l1": "none",
+        "l2": "none"
+       }
+      },
+      "now": 1,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [
+        "l2"
+       ],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "tick",
+     "args": {},
+     "label": "tick",
+     "state": {
+      "label": "tick",
+      "listing": {
+       "acme": {
+        "l1": "published",
+        "l2": "published"
+       },
+       "beta": {
+        "l1": "none",
+        "l2": "none"
+       }
+      },
+      "now": 2,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [
+        "l2"
+       ],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "sweep",
+     "args": {
+      "h": "beta"
+     },
+     "label": "sweep_none",
+     "state": {
+      "label": "sweep_none",
+      "listing": {
+       "acme": {
+        "l1": "published",
+        "l2": "published"
+       },
+       "beta": {
+        "l1": "none",
+        "l2": "none"
+       }
+      },
+      "now": 2,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [
+        "l2"
+       ],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "tick",
+     "args": {},
+     "label": "tick",
+     "state": {
+      "label": "tick",
+      "listing": {
+       "acme": {
+        "l1": "published",
+        "l2": "published"
+       },
+       "beta": {
+        "l1": "none",
+        "l2": "none"
+       }
+      },
+      "now": 3,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [
+        "l2"
+       ],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "sweep",
+     "args": {
+      "h": "acme"
+     },
+     "label": "sweep_many",
+     "state": {
+      "label": "sweep_many",
+      "listing": {
+       "acme": {
+        "l1": "withdrawn",
+        "l2": "withdrawn"
+       },
+       "beta": {
+        "l1": "none",
+        "l2": "none"
+       }
+      },
+      "now": 3,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [
+        "l2"
+       ],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "h": "acme"
+     },
+     "label": "pay",
+     "state": {
+      "label": "pay",
+      "listing": {
+       "acme": {
+        "l1": "withdrawn",
+        "l2": "withdrawn"
+       },
+       "beta": {
+        "l1": "none",
+        "l2": "none"
+       }
+      },
+      "now": 3,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 5,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [
+        "l2"
+       ],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "sweep",
+     "args": {
+      "h": "beta"
+     },
+     "label": "sweep_none",
+     "state": {
+      "label": "sweep_none",
+      "listing": {
+       "acme": {
+        "l1": "withdrawn",
+        "l2": "withdrawn"
+       },
+       "beta": {
+        "l1": "none",
+        "l2": "none"
+       }
+      },
+      "now": 3,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 5,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [
+        "l2"
+       ],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "sweep",
+     "args": {
+      "h": "acme"
+     },
+     "label": "sweep_none",
+     "state": {
+      "label": "sweep_none",
+      "listing": {
+       "acme": {
+        "l1": "withdrawn",
+        "l2": "withdrawn"
+       },
+       "beta": {
+        "l1": "none",
+        "l2": "none"
+       }
+      },
+      "now": 3,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 5,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [
+        "l2"
+       ],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "publish",
+     "args": {
+      "h": "acme",
+      "l": "l1"
+     },
+     "label": "publish",
+     "state": {
+      "label": "publish",
+      "listing": {
+       "acme": {
+        "l1": "published",
+        "l2": "withdrawn"
+       },
+       "beta": {
+        "l1": "none",
+        "l2": "none"
+       }
+      },
+      "now": 3,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 5,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [
+        "l2"
+       ],
+       "beta": []
+      },
+      "violated": false
+     }
+    }
+   ]
+  },
+  {
+   "init": {
+    "label": "init",
+    "listing": {
+     "acme": {
+      "l1": "none",
+      "l2": "none"
+     },
+     "beta": {
+      "l1": "none",
+      "l2": "none"
+     }
+    },
+    "now": 0,
+    "ownedAfterLapse": [],
+    "paid": {
+     "acme": 2,
+     "beta": 2
+    },
+    "sold": {
+     "acme": [],
+     "beta": []
+    },
+    "violated": false
+   },
+   "steps": [
+    {
+     "action": "sweep",
+     "args": {
+      "h": "beta"
+     },
+     "label": "sweep_none",
+     "state": {
+      "label": "sweep_none",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "none",
+        "l2": "none"
+       }
+      },
+      "now": 0,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "publish",
+     "args": {
+      "h": "beta",
+      "l": "l2"
+     },
+     "label": "publish",
+     "state": {
+      "label": "publish",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "none",
+        "l2": "published"
+       }
+      },
+      "now": 0,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "tick",
+     "args": {},
+     "label": "tick",
+     "state": {
+      "label": "tick",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "none",
+        "l2": "published"
+       }
+      },
+      "now": 1,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "local",
+     "args": {
+      "h": "beta"
+     },
+     "label": "local",
+     "state": {
+      "label": "local",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "none",
+        "l2": "published"
+       }
+      },
+      "now": 1,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "service",
+     "args": {
+      "h": "beta"
+     },
+     "label": "service",
+     "state": {
+      "label": "service",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "none",
+        "l2": "published"
+       }
+      },
+      "now": 1,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "tick",
+     "args": {},
+     "label": "tick",
+     "state": {
+      "label": "tick",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "none",
+        "l2": "published"
+       }
+      },
+      "now": 2,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "tick",
+     "args": {},
+     "label": "tick",
+     "state": {
+      "label": "tick",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "none",
+        "l2": "published"
+       }
+      },
+      "now": 3,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "publish",
+     "args": {
+      "h": "beta",
+      "l": "l1"
+     },
+     "label": "publish_refused_lapsed",
+     "state": {
+      "label": "publish_refused_lapsed",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "none",
+        "l2": "published"
+       }
+      },
+      "now": 3,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "h": "acme"
+     },
+     "label": "pay",
+     "state": {
+      "label": "pay",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "none",
+        "l2": "published"
+       }
+      },
+      "now": 3,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 5,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "local",
+     "args": {
+      "h": "beta"
+     },
+     "label": "local_lapsed",
+     "state": {
+      "label": "local_lapsed",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "none",
+        "l2": "published"
+       }
+      },
+      "now": 3,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 5,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "publish",
+     "args": {
+      "h": "acme",
+      "l": "l2"
+     },
+     "label": "publish",
+     "state": {
+      "label": "publish",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "published"
+       },
+       "beta": {
+        "l1": "none",
+        "l2": "published"
+       }
+      },
+      "now": 3,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 5,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "tick",
+     "args": {},
+     "label": "tick",
+     "state": {
+      "label": "tick",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "published"
+       },
+       "beta": {
+        "l1": "none",
+        "l2": "published"
+       }
+      },
+      "now": 4,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 5,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "buy",
+     "args": {
+      "h": "beta",
+      "l": "l2"
+     },
+     "label": "buy_lapsed",
+     "state": {
+      "label": "buy_lapsed",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "published"
+       },
+       "beta": {
+        "l1": "none",
+        "l2": "published"
+       }
+      },
+      "now": 4,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 5,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": [
+        "l2"
+       ]
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "local",
+     "args": {
+      "h": "beta"
+     },
+     "label": "local_lapsed",
+     "state": {
+      "label": "local_lapsed",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "published"
+       },
+       "beta": {
+        "l1": "none",
+        "l2": "published"
+       }
+      },
+      "now": 4,
+      "ownedAfterLapse": [
+       "beta"
+      ],
+      "paid": {
+       "acme": 5,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": [
+        "l2"
+       ]
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "buy",
+     "args": {
+      "h": "beta",
+      "l": "l2"
+     },
+     "label": "buy_lapsed",
+     "state": {
+      "label": "buy_lapsed",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "published"
+       },
+       "beta": {
+        "l1": "none",
+        "l2": "published"
+       }
+      },
+      "now": 4,
+      "ownedAfterLapse": [
+       "beta"
+      ],
+      "paid": {
+       "acme": 5,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": [
+        "l2"
+       ]
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "local",
+     "args": {
+      "h": "acme"
+     },
+     "label": "local",
+     "state": {
+      "label": "local",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "published"
+       },
+       "beta": {
+        "l1": "none",
+        "l2": "published"
+       }
+      },
+      "now": 4,
+      "ownedAfterLapse": [
+       "beta"
+      ],
+      "paid": {
+       "acme": 5,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": [
+        "l2"
+       ]
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "service",
+     "args": {
+      "h": "beta"
+     },
+     "label": "service_refused_lapsed",
+     "state": {
+      "label": "service_refused_lapsed",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "published"
+       },
+       "beta": {
+        "l1": "none",
+        "l2": "published"
+       }
+      },
+      "now": 4,
+      "ownedAfterLapse": [
+       "beta"
+      ],
+      "paid": {
+       "acme": 5,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": [
+        "l2"
+       ]
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "local",
+     "args": {
+      "h": "beta"
+     },
+     "label": "local_lapsed",
+     "state": {
+      "label": "local_lapsed",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "published"
+       },
+       "beta": {
+        "l1": "none",
+        "l2": "published"
+       }
+      },
+      "now": 4,
+      "ownedAfterLapse": [
+       "beta"
+      ],
+      "paid": {
+       "acme": 5,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": [
+        "l2"
+       ]
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "sweep",
+     "args": {
+      "h": "beta"
+     },
+     "label": "sweep",
+     "state": {
+      "label": "sweep",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "published"
+       },
+       "beta": {
+        "l1": "none",
+        "l2": "withdrawn"
+       }
+      },
+      "now": 4,
+      "ownedAfterLapse": [
+       "beta"
+      ],
+      "paid": {
+       "acme": 5,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": [
+        "l2"
+       ]
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "buy",
+     "args": {
+      "h": "acme",
+      "l": "l2"
+     },
+     "label": "buy",
+     "state": {
+      "label": "buy",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "published"
+       },
+       "beta": {
+        "l1": "none",
+        "l2": "withdrawn"
+       }
+      },
+      "now": 4,
+      "ownedAfterLapse": [
+       "beta"
+      ],
+      "paid": {
+       "acme": 5,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [
+        "l2"
+       ],
+       "beta": [
+        "l2"
+       ]
+      },
+      "violated": false
+     }
+    }
+   ]
+  },
+  {
+   "init": {
+    "label": "init",
+    "listing": {
+     "acme": {
+      "l1": "none",
+      "l2": "none"
+     },
+     "beta": {
+      "l1": "none",
+      "l2": "none"
+     }
+    },
+    "now": 0,
+    "ownedAfterLapse": [],
+    "paid": {
+     "acme": 2,
+     "beta": 2
+    },
+    "sold": {
+     "acme": [],
+     "beta": []
+    },
+    "violated": false
+   },
+   "steps": [
+    {
+     "action": "tick",
+     "args": {},
+     "label": "tick",
+     "state": {
+      "label": "tick",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "none",
+        "l2": "none"
+       }
+      },
+      "now": 1,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "service",
+     "args": {
+      "h": "beta"
+     },
+     "label": "service",
+     "state": {
+      "label": "service",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "none",
+        "l2": "none"
+       }
+      },
+      "now": 1,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "service",
+     "args": {
+      "h": "beta"
+     },
+     "label": "service",
+     "state": {
+      "label": "service",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "none",
+        "l2": "none"
+       }
+      },
+      "now": 1,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "tick",
+     "args": {},
+     "label": "tick",
+     "state": {
+      "label": "tick",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "none",
+        "l2": "none"
+       }
+      },
+      "now": 2,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "service",
+     "args": {
+      "h": "acme"
+     },
+     "label": "service_refused_grace",
+     "state": {
+      "label": "service_refused_grace",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "none",
+        "l2": "none"
+       }
+      },
+      "now": 2,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "publish",
+     "args": {
+      "h": "beta",
+      "l": "l2"
+     },
+     "label": "publish_refused_grace",
+     "state": {
+      "label": "publish_refused_grace",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "none",
+        "l2": "none"
+       }
+      },
+      "now": 2,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "sweep",
+     "args": {
+      "h": "beta"
+     },
+     "label": "sweep_none",
+     "state": {
+      "label": "sweep_none",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "none",
+        "l2": "none"
+       }
+      },
+      "now": 2,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "buy",
+     "args": {
+      "h": "beta",
+      "l": "l2"
+     },
+     "label": "buy_unlisted",
+     "state": {
+      "label": "buy_unlisted",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "none",
+        "l2": "none"
+       }
+      },
+      "now": 2,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "h": "beta"
+     },
+     "label": "pay",
+     "state": {
+      "label": "pay",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "none",
+        "l2": "none"
+       }
+      },
+      "now": 2,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 4
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "local",
+     "args": {
+      "h": "beta"
+     },
+     "label": "local",
+     "state": {
+      "label": "local",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "none",
+        "l2": "none"
+       }
+      },
+      "now": 2,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 4
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "publish",
+     "args": {
+      "h": "acme",
+      "l": "l2"
+     },
+     "label": "publish_refused_grace",
+     "state": {
+      "label": "publish_refused_grace",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "none",
+        "l2": "none"
+       }
+      },
+      "now": 2,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 4
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "publish",
+     "args": {
+      "h": "beta",
+      "l": "l1"
+     },
+     "label": "publish",
+     "state": {
+      "label": "publish",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "published",
+        "l2": "none"
+       }
+      },
+      "now": 2,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 4
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "tick",
+     "args": {},
+     "label": "tick",
+     "state": {
+      "label": "tick",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "published",
+        "l2": "none"
+       }
+      },
+      "now": 3,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 4
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "tick",
+     "args": {},
+     "label": "tick",
+     "state": {
+      "label": "tick",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "published",
+        "l2": "none"
+       }
+      },
+      "now": 4,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 4
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "local",
+     "args": {
+      "h": "beta"
+     },
+     "label": "local_grace",
+     "state": {
+      "label": "local_grace",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "published",
+        "l2": "none"
+       }
+      },
+      "now": 4,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 4
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "h": "beta"
+     },
+     "label": "pay",
+     "state": {
+      "label": "pay",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "published",
+        "l2": "none"
+       }
+      },
+      "now": 4,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 6
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "sweep",
+     "args": {
+      "h": "beta"
+     },
+     "label": "sweep_kept_active",
+     "state": {
+      "label": "sweep_kept_active",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "published",
+        "l2": "none"
+       }
+      },
+      "now": 4,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 6
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "service",
+     "args": {
+      "h": "acme"
+     },
+     "label": "service_refused_lapsed",
+     "state": {
+      "label": "service_refused_lapsed",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "published",
+        "l2": "none"
+       }
+      },
+      "now": 4,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 6
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "local",
+     "args": {
+      "h": "beta"
+     },
+     "label": "local",
+     "state": {
+      "label": "local",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "published",
+        "l2": "none"
+       }
+      },
+      "now": 4,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 6
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "buy",
+     "args": {
+      "h": "beta",
+      "l": "l1"
+     },
+     "label": "buy",
+     "state": {
+      "label": "buy",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "published",
+        "l2": "none"
+       }
+      },
+      "now": 4,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 6
+      },
+      "sold": {
+       "acme": [],
+       "beta": [
+        "l1"
+       ]
+      },
+      "violated": false
+     }
+    }
+   ]
+  },
+  {
+   "init": {
+    "label": "init",
+    "listing": {
+     "acme": {
+      "l1": "none",
+      "l2": "none"
+     },
+     "beta": {
+      "l1": "none",
+      "l2": "none"
+     }
+    },
+    "now": 0,
+    "ownedAfterLapse": [],
+    "paid": {
+     "acme": 2,
+     "beta": 2
+    },
+    "sold": {
+     "acme": [],
+     "beta": []
+    },
+    "violated": false
+   },
+   "steps": [
+    {
+     "action": "local",
+     "args": {
+      "h": "acme"
+     },
+     "label": "local",
+     "state": {
+      "label": "local",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "none",
+        "l2": "none"
+       }
+      },
+      "now": 0,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "h": "acme"
+     },
+     "label": "pay",
+     "state": {
+      "label": "pay",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "none",
+        "l2": "none"
+       }
+      },
+      "now": 0,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 4,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "tick",
+     "args": {},
+     "label": "tick",
+     "state": {
+      "label": "tick",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "none",
+        "l2": "none"
+       }
+      },
+      "now": 1,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 4,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "publish",
+     "args": {
+      "h": "beta",
+      "l": "l2"
+     },
+     "label": "publish",
+     "state": {
+      "label": "publish",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "none",
+        "l2": "published"
+       }
+      },
+      "now": 1,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 4,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "publish",
+     "args": {
+      "h": "beta",
+      "l": "l1"
+     },
+     "label": "publish",
+     "state": {
+      "label": "publish",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "published",
+        "l2": "published"
+       }
+      },
+      "now": 1,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 4,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "buy",
+     "args": {
+      "h": "beta",
+      "l": "l1"
+     },
+     "label": "buy",
+     "state": {
+      "label": "buy",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "published",
+        "l2": "published"
+       }
+      },
+      "now": 1,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 4,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": [
+        "l1"
+       ]
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "tick",
+     "args": {},
+     "label": "tick",
+     "state": {
+      "label": "tick",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "published",
+        "l2": "published"
+       }
+      },
+      "now": 2,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 4,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": [
+        "l1"
+       ]
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "publish",
+     "args": {
+      "h": "beta",
+      "l": "l1"
+     },
+     "label": "publish_refused_grace",
+     "state": {
+      "label": "publish_refused_grace",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "published",
+        "l2": "published"
+       }
+      },
+      "now": 2,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 4,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": [
+        "l1"
+       ]
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "h": "acme"
+     },
+     "label": "pay",
+     "state": {
+      "label": "pay",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "published",
+        "l2": "published"
+       }
+      },
+      "now": 2,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 6,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": [
+        "l1"
+       ]
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "tick",
+     "args": {},
+     "label": "tick",
+     "state": {
+      "label": "tick",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "published",
+        "l2": "published"
+       }
+      },
+      "now": 3,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 6,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": [
+        "l1"
+       ]
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "service",
+     "args": {
+      "h": "beta"
+     },
+     "label": "service_refused_lapsed",
+     "state": {
+      "label": "service_refused_lapsed",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "published",
+        "l2": "published"
+       }
+      },
+      "now": 3,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 6,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": [
+        "l1"
+       ]
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "publish",
+     "args": {
+      "h": "beta",
+      "l": "l2"
+     },
+     "label": "publish_refused_lapsed",
+     "state": {
+      "label": "publish_refused_lapsed",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "published",
+        "l2": "published"
+       }
+      },
+      "now": 3,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 6,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": [
+        "l1"
+       ]
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "buy",
+     "args": {
+      "h": "beta",
+      "l": "l1"
+     },
+     "label": "buy_lapsed",
+     "state": {
+      "label": "buy_lapsed",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "published",
+        "l2": "published"
+       }
+      },
+      "now": 3,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 6,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": [
+        "l1"
+       ]
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "publish",
+     "args": {
+      "h": "acme",
+      "l": "l1"
+     },
+     "label": "publish",
+     "state": {
+      "label": "publish",
+      "listing": {
+       "acme": {
+        "l1": "published",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "published",
+        "l2": "published"
+       }
+      },
+      "now": 3,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 6,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": [
+        "l1"
+       ]
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "local",
+     "args": {
+      "h": "acme"
+     },
+     "label": "local",
+     "state": {
+      "label": "local",
+      "listing": {
+       "acme": {
+        "l1": "published",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "published",
+        "l2": "published"
+       }
+      },
+      "now": 3,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 6,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": [
+        "l1"
+       ]
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "service",
+     "args": {
+      "h": "acme"
+     },
+     "label": "service",
+     "state": {
+      "label": "service",
+      "listing": {
+       "acme": {
+        "l1": "published",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "published",
+        "l2": "published"
+       }
+      },
+      "now": 3,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 6,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": [
+        "l1"
+       ]
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "publish",
+     "args": {
+      "h": "acme",
+      "l": "l1"
+     },
+     "label": "publish",
+     "state": {
+      "label": "publish",
+      "listing": {
+       "acme": {
+        "l1": "published",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "published",
+        "l2": "published"
+       }
+      },
+      "now": 3,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 6,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": [
+        "l1"
+       ]
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "sweep",
+     "args": {
+      "h": "beta"
+     },
+     "label": "sweep_many",
+     "state": {
+      "label": "sweep_many",
+      "listing": {
+       "acme": {
+        "l1": "published",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "withdrawn",
+        "l2": "withdrawn"
+       }
+      },
+      "now": 3,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 6,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": [
+        "l1"
+       ]
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "tick",
+     "args": {},
+     "label": "tick",
+     "state": {
+      "label": "tick",
+      "listing": {
+       "acme": {
+        "l1": "published",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "withdrawn",
+        "l2": "withdrawn"
+       }
+      },
+      "now": 4,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 6,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": [
+        "l1"
+       ]
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "local",
+     "args": {
+      "h": "beta"
+     },
+     "label": "local_lapsed",
+     "state": {
+      "label": "local_lapsed",
+      "listing": {
+       "acme": {
+        "l1": "published",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "withdrawn",
+        "l2": "withdrawn"
+       }
+      },
+      "now": 4,
+      "ownedAfterLapse": [
+       "beta"
+      ],
+      "paid": {
+       "acme": 6,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": [
+        "l1"
+       ]
+      },
+      "violated": false
+     }
+    }
+   ]
+  },
+  {
+   "init": {
+    "label": "init",
+    "listing": {
+     "acme": {
+      "l1": "none",
+      "l2": "none"
+     },
+     "beta": {
+      "l1": "none",
+      "l2": "none"
+     }
+    },
+    "now": 0,
+    "ownedAfterLapse": [],
+    "paid": {
+     "acme": 2,
+     "beta": 2
+    },
+    "sold": {
+     "acme": [],
+     "beta": []
+    },
+    "violated": false
+   },
+   "steps": [
+    {
+     "action": "sweep",
+     "args": {
+      "h": "beta"
+     },
+     "label": "sweep_none",
+     "state": {
+      "label": "sweep_none",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "none",
+        "l2": "none"
+       }
+      },
+      "now": 0,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "tick",
+     "args": {},
+     "label": "tick",
+     "state": {
+      "label": "tick",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "none",
+        "l2": "none"
+       }
+      },
+      "now": 1,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "local",
+     "args": {
+      "h": "acme"
+     },
+     "label": "local",
+     "state": {
+      "label": "local",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "none",
+        "l2": "none"
+       }
+      },
+      "now": 1,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "buy",
+     "args": {
+      "h": "beta",
+      "l": "l1"
+     },
+     "label": "buy_unlisted",
+     "state": {
+      "label": "buy_unlisted",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "none",
+        "l2": "none"
+       }
+      },
+      "now": 1,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "publish",
+     "args": {
+      "h": "acme",
+      "l": "l1"
+     },
+     "label": "publish",
+     "state": {
+      "label": "publish",
+      "listing": {
+       "acme": {
+        "l1": "published",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "none",
+        "l2": "none"
+       }
+      },
+      "now": 1,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "tick",
+     "args": {},
+     "label": "tick",
+     "state": {
+      "label": "tick",
+      "listing": {
+       "acme": {
+        "l1": "published",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "none",
+        "l2": "none"
+       }
+      },
+      "now": 2,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "service",
+     "args": {
+      "h": "beta"
+     },
+     "label": "service_refused_grace",
+     "state": {
+      "label": "service_refused_grace",
+      "listing": {
+       "acme": {
+        "l1": "published",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "none",
+        "l2": "none"
+       }
+      },
+      "now": 2,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "buy",
+     "args": {
+      "h": "acme",
+      "l": "l1"
+     },
+     "label": "buy_grace",
+     "state": {
+      "label": "buy_grace",
+      "listing": {
+       "acme": {
+        "l1": "published",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "none",
+        "l2": "none"
+       }
+      },
+      "now": 2,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [
+        "l1"
+       ],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "service",
+     "args": {
+      "h": "acme"
+     },
+     "label": "service_refused_grace",
+     "state": {
+      "label": "service_refused_grace",
+      "listing": {
+       "acme": {
+        "l1": "published",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "none",
+        "l2": "none"
+       }
+      },
+      "now": 2,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [
+        "l1"
+       ],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "service",
+     "args": {
+      "h": "beta"
+     },
+     "label": "service_refused_grace",
+     "state": {
+      "label": "service_refused_grace",
+      "listing": {
+       "acme": {
+        "l1": "published",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "none",
+        "l2": "none"
+       }
+      },
+      "now": 2,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [
+        "l1"
+       ],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "local",
+     "args": {
+      "h": "beta"
+     },
+     "label": "local_grace",
+     "state": {
+      "label": "local_grace",
+      "listing": {
+       "acme": {
+        "l1": "published",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "none",
+        "l2": "none"
+       }
+      },
+      "now": 2,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [
+        "l1"
+       ],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "publish",
+     "args": {
+      "h": "beta",
+      "l": "l2"
+     },
+     "label": "publish_refused_grace",
+     "state": {
+      "label": "publish_refused_grace",
+      "listing": {
+       "acme": {
+        "l1": "published",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "none",
+        "l2": "none"
+       }
+      },
+      "now": 2,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [
+        "l1"
+       ],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "h": "beta"
+     },
+     "label": "pay",
+     "state": {
+      "label": "pay",
+      "listing": {
+       "acme": {
+        "l1": "published",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "none",
+        "l2": "none"
+       }
+      },
+      "now": 2,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 4
+      },
+      "sold": {
+       "acme": [
+        "l1"
+       ],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "local",
+     "args": {
+      "h": "acme"
+     },
+     "label": "local_grace",
+     "state": {
+      "label": "local_grace",
+      "listing": {
+       "acme": {
+        "l1": "published",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "none",
+        "l2": "none"
+       }
+      },
+      "now": 2,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 4
+      },
+      "sold": {
+       "acme": [
+        "l1"
+       ],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "service",
+     "args": {
+      "h": "beta"
+     },
+     "label": "service",
+     "state": {
+      "label": "service",
+      "listing": {
+       "acme": {
+        "l1": "published",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "none",
+        "l2": "none"
+       }
+      },
+      "now": 2,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 4
+      },
+      "sold": {
+       "acme": [
+        "l1"
+       ],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "sweep",
+     "args": {
+      "h": "acme"
+     },
+     "label": "sweep_kept_grace",
+     "state": {
+      "label": "sweep_kept_grace",
+      "listing": {
+       "acme": {
+        "l1": "published",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "none",
+        "l2": "none"
+       }
+      },
+      "now": 2,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 4
+      },
+      "sold": {
+       "acme": [
+        "l1"
+       ],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "tick",
+     "args": {},
+     "label": "tick",
+     "state": {
+      "label": "tick",
+      "listing": {
+       "acme": {
+        "l1": "published",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "none",
+        "l2": "none"
+       }
+      },
+      "now": 3,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 4
+      },
+      "sold": {
+       "acme": [
+        "l1"
+       ],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "sweep",
+     "args": {
+      "h": "acme"
+     },
+     "label": "sweep",
+     "state": {
+      "label": "sweep",
+      "listing": {
+       "acme": {
+        "l1": "withdrawn",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "none",
+        "l2": "none"
+       }
+      },
+      "now": 3,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 4
+      },
+      "sold": {
+       "acme": [
+        "l1"
+       ],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "publish",
+     "args": {
+      "h": "acme",
+      "l": "l2"
+     },
+     "label": "publish_refused_lapsed",
+     "state": {
+      "label": "publish_refused_lapsed",
+      "listing": {
+       "acme": {
+        "l1": "withdrawn",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "none",
+        "l2": "none"
+       }
+      },
+      "now": 3,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 4
+      },
+      "sold": {
+       "acme": [
+        "l1"
+       ],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "service",
+     "args": {
+      "h": "beta"
+     },
+     "label": "service",
+     "state": {
+      "label": "service",
+      "listing": {
+       "acme": {
+        "l1": "withdrawn",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "none",
+        "l2": "none"
+       }
+      },
+      "now": 3,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 4
+      },
+      "sold": {
+       "acme": [
+        "l1"
+       ],
+       "beta": []
+      },
+      "violated": false
+     }
+    }
+   ]
+  },
+  {
+   "init": {
+    "label": "init",
+    "listing": {
+     "acme": {
+      "l1": "none",
+      "l2": "none"
+     },
+     "beta": {
+      "l1": "none",
+      "l2": "none"
+     }
+    },
+    "now": 0,
+    "ownedAfterLapse": [],
+    "paid": {
+     "acme": 2,
+     "beta": 2
+    },
+    "sold": {
+     "acme": [],
+     "beta": []
+    },
+    "violated": false
+   },
+   "steps": [
+    {
+     "action": "buy",
+     "args": {
+      "h": "beta",
+      "l": "l2"
+     },
+     "label": "buy_unlisted",
+     "state": {
+      "label": "buy_unlisted",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "none",
+        "l2": "none"
+       }
+      },
+      "now": 0,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "local",
+     "args": {
+      "h": "acme"
+     },
+     "label": "local",
+     "state": {
+      "label": "local",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "none",
+        "l2": "none"
+       }
+      },
+      "now": 0,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "sweep",
+     "args": {
+      "h": "acme"
+     },
+     "label": "sweep_none",
+     "state": {
+      "label": "sweep_none",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "none",
+        "l2": "none"
+       }
+      },
+      "now": 0,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "buy",
+     "args": {
+      "h": "acme",
+      "l": "l1"
+     },
+     "label": "buy_unlisted",
+     "state": {
+      "label": "buy_unlisted",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "none",
+        "l2": "none"
+       }
+      },
+      "now": 0,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "buy",
+     "args": {
+      "h": "acme",
+      "l": "l2"
+     },
+     "label": "buy_unlisted",
+     "state": {
+      "label": "buy_unlisted",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "none",
+        "l2": "none"
+       }
+      },
+      "now": 0,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "service",
+     "args": {
+      "h": "acme"
+     },
+     "label": "service",
+     "state": {
+      "label": "service",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "none",
+        "l2": "none"
+       }
+      },
+      "now": 0,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "publish",
+     "args": {
+      "h": "beta",
+      "l": "l2"
+     },
+     "label": "publish",
+     "state": {
+      "label": "publish",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "none",
+        "l2": "published"
+       }
+      },
+      "now": 0,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "tick",
+     "args": {},
+     "label": "tick",
+     "state": {
+      "label": "tick",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "none",
+        "l2": "published"
+       }
+      },
+      "now": 1,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "publish",
+     "args": {
+      "h": "acme",
+      "l": "l1"
+     },
+     "label": "publish",
+     "state": {
+      "label": "publish",
+      "listing": {
+       "acme": {
+        "l1": "published",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "none",
+        "l2": "published"
+       }
+      },
+      "now": 1,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "sweep",
+     "args": {
+      "h": "acme"
+     },
+     "label": "sweep_kept_active",
+     "state": {
+      "label": "sweep_kept_active",
+      "listing": {
+       "acme": {
+        "l1": "published",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "none",
+        "l2": "published"
+       }
+      },
+      "now": 1,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "publish",
+     "args": {
+      "h": "beta",
+      "l": "l1"
+     },
+     "label": "publish",
+     "state": {
+      "label": "publish",
+      "listing": {
+       "acme": {
+        "l1": "published",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "published",
+        "l2": "published"
+       }
+      },
+      "now": 1,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "tick",
+     "args": {},
+     "label": "tick",
+     "state": {
+      "label": "tick",
+      "listing": {
+       "acme": {
+        "l1": "published",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "published",
+        "l2": "published"
+       }
+      },
+      "now": 2,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "service",
+     "args": {
+      "h": "beta"
+     },
+     "label": "service_refused_grace",
+     "state": {
+      "label": "service_refused_grace",
+      "listing": {
+       "acme": {
+        "l1": "published",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "published",
+        "l2": "published"
+       }
+      },
+      "now": 2,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "publish",
+     "args": {
+      "h": "acme",
+      "l": "l2"
+     },
+     "label": "publish_refused_grace",
+     "state": {
+      "label": "publish_refused_grace",
+      "listing": {
+       "acme": {
+        "l1": "published",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "published",
+        "l2": "published"
+       }
+      },
+      "now": 2,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "local",
+     "args": {
+      "h": "acme"
+     },
+     "label": "local_grace",
+     "state": {
+      "label": "local_grace",
+      "listing": {
+       "acme": {
+        "l1": "published",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "published",
+        "l2": "published"
+       }
+      },
+      "now": 2,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "buy",
+     "args": {
+      "h": "acme",
+      "l": "l1"
+     },
+     "label": "buy_grace",
+     "state": {
+      "label": "buy_grace",
+      "listing": {
+       "acme": {
+        "l1": "published",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "published",
+        "l2": "published"
+       }
+      },
+      "now": 2,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [
+        "l1"
+       ],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "local",
+     "args": {
+      "h": "acme"
+     },
+     "label": "local_grace",
+     "state": {
+      "label": "local_grace",
+      "listing": {
+       "acme": {
+        "l1": "published",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "published",
+        "l2": "published"
+       }
+      },
+      "now": 2,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [
+        "l1"
+       ],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "tick",
+     "args": {},
+     "label": "tick",
+     "state": {
+      "label": "tick",
+      "listing": {
+       "acme": {
+        "l1": "published",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "published",
+        "l2": "published"
+       }
+      },
+      "now": 3,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [
+        "l1"
+       ],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "sweep",
+     "args": {
+      "h": "beta"
+     },
+     "label": "sweep_many",
+     "state": {
+      "label": "sweep_many",
+      "listing": {
+       "acme": {
+        "l1": "published",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "withdrawn",
+        "l2": "withdrawn"
+       }
+      },
+      "now": 3,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [
+        "l1"
+       ],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "sweep",
+     "args": {
+      "h": "acme"
+     },
+     "label": "sweep",
+     "state": {
+      "label": "sweep",
+      "listing": {
+       "acme": {
+        "l1": "withdrawn",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "withdrawn",
+        "l2": "withdrawn"
+       }
+      },
+      "now": 3,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [
+        "l1"
+       ],
+       "beta": []
+      },
+      "violated": false
+     }
+    }
+   ]
+  },
+  {
+   "init": {
+    "label": "init",
+    "listing": {
+     "acme": {
+      "l1": "none",
+      "l2": "none"
+     },
+     "beta": {
+      "l1": "none",
+      "l2": "none"
+     }
+    },
+    "now": 0,
+    "ownedAfterLapse": [],
+    "paid": {
+     "acme": 2,
+     "beta": 2
+    },
+    "sold": {
+     "acme": [],
+     "beta": []
+    },
+    "violated": false
+   },
+   "steps": [
+    {
+     "action": "publish",
+     "args": {
+      "h": "acme",
+      "l": "l2"
+     },
+     "label": "publish",
+     "state": {
+      "label": "publish",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "published"
+       },
+       "beta": {
+        "l1": "none",
+        "l2": "none"
+       }
+      },
+      "now": 0,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "tick",
+     "args": {},
+     "label": "tick",
+     "state": {
+      "label": "tick",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "published"
+       },
+       "beta": {
+        "l1": "none",
+        "l2": "none"
+       }
+      },
+      "now": 1,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "service",
+     "args": {
+      "h": "acme"
+     },
+     "label": "service",
+     "state": {
+      "label": "service",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "published"
+       },
+       "beta": {
+        "l1": "none",
+        "l2": "none"
+       }
+      },
+      "now": 1,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "buy",
+     "args": {
+      "h": "acme",
+      "l": "l1"
+     },
+     "label": "buy_unlisted",
+     "state": {
+      "label": "buy_unlisted",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "published"
+       },
+       "beta": {
+        "l1": "none",
+        "l2": "none"
+       }
+      },
+      "now": 1,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "sweep",
+     "args": {
+      "h": "acme"
+     },
+     "label": "sweep_kept_active",
+     "state": {
+      "label": "sweep_kept_active",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "published"
+       },
+       "beta": {
+        "l1": "none",
+        "l2": "none"
+       }
+      },
+      "now": 1,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "sweep",
+     "args": {
+      "h": "beta"
+     },
+     "label": "sweep_none",
+     "state": {
+      "label": "sweep_none",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "published"
+       },
+       "beta": {
+        "l1": "none",
+        "l2": "none"
+       }
+      },
+      "now": 1,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "publish",
+     "args": {
+      "h": "beta",
+      "l": "l1"
+     },
+     "label": "publish",
+     "state": {
+      "label": "publish",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "published"
+       },
+       "beta": {
+        "l1": "published",
+        "l2": "none"
+       }
+      },
+      "now": 1,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "sweep",
+     "args": {
+      "h": "beta"
+     },
+     "label": "sweep_kept_active",
+     "state": {
+      "label": "sweep_kept_active",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "published"
+       },
+       "beta": {
+        "l1": "published",
+        "l2": "none"
+       }
+      },
+      "now": 1,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "tick",
+     "args": {},
+     "label": "tick",
+     "state": {
+      "label": "tick",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "published"
+       },
+       "beta": {
+        "l1": "published",
+        "l2": "none"
+       }
+      },
+      "now": 2,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "sweep",
+     "args": {
+      "h": "beta"
+     },
+     "label": "sweep_kept_grace",
+     "state": {
+      "label": "sweep_kept_grace",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "published"
+       },
+       "beta": {
+        "l1": "published",
+        "l2": "none"
+       }
+      },
+      "now": 2,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "publish",
+     "args": {
+      "h": "acme",
+      "l": "l2"
+     },
+     "label": "publish_refused_grace",
+     "state": {
+      "label": "publish_refused_grace",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "published"
+       },
+       "beta": {
+        "l1": "published",
+        "l2": "none"
+       }
+      },
+      "now": 2,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "service",
+     "args": {
+      "h": "beta"
+     },
+     "label": "service_refused_grace",
+     "state": {
+      "label": "service_refused_grace",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "published"
+       },
+       "beta": {
+        "l1": "published",
+        "l2": "none"
+       }
+      },
+      "now": 2,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "tick",
+     "args": {},
+     "label": "tick",
+     "state": {
+      "label": "tick",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "published"
+       },
+       "beta": {
+        "l1": "published",
+        "l2": "none"
+       }
+      },
+      "now": 3,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "service",
+     "args": {
+      "h": "beta"
+     },
+     "label": "service_refused_lapsed",
+     "state": {
+      "label": "service_refused_lapsed",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "published"
+       },
+       "beta": {
+        "l1": "published",
+        "l2": "none"
+       }
+      },
+      "now": 3,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "sweep",
+     "args": {
+      "h": "acme"
+     },
+     "label": "sweep",
+     "state": {
+      "label": "sweep",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "withdrawn"
+       },
+       "beta": {
+        "l1": "published",
+        "l2": "none"
+       }
+      },
+      "now": 3,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "buy",
+     "args": {
+      "h": "acme",
+      "l": "l2"
+     },
+     "label": "buy_unlisted",
+     "state": {
+      "label": "buy_unlisted",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "withdrawn"
+       },
+       "beta": {
+        "l1": "published",
+        "l2": "none"
+       }
+      },
+      "now": 3,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "publish",
+     "args": {
+      "h": "beta",
+      "l": "l2"
+     },
+     "label": "publish_refused_lapsed",
+     "state": {
+      "label": "publish_refused_lapsed",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "withdrawn"
+       },
+       "beta": {
+        "l1": "published",
+        "l2": "none"
+       }
+      },
+      "now": 3,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "h": "acme"
+     },
+     "label": "pay",
+     "state": {
+      "label": "pay",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "withdrawn"
+       },
+       "beta": {
+        "l1": "published",
+        "l2": "none"
+       }
+      },
+      "now": 3,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 5,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "h": "beta"
+     },
+     "label": "pay",
+     "state": {
+      "label": "pay",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "withdrawn"
+       },
+       "beta": {
+        "l1": "published",
+        "l2": "none"
+       }
+      },
+      "now": 3,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 5,
+       "beta": 5
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "local",
+     "args": {
+      "h": "beta"
+     },
+     "label": "local",
+     "state": {
+      "label": "local",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "withdrawn"
+       },
+       "beta": {
+        "l1": "published",
+        "l2": "none"
+       }
+      },
+      "now": 3,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 5,
+       "beta": 5
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    }
+   ]
+  },
+  {
+   "init": {
+    "label": "init",
+    "listing": {
+     "acme": {
+      "l1": "none",
+      "l2": "none"
+     },
+     "beta": {
+      "l1": "none",
+      "l2": "none"
+     }
+    },
+    "now": 0,
+    "ownedAfterLapse": [],
+    "paid": {
+     "acme": 2,
+     "beta": 2
+    },
+    "sold": {
+     "acme": [],
+     "beta": []
+    },
+    "violated": false
+   },
+   "steps": [
+    {
+     "action": "publish",
+     "args": {
+      "h": "beta",
+      "l": "l1"
+     },
+     "label": "publish",
+     "state": {
+      "label": "publish",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "published",
+        "l2": "none"
+       }
+      },
+      "now": 0,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "sweep",
+     "args": {
+      "h": "acme"
+     },
+     "label": "sweep_none",
+     "state": {
+      "label": "sweep_none",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "published",
+        "l2": "none"
+       }
+      },
+      "now": 0,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "buy",
+     "args": {
+      "h": "acme",
+      "l": "l1"
+     },
+     "label": "buy_unlisted",
+     "state": {
+      "label": "buy_unlisted",
+      "listing": {
+       "acme": {
+        "l1": "none",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "published",
+        "l2": "none"
+       }
+      },
+      "now": 0,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "publish",
+     "args": {
+      "h": "acme",
+      "l": "l1"
+     },
+     "label": "publish",
+     "state": {
+      "label": "publish",
+      "listing": {
+       "acme": {
+        "l1": "published",
+        "l2": "none"
+       },
+       "beta": {
+        "l1": "published",
+        "l2": "none"
+       }
+      },
+      "now": 0,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "publish",
+     "args": {
+      "h": "acme",
+      "l": "l2"
+     },
+     "label": "publish",
+     "state": {
+      "label": "publish",
+      "listing": {
+       "acme": {
+        "l1": "published",
+        "l2": "published"
+       },
+       "beta": {
+        "l1": "published",
+        "l2": "none"
+       }
+      },
+      "now": 0,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "sweep",
+     "args": {
+      "h": "beta"
+     },
+     "label": "sweep_kept_active",
+     "state": {
+      "label": "sweep_kept_active",
+      "listing": {
+       "acme": {
+        "l1": "published",
+        "l2": "published"
+       },
+       "beta": {
+        "l1": "published",
+        "l2": "none"
+       }
+      },
+      "now": 0,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "tick",
+     "args": {},
+     "label": "tick",
+     "state": {
+      "label": "tick",
+      "listing": {
+       "acme": {
+        "l1": "published",
+        "l2": "published"
+       },
+       "beta": {
+        "l1": "published",
+        "l2": "none"
+       }
+      },
+      "now": 1,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "tick",
+     "args": {},
+     "label": "tick",
+     "state": {
+      "label": "tick",
+      "listing": {
+       "acme": {
+        "l1": "published",
+        "l2": "published"
+       },
+       "beta": {
+        "l1": "published",
+        "l2": "none"
+       }
+      },
+      "now": 2,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "buy",
+     "args": {
+      "h": "acme",
+      "l": "l2"
+     },
+     "label": "buy_grace",
+     "state": {
+      "label": "buy_grace",
+      "listing": {
+       "acme": {
+        "l1": "published",
+        "l2": "published"
+       },
+       "beta": {
+        "l1": "published",
+        "l2": "none"
+       }
+      },
+      "now": 2,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [
+        "l2"
+       ],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "sweep",
+     "args": {
+      "h": "beta"
+     },
+     "label": "sweep_kept_grace",
+     "state": {
+      "label": "sweep_kept_grace",
+      "listing": {
+       "acme": {
+        "l1": "published",
+        "l2": "published"
+       },
+       "beta": {
+        "l1": "published",
+        "l2": "none"
+       }
+      },
+      "now": 2,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [
+        "l2"
+       ],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "tick",
+     "args": {},
+     "label": "tick",
+     "state": {
+      "label": "tick",
+      "listing": {
+       "acme": {
+        "l1": "published",
+        "l2": "published"
+       },
+       "beta": {
+        "l1": "published",
+        "l2": "none"
+       }
+      },
+      "now": 3,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [
+        "l2"
+       ],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "buy",
+     "args": {
+      "h": "acme",
+      "l": "l2"
+     },
+     "label": "buy_lapsed",
+     "state": {
+      "label": "buy_lapsed",
+      "listing": {
+       "acme": {
+        "l1": "published",
+        "l2": "published"
+       },
+       "beta": {
+        "l1": "published",
+        "l2": "none"
+       }
+      },
+      "now": 3,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [
+        "l2"
+       ],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "publish",
+     "args": {
+      "h": "beta",
+      "l": "l1"
+     },
+     "label": "publish_refused_lapsed",
+     "state": {
+      "label": "publish_refused_lapsed",
+      "listing": {
+       "acme": {
+        "l1": "published",
+        "l2": "published"
+       },
+       "beta": {
+        "l1": "published",
+        "l2": "none"
+       }
+      },
+      "now": 3,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [
+        "l2"
+       ],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "service",
+     "args": {
+      "h": "beta"
+     },
+     "label": "service_refused_lapsed",
+     "state": {
+      "label": "service_refused_lapsed",
+      "listing": {
+       "acme": {
+        "l1": "published",
+        "l2": "published"
+       },
+       "beta": {
+        "l1": "published",
+        "l2": "none"
+       }
+      },
+      "now": 3,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [
+        "l2"
+       ],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "publish",
+     "args": {
+      "h": "beta",
+      "l": "l2"
+     },
+     "label": "publish_refused_lapsed",
+     "state": {
+      "label": "publish_refused_lapsed",
+      "listing": {
+       "acme": {
+        "l1": "published",
+        "l2": "published"
+       },
+       "beta": {
+        "l1": "published",
+        "l2": "none"
+       }
+      },
+      "now": 3,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [
+        "l2"
+       ],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "service",
+     "args": {
+      "h": "acme"
+     },
+     "label": "service_refused_lapsed",
+     "state": {
+      "label": "service_refused_lapsed",
+      "listing": {
+       "acme": {
+        "l1": "published",
+        "l2": "published"
+       },
+       "beta": {
+        "l1": "published",
+        "l2": "none"
+       }
+      },
+      "now": 3,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [
+        "l2"
+       ],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "tick",
+     "args": {},
+     "label": "tick",
+     "state": {
+      "label": "tick",
+      "listing": {
+       "acme": {
+        "l1": "published",
+        "l2": "published"
+       },
+       "beta": {
+        "l1": "published",
+        "l2": "none"
+       }
+      },
+      "now": 4,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [
+        "l2"
+       ],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "buy",
+     "args": {
+      "h": "acme",
+      "l": "l2"
+     },
+     "label": "buy_lapsed",
+     "state": {
+      "label": "buy_lapsed",
+      "listing": {
+       "acme": {
+        "l1": "published",
+        "l2": "published"
+       },
+       "beta": {
+        "l1": "published",
+        "l2": "none"
+       }
+      },
+      "now": 4,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [
+        "l2"
+       ],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "local",
+     "args": {
+      "h": "beta"
+     },
+     "label": "local_lapsed",
+     "state": {
+      "label": "local_lapsed",
+      "listing": {
+       "acme": {
+        "l1": "published",
+        "l2": "published"
+       },
+       "beta": {
+        "l1": "published",
+        "l2": "none"
+       }
+      },
+      "now": 4,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [
+        "l2"
+       ],
+       "beta": []
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "buy",
+     "args": {
+      "h": "beta",
+      "l": "l2"
+     },
+     "label": "buy_unlisted",
+     "state": {
+      "label": "buy_unlisted",
+      "listing": {
+       "acme": {
+        "l1": "published",
+        "l2": "published"
+       },
+       "beta": {
+        "l1": "published",
+        "l2": "none"
+       }
+      },
+      "now": 4,
+      "ownedAfterLapse": [],
+      "paid": {
+       "acme": 2,
+       "beta": 2
+      },
+      "sold": {
+       "acme": [
+        "l2"
+       ],
+       "beta": []
+      },
+      "violated": false
+     }
+    }
+   ]
+  }
+ ]
+}

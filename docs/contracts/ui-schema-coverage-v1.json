@@ -5690,6 +5690,24 @@
    "status": "pending"
   },
   {
+   "module": "MembershipCore.Membership",
+   "app": "membership_core",
+   "path": "apps/membership_core/lib/membership_core/membership.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "MembershipCore.Seller",
+   "app": "membership_core",
+   "path": "apps/membership_core/lib/membership_core/seller.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
    "module": "RestaurantHost.Restaurant",
    "app": "restaurant_host",
    "path": "apps/restaurant_host/lib/restaurant_host/restaurant.ex",

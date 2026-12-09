@@ -348,6 +348,161 @@
         "check": "formal/tla/check.sh"
       },
       "mutants": []
+    },
+    "membership_core.gate": {
+      "app": "membership_core",
+      "stage": "I1",
+      "kind": "quint",
+      "decision": "docs/architecture/2026-12-09-membership-core-gate.md",
+      "contract_tests": [
+        "apps/membership_core/test/membership_core_test.exs"
+      ],
+      "model": {
+        "file": "formal/quint/obligations/membership_core_gate.qnt",
+        "main": "membership_core_gate",
+        "invariant": "obligation"
+      },
+      "sequences": {
+        "file": "apps/membership_core/test/fixtures/formal/gate.sequences.json",
+        "seed": "1",
+        "samples": 2000,
+        "max_steps": 20,
+        "cover": 3,
+        "labels": [
+          "tick",
+          "pay",
+          "publish",
+          "publish_refused_grace",
+          "publish_refused_lapsed",
+          "buy",
+          "buy_grace",
+          "buy_lapsed",
+          "buy_unlisted",
+          "sweep",
+          "sweep_many",
+          "sweep_kept_active",
+          "sweep_kept_grace",
+          "sweep_none",
+          "local",
+          "local_grace",
+          "local_lapsed",
+          "service",
+          "service_refused_grace",
+          "service_refused_lapsed"
+        ],
+        "actions": {
+          "tick": [],
+          "pay": [
+            "h"
+          ],
+          "publish": [
+            "h",
+            "l"
+          ],
+          "buy": [
+            "h",
+            "l"
+          ],
+          "sweep": [
+            "h"
+          ],
+          "local": [
+            "h"
+          ],
+          "service": [
+            "h"
+          ]
+        }
+      },
+      "replay": {
+        "test": "apps/membership_core/test/membership_core/formal/gate_replay_test.exs",
+        "browser": false
+      },
+      "mutants": [
+        {
+          "id": "local_gated",
+          "file": "apps/membership_core/lib/membership_core.ex",
+          "anchor": "def admit({:local, command}, %Membership{}, %Date{}) when is_atom(command), do: true",
+          "replacement": "def admit({:local, command}, %Membership{} = m, %Date{} = today) when is_atom(command),\n    do: Membership.status(m, today) == :active",
+          "meaning": "G1/M1: a local command needs an active membership"
+        },
+        {
+          "id": "service_in_grace",
+          "file": "apps/membership_core/lib/membership_core.ex",
+          "anchor": "    do: Membership.status(m, today) == :active\n",
+          "replacement": "    do: Membership.status(m, today) != :lapsed\n",
+          "meaning": "G2: network services (and publishing) continue through the grace period"
+        },
+        {
+          "id": "publish_in_grace",
+          "file": "apps/membership_core/lib/membership_core/seller.ex",
+          "anchor": "if MembershipCore.admit({:network, :publish}, s.membership, today),",
+          "replacement": "if Membership.status(s.membership, today) != :lapsed,",
+          "meaning": "G3: a home in grace may publish"
+        },
+        {
+          "id": "sell_withdrawn",
+          "file": "apps/membership_core/lib/membership_core/seller.ex",
+          "anchor": "%{^id => :published} -> {:ok,",
+          "replacement": "%{^id => _} -> {:ok,",
+          "meaning": "G4: a withdrawn listing still sells"
+        },
+        {
+          "id": "sweep_in_grace",
+          "file": "apps/membership_core/lib/membership_core/seller.ex",
+          "anchor": "if Membership.status(s.membership, today) == :lapsed,",
+          "replacement": "if Membership.status(s.membership, today) != :active,",
+          "meaning": "G4/G5: a sweep withdraws during the grace period"
+        },
+        {
+          "id": "sweep_partial",
+          "file": "apps/membership_core/lib/membership_core/seller.ex",
+          "anchor": "do: for({id, :published} <- s.listings, do: id) |> Enum.sort(),",
+          "replacement": "do: for({id, :published} <- s.listings, do: id) |> Enum.sort() |> Enum.take(1),",
+          "meaning": "G5: a sweep leaves some of a lapsed home's listings published"
+        },
+        {
+          "id": "sweep_forgets_sales",
+          "file": "apps/membership_core/lib/membership_core/seller.ex",
+          "anchor": "{%{s | listings: Map.merge(s.listings, Map.new(gone, &{&1, :withdrawn}))}, gone}",
+          "replacement": "{%{s | listings: Map.merge(s.listings, Map.new(gone, &{&1, :withdrawn})), sold: MapSet.difference(s.sold, MapSet.new(gone))}, gone}",
+          "meaning": "G6/S4: withdrawing a listing undoes its sales"
+        },
+        {
+          "id": "grace_too_long",
+          "file": "apps/membership_core/lib/membership_core/membership.ex",
+          "anchor": "Date.before?(today, Date.add(m.paid_through, m.grace_days)) -> :grace",
+          "replacement": "not Date.after?(today, Date.add(m.paid_through, m.grace_days)) -> :grace",
+          "meaning": "M2: the grace period lasts a day longer than stated"
+        },
+        {
+          "id": "renew_from_paid",
+          "file": "apps/membership_core/lib/membership_core/membership.ex",
+          "anchor": "Date.add(Enum.max([m.paid_through, today], Date), days)",
+          "replacement": "Date.add(m.paid_through, days)",
+          "meaning": "G7: renewing after a lapse pays for days already past"
+        },
+        {
+          "id": "renew_from_today",
+          "file": "apps/membership_core/lib/membership_core/membership.ex",
+          "anchor": "Date.add(Enum.max([m.paid_through, today], Date), days)",
+          "replacement": "Date.add(today, days)",
+          "meaning": "G7: renewing while active forfeits the days already paid for"
+        }
+      ],
+      "lean": {
+        "module": "BizKitMembershipCoreGate",
+        "theorem": "BizKitMembershipCoreGate.reachable_obligation",
+        "witnesses": [
+          "BizKitMembershipCoreGate.Instances.witness_reachable"
+        ],
+        "controls": [
+          "BizKitMembershipCoreGate.Instances.control_violates",
+          "BizKitMembershipCoreGate.Instances.control_publishes_in_grace",
+          "BizKitMembershipCoreGate.Instances.control_sweeps_in_grace"
+        ],
+        "agreement": "formal/link/lean/MembershipCoreGateAgreement.lean"
+      }
     }
   }
 }

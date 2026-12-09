@@ -5,11 +5,18 @@ What is delivered and what comes next: [the roadmap](../roadmap.md).
 The consolidation target is one signed business-event ledger and rebuildable
 domain views. The imported histories and existing identifiers remain intact.
 
+- [membership_core gate — 2026-12-09](2026-12-09-membership-core-gate.md):
+  membership decides network services only (M1) and its lapse is graceful
+  (M2): listings stay up and sellable through grace, a sweep withdraws them
+  once lapsed, and no change undoes a sale. Quint with Apalache, a Lean twin
+  proving M1 and the obligation unbounded, and the code replayed through the
+  model with ten mutants. Stage I6.
 - [licence_core verification — 2026-12-09](2026-12-09-licence-core-verification.md):
   the verification layer ahead of the code: offline licence checks, signed
   revocation lists only, no kill switch, membership never gating local work.
-  Quint with Apalache, TLC for interleavings and liveness, and a Lean twin
-  proving the invariant unbounded and agreeing with the Quint traces. Stage I0.
+  Quint with Apalache, TLC for interleavings and liveness, a Lean twin
+  proving the invariant unbounded, and the code replayed through the model
+  with ten mutants; the signed encoding proved injective. Stage I6.
 - [Owned software, membership and member marketplace — 2026-12-09](2026-12-09-owned-software-membership-marketplace.md):
   proposed commercial model: a pay-once, local-first licence that works with
   no membership; a recurring membership for community, guidance and the right
