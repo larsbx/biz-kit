@@ -5,6 +5,12 @@ What is delivered and what comes next: [the roadmap](../roadmap.md).
 The consolidation target is one signed business-event ledger and rebuildable
 domain views. The imported histories and existing identifiers remain intact.
 
+- [Owned software, membership and member marketplace — 2026-12-09](2026-12-09-owned-software-membership-marketplace.md):
+  proposed commercial model: a pay-once, local-first licence that works with
+  no membership; a recurring membership for community, guidance and the right
+  to sell; and a federated marketplace where members sell software generated
+  from Biz-kit components. Invariants O1–G1, components to induct, phases
+  C0–C4 and open owner questions. Nothing is delivered or activated.
 - [Cross-currency setoff — remaining obligations](cross-currency-setoff-obligations.md):
   completed exact-head evidence, pending inert drafts, additional formal assurance,
   and separate authority, admission, discharge and accounting requirements.
