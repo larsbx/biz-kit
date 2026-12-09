@@ -5537,6 +5537,33 @@
    "status": "pending"
   },
   {
+   "module": "EntitlementCore.Entitlement",
+   "app": "entitlement_core",
+   "path": "apps/entitlement_core/lib/entitlement_core/entitlement.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "EntitlementCore.Owner",
+   "app": "entitlement_core",
+   "path": "apps/entitlement_core/lib/entitlement_core/owner.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "EntitlementCore.Shop",
+   "app": "entitlement_core",
+   "path": "apps/entitlement_core/lib/entitlement_core/shop.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
    "module": "Keel.Asset",
    "app": "keel",
    "path": "apps/keel/lib/keel/primitives.ex",

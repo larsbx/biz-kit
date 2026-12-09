@@ -5,6 +5,13 @@ What is delivered and what comes next: [the roadmap](../roadmap.md).
 The consolidation target is one signed business-event ledger and rebuildable
 domain views. The imported histories and existing identifiers remain intact.
 
+- [entitlement_core delivery — 2026-12-09](2026-12-09-entitlement-core-delivery.md):
+  a sale is the seller's and its signed entitlement the buyer's, with no
+  shared ledger (S3): verified offline for its holder and release lock,
+  recorded once, reconciled by id, and nothing the seller does removes an
+  install (S4). Quint with Apalache, a Lean twin proving the obligation and
+  install permanence unbounded, and the code replayed through the model with
+  nine mutants. Stage I6.
 - [membership_core gate — 2026-12-09](2026-12-09-membership-core-gate.md):
   membership decides network services only (M1) and its lapse is graceful
   (M2): listings stay up and sellable through grace, a sweep withdraws them

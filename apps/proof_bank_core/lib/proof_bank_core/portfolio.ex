@@ -58,6 +58,8 @@ defmodule ProofBankCore.Portfolio do
      "A home installs only on a certificate a pinned key signed for it and its line, and nothing remote stops an installed home."},
     {"marketing_core", :capability, :conformance,
      "Marketing attribution and promotions must not circumvent current consent or independently commit money."},
+    {"entitlement_core", :foundation, :lean,
+     "A sale's entitlement verifies offline for its holder and release lock, is recorded once, and nothing the seller does removes an install."},
     {"membership_core", :foundation, :lean,
      "Membership gates network services only, never a local command, and its lapse withdraws listings without undoing a sale."},
     # Registered without review by owner decision (2026-11-03); characterize
@@ -101,6 +103,7 @@ defmodule ProofBankCore.Portfolio do
     "agent_ops_store" => "formal/lean/BizKitLeases.lean",
     "dispatch_core" => "formal/quint/dispatch_trip.qnt",
     "licence_core" => "formal/lean/BizKitLicenceCoreVerification.lean",
+    "entitlement_core" => "formal/lean/BizKitEntitlementCoreDelivery.lean",
     "membership_core" => "formal/lean/BizKitMembershipCoreGate.lean",
     "spruce_goose" => "formal/quint/event_cursor.qnt"
   }

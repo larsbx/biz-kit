@@ -503,6 +503,160 @@
         ],
         "agreement": "formal/link/lean/MembershipCoreGateAgreement.lean"
       }
+    },
+    "entitlement_core.delivery": {
+      "app": "entitlement_core",
+      "stage": "I1",
+      "kind": "quint",
+      "decision": "docs/architecture/2026-12-09-entitlement-core-delivery.md",
+      "contract_tests": [
+        "apps/entitlement_core/test/entitlement_core_test.exs"
+      ],
+      "model": {
+        "file": "formal/quint/obligations/entitlement_core_delivery.qnt",
+        "main": "entitlement_core_delivery",
+        "invariant": "obligation"
+      },
+      "sequences": {
+        "file": "apps/entitlement_core/test/fixtures/formal/delivery.sequences.json",
+        "seed": "1",
+        "samples": 2000,
+        "max_steps": 20,
+        "cover": 3,
+        "labels": [
+          "sell",
+          "sell_duplicate",
+          "sell_unlisted",
+          "deliver",
+          "deliver_again",
+          "deliver_other",
+          "forge_refused",
+          "install",
+          "install_mismatch",
+          "install_unheld",
+          "withdraw",
+          "withdraw_installed",
+          "withdraw_none",
+          "use",
+          "use_withdrawn",
+          "use_missing",
+          "reconcile_pending",
+          "reconcile_clean"
+        ],
+        "actions": {
+          "sell": [
+            "b",
+            "r",
+            "i"
+          ],
+          "deliver": [
+            "b",
+            "i"
+          ],
+          "forge": [
+            "b",
+            "r",
+            "i"
+          ],
+          "install": [
+            "b",
+            "i",
+            "r"
+          ],
+          "withdraw": [
+            "r"
+          ],
+          "use": [
+            "b",
+            "r"
+          ],
+          "reconcile": [
+            "b"
+          ]
+        }
+      },
+      "replay": {
+        "test": "apps/entitlement_core/test/entitlement_core/formal/delivery_replay_test.exs",
+        "browser": false
+      },
+      "mutants": [
+        {
+          "id": "unsigned",
+          "file": "apps/entitlement_core/lib/entitlement_core.ex",
+          "anchor": "not signed?(entitlement, keys) -> {:error, :tampered}",
+          "replacement": "false -> {:error, :tampered}",
+          "meaning": "E3: a certificate under a pinned key id is accepted unsigned (a forgery is recorded)"
+        },
+        {
+          "id": "any_holder",
+          "file": "apps/entitlement_core/lib/entitlement_core.ex",
+          "anchor": "entitlement.holder != holder -> {:error, :wrong_holder}",
+          "replacement": "false -> {:error, :wrong_holder}",
+          "meaning": "E2: a home records another home's entitlement"
+        },
+        {
+          "id": "any_lock",
+          "file": "apps/entitlement_core/lib/entitlement_core.ex",
+          "anchor": "entitlement.lock != lock -> {:error, :lock_mismatch}",
+          "replacement": "false -> {:error, :lock_mismatch}",
+          "meaning": "E5: a package installs whatever its lock"
+        },
+        {
+          "id": "any_holder_reconciled",
+          "file": "apps/entitlement_core/lib/entitlement_core.ex",
+          "anchor": "h == owner.holder,",
+          "replacement": "true,",
+          "meaning": "E7: reconciliation counts other holders' sales as owed to this one"
+        },
+        {
+          "id": "again_is_new",
+          "file": "apps/entitlement_core/lib/entitlement_core/owner.ex",
+          "anchor": ":ok when is_map_key(owner.held, entitlement.id) -> {:ok, :again, owner}",
+          "replacement": ":ok when false -> {:ok, :again, owner}",
+          "meaning": "E4: a repeated delivery is recorded as new"
+        },
+        {
+          "id": "duplicate_resold",
+          "file": "apps/entitlement_core/lib/entitlement_core/shop.ex",
+          "anchor": "Map.has_key?(shop.sales, id) ->\n        {:error, :duplicate, shop}",
+          "replacement": "false ->\n        {:error, :duplicate, shop}",
+          "meaning": "E1: a sold id is sold again, overwriting the sale"
+        },
+        {
+          "id": "unlisted_sold",
+          "file": "apps/entitlement_core/lib/entitlement_core/shop.ex",
+          "anchor": "not Map.has_key?(shop.locks, release) ->\n        {:error, :unlisted, shop}",
+          "replacement": "false ->\n        {:error, :unlisted, shop}",
+          "meaning": "E1: a withdrawn release is still sold"
+        },
+        {
+          "id": "withdraw_ignored",
+          "file": "apps/entitlement_core/lib/entitlement_core/shop.ex",
+          "anchor": "do: {%{shop | locks: Map.delete(shop.locks, release)}, Map.has_key?(shop.locks, release)}",
+          "replacement": "do: {shop, Map.has_key?(shop.locks, release)}",
+          "meaning": "E1/E6: withdrawing does not stop the sale of a release"
+        },
+        {
+          "id": "wrong_lock_issued",
+          "file": "apps/entitlement_core/lib/entitlement_core/shop.ex",
+          "anchor": "lock: shop.locks[release],",
+          "replacement": "lock: shop.locks |> Map.values() |> List.first(),",
+          "meaning": "E5/S3: the entitlement names a lock other than the release's"
+        }
+      ],
+      "lean": {
+        "module": "BizKitEntitlementCoreDelivery",
+        "theorem": "BizKitEntitlementCoreDelivery.reachable_obligation",
+        "witnesses": [
+          "BizKitEntitlementCoreDelivery.Instances.witness_reachable"
+        ],
+        "controls": [
+          "BizKitEntitlementCoreDelivery.Instances.control_violates",
+          "BizKitEntitlementCoreDelivery.Instances.control_records_other",
+          "BizKitEntitlementCoreDelivery.Instances.control_uninstalls"
+        ],
+        "agreement": "formal/link/lean/EntitlementCoreDeliveryAgreement.lean"
+      }
     }
   }
 }
