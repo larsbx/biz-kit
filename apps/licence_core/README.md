@@ -15,8 +15,12 @@ dependency-free kernel ([decision](../../docs/architecture/2026-12-09-licence-co
 No network, clock, vendor service or membership is an input to installing or
 to admitting a local command, and nothing removes an installed release. The
 rules are modelled in `formal/quint/obligations/licence_core_verification.qnt`,
-`formal/tla/LicenceOffline.tla` and `formal/lean/BizKitLicenceCoreVerification.lean`.
+`formal/tla/LicenceOffline.tla` and `formal/lean/BizKitLicenceCoreVerification.lean`;
+`test/licence_core/formal/verification_replay_test.exs` drives `LicenceCore.Home`
+through the Quint model's committed traces, and
+`formal/lean/BizKitLicenceCoreEncoding.lean` proves the signed encoding injective.
 
 ```sh
 mix test
+python3 -I ../../formal/link/link.py mutants licence_core.verification
 ```

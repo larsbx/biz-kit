@@ -3,7 +3,7 @@
   "links": {
     "licence_core.verification": {
       "app": "licence_core",
-      "stage": "I2",
+      "stage": "I6",
       "kind": "quint",
       "decision": "docs/architecture/2026-12-09-licence-core-verification.md",
       "contract_tests": [
@@ -15,7 +15,7 @@
         "invariant": "obligation"
       },
       "sequences": {
-        "file": "formal/link/sequences/licence_core_verification.sequences.json",
+        "file": "apps/licence_core/test/fixtures/formal/verification.sequences.json",
         "seed": "1",
         "samples": 2000,
         "max_steps": 16,
@@ -29,6 +29,7 @@
           "install_revoked",
           "revoke",
           "deliver",
+          "deliver_revoking",
           "deliver_offline",
           "forged_list",
           "lapse",
@@ -72,7 +73,78 @@
         "test": "apps/licence_core/test/licence_core/formal/verification_replay_test.exs",
         "browser": false
       },
-      "mutants": [],
+      "mutants": [
+        {
+          "id": "unpinned",
+          "file": "apps/licence_core/lib/licence_core.ex",
+          "anchor": "Trust.key(trust, certificate.key_id) == :error -> {:error, :forged}",
+          "replacement": "Trust.key(trust, certificate.key_id) == :error -> :ok",
+          "meaning": "R1: a certificate under a key the home does not pin is accepted (fail-open)"
+        },
+        {
+          "id": "unbound_holder",
+          "file": "apps/licence_core/lib/licence_core/certificate.ex",
+          "anchor": "      c.licensee,\n",
+          "replacement": "",
+          "meaning": "R2: the signature does not bind the licensee, so a re-addressed certificate verifies"
+        },
+        {
+          "id": "any_holder",
+          "file": "apps/licence_core/lib/licence_core.ex",
+          "anchor": "certificate.licensee != home -> {:error, :wrong_holder}",
+          "replacement": "false -> {:error, :wrong_holder}",
+          "meaning": "R3: a certificate is accepted on a home it does not name"
+        },
+        {
+          "id": "any_line",
+          "file": "apps/licence_core/lib/licence_core.ex",
+          "anchor": "certificate.line != line -> {:error, :wrong_line}",
+          "replacement": "false -> {:error, :wrong_line}",
+          "meaning": "R4: a certificate is accepted for a release line it does not name"
+        },
+        {
+          "id": "ignore_revoked",
+          "file": "apps/licence_core/lib/licence_core.ex",
+          "anchor": "Trust.revoked?(trust, certificate.id) -> {:error, :revoked}",
+          "replacement": "false -> {:error, :revoked}",
+          "meaning": "R5: an install ignores the revocation list the home accepted"
+        },
+        {
+          "id": "unsigned_lists",
+          "file": "apps/licence_core/lib/licence_core/trust.ex",
+          "anchor": "{:ok, public} <- key(trust, list.key_id) |> pinned(),\n         true <-\n           Canonical.signed_by?(RevocationList.payload(list), list.signature, public) ||\n             {:error, :tampered} do",
+          "replacement": "true <- true do",
+          "meaning": "R6: a revocation list counts whoever signed it"
+        },
+        {
+          "id": "phone_home",
+          "file": "apps/licence_core/lib/licence_core/home.ex",
+          "anchor": "case LicenceCore.verify(certificate, home.id, line, home.trust) do",
+          "replacement": "case if(home.online, do: LicenceCore.verify(certificate, home.id, line, home.trust), else: {:error, :offline}) do",
+          "meaning": "R7: installing needs the network"
+        },
+        {
+          "id": "kill_switch",
+          "file": "apps/licence_core/lib/licence_core/home.ex",
+          "anchor": "{:ok, trust} -> {:ok, %{home | trust: trust}}",
+          "replacement": "{:ok, trust} ->\n        stop = home.installed != nil and Trust.revoked?(trust, home.installed.licence)\n        {:ok, %{home | trust: trust, installed: if(stop, do: nil, else: home.installed)}}",
+          "meaning": "R8: a revocation list uninstalls a running home whose licence it names"
+        },
+        {
+          "id": "lapse_stops",
+          "file": "apps/licence_core/lib/licence_core/home.ex",
+          "anchor": "do: %{home | member: member}",
+          "replacement": "do: %{home | member: member, installed: if(member, do: home.installed)}",
+          "meaning": "R8/M1: a membership lapse uninstalls the home"
+        },
+        {
+          "id": "gated_commands",
+          "file": "apps/licence_core/lib/licence_core/home.ex",
+          "anchor": "def admit?(%__MODULE__{installed: installed}), do: installed != nil",
+          "replacement": "def admit?(%__MODULE__{installed: installed} = home),\n    do: installed != nil and home.member and home.online",
+          "meaning": "R9: a local command needs membership and the network"
+        }
+      ],
       "lean": {
         "module": "BizKitLicenceCoreVerification",
         "theorem": "BizKitLicenceCoreVerification.reachable_obligation",

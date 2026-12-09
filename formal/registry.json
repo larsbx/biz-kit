@@ -731,11 +731,17 @@
         "witnesses": [
           "obligationWitness"
         ],
-        "max_steps": 6
+        "max_steps": 12,
+        "witness_max_steps": 8,
+        "run": {
+          "samples": 10000,
+          "steps": 25
+        }
       },
       "lean": {
         "modules": [
-          "BizKitLicenceCoreVerification"
+          "BizKitLicenceCoreVerification",
+          "BizKitLicenceCoreEncoding"
         ],
         "model_theorem": {
           "name": "BizKitLicenceCoreVerification.reachable_obligation",
@@ -746,7 +752,11 @@
           "BizKitLicenceCoreVerification.running_stays",
           "BizKitLicenceCoreVerification.installs_iff_verified",
           "BizKitLicenceCoreVerification.installs_offline",
-          "BizKitLicenceCoreVerification.admits_iff_installed"
+          "BizKitLicenceCoreVerification.admits_iff_installed",
+          "BizKitLicenceCoreEncoding.encode_injective",
+          "BizKitLicenceCoreEncoding.tags_separate",
+          "BizKitLicenceCoreEncoding.licence_never_list",
+          "BizKitLicenceCoreEncoding.never_hawala"
         ],
         "witnesses": {
           "obligationWitness": "BizKitLicenceCoreVerification.Instances.witness_reachable"
@@ -755,9 +765,9 @@
       },
       "vacuous_conjuncts": [],
       "not_established": [
-        "refinement: there is no proof that LicenceCore implements the model for all histories. The Lean twin proves the obligation for every reachable state of the model, unbounded, and formal/link/lean/LicenceCoreVerificationAgreement.lean shows Lean and Quint take the same steps on the committed traces; the code is not yet linked to the traces (formal/link: licence_core.verification is at I2: contract tests, no replay or mutants yet)",
-        "a signature is abstracted to its signer and whether a field was altered: the model assumes Ed25519 is unforgeable and that Certificate.payload/1 binds every field; the encoding is tested, not proved injective",
-        "interleavings with an unfair network and the liveness of installing offline are checked by TLC on formal/tla/LicenceOffline.tla, a separate abstraction of one home; it is not linked to this obligation"
+        "refinement for all histories: there is no proof that LicenceCore implements the model for every history. The Lean twin proves the obligation for every reachable state of the model, unbounded; formal/link/lean/LicenceCoreVerificationAgreement.lean shows Lean and Quint take the same steps on the committed traces; and apps/licence_core/test/licence_core/formal/verification_replay_test.exs drives the real LicenceCore.Home through those traces, comparing state after every step, with ten mutants, one per rule, each failing it (formal/link: licence_core.verification at I6). The link is those traces, not every history",
+        "the cryptography: the model abstracts a signature to its signer and whether a field was altered, assuming Ed25519 is unforgeable. That the signed bytes bind every field is proved, not assumed: BizKitLicenceCoreEncoding proves Canonical.encode injective under one tag, certificate and revocation-list payloads disjoint, and every payload outside Hawala's signing domain, for every input; a test vector pins the Lean encoder to the Elixir one. Not proved: that Integer.to_string/1 and Date.to_iso8601/1 are injective, and that Canonical.encode is the Lean encode beyond that vector",
+        "interleavings with an unfair network and the liveness of installing offline are checked by TLC on formal/tla/LicenceOffline.tla, a separate abstraction of one home; it is not linked to this obligation or to the code"
       ]
     },
     "marketing_core.eligibility": {
