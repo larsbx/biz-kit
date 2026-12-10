@@ -6146,6 +6146,15 @@
    "status": "pending"
   },
   {
+   "module": "StorefrontCore",
+   "app": "storefront_core",
+   "path": "apps/storefront_core/lib/storefront_core.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
    "module": "TaskCore.Event",
    "app": "task_core",
    "path": "apps/task_core/lib/task_core/event.ex",

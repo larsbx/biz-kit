@@ -92,6 +92,8 @@ defmodule ProofBankCore.Portfolio do
      "Every write must be a command signed under the accountant's grant, and a retry with the same command_id must return the original receipt without a second append."},
     {"spruce_goose", :hosted, :manual,
      "Existing orchestration commands must not create a second writer during signed-ledger migration."},
+    {"storefront_core", :foundation, :lean,
+     "A public storefront shows only an admitted listing of the shop's lock, entitles a capture at once and once, delivers only for the order's token, and never strands a pending charge."},
     # Registered without review by owner decision (2026-11-09).
     {"task_host", :hosted, :conformance,
      "A held command must be appended only with its owner's signature over exactly the bytes held, and only once."},
@@ -114,6 +116,7 @@ defmodule ProofBankCore.Portfolio do
     "listing_core" => "formal/lean/BizKitListingCoreProfile.lean",
     "package_core" => "formal/lean/BizKitPackageCoreStandalone.lean",
     "payment_port" => "formal/lean/BizKitPaymentPortCheckout.lean",
+    "storefront_core" => "formal/lean/BizKitStorefrontCorePurchase.lean",
     "spruce_goose" => "formal/quint/event_cursor.qnt"
   }
 

@@ -1077,7 +1077,7 @@
     },
     "storefront_core.purchase": {
       "app": "storefront_core",
-      "stage": "I1",
+      "stage": "I6",
       "kind": "quint",
       "decision": "docs/architecture/2026-12-09-storefront-core-purchase.md",
       "contract_tests": [
@@ -1146,6 +1146,83 @@
       "replay": {
         "test": "apps/storefront_core/test/storefront_core/formal/purchase_replay_test.exs",
         "browser": false
+      },
+      "mutants": [
+        {
+          "id": "unadmitted",
+          "file": "apps/storefront_core/lib/storefront_core.ex",
+          "anchor": "{:ok, admitted} <- admit(document, manifest, host),",
+          "replacement": "{:ok, admitted} <- admit(document, manifest, %{host | stage: 6}),",
+          "meaning": "W1: a listing that over-claims its evidence is shown"
+        },
+        {
+          "id": "other_lock",
+          "file": "apps/storefront_core/lib/storefront_core.ex",
+          "anchor": "do: if(admitted.release[\"manifest_sha256\"] == lock, do: :ok, else: {:error, :lock})",
+          "replacement": "do: if(admitted.release != lock, do: :ok, else: {:error, :lock})",
+          "meaning": "W1: a listing of another lock than the shop sells is shown"
+        },
+        {
+          "id": "republish",
+          "file": "apps/storefront_core/lib/storefront_core.ex",
+          "anchor": "      Map.has_key?(store.pages, release) or MapSet.member?(store.hiding, release) ->",
+          "replacement": "      false ->",
+          "meaning": "W1: a page is published again, re-showing a withdrawn one"
+        },
+        {
+          "id": "keep_quoted",
+          "file": "apps/storefront_core/lib/storefront_core.ex",
+          "anchor": "            {id, %{o | cancelled: true}}",
+          "replacement": "            {id, o}",
+          "meaning": "W5: an uncharged checkout survives its page's withdrawal and is charged"
+        },
+        {
+          "id": "withdraw_now",
+          "file": "apps/storefront_core/lib/storefront_core.ex",
+          "anchor": "          o.release == release and o.checkout.status == :pending",
+          "replacement": "          false",
+          "meaning": "W5: the shop stops selling while a charge is pending"
+        },
+        {
+          "id": "settle_never",
+          "file": "apps/storefront_core/lib/storefront_core.ex",
+          "anchor": "        {settle(store), event}",
+          "replacement": "        {store, event}",
+          "meaning": "W5: a deferred withdrawal never completes"
+        },
+        {
+          "id": "lazy_entitle",
+          "file": "apps/storefront_core/lib/storefront_core.ex",
+          "anchor": "  defp record(store, id, %Checkout{status: :paid} = c, event, today) do",
+          "replacement": "  defp record(store, id, %Checkout{status: :never} = c, event, today) do",
+          "meaning": "W3: a captured charge is not entitled at once"
+        },
+        {
+          "id": "any_token",
+          "file": "apps/storefront_core/lib/storefront_core.ex",
+          "anchor": "      not authorized?(store, id, token) -> {:error, :token}",
+          "replacement": "      store.orders[id] == nil -> {:error, :token}",
+          "meaning": "W4: any token fetches an order's entitlement"
+        },
+        {
+          "id": "ready_first",
+          "file": "apps/storefront_core/lib/storefront_core.ex",
+          "anchor": "      not authorized?(store, id, token) -> {:error, :token}\n      store.orders[id].checkout.entitlement == nil -> {:error, :unready}\n",
+          "replacement": "      store.orders[id] != nil and store.orders[id].checkout.entitlement == nil -> {:error, :unready}\n      not authorized?(store, id, token) -> {:error, :token}\n",
+          "meaning": "W4: readiness is told before the token is checked"
+        }
+      ],
+      "lean": {
+        "module": "BizKitStorefrontCorePurchase",
+        "theorem": "BizKitStorefrontCorePurchase.reachable_obligation",
+        "witnesses": [
+          "BizKitStorefrontCorePurchase.Instances.witness_reachable"
+        ],
+        "controls": [
+          "BizKitStorefrontCorePurchase.Instances.control_violates",
+          "BizKitStorefrontCorePurchase.Instances.control_any_token"
+        ],
+        "agreement": "formal/link/lean/StorefrontCorePurchaseAgreement.lean"
       }
     }
   }

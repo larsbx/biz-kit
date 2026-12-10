@@ -855,6 +855,44 @@
     },
     {
       "schema": "biz-kit.proof-bank.characterization.v1",
+      "id": "storefront_core",
+      "source_repo": "larsbx/biz-kit",
+      "source_sha": "07ae05ca55befe2b4ff7bbf22db2d5b54c8ff03c",
+      "category": "foundation",
+      "intended_purpose": "The public storefront of a seller's home: anyone with only a browser buys a release and gets an entitlement that verifies offline, without an account",
+      "intended_features": [
+        "Pages only for listings listing_core admits, of the lock the shop sells",
+        "Account-free checkout under any holder name through the seller's payment adapter",
+        "A capture entitled at once, at most once",
+        "Delivery only for the order's own token, kept as a digest",
+        "A portable entitlement document verified offline against the published keys",
+        "Withdrawal that hides at once and never strands a pending charge"
+      ],
+      "observed_code_paths": [
+        "apps/storefront_core/lib/storefront_core.ex",
+        "apps/storefront_core/lib/storefront_core/receipt.ex",
+        "apps/storefront_core/lib/storefront_core/web.ex"
+      ],
+      "observed_test_path": "apps/storefront_core/test/storefront_core_test.exs",
+      "audit_finding": "Built model-first (storefront_core.purchase: Quint, Apalache, Lean twin) and test-first, replayed through the model with nine mutants; the web layer is tested end to end; persistence, rate limits, a live payment adapter and how a buyer first trusts the published key are not decided",
+      "first_formal_obligation": "A page is shown only for an admitted listing of the shop's lock, a capture is entitled at once and at most once, only the order's own token delivers its entitlement, and no charge is pending once the shop stops selling",
+      "first_formal_layer": "L2",
+      "priority": "P0",
+      "review_status": "needs_owner_review",
+      "test_result": "not_executed",
+      "implementation_conformance": "not_established",
+      "proof_status": "not_proven",
+      "runtime_conformance": "not_established",
+      "registered_at_sha": "01d5b61e187c2edf93ec5da8e47c1abc52e3ca78",
+      "evidence_git_blobs": {
+        "apps/storefront_core/lib/storefront_core.ex": "b0643cab9e0275ffffc35ac46a15aa7cc0928701",
+        "apps/storefront_core/lib/storefront_core/receipt.ex": "9a680a6a12e4e118e7c7f5ea5e2879a187c00d2f",
+        "apps/storefront_core/lib/storefront_core/web.ex": "883402d361e3556c951606fe065248db30eaedce",
+        "apps/storefront_core/test/storefront_core_test.exs": "d6a4b60b5e17fe392b39b33065d16f3b7985a9d0"
+      }
+    },
+    {
+      "schema": "biz-kit.proof-bank.characterization.v1",
       "id": "membership_core",
       "source_repo": "larsbx/biz-kit",
       "source_sha": "07ae05ca55befe2b4ff7bbf22db2d5b54c8ff03c",
@@ -944,7 +982,7 @@
       "runtime_conformance": "not_established",
       "evidence_git_blobs": {
         "apps/proof_bank_core/lib/proof_bank_core.ex": "6e61648ee1ea23ae2f938b1af64d6e45725db4aa",
-        "apps/proof_bank_core/lib/proof_bank_core/portfolio.ex": "4d132ec653cc1e9841c2a23bded3d6d3d98a46dc",
+        "apps/proof_bank_core/lib/proof_bank_core/portfolio.ex": "2d2dd8fe3893f246e232f85c361be5b786caa4f4",
         "apps/proof_bank_core/test/proof_bank_core_test.exs": "ac75b4c1dbba56e74800528fc756462a9f20c3a1"
       }
     },
@@ -1762,6 +1800,17 @@
     },
     {
       "at_sha": "914fcfec41416e4f88286cf53ca2405c2ce39c7f",
+      "date": "2026-12-10",
+      "decision": "owner: register and refresh; re-characterize at the next milestone",
+      "registered": [],
+      "refreshed_paths": [
+        "apps/proof_bank_core/lib/proof_bank_core/portfolio.ex"
+      ],
+      "renamed": {},
+      "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"
+    },
+    {
+      "at_sha": "01d5b61e187c2edf93ec5da8e47c1abc52e3ca78",
       "date": "2026-12-10",
       "decision": "owner: register and refresh; re-characterize at the next milestone",
       "registered": [],

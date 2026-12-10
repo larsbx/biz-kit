@@ -1,10 +1,10 @@
 # storefront_core purchase: a public storefront where a buyer with only a browser gets a verifiable entitlement
 
 Induction: `storefront_core.purchase` in [formal/link/links.json](../../formal/link/links.json),
-following [module induction](../../formal/link/README.md). Stage: **I1**: the
-model first (I0, I2), then the contract tests and the code (I1). The replay
-of the code through the model, its mutants and their CI (I3–I5), and the
-Lean twin (I6), follow.
+following [module induction](../../formal/link/README.md). Stage: **I6**: the
+model first (I0, I2), then the contract tests and the code (I1), then the
+replay of the code through the model, its mutants and their CI (I3–I5), with
+the Lean twin agreeing on the same traces (I6).
 Implements invariant B1 (anyone may buy; listings are published as a public
 web storefront a buyer with only a browser can use) of
 [owned software, membership and member marketplace](2026-12-09-owned-software-membership-marketplace.md),
@@ -85,8 +85,29 @@ withdrawn is still entitled.
 | Check | Tool | Result |
 | --- | --- | --- |
 | Sampled safety, 10000 runs of 25 steps | Quint | holds |
+| Bounded safety to depth 8 | Apalache, through `quint verify` | holds |
 | Control | Quint simulation | violates |
-| Witness | Quint simulation | reached |
+| Witness within 8 steps | Quint and Apalache | reached |
+| Every reachable state | Lean, `formal/lean/BizKitStorefrontCorePurchase.lean` | proved |
+| Lean and Quint take the same steps | `formal/link/lean/StorefrontCorePurchaseAgreement.lean` | 9 traces, 360 steps |
+| The code takes the model's steps | replay through `StorefrontCore` | 9 traces, 360 steps |
+| Each rule is checked by that replay | `link.py mutants` | 9 of 9 mutants fail it |
+
+The obligation is not inductive on its own: a withdrawal must find every
+uncharged checkout on a shown page. The Lean twin's `Inv` adds that fact (a
+quoted order's page is shown); `step_preserves` proves `Inv` inductive and
+`reachable_obligation` gives the obligation for every reachable state of the
+guarded system. `charge_good` (W3: a charged order stays entitled at most
+once), `deliver_own_only` (W4) and `withdraw_keeps_pending` (W5) are the
+rules as the contract states them. `Instances` proves the witness reachable
+and the control broken two ways: a pending charge stranded by an immediate
+withdrawal, and an entitlement delivered for another token.
+
+Building the replay found one disagreement, settled for the code: the model
+first told an order that does not exist "not ready" for its "own" token,
+which would let a stranger learn whether an order id exists. An order that
+does not exist has no token of its own, so the model now answers "token", as
+the code does.
 
 ### Linking the code to the model
 
@@ -100,6 +121,12 @@ code did: `violated` if an entitlement was delivered for another token, a
 delivered document failed to verify offline, a capture was not entitled, or
 a charge was pending after the shop stopped selling; `honoured` if an order
 was entitled while its page was withdrawn.
+
+Nine mutants each make the replay fail: an over-claiming listing shown,
+another lock shown and a page published twice (W1), an uncharged checkout
+kept after withdrawal, the shop withdrawn with a charge pending and a
+deferred withdrawal never completed (W5), a capture not entitled at once
+(W3), any token delivering and readiness told before the token (W4).
 
 ## Not delivered
 

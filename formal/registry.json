@@ -991,6 +991,56 @@
         "the quote's arithmetic (Q2) and a foreign outcome (Q7) are checked by the contract tests only; refunds, chargebacks, currency conversion and taxes are not decided; the model has one seller and two orders"
       ]
     },
+    "storefront_core.purchase": {
+      "app": "storefront_core",
+      "catalog_role": "first_formal_obligation",
+      "catalog_obligation_sha256": "6389d6b0e62c1c4545cb42562011e6814d4a9c411ed38c2446d1a073d8d504e7",
+      "statement": "StorefrontCore.publish/5 shows a page only for a listing ListingCore.admit/3 admits whose lock the shop sells, once; checkout/5 starts an order on a shown page under any valid holder name, keeping only a digest of its token; pay/3 and reconcile/3 entitle a captured charge at once, at most once; deliver/3 returns the entitlement only for the order's own token, checked before readiness, as a document that verifies offline against the published keys; and withdraw/2 hides the page and cancels uncharged checkouts at once while the shop keeps selling until no charge is pending (B1, S2, S3, S4).",
+      "level": "dual",
+      "model_fit": "abstracted",
+      "quint": {
+        "file": "formal/quint/obligations/storefront_core_purchase.qnt",
+        "spec": "storefront_core_purchase_spec",
+        "main": "storefront_core_purchase",
+        "control": "storefront_core_purchase_control",
+        "invariant": "obligation",
+        "witnesses": [
+          "obligationWitness"
+        ],
+        "max_steps": 8,
+        "witness_max_steps": 8,
+        "run": {
+          "samples": 10000,
+          "steps": 25
+        }
+      },
+      "lean": {
+        "modules": [
+          "BizKitStorefrontCorePurchase"
+        ],
+        "model_theorem": {
+          "name": "BizKitStorefrontCorePurchase.reachable_obligation",
+          "statement": "∀ {s : BizKitStorefrontCorePurchase.State}, BizKitStorefrontCorePurchase.Reachable true s → BizKitStorefrontCorePurchase.Obligation s"
+        },
+        "also": [
+          "BizKitStorefrontCorePurchase.step_preserves",
+          "BizKitStorefrontCorePurchase.reachable_inv",
+          "BizKitStorefrontCorePurchase.charge_good",
+          "BizKitStorefrontCorePurchase.deliver_own_only",
+          "BizKitStorefrontCorePurchase.withdraw_keeps_pending"
+        ],
+        "witnesses": {
+          "obligationWitness": "BizKitStorefrontCorePurchase.Instances.witness_reachable"
+        },
+        "control": "BizKitStorefrontCorePurchase.Instances.control_violates"
+      },
+      "vacuous_conjuncts": [],
+      "not_established": [
+        "refinement for all histories: the Lean twin proves the obligation for every reachable state of the model; formal/link/lean/StorefrontCorePurchaseAgreement.lean shows Lean and Quint take the same steps on the committed traces; and apps/storefront_core/test/storefront_core/formal/purchase_replay_test.exs drives the real StorefrontCore through those traces with nine mutants, one per rule check, each failing it (formal/link: storefront_core.purchase at I6). The link is those traces, not every history",
+        "the web layer (StorefrontCore.Web) is checked by its contract tests over Plug.Test, not modelled; Ed25519 and SHA-256 are assumed unforgeable and collision-resistant; the order id and token are assumed unguessable (random 128- and 256-bit values)",
+        "the model has one release and two orders, abstracts a listing to ListingCore's verdict and whether its lock is the shop's, and the provider to captured, pending or declined (payment_port.checkout covers the checkout); persistence, rate limits, a live payment adapter and how a buyer first trusts the published key are not decided"
+      ]
+    },
     "membership_core.gate": {
       "app": "membership_core",
       "catalog_role": "first_formal_obligation",
