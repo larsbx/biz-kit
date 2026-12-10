@@ -933,6 +933,70 @@
         ],
         "agreement": "formal/link/lean/PackageCoreStandaloneAgreement.lean"
       }
+    },
+    "payment_port.checkout": {
+      "app": "payment_port",
+      "stage": "I1",
+      "kind": "quint",
+      "decision": "docs/architecture/2026-12-09-payment-port-checkout.md",
+      "contract_tests": [
+        "apps/payment_port/test/payment_port_test.exs"
+      ],
+      "model": {
+        "file": "formal/quint/obligations/payment_port_checkout.qnt",
+        "main": "payment_port_checkout",
+        "invariant": "obligation"
+      },
+      "sequences": {
+        "file": "apps/payment_port/test/fixtures/formal/checkout.sequences.json",
+        "seed": "1",
+        "samples": 2000,
+        "max_steps": 25,
+        "cover": 3,
+        "labels": [
+          "quote",
+          "quote_again",
+          "pay_unquoted",
+          "pay_paid",
+          "pay_closed",
+          "pay_captured",
+          "pay_mismatch",
+          "pay_pending",
+          "pay_declined",
+          "settle",
+          "reconcile_none",
+          "reconcile_paid",
+          "reconcile_mismatch",
+          "reconcile_declined",
+          "reconcile_pending",
+          "entitle_unpaid",
+          "entitle",
+          "entitle_again"
+        ],
+        "actions": {
+          "quote": [
+            "o"
+          ],
+          "pay": [
+            "o",
+            "first"
+          ],
+          "settle": [
+            "o",
+            "late"
+          ],
+          "reconcile": [
+            "o"
+          ],
+          "entitle": [
+            "o"
+          ]
+        }
+      },
+      "replay": {
+        "test": "apps/payment_port/test/payment_port/formal/checkout_replay_test.exs",
+        "browser": false
+      }
     }
   }
 }
