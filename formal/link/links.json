@@ -657,6 +657,282 @@
         ],
         "agreement": "formal/link/lean/EntitlementCoreDeliveryAgreement.lean"
       }
+    },
+    "listing_core.profile": {
+      "app": "listing_core",
+      "stage": "I6",
+      "kind": "quint",
+      "decision": "docs/architecture/2026-12-09-listing-core-profile.md",
+      "contract_tests": [
+        "apps/listing_core/test/listing_core_test.exs"
+      ],
+      "model": {
+        "file": "formal/quint/obligations/listing_core_profile.qnt",
+        "main": "listing_core_profile",
+        "invariant": "obligation"
+      },
+      "sequences": {
+        "file": "apps/listing_core/test/fixtures/formal/profile.sequences.json",
+        "seed": "1",
+        "samples": 2000,
+        "max_steps": 20,
+        "cover": 3,
+        "labels": [
+          "refuse_commit",
+          "refuse_identity",
+          "refuse_fingerprint",
+          "refuse_bundle",
+          "refuse_overclaim",
+          "refuse_status",
+          "refuse_receipt",
+          "refuse_label",
+          "admit_unreviewed",
+          "admit_modest",
+          "admit_extension",
+          "admit_standalone",
+          "admit_both"
+        ],
+        "actions": {
+          "submit": [
+            "lock",
+            "commit",
+            "forms",
+            "bundle",
+            "claimed",
+            "verified",
+            "status",
+            "generated",
+            "receipt",
+            "reviewed",
+            "unreviewed"
+          ]
+        }
+      },
+      "replay": {
+        "test": "apps/listing_core/test/listing_core/formal/profile_replay_test.exs",
+        "browser": false
+      },
+      "mutants": [
+        {
+          "id": "short_commit",
+          "file": "apps/listing_core/lib/listing_core.ex",
+          "anchor": "commit: full_commit?(release[\"source_commit\"]),",
+          "replacement": "commit: true,",
+          "meaning": "L1: a short source commit is admitted"
+        },
+        {
+          "id": "other_release",
+          "file": "apps/listing_core/lib/listing_core.ex",
+          "anchor": "identity: release[\"id\"] == manifest[:id] and release[\"version\"] == manifest[:version],",
+          "replacement": "identity: true,",
+          "meaning": "L2: a release naming another version is admitted (substitution)"
+        },
+        {
+          "id": "any_manifest",
+          "file": "apps/listing_core/lib/listing_core.ex",
+          "anchor": "fingerprint: ReleaseLock.fingerprint(manifest) == {:ok, release[\"manifest_sha256\"]},",
+          "replacement": "fingerprint: true,",
+          "meaning": "L3: a manifest the lock does not fingerprint is admitted (substitution)"
+        },
+        {
+          "id": "any_bundle",
+          "file": "apps/listing_core/lib/listing_core.ex",
+          "anchor": "bundle: software[\"bundle\"] == expected_bundle(software),",
+          "replacement": "bundle: true,",
+          "meaning": "L4: a standalone form with a partial or empty bundle is admitted"
+        },
+        {
+          "id": "trust_claim",
+          "file": "apps/listing_core/lib/listing_core.ex",
+          "anchor": "overclaim: @stages[software[\"evidence\"][\"stage\"]] <= host.stage,",
+          "replacement": "overclaim: true,",
+          "meaning": "L5: the listing's claimed stage is trusted (the model's control)"
+        },
+        {
+          "id": "any_status",
+          "file": "apps/listing_core/lib/listing_core.ex",
+          "anchor": "status: software[\"evidence\"][\"proof_bank\"] == host.proof_bank,",
+          "replacement": "status: true,",
+          "meaning": "L6: a Proof Bank status other than the host's is admitted"
+        },
+        {
+          "id": "any_receipt",
+          "file": "apps/listing_core/lib/listing_core.ex",
+          "anchor": "receipt: software[\"custody_receipt\"] == host.custody_receipt,",
+          "replacement": "receipt: true,",
+          "meaning": "L7: a generated listing without its custody receipt is admitted"
+        },
+        {
+          "id": "any_label",
+          "file": "apps/listing_core/lib/listing_core.ex",
+          "anchor": "label: software[\"unreviewed\"] == (generated and not host.reviewed)",
+          "replacement": "label: true",
+          "meaning": "L8: a generated, unreviewed listing that does not say so is admitted"
+        },
+        {
+          "id": "never_modest",
+          "file": "apps/listing_core/lib/listing_core.ex",
+          "anchor": "modest: claimed < host.stage,",
+          "replacement": "modest: false,",
+          "meaning": "P2: a claim below the verified stage is not marked modest"
+        }
+      ],
+      "lean": {
+        "module": "BizKitListingCoreProfile",
+        "theorem": "BizKitListingCoreProfile.reachable_obligation",
+        "witnesses": [
+          "BizKitListingCoreProfile.Instances.witness_reachable"
+        ],
+        "controls": [
+          "BizKitListingCoreProfile.Instances.control_violates"
+        ],
+        "agreement": "formal/link/lean/ListingCoreProfileAgreement.lean"
+      }
+    },
+    "package_core.standalone": {
+      "app": "package_core",
+      "stage": "I6",
+      "kind": "quint",
+      "decision": "docs/architecture/2026-12-09-package-core-standalone.md",
+      "contract_tests": [
+        "apps/package_core/test/package_core_test.exs"
+      ],
+      "model": {
+        "file": "formal/quint/obligations/package_core_standalone.qnt",
+        "main": "package_core_standalone",
+        "invariant": "obligation"
+      },
+      "sequences": {
+        "file": "apps/package_core/test/fixtures/formal/standalone.sequences.json",
+        "seed": "1",
+        "samples": 2000,
+        "max_steps": 50,
+        "cover": 3,
+        "labels": [
+          "build",
+          "build_lapsed",
+          "build_partial",
+          "sell",
+          "sell_lapsed",
+          "sell_unbuilt",
+          "lapse",
+          "install",
+          "refuse_lock",
+          "refuse_component",
+          "refuse_entitlement",
+          "refuse_licence_forged",
+          "refuse_licence_holder",
+          "refuse_licence_product",
+          "run",
+          "use_missing",
+          "refuse_scope"
+        ],
+        "actions": {
+          "build": [
+            "p",
+            "bundle"
+          ],
+          "sell": [
+            "b",
+            "p"
+          ],
+          "lapse": [],
+          "install": [
+            "b",
+            "p",
+            "lock",
+            "components",
+            "ent",
+            "lic"
+          ],
+          "use": [
+            "b",
+            "p",
+            "act"
+          ]
+        }
+      },
+      "replay": {
+        "test": "apps/package_core/test/package_core/formal/standalone_replay_test.exs",
+        "browser": false
+      },
+      "mutants": [
+        {
+          "id": "build_lapsed",
+          "file": "apps/package_core/lib/package_core.ex",
+          "anchor": "      not seller_active ->\n",
+          "replacement": "      false ->\n",
+          "meaning": "K1: a lapsed seller still packages (redistributes components without membership)"
+        },
+        {
+          "id": "any_bundle",
+          "file": "apps/package_core/lib/package_core.ex",
+          "anchor": "      not Enum.all?(pins, &pinned?(&1, available)) ->",
+          "replacement": "      false ->",
+          "meaning": "K1: a package is built without one of its pinned components"
+        },
+        {
+          "id": "any_lock",
+          "file": "apps/package_core/lib/package_core.ex",
+          "anchor": "      not locked?(package.release, package.manifest) ->",
+          "replacement": "      false ->",
+          "meaning": "K2: a package whose manifest is not its release lock installs"
+        },
+        {
+          "id": "any_component",
+          "file": "apps/package_core/lib/package_core.ex",
+          "anchor": "      not components?(package) ->",
+          "replacement": "      false ->",
+          "meaning": "K3: a component whose bytes are not its pinned digest installs"
+        },
+        {
+          "id": "any_entitlement_holder",
+          "file": "apps/package_core/lib/package_core.ex",
+          "anchor": "EntitlementCore.verify(e, holder, package.release[\"manifest_sha256\"], keys)",
+          "replacement": "EntitlementCore.verify(e, e.holder, package.release[\"manifest_sha256\"], keys)",
+          "meaning": "K4: another buyer's entitlement installs"
+        },
+        {
+          "id": "unsigned_licence",
+          "file": "apps/package_core/lib/package_core.ex",
+          "anchor": "        Canonical.signed_by?(\n",
+          "replacement": "        (fn _, _, _ -> true end).(\n",
+          "meaning": "K5: a runtime licence a rogue key signed under the seller's key id installs"
+        },
+        {
+          "id": "any_licence_holder",
+          "file": "apps/package_core/lib/package_core.ex",
+          "anchor": "      licence.holder != holder -> :licence_holder",
+          "replacement": "      false -> :licence_holder",
+          "meaning": "K5: another buyer's runtime licence installs"
+        },
+        {
+          "id": "any_licence_product",
+          "file": "apps/package_core/lib/package_core.ex",
+          "anchor": "      not for_package?(licence, package) -> :licence_product",
+          "replacement": "      false -> :licence_product",
+          "meaning": "K5: a runtime licence for another product installs"
+        },
+        {
+          "id": "any_use",
+          "file": "apps/package_core/lib/package_core.ex",
+          "anchor": "  def permits?(%Installed{}, _use), do: false",
+          "replacement": "  def permits?(%Installed{}, _use), do: true",
+          "meaning": "K6: an installed product may be used to build, not only run"
+        }
+      ],
+      "lean": {
+        "module": "BizKitPackageCoreStandalone",
+        "theorem": "BizKitPackageCoreStandalone.reachable_obligation",
+        "witnesses": [
+          "BizKitPackageCoreStandalone.Instances.witness_reachable"
+        ],
+        "controls": [
+          "BizKitPackageCoreStandalone.Instances.control_violates",
+          "BizKitPackageCoreStandalone.Instances.control_uninstalls"
+        ],
+        "agreement": "formal/link/lean/PackageCoreStandaloneAgreement.lean"
+      }
     }
   }
 }

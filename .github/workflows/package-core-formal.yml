@@ -1,0 +1,95 @@
+name: package_core
+
+# package_core's contract tests and its module induction
+# (docs/architecture/2026-12-09-package-core-standalone.md): the replay of the
+# committed sequences through PackageCore and its mutants (I3-I5), fresh
+# sequences and Lean agreement (I6). It bundles entitlement_core (and so
+# licence_core) and biz_kit_extension's release lock, so a change there runs
+# this too. Its Quint obligation runs in formal-coverage.yml
+# (formal/registry.json), `link.py check --fresh` in formal-links.yml, and
+# the Lean twin's kernel replay in lean-proof-shards.yml.
+on:
+  pull_request:
+    paths:
+      - 'apps/package_core/**'
+      - 'apps/entitlement_core/**'
+      - 'apps/licence_core/**'
+      - 'apps/biz_kit_extension/**'
+      - 'formal/quint/obligations/package_core_standalone.qnt'
+      - 'formal/lean/BizKitPackageCoreStandalone.lean'
+      - 'formal/link/lean/PackageCoreStandaloneAgreement.lean'
+      - 'formal/link/formal_link.ex'
+      - 'formal/link/link.py'
+      - 'formal/link/links.json'
+      - 'mix.exs'
+      - 'mix.lock'
+      - 'config/**'
+      - '.github/workflows/package-core-formal.yml'
+  push:
+    branches: [main]
+
+concurrency:
+  group: package-core-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  contract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: erlef/setup-beam@v1
+        with:
+          otp-version: '27.3.4'
+          elixir-version: '1.19.0'
+      - name: Install locked dependencies
+        run: mix deps.get --check-locked
+      - name: Validate formatting
+        env:
+          MIX_ENV: test
+        run: mix format --check-formatted apps/package_core/mix.exs "apps/package_core/{lib,test}/**/*.{ex,exs}"
+      - name: Compile without warnings
+        working-directory: apps/package_core
+        run: MIX_ENV=test mix compile --warnings-as-errors
+      - name: Contract tests (K1-K7)
+        working-directory: apps/package_core
+        run: mix test --exclude formal
+      - name: Model replay (I3)
+        working-directory: apps/package_core
+        run: mix test test/package_core/formal/standalone_replay_test.exs
+      - name: Each mutant, one rule removed, fails the replay (I4)
+        run: python3 -I formal/link/link.py mutants package_core.standalone
+
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Install version-pinned Quint
+        run: npm install --global --no-audit --no-fund @informalsystems/quint@0.32.0 && bash scripts/quint-evaluator.sh
+      - name: The committed sequences are fresh
+        run: |
+          cd formal/link && python3 -I -c '
+          import sys; sys.path.insert(0, ".")
+          import link
+          i = "package_core.standalone"; e = link.load()["links"][i]
+          f = link.ROOT / e["sequences"]["file"]
+          sys.exit(0 if f.read_text(encoding="utf-8") == link.sequences(i, e) else f"{f} is stale (link.py generate {i})")'
+      - name: Install the pinned Lean toolchain (formal/lean/lean-toolchain, SHA-256 checked)
+        run: |
+          bash formal/lean/install-toolchain.sh "$RUNNER_TEMP/lean"
+          echo "$RUNNER_TEMP/lean/bin" >> "$GITHUB_PATH"
+      - name: The Lean twin builds, uses only the allowed axioms and agrees with the sequences
+        run: python3 -I formal/link/link.py agree package_core.standalone
