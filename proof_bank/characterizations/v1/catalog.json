@@ -820,6 +820,41 @@
     },
     {
       "schema": "biz-kit.proof-bank.characterization.v1",
+      "id": "payment_port",
+      "source_repo": "larsbx/biz-kit",
+      "source_sha": "07ae05ca55befe2b4ff7bbf22db2d5b54c8ff03c",
+      "category": "foundation",
+      "intended_purpose": "Checkout through the seller's own payment provider: a port each home implements, so Biz-kit holds no funds, with one entitlement per paid order",
+      "intended_features": [
+        "A visible fee quote from the seller's adapter, borne by buyer or seller",
+        "A charge under the order id as idempotency key",
+        "Payment only on an exact capture of the quoted total in its currency",
+        "Pending charges reconciled by lookup, never assumed",
+        "One entitlement per paid order through entitlement_core"
+      ],
+      "observed_code_paths": [
+        "apps/payment_port/lib/payment_port.ex",
+        "apps/payment_port/lib/payment_port/checkout.ex"
+      ],
+      "observed_test_path": "apps/payment_port/test/payment_port_test.exs",
+      "audit_finding": "Built model-first (payment_port.checkout: Quint, Apalache, Lean twin) and test-first, replayed through the model with nine mutants; no live provider adapter, refunds and webhook authentication not decided",
+      "first_formal_obligation": "An order is paid only on its seller's provider's exact capture of the quoted total under its key, a pending charge is reconciled and never assumed, and an entitlement is issued only for a paid order, at most once",
+      "first_formal_layer": "L2",
+      "priority": "P0",
+      "review_status": "needs_owner_review",
+      "test_result": "not_executed",
+      "implementation_conformance": "not_established",
+      "proof_status": "not_proven",
+      "runtime_conformance": "not_established",
+      "registered_at_sha": "914fcfec41416e4f88286cf53ca2405c2ce39c7f",
+      "evidence_git_blobs": {
+        "apps/payment_port/lib/payment_port.ex": "3ce3df28ec57aa8605fd99ed338bb258fc0acd54",
+        "apps/payment_port/lib/payment_port/checkout.ex": "3afa6fb39ac04fda1641f4287195fb0d5635b17a",
+        "apps/payment_port/test/payment_port_test.exs": "4db73e1fd6deb0eeb288e287685d695a8190ff5d"
+      }
+    },
+    {
+      "schema": "biz-kit.proof-bank.characterization.v1",
       "id": "membership_core",
       "source_repo": "larsbx/biz-kit",
       "source_sha": "07ae05ca55befe2b4ff7bbf22db2d5b54c8ff03c",
@@ -909,7 +944,7 @@
       "runtime_conformance": "not_established",
       "evidence_git_blobs": {
         "apps/proof_bank_core/lib/proof_bank_core.ex": "6e61648ee1ea23ae2f938b1af64d6e45725db4aa",
-        "apps/proof_bank_core/lib/proof_bank_core/portfolio.ex": "da02df50ed86327f59077071cd14f9dbdd072f7b",
+        "apps/proof_bank_core/lib/proof_bank_core/portfolio.ex": "4d132ec653cc1e9841c2a23bded3d6d3d98a46dc",
         "apps/proof_bank_core/test/proof_bank_core_test.exs": "ac75b4c1dbba56e74800528fc756462a9f20c3a1"
       }
     },
@@ -1721,6 +1756,17 @@
         "apps/package_core/lib/package_core.ex",
         "apps/package_core/lib/package_core/runtime_licence.ex",
         "apps/package_core/test/package_core_test.exs"
+      ],
+      "renamed": {},
+      "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"
+    },
+    {
+      "at_sha": "914fcfec41416e4f88286cf53ca2405c2ce39c7f",
+      "date": "2026-12-10",
+      "decision": "owner: register and refresh; re-characterize at the next milestone",
+      "registered": [],
+      "refreshed_paths": [
+        "apps/proof_bank_core/lib/proof_bank_core/portfolio.ex"
       ],
       "renamed": {},
       "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"

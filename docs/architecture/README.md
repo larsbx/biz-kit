@@ -5,6 +5,12 @@ What is delivered and what comes next: [the roadmap](../roadmap.md).
 The consolidation target is one signed business-event ledger and rebuildable
 domain views. The imported histories and existing identifiers remain intact.
 
+- [payment_port checkout — 2026-12-09](2026-12-09-payment-port-checkout.md):
+  the payment adapter port (S1): each home charges through its own provider
+  account, so Biz-kit holds no funds; a quote shows the adapter's fee and who
+  bears it; the order id is the charge's idempotency key and the
+  entitlement's id; only an exact capture of the quoted total pays, a pending
+  charge is reconciled, never assumed, and a paid order is entitled once.
 - [package_core standalone — 2026-12-09](2026-12-09-package-core-standalone.md):
   the standalone package form (P1): a locked release bundling exactly its
   pinned components, built only while the seller is a member, installed

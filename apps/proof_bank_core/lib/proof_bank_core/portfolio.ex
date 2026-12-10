@@ -70,6 +70,8 @@ defmodule ProofBankCore.Portfolio do
      "Order authorization must precede state inspection, and no lifecycle state may assert payment or settlement."},
     {"package_core", :foundation, :lean,
      "A standalone product installs offline only from its lock, pinned component digests, the buyer's entitlement and runtime licence, and may only be run."},
+    {"payment_port", :foundation, :lean,
+     "A sale is paid only on the seller's own provider's exact capture of the quoted total under the order's key, and entitled once, only when paid."},
     # Registered without review by owner decision (2026-11-08).
     {"procurement_host", :hosted, :conformance,
      "A command must be re-signed only after an explicit pre-append clock refusal, and never after an outcome that may have committed."},
@@ -111,6 +113,7 @@ defmodule ProofBankCore.Portfolio do
     "membership_core" => "formal/lean/BizKitMembershipCoreGate.lean",
     "listing_core" => "formal/lean/BizKitListingCoreProfile.lean",
     "package_core" => "formal/lean/BizKitPackageCoreStandalone.lean",
+    "payment_port" => "formal/lean/BizKitPaymentPortCheckout.lean",
     "spruce_goose" => "formal/quint/event_cursor.qnt"
   }
 

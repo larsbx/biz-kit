@@ -941,6 +941,56 @@
         "the sale gate (membership active, product built) is the host's and is played by the replay, not implemented in PackageCore; the model has one seller, two buyers and two products; runtime licence terms beyond running are not decided (ADR open question 3)"
       ]
     },
+    "payment_port.checkout": {
+      "app": "payment_port",
+      "catalog_role": "first_formal_obligation",
+      "catalog_obligation_sha256": "66697426f7e71cce1ad7cb317762197deb98db92a6b7098392ced082eda5d2c0",
+      "statement": "PaymentPort.quote/5 shows the seller's adapter's fee and who bears it before any charge; PaymentPort.Checkout.pay/3 charges through the seller's own adapter under the order id, calls nothing for a paid or closed order, and makes an order paid only on an outcome for its key that captured exactly the quoted total in its currency; reconcile/3 resolves a pending charge by lookup and never takes it as paid; and entitle/3 issues the entitlement through entitlement_core only for a paid order, once, under the order id (S1, S3).",
+      "level": "dual",
+      "model_fit": "abstracted",
+      "quint": {
+        "file": "formal/quint/obligations/payment_port_checkout.qnt",
+        "spec": "payment_port_checkout_spec",
+        "main": "payment_port_checkout",
+        "control": "payment_port_checkout_control",
+        "invariant": "obligation",
+        "witnesses": [
+          "obligationWitness"
+        ],
+        "max_steps": 8,
+        "witness_max_steps": 8,
+        "run": {
+          "samples": 10000,
+          "steps": 25
+        }
+      },
+      "lean": {
+        "modules": [
+          "BizKitPaymentPortCheckout"
+        ],
+        "model_theorem": {
+          "name": "BizKitPaymentPortCheckout.reachable_obligation",
+          "statement": "∀ {s : BizKitPaymentPortCheckout.State}, BizKitPaymentPortCheckout.Reachable true s → BizKitPaymentPortCheckout.Obligation s"
+        },
+        "also": [
+          "BizKitPaymentPortCheckout.step_preserves",
+          "BizKitPaymentPortCheckout.move_good",
+          "BizKitPaymentPortCheckout.paid_only_exact",
+          "BizKitPaymentPortCheckout.entitled_once_paid",
+          "BizKitPaymentPortCheckout.take_paid"
+        ],
+        "witnesses": {
+          "obligationWitness": "BizKitPaymentPortCheckout.Instances.witness_reachable"
+        },
+        "control": "BizKitPaymentPortCheckout.Instances.control_violates"
+      },
+      "vacuous_conjuncts": [],
+      "not_established": [
+        "refinement for all histories: the Lean twin proves the obligation for every reachable state of the model; formal/link/lean/PaymentPortCheckoutAgreement.lean shows Lean and Quint take the same steps on the committed traces; and apps/payment_port/test/payment_port/formal/checkout_replay_test.exs drives the real PaymentPort.Checkout and TestAdapter through those traces with nine mutants, one per rule check, each failing it (formal/link: payment_port.checkout at I6). The link is those traces, not every history",
+        "a live provider: only the deterministic TestAdapter exists; a live adapter's honesty (that its capture outcome is the provider's), webhook authentication and the provider's own idempotency are assumed, not checked; the model abstracts an outcome to captured, captured_wrong, pending or declined",
+        "the quote's arithmetic (Q2) and a foreign outcome (Q7) are checked by the contract tests only; refunds, chargebacks, currency conversion and taxes are not decided; the model has one seller and two orders"
+      ]
+    },
     "membership_core.gate": {
       "app": "membership_core",
       "catalog_role": "first_formal_obligation",

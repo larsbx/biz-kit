@@ -111,7 +111,7 @@ module payment_port_checkout_spec {
     val may = or { s == "paid", and { not(GUARDED), s == "pending" } }
     val issue = and { may, entitled.get(o) == 0 }
     all {
-      entitled' = if (issue) entitled.set(o, 1) else entitled,
+      entitled' = if (issue) entitled.set(o, entitled.get(o) + 1) else entitled,
       violated' = or { violated, and { issue, s != "paid" } },
       label' = if (not(may)) "entitle_unpaid" else if (issue) "entitle" else "entitle_again",
       status' = status, provider' = provider, paidAfterPending' = paidAfterPending,

@@ -2,9 +2,9 @@
 
 Induction: `payment_port.checkout` in [formal/link/links.json](../../formal/link/links.json),
 following [module induction](../../formal/link/README.md). Stage: **I1**: the
-model first (I0, I2), then the contract tests and the code (I1). The replay
-of the code through the model, its mutants and their CI (I3–I5), and the
-Lean twin (I6), follow.
+model first (I0, I2), then the contract tests and the code (I1), then the
+replay of the code through the model, its mutants and their CI (I3–I5), with
+the Lean twin agreeing on the same traces (I6).
 Implements invariant S1 (the member is the seller; Biz-kit holds no funds)
 of [owned software, membership and member marketplace](2026-12-09-owned-software-membership-marketplace.md),
 and the payment half of S3 (an entitlement is issued for a sale), for any
@@ -69,9 +69,27 @@ reconciliation.
 
 | Check | Tool | Result |
 | --- | --- | --- |
-| Sampled safety, 5000 runs of 25 steps | Quint | holds |
+| Sampled safety, 10000 runs of 25 steps | Quint | holds |
+| Bounded safety to depth 8 | Apalache, through `quint verify` | holds |
 | Control | Quint simulation | violates |
-| Witness | Quint simulation | reached |
+| Witness within 8 steps | Quint and Apalache | reached |
+| Every reachable state | Lean, `formal/lean/BizKitPaymentPortCheckout.lean` | proved |
+| Lean and Quint take the same steps | `formal/link/lean/PaymentPortCheckoutAgreement.lean` | 10 traces, 250 steps |
+| The code takes the model's steps | replay through `PaymentPort.Checkout` | 10 traces, 250 steps |
+| Each rule is checked by that replay | `link.py mutants` | 9 of 9 mutants fail it |
+
+Each issue increments the order's entitlement count, so "at most once" is a
+checked bound, not true by construction.
+
+The Lean twin keeps each order's slot (status, provider answer, entitlement
+count) apart: an action changes only its own order's slot, through `move`. So
+the obligation reduces to `move_good`, one order's step decided over every
+slot and move, and `reachable_obligation` follows for every reachable state
+of the guarded system. `paid_only_exact` (Q4), `entitled_once_paid` (Q6) and
+`take_paid` (Q5: only a capture is taken as payment) are the rules as the
+contract states them. `Instances` proves the witness reachable and the
+control broken two ways: a capture of another amount taken as payment, and a
+pending order entitled.
 
 ### Linking the code to the model
 
@@ -85,6 +103,12 @@ what the code did: `violated` if an order became paid on anything but an
 exact capture or an unpaid order was entitled; `paidAfterPending` if a
 reconciliation paid a pending order. Q1, Q2 and Q7 are pure checks in the
 contract tests.
+
+Nine mutants each make the replay fail: a capture of another amount paid and
+a mismatch taken as payment (Q4), a pending charge assumed paid and a
+reconciliation that ignores the provider (Q5), a paid order charged again, a
+closed order charged again and a declined order left open (Q3), and an unpaid
+order entitled and a paid order entitled twice (Q6).
 
 ## Not delivered
 

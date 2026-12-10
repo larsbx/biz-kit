@@ -936,7 +936,7 @@
     },
     "payment_port.checkout": {
       "app": "payment_port",
-      "stage": "I1",
+      "stage": "I6",
       "kind": "quint",
       "decision": "docs/architecture/2026-12-09-payment-port-checkout.md",
       "contract_tests": [
@@ -996,6 +996,83 @@
       "replay": {
         "test": "apps/payment_port/test/payment_port/formal/checkout_replay_test.exs",
         "browser": false
+      },
+      "mutants": [
+        {
+          "id": "inexact_amount",
+          "file": "apps/payment_port/lib/payment_port/checkout.ex",
+          "anchor": "o.amount_minor == c.quote.total and ",
+          "replacement": "",
+          "meaning": "Q4: a capture of another amount pays the order"
+        },
+        {
+          "id": "mismatch_paid",
+          "file": "apps/payment_port/lib/payment_port/checkout.ex",
+          "anchor": "else: {:mismatch, %{c | status: :mismatch, outcome: o}}",
+          "replacement": "else: {:paid, %{c | status: :paid, outcome: o}}",
+          "meaning": "Q4: a mismatched capture is taken as payment"
+        },
+        {
+          "id": "pending_paid",
+          "file": "apps/payment_port/lib/payment_port/checkout.ex",
+          "anchor": "defp take(c, %{status: :pending} = o), do: {:pending, %{c | status: :pending, outcome: o}}",
+          "replacement": "defp take(c, %{status: :pending} = o), do: {:paid, %{c | status: :paid, outcome: o}}",
+          "meaning": "Q5: a pending charge is assumed paid"
+        },
+        {
+          "id": "reconcile_blind",
+          "file": "apps/payment_port/lib/payment_port/checkout.ex",
+          "anchor": "outcome -> with {event, c} <- take(c, outcome), do: {c, state, event}",
+          "replacement": "_outcome -> {c, state, :pending}",
+          "meaning": "Q5: reconciliation ignores the provider's outcome"
+        },
+        {
+          "id": "charge_paid",
+          "file": "apps/payment_port/lib/payment_port/checkout.ex",
+          "anchor": "  def pay(%__MODULE__{status: :paid} = c, _adapter, state), do: {c, state, :already_paid}\n",
+          "replacement": "",
+          "meaning": "Q3: a paid order is charged again"
+        },
+        {
+          "id": "charge_closed",
+          "file": "apps/payment_port/lib/payment_port/checkout.ex",
+          "anchor": "when s in [:declined, :mismatch],",
+          "replacement": "when s in [],",
+          "meaning": "Q3: a declined or mismatched order is charged again"
+        },
+        {
+          "id": "declined_open",
+          "file": "apps/payment_port/lib/payment_port/checkout.ex",
+          "anchor": "defp take(c, %{status: :declined} = o), do: {:declined, %{c | status: :declined, outcome: o}}",
+          "replacement": "defp take(c, %{status: :declined} = o), do: {:declined, %{c | outcome: o}}",
+          "meaning": "Q3: a declined order stays open for another charge"
+        },
+        {
+          "id": "entitle_unpaid",
+          "file": "apps/payment_port/lib/payment_port/checkout.ex",
+          "anchor": "def entitle(%__MODULE__{status: :paid, entitlement: nil} = c, shop, today) do",
+          "replacement": "def entitle(%__MODULE__{entitlement: nil} = c, shop, today) do",
+          "meaning": "Q6: an unpaid order is entitled"
+        },
+        {
+          "id": "entitle_twice",
+          "file": "apps/payment_port/lib/payment_port/checkout.ex",
+          "anchor": "{:ok, shop, e} -> {:ok, %{c | entitlement: e}, shop, e}",
+          "replacement": "{:ok, shop, e} -> {:ok, c, shop, e}",
+          "meaning": "Q6: a paid order is entitled more than once"
+        }
+      ],
+      "lean": {
+        "module": "BizKitPaymentPortCheckout",
+        "theorem": "BizKitPaymentPortCheckout.reachable_obligation",
+        "witnesses": [
+          "BizKitPaymentPortCheckout.Instances.witness_reachable"
+        ],
+        "controls": [
+          "BizKitPaymentPortCheckout.Instances.control_violates",
+          "BizKitPaymentPortCheckout.Instances.control_entitles_pending"
+        ],
+        "agreement": "formal/link/lean/PaymentPortCheckoutAgreement.lean"
       }
     }
   }
