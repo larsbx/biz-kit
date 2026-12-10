@@ -1074,6 +1074,79 @@
         ],
         "agreement": "formal/link/lean/PaymentPortCheckoutAgreement.lean"
       }
+    },
+    "storefront_core.purchase": {
+      "app": "storefront_core",
+      "stage": "I1",
+      "kind": "quint",
+      "decision": "docs/architecture/2026-12-09-storefront-core-purchase.md",
+      "contract_tests": [
+        "apps/storefront_core/test/storefront_core_test.exs",
+        "apps/storefront_core/test/storefront_core/web_test.exs"
+      ],
+      "model": {
+        "file": "formal/quint/obligations/storefront_core_purchase.qnt",
+        "main": "storefront_core_purchase",
+        "invariant": "obligation"
+      },
+      "sequences": {
+        "file": "apps/storefront_core/test/fixtures/formal/purchase.sequences.json",
+        "seed": "1",
+        "samples": 2000,
+        "max_steps": 40,
+        "cover": 3,
+        "labels": [
+          "publish",
+          "publish_again",
+          "publish_unlisted",
+          "publish_refused",
+          "publish_lock",
+          "withdraw",
+          "withdraw_deferred",
+          "withdraw_none",
+          "start",
+          "start_taken",
+          "start_hidden",
+          "pay_none",
+          "pay_captured",
+          "pay_pending",
+          "pay_declined",
+          "reconcile_none",
+          "reconcile_captured",
+          "reconcile_pending",
+          "reconcile_declined",
+          "deliver",
+          "deliver_again",
+          "deliver_token",
+          "deliver_unready"
+        ],
+        "actions": {
+          "publish": [
+            "truthful",
+            "lock"
+          ],
+          "withdraw": [],
+          "start": [
+            "o"
+          ],
+          "pay": [
+            "o",
+            "outcome"
+          ],
+          "reconcile": [
+            "o",
+            "outcome"
+          ],
+          "deliver": [
+            "o",
+            "token"
+          ]
+        }
+      },
+      "replay": {
+        "test": "apps/storefront_core/test/storefront_core/formal/purchase_replay_test.exs",
+        "browser": false
+      }
     }
   }
 }

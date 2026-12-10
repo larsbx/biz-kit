@@ -1,0 +1,8781 @@
+{
+ "generator": "formal/link/link.py",
+ "link": "storefront_core.purchase",
+ "model": {
+  "file": "formal/quint/obligations/storefront_core_purchase.qnt",
+  "invariant": "obligation",
+  "main": "storefront_core_purchase"
+ },
+ "parameters": {
+  "actions": {
+   "deliver": [
+    "o",
+    "token"
+   ],
+   "pay": [
+    "o",
+    "outcome"
+   ],
+   "publish": [
+    "truthful",
+    "lock"
+   ],
+   "reconcile": [
+    "o",
+    "outcome"
+   ],
+   "start": [
+    "o"
+   ],
+   "withdraw": []
+  },
+  "cover": 3,
+  "labels": [
+   "publish",
+   "publish_again",
+   "publish_unlisted",
+   "publish_refused",
+   "publish_lock",
+   "withdraw",
+   "withdraw_deferred",
+   "withdraw_none",
+   "start",
+   "start_taken",
+   "start_hidden",
+   "pay_none",
+   "pay_captured",
+   "pay_pending",
+   "pay_declined",
+   "reconcile_none",
+   "reconcile_captured",
+   "reconcile_pending",
+   "reconcile_declined",
+   "deliver",
+   "deliver_again",
+   "deliver_token",
+   "deliver_unready"
+  ],
+  "max_steps": 40,
+  "samples": 2000,
+  "seed": "1"
+ },
+ "traces": [
+  {
+   "init": {
+    "delivered": [],
+    "entitled": {
+     "o1": 0,
+     "o2": 0
+    },
+    "honoured": false,
+    "label": "init",
+    "page": "none",
+    "shopListed": true,
+    "status": {
+     "o1": "none",
+     "o2": "none"
+    },
+    "violated": false
+   },
+   "steps": [
+    {
+     "action": "withdraw",
+     "args": {},
+     "label": "withdraw_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "withdraw_none",
+      "page": "none",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "o": "o1",
+      "outcome": "pending"
+     },
+     "label": "pay_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "pay_none",
+      "page": "none",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "o": "o1",
+      "token": "own"
+     },
+     "label": "deliver_token",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "deliver_token",
+      "page": "none",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "withdraw",
+     "args": {},
+     "label": "withdraw_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "withdraw_none",
+      "page": "none",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "start",
+     "args": {
+      "o": "o2"
+     },
+     "label": "start_hidden",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "start_hidden",
+      "page": "none",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o1",
+      "outcome": "pending"
+     },
+     "label": "reconcile_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "reconcile_none",
+      "page": "none",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "start",
+     "args": {
+      "o": "o1"
+     },
+     "label": "start_hidden",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "start_hidden",
+      "page": "none",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "withdraw",
+     "args": {},
+     "label": "withdraw_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "withdraw_none",
+      "page": "none",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "withdraw",
+     "args": {},
+     "label": "withdraw_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "withdraw_none",
+      "page": "none",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "o": "o2",
+      "token": "own"
+     },
+     "label": "deliver_token",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "deliver_token",
+      "page": "none",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "publish",
+     "args": {
+      "lock": "other",
+      "truthful": true
+     },
+     "label": "publish_lock",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "publish_lock",
+      "page": "none",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o2",
+      "outcome": "pending"
+     },
+     "label": "reconcile_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "reconcile_none",
+      "page": "none",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "publish",
+     "args": {
+      "lock": "other",
+      "truthful": true
+     },
+     "label": "publish_lock",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "publish_lock",
+      "page": "none",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "o": "o2",
+      "outcome": "captured"
+     },
+     "label": "pay_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "pay_none",
+      "page": "none",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "start",
+     "args": {
+      "o": "o1"
+     },
+     "label": "start_hidden",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "start_hidden",
+      "page": "none",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "o": "o2",
+      "outcome": "captured"
+     },
+     "label": "pay_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "pay_none",
+      "page": "none",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "o": "o1",
+      "token": "other"
+     },
+     "label": "deliver_token",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "deliver_token",
+      "page": "none",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "o": "o1",
+      "outcome": "declined"
+     },
+     "label": "pay_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "pay_none",
+      "page": "none",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "publish",
+     "args": {
+      "lock": "other",
+      "truthful": false
+     },
+     "label": "publish_refused",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "publish_refused",
+      "page": "none",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "o": "o2",
+      "token": "other"
+     },
+     "label": "deliver_token",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "deliver_token",
+      "page": "none",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "o": "o1",
+      "outcome": "pending"
+     },
+     "label": "pay_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "pay_none",
+      "page": "none",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "publish",
+     "args": {
+      "lock": "match",
+      "truthful": false
+     },
+     "label": "publish_refused",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "publish_refused",
+      "page": "none",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o2",
+      "outcome": "captured"
+     },
+     "label": "reconcile_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "reconcile_none",
+      "page": "none",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o1",
+      "outcome": "declined"
+     },
+     "label": "reconcile_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "reconcile_none",
+      "page": "none",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "publish",
+     "args": {
+      "lock": "other",
+      "truthful": false
+     },
+     "label": "publish_refused",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "publish_refused",
+      "page": "none",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "withdraw",
+     "args": {},
+     "label": "withdraw_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "withdraw_none",
+      "page": "none",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "start",
+     "args": {
+      "o": "o2"
+     },
+     "label": "start_hidden",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "start_hidden",
+      "page": "none",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "withdraw",
+     "args": {},
+     "label": "withdraw_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "withdraw_none",
+      "page": "none",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "publish",
+     "args": {
+      "lock": "match",
+      "truthful": true
+     },
+     "label": "publish",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "publish",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "start",
+     "args": {
+      "o": "o2"
+     },
+     "label": "start",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "start",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "start",
+     "args": {
+      "o": "o1"
+     },
+     "label": "start",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "start",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "quoted",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "start",
+     "args": {
+      "o": "o2"
+     },
+     "label": "start_taken",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "start_taken",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "quoted",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "o": "o2",
+      "outcome": "declined"
+     },
+     "label": "pay_declined",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "pay_declined",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "quoted",
+       "o2": "closed"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "o": "o1",
+      "outcome": "pending"
+     },
+     "label": "pay_pending",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "pay_pending",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "pending",
+       "o2": "closed"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "publish",
+     "args": {
+      "lock": "match",
+      "truthful": true
+     },
+     "label": "publish_again",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "publish_again",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "pending",
+       "o2": "closed"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "start",
+     "args": {
+      "o": "o2"
+     },
+     "label": "start_taken",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "start_taken",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "pending",
+       "o2": "closed"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "o": "o1",
+      "token": "other"
+     },
+     "label": "deliver_token",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "deliver_token",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "pending",
+       "o2": "closed"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "o": "o2",
+      "outcome": "pending"
+     },
+     "label": "pay_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "pay_none",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "pending",
+       "o2": "closed"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "start",
+     "args": {
+      "o": "o1"
+     },
+     "label": "start_taken",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "start_taken",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "pending",
+       "o2": "closed"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "o": "o2",
+      "outcome": "declined"
+     },
+     "label": "pay_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "pay_none",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "pending",
+       "o2": "closed"
+      },
+      "violated": false
+     }
+    }
+   ]
+  },
+  {
+   "init": {
+    "delivered": [],
+    "entitled": {
+     "o1": 0,
+     "o2": 0
+    },
+    "honoured": false,
+    "label": "init",
+    "page": "none",
+    "shopListed": true,
+    "status": {
+     "o1": "none",
+     "o2": "none"
+    },
+    "violated": false
+   },
+   "steps": [
+    {
+     "action": "pay",
+     "args": {
+      "o": "o1",
+      "outcome": "declined"
+     },
+     "label": "pay_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "pay_none",
+      "page": "none",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "start",
+     "args": {
+      "o": "o2"
+     },
+     "label": "start_hidden",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "start_hidden",
+      "page": "none",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "withdraw",
+     "args": {},
+     "label": "withdraw_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "withdraw_none",
+      "page": "none",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "publish",
+     "args": {
+      "lock": "other",
+      "truthful": true
+     },
+     "label": "publish_lock",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "publish_lock",
+      "page": "none",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o2",
+      "outcome": "declined"
+     },
+     "label": "reconcile_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "reconcile_none",
+      "page": "none",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o2",
+      "outcome": "captured"
+     },
+     "label": "reconcile_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "reconcile_none",
+      "page": "none",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "o": "o2",
+      "token": "own"
+     },
+     "label": "deliver_token",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "deliver_token",
+      "page": "none",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "withdraw",
+     "args": {},
+     "label": "withdraw_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "withdraw_none",
+      "page": "none",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "publish",
+     "args": {
+      "lock": "match",
+      "truthful": false
+     },
+     "label": "publish_refused",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "publish_refused",
+      "page": "none",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "start",
+     "args": {
+      "o": "o2"
+     },
+     "label": "start_hidden",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "start_hidden",
+      "page": "none",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o2",
+      "outcome": "captured"
+     },
+     "label": "reconcile_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "reconcile_none",
+      "page": "none",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "publish",
+     "args": {
+      "lock": "match",
+      "truthful": true
+     },
+     "label": "publish",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "publish",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "start",
+     "args": {
+      "o": "o1"
+     },
+     "label": "start",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "start",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "quoted",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "o": "o1",
+      "outcome": "pending"
+     },
+     "label": "pay_pending",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "pay_pending",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "pending",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "start",
+     "args": {
+      "o": "o2"
+     },
+     "label": "start",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "start",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "pending",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "o": "o1",
+      "token": "other"
+     },
+     "label": "deliver_token",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "deliver_token",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "pending",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "publish",
+     "args": {
+      "lock": "match",
+      "truthful": false
+     },
+     "label": "publish_again",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "publish_again",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "pending",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "o": "o2",
+      "token": "own"
+     },
+     "label": "deliver_unready",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "deliver_unready",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "pending",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o1",
+      "outcome": "pending"
+     },
+     "label": "reconcile_pending",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "reconcile_pending",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "pending",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o1",
+      "outcome": "pending"
+     },
+     "label": "reconcile_pending",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "reconcile_pending",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "pending",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "publish",
+     "args": {
+      "lock": "match",
+      "truthful": false
+     },
+     "label": "publish_again",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "publish_again",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "pending",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "start",
+     "args": {
+      "o": "o2"
+     },
+     "label": "start_taken",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "start_taken",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "pending",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "o": "o1",
+      "outcome": "declined"
+     },
+     "label": "pay_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "pay_none",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "pending",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "publish",
+     "args": {
+      "lock": "other",
+      "truthful": true
+     },
+     "label": "publish_again",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "publish_again",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "pending",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "o": "o1",
+      "token": "other"
+     },
+     "label": "deliver_token",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "deliver_token",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "pending",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "o": "o2",
+      "token": "other"
+     },
+     "label": "deliver_token",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "deliver_token",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "pending",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o2",
+      "outcome": "pending"
+     },
+     "label": "reconcile_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "reconcile_none",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "pending",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "publish",
+     "args": {
+      "lock": "other",
+      "truthful": false
+     },
+     "label": "publish_again",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "publish_again",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "pending",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "publish",
+     "args": {
+      "lock": "other",
+      "truthful": false
+     },
+     "label": "publish_again",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "publish_again",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "pending",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "publish",
+     "args": {
+      "lock": "other",
+      "truthful": false
+     },
+     "label": "publish_again",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "publish_again",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "pending",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "o": "o2",
+      "token": "own"
+     },
+     "label": "deliver_unready",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "deliver_unready",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "pending",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "o": "o2",
+      "token": "other"
+     },
+     "label": "deliver_token",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "deliver_token",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "pending",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o1",
+      "outcome": "captured"
+     },
+     "label": "reconcile_captured",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 1,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "reconcile_captured",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "entitled",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "publish",
+     "args": {
+      "lock": "match",
+      "truthful": true
+     },
+     "label": "publish_again",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 1,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "publish_again",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "entitled",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o2",
+      "outcome": "pending"
+     },
+     "label": "reconcile_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 1,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "reconcile_none",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "entitled",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "publish",
+     "args": {
+      "lock": "match",
+      "truthful": false
+     },
+     "label": "publish_again",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 1,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "publish_again",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "entitled",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "o": "o1",
+      "outcome": "declined"
+     },
+     "label": "pay_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 1,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "pay_none",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "entitled",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o1",
+      "outcome": "declined"
+     },
+     "label": "reconcile_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 1,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "reconcile_none",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "entitled",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "start",
+     "args": {
+      "o": "o2"
+     },
+     "label": "start_taken",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 1,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "start_taken",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "entitled",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "o": "o2",
+      "token": "own"
+     },
+     "label": "deliver_unready",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 1,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "deliver_unready",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "entitled",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    }
+   ]
+  },
+  {
+   "init": {
+    "delivered": [],
+    "entitled": {
+     "o1": 0,
+     "o2": 0
+    },
+    "honoured": false,
+    "label": "init",
+    "page": "none",
+    "shopListed": true,
+    "status": {
+     "o1": "none",
+     "o2": "none"
+    },
+    "violated": false
+   },
+   "steps": [
+    {
+     "action": "publish",
+     "args": {
+      "lock": "other",
+      "truthful": false
+     },
+     "label": "publish_refused",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "publish_refused",
+      "page": "none",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "withdraw",
+     "args": {},
+     "label": "withdraw_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "withdraw_none",
+      "page": "none",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "publish",
+     "args": {
+      "lock": "match",
+      "truthful": true
+     },
+     "label": "publish",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "publish",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o2",
+      "outcome": "captured"
+     },
+     "label": "reconcile_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "reconcile_none",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "o": "o1",
+      "token": "own"
+     },
+     "label": "deliver_token",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "deliver_token",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "start",
+     "args": {
+      "o": "o1"
+     },
+     "label": "start",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "start",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "quoted",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "start",
+     "args": {
+      "o": "o1"
+     },
+     "label": "start_taken",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "start_taken",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "quoted",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "o": "o2",
+      "token": "own"
+     },
+     "label": "deliver_token",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "deliver_token",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "quoted",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o1",
+      "outcome": "pending"
+     },
+     "label": "reconcile_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "reconcile_none",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "quoted",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "start",
+     "args": {
+      "o": "o1"
+     },
+     "label": "start_taken",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "start_taken",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "quoted",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "start",
+     "args": {
+      "o": "o2"
+     },
+     "label": "start",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "start",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "quoted",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "o": "o2",
+      "outcome": "captured"
+     },
+     "label": "pay_captured",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": false,
+      "label": "pay_captured",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "quoted",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "o": "o1",
+      "token": "own"
+     },
+     "label": "deliver_unready",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": false,
+      "label": "deliver_unready",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "quoted",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "o": "o1",
+      "outcome": "declined"
+     },
+     "label": "pay_declined",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": false,
+      "label": "pay_declined",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "closed",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o1",
+      "outcome": "declined"
+     },
+     "label": "reconcile_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": false,
+      "label": "reconcile_none",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "closed",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "withdraw",
+     "args": {},
+     "label": "withdraw",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": false,
+      "label": "withdraw",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "closed",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "start",
+     "args": {
+      "o": "o1"
+     },
+     "label": "start_taken",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": false,
+      "label": "start_taken",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "closed",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "withdraw",
+     "args": {},
+     "label": "withdraw_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": false,
+      "label": "withdraw_none",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "closed",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o1",
+      "outcome": "declined"
+     },
+     "label": "reconcile_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": false,
+      "label": "reconcile_none",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "closed",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "o": "o2",
+      "outcome": "pending"
+     },
+     "label": "pay_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": false,
+      "label": "pay_none",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "closed",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "o": "o1",
+      "outcome": "pending"
+     },
+     "label": "pay_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": false,
+      "label": "pay_none",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "closed",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "withdraw",
+     "args": {},
+     "label": "withdraw_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": false,
+      "label": "withdraw_none",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "closed",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "start",
+     "args": {
+      "o": "o1"
+     },
+     "label": "start_taken",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": false,
+      "label": "start_taken",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "closed",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "o": "o1",
+      "outcome": "pending"
+     },
+     "label": "pay_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": false,
+      "label": "pay_none",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "closed",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "o": "o2",
+      "token": "other"
+     },
+     "label": "deliver_token",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": false,
+      "label": "deliver_token",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "closed",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o2",
+      "outcome": "pending"
+     },
+     "label": "reconcile_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": false,
+      "label": "reconcile_none",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "closed",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "publish",
+     "args": {
+      "lock": "other",
+      "truthful": true
+     },
+     "label": "publish_unlisted",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": false,
+      "label": "publish_unlisted",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "closed",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "o": "o1",
+      "token": "other"
+     },
+     "label": "deliver_token",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": false,
+      "label": "deliver_token",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "closed",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "o": "o1",
+      "token": "other"
+     },
+     "label": "deliver_token",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": false,
+      "label": "deliver_token",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "closed",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "start",
+     "args": {
+      "o": "o1"
+     },
+     "label": "start_taken",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": false,
+      "label": "start_taken",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "closed",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "withdraw",
+     "args": {},
+     "label": "withdraw_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": false,
+      "label": "withdraw_none",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "closed",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "withdraw",
+     "args": {},
+     "label": "withdraw_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": false,
+      "label": "withdraw_none",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "closed",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "o": "o2",
+      "token": "own"
+     },
+     "label": "deliver",
+     "state": {
+      "delivered": [
+       "o2"
+      ],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": false,
+      "label": "deliver",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "closed",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "o": "o1",
+      "token": "other"
+     },
+     "label": "deliver_token",
+     "state": {
+      "delivered": [
+       "o2"
+      ],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": false,
+      "label": "deliver_token",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "closed",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "start",
+     "args": {
+      "o": "o2"
+     },
+     "label": "start_taken",
+     "state": {
+      "delivered": [
+       "o2"
+      ],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": false,
+      "label": "start_taken",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "closed",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "withdraw",
+     "args": {},
+     "label": "withdraw_none",
+     "state": {
+      "delivered": [
+       "o2"
+      ],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": false,
+      "label": "withdraw_none",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "closed",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "withdraw",
+     "args": {},
+     "label": "withdraw_none",
+     "state": {
+      "delivered": [
+       "o2"
+      ],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": false,
+      "label": "withdraw_none",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "closed",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "o": "o1",
+      "outcome": "pending"
+     },
+     "label": "pay_none",
+     "state": {
+      "delivered": [
+       "o2"
+      ],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": false,
+      "label": "pay_none",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "closed",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "start",
+     "args": {
+      "o": "o1"
+     },
+     "label": "start_taken",
+     "state": {
+      "delivered": [
+       "o2"
+      ],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": false,
+      "label": "start_taken",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "closed",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "o": "o1",
+      "token": "own"
+     },
+     "label": "deliver_unready",
+     "state": {
+      "delivered": [
+       "o2"
+      ],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": false,
+      "label": "deliver_unready",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "closed",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    }
+   ]
+  },
+  {
+   "init": {
+    "delivered": [],
+    "entitled": {
+     "o1": 0,
+     "o2": 0
+    },
+    "honoured": false,
+    "label": "init",
+    "page": "none",
+    "shopListed": true,
+    "status": {
+     "o1": "none",
+     "o2": "none"
+    },
+    "violated": false
+   },
+   "steps": [
+    {
+     "action": "publish",
+     "args": {
+      "lock": "match",
+      "truthful": true
+     },
+     "label": "publish",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "publish",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o2",
+      "outcome": "pending"
+     },
+     "label": "reconcile_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "reconcile_none",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "start",
+     "args": {
+      "o": "o2"
+     },
+     "label": "start",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "start",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "start",
+     "args": {
+      "o": "o2"
+     },
+     "label": "start_taken",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "start_taken",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "o": "o2",
+      "outcome": "pending"
+     },
+     "label": "pay_pending",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "pay_pending",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "pending"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "start",
+     "args": {
+      "o": "o2"
+     },
+     "label": "start_taken",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "start_taken",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "pending"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "start",
+     "args": {
+      "o": "o1"
+     },
+     "label": "start",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "start",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "quoted",
+       "o2": "pending"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o2",
+      "outcome": "pending"
+     },
+     "label": "reconcile_pending",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "reconcile_pending",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "quoted",
+       "o2": "pending"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "o": "o2",
+      "outcome": "captured"
+     },
+     "label": "pay_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "pay_none",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "quoted",
+       "o2": "pending"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "withdraw",
+     "args": {},
+     "label": "withdraw_deferred",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "withdraw_deferred",
+      "page": "hiding",
+      "shopListed": true,
+      "status": {
+       "o1": "cancelled",
+       "o2": "pending"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "withdraw",
+     "args": {},
+     "label": "withdraw_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "withdraw_none",
+      "page": "hiding",
+      "shopListed": true,
+      "status": {
+       "o1": "cancelled",
+       "o2": "pending"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "o": "o2",
+      "token": "own"
+     },
+     "label": "deliver_unready",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "deliver_unready",
+      "page": "hiding",
+      "shopListed": true,
+      "status": {
+       "o1": "cancelled",
+       "o2": "pending"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "start",
+     "args": {
+      "o": "o1"
+     },
+     "label": "start_taken",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "start_taken",
+      "page": "hiding",
+      "shopListed": true,
+      "status": {
+       "o1": "cancelled",
+       "o2": "pending"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "o": "o1",
+      "outcome": "pending"
+     },
+     "label": "pay_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "pay_none",
+      "page": "hiding",
+      "shopListed": true,
+      "status": {
+       "o1": "cancelled",
+       "o2": "pending"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "withdraw",
+     "args": {},
+     "label": "withdraw_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "withdraw_none",
+      "page": "hiding",
+      "shopListed": true,
+      "status": {
+       "o1": "cancelled",
+       "o2": "pending"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "publish",
+     "args": {
+      "lock": "other",
+      "truthful": false
+     },
+     "label": "publish_again",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "publish_again",
+      "page": "hiding",
+      "shopListed": true,
+      "status": {
+       "o1": "cancelled",
+       "o2": "pending"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "start",
+     "args": {
+      "o": "o1"
+     },
+     "label": "start_taken",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "start_taken",
+      "page": "hiding",
+      "shopListed": true,
+      "status": {
+       "o1": "cancelled",
+       "o2": "pending"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "o": "o2",
+      "token": "own"
+     },
+     "label": "deliver_unready",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "deliver_unready",
+      "page": "hiding",
+      "shopListed": true,
+      "status": {
+       "o1": "cancelled",
+       "o2": "pending"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "withdraw",
+     "args": {},
+     "label": "withdraw_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "withdraw_none",
+      "page": "hiding",
+      "shopListed": true,
+      "status": {
+       "o1": "cancelled",
+       "o2": "pending"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o1",
+      "outcome": "captured"
+     },
+     "label": "reconcile_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "reconcile_none",
+      "page": "hiding",
+      "shopListed": true,
+      "status": {
+       "o1": "cancelled",
+       "o2": "pending"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "start",
+     "args": {
+      "o": "o2"
+     },
+     "label": "start_taken",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "start_taken",
+      "page": "hiding",
+      "shopListed": true,
+      "status": {
+       "o1": "cancelled",
+       "o2": "pending"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "o": "o2",
+      "outcome": "declined"
+     },
+     "label": "pay_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "pay_none",
+      "page": "hiding",
+      "shopListed": true,
+      "status": {
+       "o1": "cancelled",
+       "o2": "pending"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "o": "o1",
+      "outcome": "declined"
+     },
+     "label": "pay_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "pay_none",
+      "page": "hiding",
+      "shopListed": true,
+      "status": {
+       "o1": "cancelled",
+       "o2": "pending"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "start",
+     "args": {
+      "o": "o2"
+     },
+     "label": "start_taken",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "start_taken",
+      "page": "hiding",
+      "shopListed": true,
+      "status": {
+       "o1": "cancelled",
+       "o2": "pending"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "start",
+     "args": {
+      "o": "o1"
+     },
+     "label": "start_taken",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "start_taken",
+      "page": "hiding",
+      "shopListed": true,
+      "status": {
+       "o1": "cancelled",
+       "o2": "pending"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "o": "o2",
+      "outcome": "declined"
+     },
+     "label": "pay_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "pay_none",
+      "page": "hiding",
+      "shopListed": true,
+      "status": {
+       "o1": "cancelled",
+       "o2": "pending"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "o": "o2",
+      "token": "own"
+     },
+     "label": "deliver_unready",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "deliver_unready",
+      "page": "hiding",
+      "shopListed": true,
+      "status": {
+       "o1": "cancelled",
+       "o2": "pending"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "o": "o2",
+      "outcome": "pending"
+     },
+     "label": "pay_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "pay_none",
+      "page": "hiding",
+      "shopListed": true,
+      "status": {
+       "o1": "cancelled",
+       "o2": "pending"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o1",
+      "outcome": "declined"
+     },
+     "label": "reconcile_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "reconcile_none",
+      "page": "hiding",
+      "shopListed": true,
+      "status": {
+       "o1": "cancelled",
+       "o2": "pending"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o1",
+      "outcome": "declined"
+     },
+     "label": "reconcile_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "reconcile_none",
+      "page": "hiding",
+      "shopListed": true,
+      "status": {
+       "o1": "cancelled",
+       "o2": "pending"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "o": "o2",
+      "token": "other"
+     },
+     "label": "deliver_token",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "deliver_token",
+      "page": "hiding",
+      "shopListed": true,
+      "status": {
+       "o1": "cancelled",
+       "o2": "pending"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o2",
+      "outcome": "pending"
+     },
+     "label": "reconcile_pending",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "reconcile_pending",
+      "page": "hiding",
+      "shopListed": true,
+      "status": {
+       "o1": "cancelled",
+       "o2": "pending"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "o": "o2",
+      "token": "other"
+     },
+     "label": "deliver_token",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "deliver_token",
+      "page": "hiding",
+      "shopListed": true,
+      "status": {
+       "o1": "cancelled",
+       "o2": "pending"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "start",
+     "args": {
+      "o": "o2"
+     },
+     "label": "start_taken",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "start_taken",
+      "page": "hiding",
+      "shopListed": true,
+      "status": {
+       "o1": "cancelled",
+       "o2": "pending"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o2",
+      "outcome": "declined"
+     },
+     "label": "reconcile_declined",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "reconcile_declined",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "cancelled",
+       "o2": "closed"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "withdraw",
+     "args": {},
+     "label": "withdraw_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "withdraw_none",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "cancelled",
+       "o2": "closed"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "start",
+     "args": {
+      "o": "o1"
+     },
+     "label": "start_taken",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "start_taken",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "cancelled",
+       "o2": "closed"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "publish",
+     "args": {
+      "lock": "match",
+      "truthful": true
+     },
+     "label": "publish_unlisted",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "publish_unlisted",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "cancelled",
+       "o2": "closed"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "start",
+     "args": {
+      "o": "o2"
+     },
+     "label": "start_taken",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "start_taken",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "cancelled",
+       "o2": "closed"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "o": "o2",
+      "token": "own"
+     },
+     "label": "deliver_unready",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "deliver_unready",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "cancelled",
+       "o2": "closed"
+      },
+      "violated": false
+     }
+    }
+   ]
+  },
+  {
+   "init": {
+    "delivered": [],
+    "entitled": {
+     "o1": 0,
+     "o2": 0
+    },
+    "honoured": false,
+    "label": "init",
+    "page": "none",
+    "shopListed": true,
+    "status": {
+     "o1": "none",
+     "o2": "none"
+    },
+    "violated": false
+   },
+   "steps": [
+    {
+     "action": "pay",
+     "args": {
+      "o": "o1",
+      "outcome": "pending"
+     },
+     "label": "pay_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "pay_none",
+      "page": "none",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "withdraw",
+     "args": {},
+     "label": "withdraw_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "withdraw_none",
+      "page": "none",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o2",
+      "outcome": "captured"
+     },
+     "label": "reconcile_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "reconcile_none",
+      "page": "none",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "o": "o2",
+      "token": "own"
+     },
+     "label": "deliver_token",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "deliver_token",
+      "page": "none",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "o": "o1",
+      "token": "own"
+     },
+     "label": "deliver_token",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "deliver_token",
+      "page": "none",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "o": "o2",
+      "token": "other"
+     },
+     "label": "deliver_token",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "deliver_token",
+      "page": "none",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "o": "o1",
+      "outcome": "captured"
+     },
+     "label": "pay_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "pay_none",
+      "page": "none",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "withdraw",
+     "args": {},
+     "label": "withdraw_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "withdraw_none",
+      "page": "none",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "o": "o2",
+      "token": "own"
+     },
+     "label": "deliver_token",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "deliver_token",
+      "page": "none",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "publish",
+     "args": {
+      "lock": "other",
+      "truthful": true
+     },
+     "label": "publish_lock",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "publish_lock",
+      "page": "none",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "start",
+     "args": {
+      "o": "o2"
+     },
+     "label": "start_hidden",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "start_hidden",
+      "page": "none",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "publish",
+     "args": {
+      "lock": "match",
+      "truthful": true
+     },
+     "label": "publish",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "publish",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "o": "o2",
+      "outcome": "pending"
+     },
+     "label": "pay_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "pay_none",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "o": "o2",
+      "outcome": "declined"
+     },
+     "label": "pay_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "pay_none",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "start",
+     "args": {
+      "o": "o2"
+     },
+     "label": "start",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "start",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "start",
+     "args": {
+      "o": "o1"
+     },
+     "label": "start",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "start",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "quoted",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "o": "o1",
+      "outcome": "pending"
+     },
+     "label": "pay_pending",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "pay_pending",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "pending",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "o": "o1",
+      "outcome": "declined"
+     },
+     "label": "pay_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "pay_none",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "pending",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "o": "o2",
+      "outcome": "captured"
+     },
+     "label": "pay_captured",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": false,
+      "label": "pay_captured",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "pending",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o1",
+      "outcome": "declined"
+     },
+     "label": "reconcile_declined",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": false,
+      "label": "reconcile_declined",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "closed",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "start",
+     "args": {
+      "o": "o2"
+     },
+     "label": "start_taken",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": false,
+      "label": "start_taken",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "closed",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "start",
+     "args": {
+      "o": "o2"
+     },
+     "label": "start_taken",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": false,
+      "label": "start_taken",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "closed",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "o": "o2",
+      "outcome": "captured"
+     },
+     "label": "pay_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": false,
+      "label": "pay_none",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "closed",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "o": "o2",
+      "outcome": "pending"
+     },
+     "label": "pay_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": false,
+      "label": "pay_none",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "closed",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o1",
+      "outcome": "captured"
+     },
+     "label": "reconcile_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": false,
+      "label": "reconcile_none",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "closed",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "publish",
+     "args": {
+      "lock": "match",
+      "truthful": true
+     },
+     "label": "publish_again",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": false,
+      "label": "publish_again",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "closed",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "withdraw",
+     "args": {},
+     "label": "withdraw",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": false,
+      "label": "withdraw",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "closed",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "start",
+     "args": {
+      "o": "o1"
+     },
+     "label": "start_taken",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": false,
+      "label": "start_taken",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "closed",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o1",
+      "outcome": "captured"
+     },
+     "label": "reconcile_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": false,
+      "label": "reconcile_none",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "closed",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "start",
+     "args": {
+      "o": "o1"
+     },
+     "label": "start_taken",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": false,
+      "label": "start_taken",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "closed",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "o": "o2",
+      "token": "other"
+     },
+     "label": "deliver_token",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": false,
+      "label": "deliver_token",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "closed",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "publish",
+     "args": {
+      "lock": "match",
+      "truthful": false
+     },
+     "label": "publish_unlisted",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": false,
+      "label": "publish_unlisted",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "closed",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "start",
+     "args": {
+      "o": "o2"
+     },
+     "label": "start_taken",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": false,
+      "label": "start_taken",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "closed",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "publish",
+     "args": {
+      "lock": "match",
+      "truthful": true
+     },
+     "label": "publish_unlisted",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": false,
+      "label": "publish_unlisted",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "closed",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "withdraw",
+     "args": {},
+     "label": "withdraw_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": false,
+      "label": "withdraw_none",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "closed",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "o": "o2",
+      "token": "other"
+     },
+     "label": "deliver_token",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": false,
+      "label": "deliver_token",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "closed",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "start",
+     "args": {
+      "o": "o1"
+     },
+     "label": "start_taken",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": false,
+      "label": "start_taken",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "closed",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "withdraw",
+     "args": {},
+     "label": "withdraw_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": false,
+      "label": "withdraw_none",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "closed",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "o": "o1",
+      "token": "other"
+     },
+     "label": "deliver_token",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": false,
+      "label": "deliver_token",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "closed",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "start",
+     "args": {
+      "o": "o2"
+     },
+     "label": "start_taken",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": false,
+      "label": "start_taken",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "closed",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    }
+   ]
+  },
+  {
+   "init": {
+    "delivered": [],
+    "entitled": {
+     "o1": 0,
+     "o2": 0
+    },
+    "honoured": false,
+    "label": "init",
+    "page": "none",
+    "shopListed": true,
+    "status": {
+     "o1": "none",
+     "o2": "none"
+    },
+    "violated": false
+   },
+   "steps": [
+    {
+     "action": "publish",
+     "args": {
+      "lock": "other",
+      "truthful": false
+     },
+     "label": "publish_refused",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "publish_refused",
+      "page": "none",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "start",
+     "args": {
+      "o": "o1"
+     },
+     "label": "start_hidden",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "start_hidden",
+      "page": "none",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "o": "o1",
+      "outcome": "captured"
+     },
+     "label": "pay_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "pay_none",
+      "page": "none",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "publish",
+     "args": {
+      "lock": "other",
+      "truthful": true
+     },
+     "label": "publish_lock",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "publish_lock",
+      "page": "none",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o2",
+      "outcome": "captured"
+     },
+     "label": "reconcile_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "reconcile_none",
+      "page": "none",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "o": "o1",
+      "token": "own"
+     },
+     "label": "deliver_token",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "deliver_token",
+      "page": "none",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o2",
+      "outcome": "pending"
+     },
+     "label": "reconcile_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "reconcile_none",
+      "page": "none",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o2",
+      "outcome": "declined"
+     },
+     "label": "reconcile_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "reconcile_none",
+      "page": "none",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "publish",
+     "args": {
+      "lock": "other",
+      "truthful": true
+     },
+     "label": "publish_lock",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "publish_lock",
+      "page": "none",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "start",
+     "args": {
+      "o": "o2"
+     },
+     "label": "start_hidden",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "start_hidden",
+      "page": "none",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "publish",
+     "args": {
+      "lock": "other",
+      "truthful": false
+     },
+     "label": "publish_refused",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "publish_refused",
+      "page": "none",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "publish",
+     "args": {
+      "lock": "match",
+      "truthful": true
+     },
+     "label": "publish",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "publish",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "start",
+     "args": {
+      "o": "o1"
+     },
+     "label": "start",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "start",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "quoted",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "publish",
+     "args": {
+      "lock": "other",
+      "truthful": false
+     },
+     "label": "publish_again",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "publish_again",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "quoted",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "o": "o1",
+      "outcome": "pending"
+     },
+     "label": "pay_pending",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "pay_pending",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "pending",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o2",
+      "outcome": "declined"
+     },
+     "label": "reconcile_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "reconcile_none",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "pending",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "start",
+     "args": {
+      "o": "o2"
+     },
+     "label": "start",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "start",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "pending",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "publish",
+     "args": {
+      "lock": "other",
+      "truthful": false
+     },
+     "label": "publish_again",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "publish_again",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "pending",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o2",
+      "outcome": "declined"
+     },
+     "label": "reconcile_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "reconcile_none",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "pending",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "publish",
+     "args": {
+      "lock": "other",
+      "truthful": false
+     },
+     "label": "publish_again",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "publish_again",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "pending",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "o": "o2",
+      "outcome": "declined"
+     },
+     "label": "pay_declined",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "pay_declined",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "pending",
+       "o2": "closed"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "o": "o1",
+      "token": "own"
+     },
+     "label": "deliver_unready",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "deliver_unready",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "pending",
+       "o2": "closed"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "start",
+     "args": {
+      "o": "o2"
+     },
+     "label": "start_taken",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "start_taken",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "pending",
+       "o2": "closed"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "withdraw",
+     "args": {},
+     "label": "withdraw_deferred",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "withdraw_deferred",
+      "page": "hiding",
+      "shopListed": true,
+      "status": {
+       "o1": "pending",
+       "o2": "closed"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o1",
+      "outcome": "declined"
+     },
+     "label": "reconcile_declined",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "reconcile_declined",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "closed",
+       "o2": "closed"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "publish",
+     "args": {
+      "lock": "other",
+      "truthful": false
+     },
+     "label": "publish_unlisted",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "publish_unlisted",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "closed",
+       "o2": "closed"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "start",
+     "args": {
+      "o": "o1"
+     },
+     "label": "start_taken",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "start_taken",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "closed",
+       "o2": "closed"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "start",
+     "args": {
+      "o": "o2"
+     },
+     "label": "start_taken",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "start_taken",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "closed",
+       "o2": "closed"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "o": "o1",
+      "outcome": "declined"
+     },
+     "label": "pay_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "pay_none",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "closed",
+       "o2": "closed"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "o": "o1",
+      "token": "other"
+     },
+     "label": "deliver_token",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "deliver_token",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "closed",
+       "o2": "closed"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o2",
+      "outcome": "captured"
+     },
+     "label": "reconcile_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "reconcile_none",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "closed",
+       "o2": "closed"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "o": "o1",
+      "token": "own"
+     },
+     "label": "deliver_unready",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "deliver_unready",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "closed",
+       "o2": "closed"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o1",
+      "outcome": "declined"
+     },
+     "label": "reconcile_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "reconcile_none",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "closed",
+       "o2": "closed"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "o": "o2",
+      "token": "own"
+     },
+     "label": "deliver_unready",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "deliver_unready",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "closed",
+       "o2": "closed"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "withdraw",
+     "args": {},
+     "label": "withdraw_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "withdraw_none",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "closed",
+       "o2": "closed"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "withdraw",
+     "args": {},
+     "label": "withdraw_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "withdraw_none",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "closed",
+       "o2": "closed"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "start",
+     "args": {
+      "o": "o2"
+     },
+     "label": "start_taken",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "start_taken",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "closed",
+       "o2": "closed"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "start",
+     "args": {
+      "o": "o1"
+     },
+     "label": "start_taken",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "start_taken",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "closed",
+       "o2": "closed"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "o": "o2",
+      "token": "other"
+     },
+     "label": "deliver_token",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "deliver_token",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "closed",
+       "o2": "closed"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "start",
+     "args": {
+      "o": "o1"
+     },
+     "label": "start_taken",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "start_taken",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "closed",
+       "o2": "closed"
+      },
+      "violated": false
+     }
+    }
+   ]
+  },
+  {
+   "init": {
+    "delivered": [],
+    "entitled": {
+     "o1": 0,
+     "o2": 0
+    },
+    "honoured": false,
+    "label": "init",
+    "page": "none",
+    "shopListed": true,
+    "status": {
+     "o1": "none",
+     "o2": "none"
+    },
+    "violated": false
+   },
+   "steps": [
+    {
+     "action": "publish",
+     "args": {
+      "lock": "other",
+      "truthful": true
+     },
+     "label": "publish_lock",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "publish_lock",
+      "page": "none",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "o": "o2",
+      "token": "own"
+     },
+     "label": "deliver_token",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "deliver_token",
+      "page": "none",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "withdraw",
+     "args": {},
+     "label": "withdraw_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "withdraw_none",
+      "page": "none",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "o": "o2",
+      "token": "own"
+     },
+     "label": "deliver_token",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "deliver_token",
+      "page": "none",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "withdraw",
+     "args": {},
+     "label": "withdraw_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "withdraw_none",
+      "page": "none",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "o": "o1",
+      "outcome": "pending"
+     },
+     "label": "pay_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "pay_none",
+      "page": "none",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "publish",
+     "args": {
+      "lock": "other",
+      "truthful": false
+     },
+     "label": "publish_refused",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "publish_refused",
+      "page": "none",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "o": "o1",
+      "outcome": "captured"
+     },
+     "label": "pay_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "pay_none",
+      "page": "none",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "o": "o2",
+      "outcome": "declined"
+     },
+     "label": "pay_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "pay_none",
+      "page": "none",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "publish",
+     "args": {
+      "lock": "match",
+      "truthful": true
+     },
+     "label": "publish",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "publish",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "start",
+     "args": {
+      "o": "o2"
+     },
+     "label": "start",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "start",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "o": "o2",
+      "outcome": "captured"
+     },
+     "label": "pay_captured",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": false,
+      "label": "pay_captured",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "o": "o2",
+      "token": "other"
+     },
+     "label": "deliver_token",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": false,
+      "label": "deliver_token",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "o": "o1",
+      "outcome": "captured"
+     },
+     "label": "pay_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": false,
+      "label": "pay_none",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "start",
+     "args": {
+      "o": "o1"
+     },
+     "label": "start",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": false,
+      "label": "start",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "quoted",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "withdraw",
+     "args": {},
+     "label": "withdraw",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": false,
+      "label": "withdraw",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "cancelled",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "start",
+     "args": {
+      "o": "o1"
+     },
+     "label": "start_taken",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": false,
+      "label": "start_taken",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "cancelled",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "withdraw",
+     "args": {},
+     "label": "withdraw_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": false,
+      "label": "withdraw_none",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "cancelled",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "o": "o2",
+      "outcome": "pending"
+     },
+     "label": "pay_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": false,
+      "label": "pay_none",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "cancelled",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "withdraw",
+     "args": {},
+     "label": "withdraw_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": false,
+      "label": "withdraw_none",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "cancelled",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "start",
+     "args": {
+      "o": "o1"
+     },
+     "label": "start_taken",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": false,
+      "label": "start_taken",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "cancelled",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o2",
+      "outcome": "declined"
+     },
+     "label": "reconcile_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": false,
+      "label": "reconcile_none",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "cancelled",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "o": "o2",
+      "token": "own"
+     },
+     "label": "deliver",
+     "state": {
+      "delivered": [
+       "o2"
+      ],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": false,
+      "label": "deliver",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "cancelled",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "o": "o2",
+      "outcome": "pending"
+     },
+     "label": "pay_none",
+     "state": {
+      "delivered": [
+       "o2"
+      ],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": false,
+      "label": "pay_none",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "cancelled",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "publish",
+     "args": {
+      "lock": "other",
+      "truthful": false
+     },
+     "label": "publish_unlisted",
+     "state": {
+      "delivered": [
+       "o2"
+      ],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": false,
+      "label": "publish_unlisted",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "cancelled",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "o": "o1",
+      "outcome": "declined"
+     },
+     "label": "pay_none",
+     "state": {
+      "delivered": [
+       "o2"
+      ],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": false,
+      "label": "pay_none",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "cancelled",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "withdraw",
+     "args": {},
+     "label": "withdraw_none",
+     "state": {
+      "delivered": [
+       "o2"
+      ],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": false,
+      "label": "withdraw_none",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "cancelled",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "o": "o2",
+      "outcome": "captured"
+     },
+     "label": "pay_none",
+     "state": {
+      "delivered": [
+       "o2"
+      ],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": false,
+      "label": "pay_none",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "cancelled",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "start",
+     "args": {
+      "o": "o1"
+     },
+     "label": "start_taken",
+     "state": {
+      "delivered": [
+       "o2"
+      ],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": false,
+      "label": "start_taken",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "cancelled",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "start",
+     "args": {
+      "o": "o1"
+     },
+     "label": "start_taken",
+     "state": {
+      "delivered": [
+       "o2"
+      ],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": false,
+      "label": "start_taken",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "cancelled",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o1",
+      "outcome": "pending"
+     },
+     "label": "reconcile_none",
+     "state": {
+      "delivered": [
+       "o2"
+      ],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": false,
+      "label": "reconcile_none",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "cancelled",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "o": "o2",
+      "token": "own"
+     },
+     "label": "deliver_again",
+     "state": {
+      "delivered": [
+       "o2"
+      ],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": false,
+      "label": "deliver_again",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "cancelled",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "withdraw",
+     "args": {},
+     "label": "withdraw_none",
+     "state": {
+      "delivered": [
+       "o2"
+      ],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": false,
+      "label": "withdraw_none",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "cancelled",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "publish",
+     "args": {
+      "lock": "match",
+      "truthful": true
+     },
+     "label": "publish_unlisted",
+     "state": {
+      "delivered": [
+       "o2"
+      ],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": false,
+      "label": "publish_unlisted",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "cancelled",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "o": "o1",
+      "outcome": "pending"
+     },
+     "label": "pay_none",
+     "state": {
+      "delivered": [
+       "o2"
+      ],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": false,
+      "label": "pay_none",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "cancelled",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "publish",
+     "args": {
+      "lock": "other",
+      "truthful": true
+     },
+     "label": "publish_unlisted",
+     "state": {
+      "delivered": [
+       "o2"
+      ],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": false,
+      "label": "publish_unlisted",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "cancelled",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "start",
+     "args": {
+      "o": "o2"
+     },
+     "label": "start_taken",
+     "state": {
+      "delivered": [
+       "o2"
+      ],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": false,
+      "label": "start_taken",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "cancelled",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "withdraw",
+     "args": {},
+     "label": "withdraw_none",
+     "state": {
+      "delivered": [
+       "o2"
+      ],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": false,
+      "label": "withdraw_none",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "cancelled",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o2",
+      "outcome": "pending"
+     },
+     "label": "reconcile_none",
+     "state": {
+      "delivered": [
+       "o2"
+      ],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": false,
+      "label": "reconcile_none",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "cancelled",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "publish",
+     "args": {
+      "lock": "other",
+      "truthful": false
+     },
+     "label": "publish_unlisted",
+     "state": {
+      "delivered": [
+       "o2"
+      ],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": false,
+      "label": "publish_unlisted",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "cancelled",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    }
+   ]
+  },
+  {
+   "init": {
+    "delivered": [],
+    "entitled": {
+     "o1": 0,
+     "o2": 0
+    },
+    "honoured": false,
+    "label": "init",
+    "page": "none",
+    "shopListed": true,
+    "status": {
+     "o1": "none",
+     "o2": "none"
+    },
+    "violated": false
+   },
+   "steps": [
+    {
+     "action": "start",
+     "args": {
+      "o": "o2"
+     },
+     "label": "start_hidden",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "start_hidden",
+      "page": "none",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "start",
+     "args": {
+      "o": "o2"
+     },
+     "label": "start_hidden",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "start_hidden",
+      "page": "none",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "publish",
+     "args": {
+      "lock": "match",
+      "truthful": false
+     },
+     "label": "publish_refused",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "publish_refused",
+      "page": "none",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "publish",
+     "args": {
+      "lock": "match",
+      "truthful": true
+     },
+     "label": "publish",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "publish",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o1",
+      "outcome": "pending"
+     },
+     "label": "reconcile_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "reconcile_none",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "o": "o1",
+      "outcome": "captured"
+     },
+     "label": "pay_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "pay_none",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o1",
+      "outcome": "pending"
+     },
+     "label": "reconcile_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "reconcile_none",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "publish",
+     "args": {
+      "lock": "match",
+      "truthful": false
+     },
+     "label": "publish_again",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "publish_again",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "start",
+     "args": {
+      "o": "o2"
+     },
+     "label": "start",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "start",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "publish",
+     "args": {
+      "lock": "match",
+      "truthful": false
+     },
+     "label": "publish_again",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "publish_again",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "o": "o2",
+      "token": "own"
+     },
+     "label": "deliver_unready",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "deliver_unready",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "o": "o2",
+      "outcome": "pending"
+     },
+     "label": "pay_pending",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "pay_pending",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "pending"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "o": "o1",
+      "token": "own"
+     },
+     "label": "deliver_token",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "deliver_token",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "pending"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o2",
+      "outcome": "pending"
+     },
+     "label": "reconcile_pending",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "reconcile_pending",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "pending"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "o": "o2",
+      "token": "other"
+     },
+     "label": "deliver_token",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "deliver_token",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "pending"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "start",
+     "args": {
+      "o": "o1"
+     },
+     "label": "start",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "start",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "quoted",
+       "o2": "pending"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "publish",
+     "args": {
+      "lock": "match",
+      "truthful": true
+     },
+     "label": "publish_again",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "publish_again",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "quoted",
+       "o2": "pending"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "o": "o2",
+      "token": "own"
+     },
+     "label": "deliver_unready",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "deliver_unready",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "quoted",
+       "o2": "pending"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "publish",
+     "args": {
+      "lock": "match",
+      "truthful": false
+     },
+     "label": "publish_again",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "publish_again",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "quoted",
+       "o2": "pending"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "start",
+     "args": {
+      "o": "o1"
+     },
+     "label": "start_taken",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "start_taken",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "quoted",
+       "o2": "pending"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "start",
+     "args": {
+      "o": "o1"
+     },
+     "label": "start_taken",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "start_taken",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "quoted",
+       "o2": "pending"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "o": "o2",
+      "token": "other"
+     },
+     "label": "deliver_token",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "deliver_token",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "quoted",
+       "o2": "pending"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o1",
+      "outcome": "captured"
+     },
+     "label": "reconcile_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "reconcile_none",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "quoted",
+       "o2": "pending"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "o": "o1",
+      "token": "own"
+     },
+     "label": "deliver_unready",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "deliver_unready",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "quoted",
+       "o2": "pending"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "publish",
+     "args": {
+      "lock": "other",
+      "truthful": false
+     },
+     "label": "publish_again",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "publish_again",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "quoted",
+       "o2": "pending"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "withdraw",
+     "args": {},
+     "label": "withdraw_deferred",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "withdraw_deferred",
+      "page": "hiding",
+      "shopListed": true,
+      "status": {
+       "o1": "cancelled",
+       "o2": "pending"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "start",
+     "args": {
+      "o": "o2"
+     },
+     "label": "start_taken",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "start_taken",
+      "page": "hiding",
+      "shopListed": true,
+      "status": {
+       "o1": "cancelled",
+       "o2": "pending"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "withdraw",
+     "args": {},
+     "label": "withdraw_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "withdraw_none",
+      "page": "hiding",
+      "shopListed": true,
+      "status": {
+       "o1": "cancelled",
+       "o2": "pending"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o2",
+      "outcome": "captured"
+     },
+     "label": "reconcile_captured",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": true,
+      "label": "reconcile_captured",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "cancelled",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "publish",
+     "args": {
+      "lock": "match",
+      "truthful": false
+     },
+     "label": "publish_unlisted",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": true,
+      "label": "publish_unlisted",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "cancelled",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o2",
+      "outcome": "declined"
+     },
+     "label": "reconcile_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": true,
+      "label": "reconcile_none",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "cancelled",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "o": "o1",
+      "token": "other"
+     },
+     "label": "deliver_token",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": true,
+      "label": "deliver_token",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "cancelled",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "o": "o2",
+      "token": "own"
+     },
+     "label": "deliver",
+     "state": {
+      "delivered": [
+       "o2"
+      ],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": true,
+      "label": "deliver",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "cancelled",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "withdraw",
+     "args": {},
+     "label": "withdraw_none",
+     "state": {
+      "delivered": [
+       "o2"
+      ],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": true,
+      "label": "withdraw_none",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "cancelled",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "o": "o2",
+      "token": "own"
+     },
+     "label": "deliver_again",
+     "state": {
+      "delivered": [
+       "o2"
+      ],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": true,
+      "label": "deliver_again",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "cancelled",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "start",
+     "args": {
+      "o": "o2"
+     },
+     "label": "start_taken",
+     "state": {
+      "delivered": [
+       "o2"
+      ],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": true,
+      "label": "start_taken",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "cancelled",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "o": "o2",
+      "token": "own"
+     },
+     "label": "deliver_again",
+     "state": {
+      "delivered": [
+       "o2"
+      ],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": true,
+      "label": "deliver_again",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "cancelled",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "o": "o1",
+      "token": "own"
+     },
+     "label": "deliver_unready",
+     "state": {
+      "delivered": [
+       "o2"
+      ],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": true,
+      "label": "deliver_unready",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "cancelled",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o1",
+      "outcome": "pending"
+     },
+     "label": "reconcile_none",
+     "state": {
+      "delivered": [
+       "o2"
+      ],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": true,
+      "label": "reconcile_none",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "cancelled",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "o": "o1",
+      "token": "own"
+     },
+     "label": "deliver_unready",
+     "state": {
+      "delivered": [
+       "o2"
+      ],
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "honoured": true,
+      "label": "deliver_unready",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "cancelled",
+       "o2": "entitled"
+      },
+      "violated": false
+     }
+    }
+   ]
+  },
+  {
+   "init": {
+    "delivered": [],
+    "entitled": {
+     "o1": 0,
+     "o2": 0
+    },
+    "honoured": false,
+    "label": "init",
+    "page": "none",
+    "shopListed": true,
+    "status": {
+     "o1": "none",
+     "o2": "none"
+    },
+    "violated": false
+   },
+   "steps": [
+    {
+     "action": "publish",
+     "args": {
+      "lock": "other",
+      "truthful": true
+     },
+     "label": "publish_lock",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "publish_lock",
+      "page": "none",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "publish",
+     "args": {
+      "lock": "match",
+      "truthful": true
+     },
+     "label": "publish",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "publish",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "o": "o1",
+      "token": "own"
+     },
+     "label": "deliver_token",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "deliver_token",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "publish",
+     "args": {
+      "lock": "match",
+      "truthful": true
+     },
+     "label": "publish_again",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "publish_again",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "start",
+     "args": {
+      "o": "o1"
+     },
+     "label": "start",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "start",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "quoted",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "publish",
+     "args": {
+      "lock": "other",
+      "truthful": false
+     },
+     "label": "publish_again",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "publish_again",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "quoted",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "o": "o1",
+      "token": "own"
+     },
+     "label": "deliver_unready",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "deliver_unready",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "quoted",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "start",
+     "args": {
+      "o": "o1"
+     },
+     "label": "start_taken",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "start_taken",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "quoted",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "o": "o1",
+      "outcome": "pending"
+     },
+     "label": "pay_pending",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "pay_pending",
+      "page": "shown",
+      "shopListed": true,
+      "status": {
+       "o1": "pending",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "withdraw",
+     "args": {},
+     "label": "withdraw_deferred",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "withdraw_deferred",
+      "page": "hiding",
+      "shopListed": true,
+      "status": {
+       "o1": "pending",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "o": "o1",
+      "token": "other"
+     },
+     "label": "deliver_token",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "deliver_token",
+      "page": "hiding",
+      "shopListed": true,
+      "status": {
+       "o1": "pending",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "publish",
+     "args": {
+      "lock": "other",
+      "truthful": true
+     },
+     "label": "publish_again",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "publish_again",
+      "page": "hiding",
+      "shopListed": true,
+      "status": {
+       "o1": "pending",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "withdraw",
+     "args": {},
+     "label": "withdraw_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "withdraw_none",
+      "page": "hiding",
+      "shopListed": true,
+      "status": {
+       "o1": "pending",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "o": "o1",
+      "outcome": "declined"
+     },
+     "label": "pay_none",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "pay_none",
+      "page": "hiding",
+      "shopListed": true,
+      "status": {
+       "o1": "pending",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "start",
+     "args": {
+      "o": "o2"
+     },
+     "label": "start_hidden",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "start_hidden",
+      "page": "hiding",
+      "shopListed": true,
+      "status": {
+       "o1": "pending",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "start",
+     "args": {
+      "o": "o1"
+     },
+     "label": "start_taken",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "honoured": false,
+      "label": "start_taken",
+      "page": "hiding",
+      "shopListed": true,
+      "status": {
+       "o1": "pending",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o1",
+      "outcome": "captured"
+     },
+     "label": "reconcile_captured",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 1,
+       "o2": 0
+      },
+      "honoured": true,
+      "label": "reconcile_captured",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "entitled",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "start",
+     "args": {
+      "o": "o2"
+     },
+     "label": "start_hidden",
+     "state": {
+      "delivered": [],
+      "entitled": {
+       "o1": 1,
+       "o2": 0
+      },
+      "honoured": true,
+      "label": "start_hidden",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "entitled",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "o": "o1",
+      "token": "own"
+     },
+     "label": "deliver",
+     "state": {
+      "delivered": [
+       "o1"
+      ],
+      "entitled": {
+       "o1": 1,
+       "o2": 0
+      },
+      "honoured": true,
+      "label": "deliver",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "entitled",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o2",
+      "outcome": "declined"
+     },
+     "label": "reconcile_none",
+     "state": {
+      "delivered": [
+       "o1"
+      ],
+      "entitled": {
+       "o1": 1,
+       "o2": 0
+      },
+      "honoured": true,
+      "label": "reconcile_none",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "entitled",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "publish",
+     "args": {
+      "lock": "other",
+      "truthful": true
+     },
+     "label": "publish_unlisted",
+     "state": {
+      "delivered": [
+       "o1"
+      ],
+      "entitled": {
+       "o1": 1,
+       "o2": 0
+      },
+      "honoured": true,
+      "label": "publish_unlisted",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "entitled",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o1",
+      "outcome": "captured"
+     },
+     "label": "reconcile_none",
+     "state": {
+      "delivered": [
+       "o1"
+      ],
+      "entitled": {
+       "o1": 1,
+       "o2": 0
+      },
+      "honoured": true,
+      "label": "reconcile_none",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "entitled",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "publish",
+     "args": {
+      "lock": "other",
+      "truthful": true
+     },
+     "label": "publish_unlisted",
+     "state": {
+      "delivered": [
+       "o1"
+      ],
+      "entitled": {
+       "o1": 1,
+       "o2": 0
+      },
+      "honoured": true,
+      "label": "publish_unlisted",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "entitled",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "publish",
+     "args": {
+      "lock": "match",
+      "truthful": true
+     },
+     "label": "publish_unlisted",
+     "state": {
+      "delivered": [
+       "o1"
+      ],
+      "entitled": {
+       "o1": 1,
+       "o2": 0
+      },
+      "honoured": true,
+      "label": "publish_unlisted",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "entitled",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "publish",
+     "args": {
+      "lock": "match",
+      "truthful": false
+     },
+     "label": "publish_unlisted",
+     "state": {
+      "delivered": [
+       "o1"
+      ],
+      "entitled": {
+       "o1": 1,
+       "o2": 0
+      },
+      "honoured": true,
+      "label": "publish_unlisted",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "entitled",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "o": "o2",
+      "outcome": "captured"
+     },
+     "label": "pay_none",
+     "state": {
+      "delivered": [
+       "o1"
+      ],
+      "entitled": {
+       "o1": 1,
+       "o2": 0
+      },
+      "honoured": true,
+      "label": "pay_none",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "entitled",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "publish",
+     "args": {
+      "lock": "other",
+      "truthful": true
+     },
+     "label": "publish_unlisted",
+     "state": {
+      "delivered": [
+       "o1"
+      ],
+      "entitled": {
+       "o1": 1,
+       "o2": 0
+      },
+      "honoured": true,
+      "label": "publish_unlisted",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "entitled",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "start",
+     "args": {
+      "o": "o2"
+     },
+     "label": "start_hidden",
+     "state": {
+      "delivered": [
+       "o1"
+      ],
+      "entitled": {
+       "o1": 1,
+       "o2": 0
+      },
+      "honoured": true,
+      "label": "start_hidden",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "entitled",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "o": "o1",
+      "outcome": "declined"
+     },
+     "label": "pay_none",
+     "state": {
+      "delivered": [
+       "o1"
+      ],
+      "entitled": {
+       "o1": 1,
+       "o2": 0
+      },
+      "honoured": true,
+      "label": "pay_none",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "entitled",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "withdraw",
+     "args": {},
+     "label": "withdraw_none",
+     "state": {
+      "delivered": [
+       "o1"
+      ],
+      "entitled": {
+       "o1": 1,
+       "o2": 0
+      },
+      "honoured": true,
+      "label": "withdraw_none",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "entitled",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "o": "o2",
+      "token": "own"
+     },
+     "label": "deliver_token",
+     "state": {
+      "delivered": [
+       "o1"
+      ],
+      "entitled": {
+       "o1": 1,
+       "o2": 0
+      },
+      "honoured": true,
+      "label": "deliver_token",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "entitled",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "withdraw",
+     "args": {},
+     "label": "withdraw_none",
+     "state": {
+      "delivered": [
+       "o1"
+      ],
+      "entitled": {
+       "o1": 1,
+       "o2": 0
+      },
+      "honoured": true,
+      "label": "withdraw_none",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "entitled",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "o": "o1",
+      "token": "own"
+     },
+     "label": "deliver_again",
+     "state": {
+      "delivered": [
+       "o1"
+      ],
+      "entitled": {
+       "o1": 1,
+       "o2": 0
+      },
+      "honoured": true,
+      "label": "deliver_again",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "entitled",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "withdraw",
+     "args": {},
+     "label": "withdraw_none",
+     "state": {
+      "delivered": [
+       "o1"
+      ],
+      "entitled": {
+       "o1": 1,
+       "o2": 0
+      },
+      "honoured": true,
+      "label": "withdraw_none",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "entitled",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "publish",
+     "args": {
+      "lock": "match",
+      "truthful": true
+     },
+     "label": "publish_unlisted",
+     "state": {
+      "delivered": [
+       "o1"
+      ],
+      "entitled": {
+       "o1": 1,
+       "o2": 0
+      },
+      "honoured": true,
+      "label": "publish_unlisted",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "entitled",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "o": "o1",
+      "outcome": "captured"
+     },
+     "label": "pay_none",
+     "state": {
+      "delivered": [
+       "o1"
+      ],
+      "entitled": {
+       "o1": 1,
+       "o2": 0
+      },
+      "honoured": true,
+      "label": "pay_none",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "entitled",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "deliver",
+     "args": {
+      "o": "o1",
+      "token": "own"
+     },
+     "label": "deliver_again",
+     "state": {
+      "delivered": [
+       "o1"
+      ],
+      "entitled": {
+       "o1": 1,
+       "o2": 0
+      },
+      "honoured": true,
+      "label": "deliver_again",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "entitled",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "o": "o2",
+      "outcome": "declined"
+     },
+     "label": "pay_none",
+     "state": {
+      "delivered": [
+       "o1"
+      ],
+      "entitled": {
+       "o1": 1,
+       "o2": 0
+      },
+      "honoured": true,
+      "label": "pay_none",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "entitled",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "o": "o1",
+      "outcome": "declined"
+     },
+     "label": "pay_none",
+     "state": {
+      "delivered": [
+       "o1"
+      ],
+      "entitled": {
+       "o1": 1,
+       "o2": 0
+      },
+      "honoured": true,
+      "label": "pay_none",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "entitled",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "withdraw",
+     "args": {},
+     "label": "withdraw_none",
+     "state": {
+      "delivered": [
+       "o1"
+      ],
+      "entitled": {
+       "o1": 1,
+       "o2": 0
+      },
+      "honoured": true,
+      "label": "withdraw_none",
+      "page": "none",
+      "shopListed": false,
+      "status": {
+       "o1": "entitled",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    }
+   ]
+  }
+ ]
+}
