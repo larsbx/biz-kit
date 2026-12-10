@@ -5777,6 +5777,33 @@
    "status": "pending"
   },
   {
+   "module": "PaymentPort.Checkout",
+   "app": "payment_port",
+   "path": "apps/payment_port/lib/payment_port/checkout.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "PaymentPort.Quote",
+   "app": "payment_port",
+   "path": "apps/payment_port/lib/payment_port/quote.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "PaymentPort.TestAdapter",
+   "app": "payment_port",
+   "path": "apps/payment_port/lib/payment_port/test_adapter.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
    "module": "RestaurantHost.Restaurant",
    "app": "restaurant_host",
    "path": "apps/restaurant_host/lib/restaurant_host/restaurant.ex",
@@ -6115,6 +6142,15 @@
    "path": "apps/spruce_goose/lib/spruce_goose/workflows/workflow.ex",
    "shapes": [
     "ash_resource"
+   ],
+   "status": "pending"
+  },
+  {
+   "module": "StorefrontCore",
+   "app": "storefront_core",
+   "path": "apps/storefront_core/lib/storefront_core.ex",
+   "shapes": [
+    "struct"
    ],
    "status": "pending"
   },

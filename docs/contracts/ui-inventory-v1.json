@@ -728,6 +728,20 @@
       ]
     },
     {
+      "app": "payment_port",
+      "disposition": "domain",
+      "target": "Checkout through the seller's own payment adapter: a visible fee quote, an idempotent charge, exact-capture payment, pending reconciliation and one entitlement per paid order",
+      "mapping_status": "pending",
+      "source_files": [
+        "apps/payment_port/README.md",
+        "apps/payment_port/lib/payment_port.ex",
+        "apps/payment_port/lib/payment_port/checkout.ex",
+        "apps/payment_port/lib/payment_port/quote.ex",
+        "apps/payment_port/lib/payment_port/test_adapter.ex",
+        "apps/payment_port/mix.exs"
+      ]
+    },
+    {
       "app": "order_core",
       "disposition": "domain",
       "target": "Order placement, ownership and lifecycle",
@@ -980,6 +994,19 @@
         "apps/spruce_goose/lib/spruce_goose/workflows/todo_dependency.ex",
         "apps/spruce_goose/lib/spruce_goose/workflows/workflow.ex",
         "apps/spruce_goose/mix.exs"
+      ]
+    },
+    {
+      "app": "storefront_core",
+      "disposition": "domain",
+      "target": "Public storefront: admitted listings of the shop's lock, account-free checkout, token-gated delivery of an offline-verifiable entitlement, deferred withdrawal",
+      "mapping_status": "pending",
+      "source_files": [
+        "apps/storefront_core/README.md",
+        "apps/storefront_core/lib/storefront_core.ex",
+        "apps/storefront_core/lib/storefront_core/receipt.ex",
+        "apps/storefront_core/lib/storefront_core/web.ex",
+        "apps/storefront_core/mix.exs"
       ]
     },
     {

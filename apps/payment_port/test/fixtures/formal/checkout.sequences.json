@@ -1,0 +1,6347 @@
+{
+ "generator": "formal/link/link.py",
+ "link": "payment_port.checkout",
+ "model": {
+  "file": "formal/quint/obligations/payment_port_checkout.qnt",
+  "invariant": "obligation",
+  "main": "payment_port_checkout"
+ },
+ "parameters": {
+  "actions": {
+   "entitle": [
+    "o"
+   ],
+   "pay": [
+    "o",
+    "first"
+   ],
+   "quote": [
+    "o"
+   ],
+   "reconcile": [
+    "o"
+   ],
+   "settle": [
+    "o",
+    "late"
+   ]
+  },
+  "cover": 3,
+  "labels": [
+   "quote",
+   "quote_again",
+   "pay_unquoted",
+   "pay_paid",
+   "pay_closed",
+   "pay_captured",
+   "pay_mismatch",
+   "pay_pending",
+   "pay_declined",
+   "settle",
+   "reconcile_none",
+   "reconcile_paid",
+   "reconcile_mismatch",
+   "reconcile_declined",
+   "reconcile_pending",
+   "entitle_unpaid",
+   "entitle",
+   "entitle_again"
+  ],
+  "max_steps": 25,
+  "samples": 2000,
+  "seed": "1"
+ },
+ "traces": [
+  {
+   "init": {
+    "entitled": {
+     "o1": 0,
+     "o2": 0
+    },
+    "label": "init",
+    "paidAfterPending": false,
+    "provider": {
+     "o1": "none",
+     "o2": "none"
+    },
+    "status": {
+     "o1": "none",
+     "o2": "none"
+    },
+    "violated": false
+   },
+   "steps": [
+    {
+     "action": "pay",
+     "args": {
+      "first": "pending",
+      "o": "o2"
+     },
+     "label": "pay_unquoted",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "pay_unquoted",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "first": "pending",
+      "o": "o1"
+     },
+     "label": "pay_unquoted",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "pay_unquoted",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "first": "captured",
+      "o": "o2"
+     },
+     "label": "pay_unquoted",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "pay_unquoted",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "entitle",
+     "args": {
+      "o": "o1"
+     },
+     "label": "entitle_unpaid",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "entitle_unpaid",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o2"
+     },
+     "label": "reconcile_none",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "reconcile_none",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "quote",
+     "args": {
+      "o": "o1"
+     },
+     "label": "quote",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "quote",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "quoted",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "entitle",
+     "args": {
+      "o": "o2"
+     },
+     "label": "entitle_unpaid",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "entitle_unpaid",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "quoted",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "quote",
+     "args": {
+      "o": "o1"
+     },
+     "label": "quote_again",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "quote_again",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "quoted",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "entitle",
+     "args": {
+      "o": "o2"
+     },
+     "label": "entitle_unpaid",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "entitle_unpaid",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "quoted",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "entitle",
+     "args": {
+      "o": "o1"
+     },
+     "label": "entitle_unpaid",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "entitle_unpaid",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "quoted",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "quote",
+     "args": {
+      "o": "o1"
+     },
+     "label": "quote_again",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "quote_again",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "quoted",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "first": "pending",
+      "o": "o1"
+     },
+     "label": "pay_pending",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "pay_pending",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "pending",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "pending",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "quote",
+     "args": {
+      "o": "o2"
+     },
+     "label": "quote",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "quote",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "pending",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "pending",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "quote",
+     "args": {
+      "o": "o2"
+     },
+     "label": "quote_again",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "quote_again",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "pending",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "pending",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o2"
+     },
+     "label": "reconcile_none",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "reconcile_none",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "pending",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "pending",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "settle",
+     "args": {
+      "late": "captured_wrong",
+      "o": "o1"
+     },
+     "label": "settle",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "settle",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "captured_wrong",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "pending",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "quote",
+     "args": {
+      "o": "o2"
+     },
+     "label": "quote_again",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "quote_again",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "captured_wrong",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "pending",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "quote",
+     "args": {
+      "o": "o2"
+     },
+     "label": "quote_again",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "quote_again",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "captured_wrong",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "pending",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o1"
+     },
+     "label": "reconcile_mismatch",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "reconcile_mismatch",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "captured_wrong",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "mismatch",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "entitle",
+     "args": {
+      "o": "o2"
+     },
+     "label": "entitle_unpaid",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "entitle_unpaid",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "captured_wrong",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "mismatch",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "quote",
+     "args": {
+      "o": "o2"
+     },
+     "label": "quote_again",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "quote_again",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "captured_wrong",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "mismatch",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "entitle",
+     "args": {
+      "o": "o2"
+     },
+     "label": "entitle_unpaid",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "entitle_unpaid",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "captured_wrong",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "mismatch",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "quote",
+     "args": {
+      "o": "o2"
+     },
+     "label": "quote_again",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "quote_again",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "captured_wrong",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "mismatch",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "quote",
+     "args": {
+      "o": "o2"
+     },
+     "label": "quote_again",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "quote_again",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "captured_wrong",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "mismatch",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "entitle",
+     "args": {
+      "o": "o1"
+     },
+     "label": "entitle_unpaid",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "entitle_unpaid",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "captured_wrong",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "mismatch",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    }
+   ]
+  },
+  {
+   "init": {
+    "entitled": {
+     "o1": 0,
+     "o2": 0
+    },
+    "label": "init",
+    "paidAfterPending": false,
+    "provider": {
+     "o1": "none",
+     "o2": "none"
+    },
+    "status": {
+     "o1": "none",
+     "o2": "none"
+    },
+    "violated": false
+   },
+   "steps": [
+    {
+     "action": "quote",
+     "args": {
+      "o": "o2"
+     },
+     "label": "quote",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "quote",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "none",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "first": "pending",
+      "o": "o1"
+     },
+     "label": "pay_unquoted",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "pay_unquoted",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "none",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "entitle",
+     "args": {
+      "o": "o2"
+     },
+     "label": "entitle_unpaid",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "entitle_unpaid",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "none",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "quote",
+     "args": {
+      "o": "o1"
+     },
+     "label": "quote",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "quote",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "quoted",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o2"
+     },
+     "label": "reconcile_none",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "reconcile_none",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "quoted",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "quote",
+     "args": {
+      "o": "o1"
+     },
+     "label": "quote_again",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "quote_again",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "quoted",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "first": "declined",
+      "o": "o1"
+     },
+     "label": "pay_declined",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "pay_declined",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "declined",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "declined",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "first": "pending",
+      "o": "o2"
+     },
+     "label": "pay_pending",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "pay_pending",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "declined",
+       "o2": "pending"
+      },
+      "status": {
+       "o1": "declined",
+       "o2": "pending"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "quote",
+     "args": {
+      "o": "o1"
+     },
+     "label": "quote_again",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "quote_again",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "declined",
+       "o2": "pending"
+      },
+      "status": {
+       "o1": "declined",
+       "o2": "pending"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "settle",
+     "args": {
+      "late": "captured",
+      "o": "o2"
+     },
+     "label": "settle",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "settle",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "declined",
+       "o2": "captured"
+      },
+      "status": {
+       "o1": "declined",
+       "o2": "pending"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o1"
+     },
+     "label": "reconcile_none",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "reconcile_none",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "declined",
+       "o2": "captured"
+      },
+      "status": {
+       "o1": "declined",
+       "o2": "pending"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o1"
+     },
+     "label": "reconcile_none",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "reconcile_none",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "declined",
+       "o2": "captured"
+      },
+      "status": {
+       "o1": "declined",
+       "o2": "pending"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o2"
+     },
+     "label": "reconcile_paid",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "reconcile_paid",
+      "paidAfterPending": true,
+      "provider": {
+       "o1": "declined",
+       "o2": "captured"
+      },
+      "status": {
+       "o1": "declined",
+       "o2": "paid"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o1"
+     },
+     "label": "reconcile_none",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "reconcile_none",
+      "paidAfterPending": true,
+      "provider": {
+       "o1": "declined",
+       "o2": "captured"
+      },
+      "status": {
+       "o1": "declined",
+       "o2": "paid"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "first": "captured",
+      "o": "o1"
+     },
+     "label": "pay_closed",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "pay_closed",
+      "paidAfterPending": true,
+      "provider": {
+       "o1": "declined",
+       "o2": "captured"
+      },
+      "status": {
+       "o1": "declined",
+       "o2": "paid"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "quote",
+     "args": {
+      "o": "o2"
+     },
+     "label": "quote_again",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "quote_again",
+      "paidAfterPending": true,
+      "provider": {
+       "o1": "declined",
+       "o2": "captured"
+      },
+      "status": {
+       "o1": "declined",
+       "o2": "paid"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o1"
+     },
+     "label": "reconcile_none",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "reconcile_none",
+      "paidAfterPending": true,
+      "provider": {
+       "o1": "declined",
+       "o2": "captured"
+      },
+      "status": {
+       "o1": "declined",
+       "o2": "paid"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "entitle",
+     "args": {
+      "o": "o2"
+     },
+     "label": "entitle",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "label": "entitle",
+      "paidAfterPending": true,
+      "provider": {
+       "o1": "declined",
+       "o2": "captured"
+      },
+      "status": {
+       "o1": "declined",
+       "o2": "paid"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "first": "declined",
+      "o": "o1"
+     },
+     "label": "pay_closed",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "label": "pay_closed",
+      "paidAfterPending": true,
+      "provider": {
+       "o1": "declined",
+       "o2": "captured"
+      },
+      "status": {
+       "o1": "declined",
+       "o2": "paid"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "entitle",
+     "args": {
+      "o": "o1"
+     },
+     "label": "entitle_unpaid",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "label": "entitle_unpaid",
+      "paidAfterPending": true,
+      "provider": {
+       "o1": "declined",
+       "o2": "captured"
+      },
+      "status": {
+       "o1": "declined",
+       "o2": "paid"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o1"
+     },
+     "label": "reconcile_none",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "label": "reconcile_none",
+      "paidAfterPending": true,
+      "provider": {
+       "o1": "declined",
+       "o2": "captured"
+      },
+      "status": {
+       "o1": "declined",
+       "o2": "paid"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "quote",
+     "args": {
+      "o": "o2"
+     },
+     "label": "quote_again",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "label": "quote_again",
+      "paidAfterPending": true,
+      "provider": {
+       "o1": "declined",
+       "o2": "captured"
+      },
+      "status": {
+       "o1": "declined",
+       "o2": "paid"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o1"
+     },
+     "label": "reconcile_none",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "label": "reconcile_none",
+      "paidAfterPending": true,
+      "provider": {
+       "o1": "declined",
+       "o2": "captured"
+      },
+      "status": {
+       "o1": "declined",
+       "o2": "paid"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "quote",
+     "args": {
+      "o": "o2"
+     },
+     "label": "quote_again",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "label": "quote_again",
+      "paidAfterPending": true,
+      "provider": {
+       "o1": "declined",
+       "o2": "captured"
+      },
+      "status": {
+       "o1": "declined",
+       "o2": "paid"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "quote",
+     "args": {
+      "o": "o2"
+     },
+     "label": "quote_again",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "label": "quote_again",
+      "paidAfterPending": true,
+      "provider": {
+       "o1": "declined",
+       "o2": "captured"
+      },
+      "status": {
+       "o1": "declined",
+       "o2": "paid"
+      },
+      "violated": false
+     }
+    }
+   ]
+  },
+  {
+   "init": {
+    "entitled": {
+     "o1": 0,
+     "o2": 0
+    },
+    "label": "init",
+    "paidAfterPending": false,
+    "provider": {
+     "o1": "none",
+     "o2": "none"
+    },
+    "status": {
+     "o1": "none",
+     "o2": "none"
+    },
+    "violated": false
+   },
+   "steps": [
+    {
+     "action": "entitle",
+     "args": {
+      "o": "o1"
+     },
+     "label": "entitle_unpaid",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "entitle_unpaid",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "first": "captured_wrong",
+      "o": "o1"
+     },
+     "label": "pay_unquoted",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "pay_unquoted",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "first": "declined",
+      "o": "o1"
+     },
+     "label": "pay_unquoted",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "pay_unquoted",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "quote",
+     "args": {
+      "o": "o1"
+     },
+     "label": "quote",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "quote",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "quoted",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "first": "captured_wrong",
+      "o": "o2"
+     },
+     "label": "pay_unquoted",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "pay_unquoted",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "quoted",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "first": "captured_wrong",
+      "o": "o2"
+     },
+     "label": "pay_unquoted",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "pay_unquoted",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "quoted",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "quote",
+     "args": {
+      "o": "o2"
+     },
+     "label": "quote",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "quote",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "quoted",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "entitle",
+     "args": {
+      "o": "o2"
+     },
+     "label": "entitle_unpaid",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "entitle_unpaid",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "quoted",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "first": "captured_wrong",
+      "o": "o2"
+     },
+     "label": "pay_mismatch",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "pay_mismatch",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "none",
+       "o2": "captured_wrong"
+      },
+      "status": {
+       "o1": "quoted",
+       "o2": "mismatch"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "entitle",
+     "args": {
+      "o": "o1"
+     },
+     "label": "entitle_unpaid",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "entitle_unpaid",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "none",
+       "o2": "captured_wrong"
+      },
+      "status": {
+       "o1": "quoted",
+       "o2": "mismatch"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "first": "pending",
+      "o": "o1"
+     },
+     "label": "pay_pending",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "pay_pending",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "pending",
+       "o2": "captured_wrong"
+      },
+      "status": {
+       "o1": "pending",
+       "o2": "mismatch"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "settle",
+     "args": {
+      "late": "captured",
+      "o": "o1"
+     },
+     "label": "settle",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "settle",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "captured",
+       "o2": "captured_wrong"
+      },
+      "status": {
+       "o1": "pending",
+       "o2": "mismatch"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o2"
+     },
+     "label": "reconcile_none",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "reconcile_none",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "captured",
+       "o2": "captured_wrong"
+      },
+      "status": {
+       "o1": "pending",
+       "o2": "mismatch"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o1"
+     },
+     "label": "reconcile_paid",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "reconcile_paid",
+      "paidAfterPending": true,
+      "provider": {
+       "o1": "captured",
+       "o2": "captured_wrong"
+      },
+      "status": {
+       "o1": "paid",
+       "o2": "mismatch"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "first": "captured_wrong",
+      "o": "o1"
+     },
+     "label": "pay_paid",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "pay_paid",
+      "paidAfterPending": true,
+      "provider": {
+       "o1": "captured",
+       "o2": "captured_wrong"
+      },
+      "status": {
+       "o1": "paid",
+       "o2": "mismatch"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "first": "captured",
+      "o": "o2"
+     },
+     "label": "pay_closed",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "pay_closed",
+      "paidAfterPending": true,
+      "provider": {
+       "o1": "captured",
+       "o2": "captured_wrong"
+      },
+      "status": {
+       "o1": "paid",
+       "o2": "mismatch"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "first": "pending",
+      "o": "o2"
+     },
+     "label": "pay_closed",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "pay_closed",
+      "paidAfterPending": true,
+      "provider": {
+       "o1": "captured",
+       "o2": "captured_wrong"
+      },
+      "status": {
+       "o1": "paid",
+       "o2": "mismatch"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o2"
+     },
+     "label": "reconcile_none",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "reconcile_none",
+      "paidAfterPending": true,
+      "provider": {
+       "o1": "captured",
+       "o2": "captured_wrong"
+      },
+      "status": {
+       "o1": "paid",
+       "o2": "mismatch"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "entitle",
+     "args": {
+      "o": "o1"
+     },
+     "label": "entitle",
+     "state": {
+      "entitled": {
+       "o1": 1,
+       "o2": 0
+      },
+      "label": "entitle",
+      "paidAfterPending": true,
+      "provider": {
+       "o1": "captured",
+       "o2": "captured_wrong"
+      },
+      "status": {
+       "o1": "paid",
+       "o2": "mismatch"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "quote",
+     "args": {
+      "o": "o1"
+     },
+     "label": "quote_again",
+     "state": {
+      "entitled": {
+       "o1": 1,
+       "o2": 0
+      },
+      "label": "quote_again",
+      "paidAfterPending": true,
+      "provider": {
+       "o1": "captured",
+       "o2": "captured_wrong"
+      },
+      "status": {
+       "o1": "paid",
+       "o2": "mismatch"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "entitle",
+     "args": {
+      "o": "o1"
+     },
+     "label": "entitle_again",
+     "state": {
+      "entitled": {
+       "o1": 1,
+       "o2": 0
+      },
+      "label": "entitle_again",
+      "paidAfterPending": true,
+      "provider": {
+       "o1": "captured",
+       "o2": "captured_wrong"
+      },
+      "status": {
+       "o1": "paid",
+       "o2": "mismatch"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "entitle",
+     "args": {
+      "o": "o1"
+     },
+     "label": "entitle_again",
+     "state": {
+      "entitled": {
+       "o1": 1,
+       "o2": 0
+      },
+      "label": "entitle_again",
+      "paidAfterPending": true,
+      "provider": {
+       "o1": "captured",
+       "o2": "captured_wrong"
+      },
+      "status": {
+       "o1": "paid",
+       "o2": "mismatch"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "entitle",
+     "args": {
+      "o": "o2"
+     },
+     "label": "entitle_unpaid",
+     "state": {
+      "entitled": {
+       "o1": 1,
+       "o2": 0
+      },
+      "label": "entitle_unpaid",
+      "paidAfterPending": true,
+      "provider": {
+       "o1": "captured",
+       "o2": "captured_wrong"
+      },
+      "status": {
+       "o1": "paid",
+       "o2": "mismatch"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o2"
+     },
+     "label": "reconcile_none",
+     "state": {
+      "entitled": {
+       "o1": 1,
+       "o2": 0
+      },
+      "label": "reconcile_none",
+      "paidAfterPending": true,
+      "provider": {
+       "o1": "captured",
+       "o2": "captured_wrong"
+      },
+      "status": {
+       "o1": "paid",
+       "o2": "mismatch"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "first": "captured_wrong",
+      "o": "o2"
+     },
+     "label": "pay_closed",
+     "state": {
+      "entitled": {
+       "o1": 1,
+       "o2": 0
+      },
+      "label": "pay_closed",
+      "paidAfterPending": true,
+      "provider": {
+       "o1": "captured",
+       "o2": "captured_wrong"
+      },
+      "status": {
+       "o1": "paid",
+       "o2": "mismatch"
+      },
+      "violated": false
+     }
+    }
+   ]
+  },
+  {
+   "init": {
+    "entitled": {
+     "o1": 0,
+     "o2": 0
+    },
+    "label": "init",
+    "paidAfterPending": false,
+    "provider": {
+     "o1": "none",
+     "o2": "none"
+    },
+    "status": {
+     "o1": "none",
+     "o2": "none"
+    },
+    "violated": false
+   },
+   "steps": [
+    {
+     "action": "pay",
+     "args": {
+      "first": "pending",
+      "o": "o1"
+     },
+     "label": "pay_unquoted",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "pay_unquoted",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "entitle",
+     "args": {
+      "o": "o2"
+     },
+     "label": "entitle_unpaid",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "entitle_unpaid",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "first": "captured",
+      "o": "o1"
+     },
+     "label": "pay_unquoted",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "pay_unquoted",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "first": "declined",
+      "o": "o2"
+     },
+     "label": "pay_unquoted",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "pay_unquoted",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "first": "declined",
+      "o": "o1"
+     },
+     "label": "pay_unquoted",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "pay_unquoted",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "first": "captured",
+      "o": "o1"
+     },
+     "label": "pay_unquoted",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "pay_unquoted",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "first": "pending",
+      "o": "o1"
+     },
+     "label": "pay_unquoted",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "pay_unquoted",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "quote",
+     "args": {
+      "o": "o2"
+     },
+     "label": "quote",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "quote",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "none",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o1"
+     },
+     "label": "reconcile_none",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "reconcile_none",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "none",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o1"
+     },
+     "label": "reconcile_none",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "reconcile_none",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "none",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "quote",
+     "args": {
+      "o": "o1"
+     },
+     "label": "quote",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "quote",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "quoted",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "first": "captured_wrong",
+      "o": "o2"
+     },
+     "label": "pay_mismatch",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "pay_mismatch",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "none",
+       "o2": "captured_wrong"
+      },
+      "status": {
+       "o1": "quoted",
+       "o2": "mismatch"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o1"
+     },
+     "label": "reconcile_none",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "reconcile_none",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "none",
+       "o2": "captured_wrong"
+      },
+      "status": {
+       "o1": "quoted",
+       "o2": "mismatch"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o1"
+     },
+     "label": "reconcile_none",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "reconcile_none",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "none",
+       "o2": "captured_wrong"
+      },
+      "status": {
+       "o1": "quoted",
+       "o2": "mismatch"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "entitle",
+     "args": {
+      "o": "o1"
+     },
+     "label": "entitle_unpaid",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "entitle_unpaid",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "none",
+       "o2": "captured_wrong"
+      },
+      "status": {
+       "o1": "quoted",
+       "o2": "mismatch"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "first": "captured_wrong",
+      "o": "o2"
+     },
+     "label": "pay_closed",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "pay_closed",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "none",
+       "o2": "captured_wrong"
+      },
+      "status": {
+       "o1": "quoted",
+       "o2": "mismatch"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "quote",
+     "args": {
+      "o": "o2"
+     },
+     "label": "quote_again",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "quote_again",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "none",
+       "o2": "captured_wrong"
+      },
+      "status": {
+       "o1": "quoted",
+       "o2": "mismatch"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o1"
+     },
+     "label": "reconcile_none",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "reconcile_none",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "none",
+       "o2": "captured_wrong"
+      },
+      "status": {
+       "o1": "quoted",
+       "o2": "mismatch"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "entitle",
+     "args": {
+      "o": "o2"
+     },
+     "label": "entitle_unpaid",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "entitle_unpaid",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "none",
+       "o2": "captured_wrong"
+      },
+      "status": {
+       "o1": "quoted",
+       "o2": "mismatch"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "first": "pending",
+      "o": "o1"
+     },
+     "label": "pay_pending",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "pay_pending",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "pending",
+       "o2": "captured_wrong"
+      },
+      "status": {
+       "o1": "pending",
+       "o2": "mismatch"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "settle",
+     "args": {
+      "late": "captured_wrong",
+      "o": "o1"
+     },
+     "label": "settle",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "settle",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "captured_wrong",
+       "o2": "captured_wrong"
+      },
+      "status": {
+       "o1": "pending",
+       "o2": "mismatch"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o1"
+     },
+     "label": "reconcile_mismatch",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "reconcile_mismatch",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "captured_wrong",
+       "o2": "captured_wrong"
+      },
+      "status": {
+       "o1": "mismatch",
+       "o2": "mismatch"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "first": "captured",
+      "o": "o2"
+     },
+     "label": "pay_closed",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "pay_closed",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "captured_wrong",
+       "o2": "captured_wrong"
+      },
+      "status": {
+       "o1": "mismatch",
+       "o2": "mismatch"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "quote",
+     "args": {
+      "o": "o2"
+     },
+     "label": "quote_again",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "quote_again",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "captured_wrong",
+       "o2": "captured_wrong"
+      },
+      "status": {
+       "o1": "mismatch",
+       "o2": "mismatch"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "entitle",
+     "args": {
+      "o": "o2"
+     },
+     "label": "entitle_unpaid",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "entitle_unpaid",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "captured_wrong",
+       "o2": "captured_wrong"
+      },
+      "status": {
+       "o1": "mismatch",
+       "o2": "mismatch"
+      },
+      "violated": false
+     }
+    }
+   ]
+  },
+  {
+   "init": {
+    "entitled": {
+     "o1": 0,
+     "o2": 0
+    },
+    "label": "init",
+    "paidAfterPending": false,
+    "provider": {
+     "o1": "none",
+     "o2": "none"
+    },
+    "status": {
+     "o1": "none",
+     "o2": "none"
+    },
+    "violated": false
+   },
+   "steps": [
+    {
+     "action": "pay",
+     "args": {
+      "first": "captured_wrong",
+      "o": "o2"
+     },
+     "label": "pay_unquoted",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "pay_unquoted",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "entitle",
+     "args": {
+      "o": "o2"
+     },
+     "label": "entitle_unpaid",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "entitle_unpaid",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "entitle",
+     "args": {
+      "o": "o1"
+     },
+     "label": "entitle_unpaid",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "entitle_unpaid",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o1"
+     },
+     "label": "reconcile_none",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "reconcile_none",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "quote",
+     "args": {
+      "o": "o2"
+     },
+     "label": "quote",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "quote",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "none",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "quote",
+     "args": {
+      "o": "o2"
+     },
+     "label": "quote_again",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "quote_again",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "none",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "entitle",
+     "args": {
+      "o": "o1"
+     },
+     "label": "entitle_unpaid",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "entitle_unpaid",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "none",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "quote",
+     "args": {
+      "o": "o1"
+     },
+     "label": "quote",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "quote",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "quoted",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "first": "pending",
+      "o": "o1"
+     },
+     "label": "pay_pending",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "pay_pending",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "pending",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "pending",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "entitle",
+     "args": {
+      "o": "o2"
+     },
+     "label": "entitle_unpaid",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "entitle_unpaid",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "pending",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "pending",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "entitle",
+     "args": {
+      "o": "o1"
+     },
+     "label": "entitle_unpaid",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "entitle_unpaid",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "pending",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "pending",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o1"
+     },
+     "label": "reconcile_pending",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "reconcile_pending",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "pending",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "pending",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "settle",
+     "args": {
+      "late": "declined",
+      "o": "o1"
+     },
+     "label": "settle",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "settle",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "declined",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "pending",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "entitle",
+     "args": {
+      "o": "o2"
+     },
+     "label": "entitle_unpaid",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "entitle_unpaid",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "declined",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "pending",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "first": "captured_wrong",
+      "o": "o2"
+     },
+     "label": "pay_mismatch",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "pay_mismatch",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "declined",
+       "o2": "captured_wrong"
+      },
+      "status": {
+       "o1": "pending",
+       "o2": "mismatch"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "entitle",
+     "args": {
+      "o": "o1"
+     },
+     "label": "entitle_unpaid",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "entitle_unpaid",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "declined",
+       "o2": "captured_wrong"
+      },
+      "status": {
+       "o1": "pending",
+       "o2": "mismatch"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o1"
+     },
+     "label": "reconcile_declined",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "reconcile_declined",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "declined",
+       "o2": "captured_wrong"
+      },
+      "status": {
+       "o1": "declined",
+       "o2": "mismatch"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o1"
+     },
+     "label": "reconcile_none",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "reconcile_none",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "declined",
+       "o2": "captured_wrong"
+      },
+      "status": {
+       "o1": "declined",
+       "o2": "mismatch"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o1"
+     },
+     "label": "reconcile_none",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "reconcile_none",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "declined",
+       "o2": "captured_wrong"
+      },
+      "status": {
+       "o1": "declined",
+       "o2": "mismatch"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "entitle",
+     "args": {
+      "o": "o1"
+     },
+     "label": "entitle_unpaid",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "entitle_unpaid",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "declined",
+       "o2": "captured_wrong"
+      },
+      "status": {
+       "o1": "declined",
+       "o2": "mismatch"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o2"
+     },
+     "label": "reconcile_none",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "reconcile_none",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "declined",
+       "o2": "captured_wrong"
+      },
+      "status": {
+       "o1": "declined",
+       "o2": "mismatch"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "entitle",
+     "args": {
+      "o": "o2"
+     },
+     "label": "entitle_unpaid",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "entitle_unpaid",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "declined",
+       "o2": "captured_wrong"
+      },
+      "status": {
+       "o1": "declined",
+       "o2": "mismatch"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "entitle",
+     "args": {
+      "o": "o2"
+     },
+     "label": "entitle_unpaid",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "entitle_unpaid",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "declined",
+       "o2": "captured_wrong"
+      },
+      "status": {
+       "o1": "declined",
+       "o2": "mismatch"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "quote",
+     "args": {
+      "o": "o2"
+     },
+     "label": "quote_again",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "quote_again",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "declined",
+       "o2": "captured_wrong"
+      },
+      "status": {
+       "o1": "declined",
+       "o2": "mismatch"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "first": "pending",
+      "o": "o2"
+     },
+     "label": "pay_closed",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "pay_closed",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "declined",
+       "o2": "captured_wrong"
+      },
+      "status": {
+       "o1": "declined",
+       "o2": "mismatch"
+      },
+      "violated": false
+     }
+    }
+   ]
+  },
+  {
+   "init": {
+    "entitled": {
+     "o1": 0,
+     "o2": 0
+    },
+    "label": "init",
+    "paidAfterPending": false,
+    "provider": {
+     "o1": "none",
+     "o2": "none"
+    },
+    "status": {
+     "o1": "none",
+     "o2": "none"
+    },
+    "violated": false
+   },
+   "steps": [
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o1"
+     },
+     "label": "reconcile_none",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "reconcile_none",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o2"
+     },
+     "label": "reconcile_none",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "reconcile_none",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "entitle",
+     "args": {
+      "o": "o1"
+     },
+     "label": "entitle_unpaid",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "entitle_unpaid",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "quote",
+     "args": {
+      "o": "o1"
+     },
+     "label": "quote",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "quote",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "quoted",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "first": "pending",
+      "o": "o1"
+     },
+     "label": "pay_pending",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "pay_pending",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "pending",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "pending",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "first": "captured_wrong",
+      "o": "o2"
+     },
+     "label": "pay_unquoted",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "pay_unquoted",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "pending",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "pending",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "quote",
+     "args": {
+      "o": "o2"
+     },
+     "label": "quote",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "quote",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "pending",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "pending",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "quote",
+     "args": {
+      "o": "o1"
+     },
+     "label": "quote_again",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "quote_again",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "pending",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "pending",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "quote",
+     "args": {
+      "o": "o1"
+     },
+     "label": "quote_again",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "quote_again",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "pending",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "pending",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "first": "declined",
+      "o": "o2"
+     },
+     "label": "pay_declined",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "pay_declined",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "pending",
+       "o2": "declined"
+      },
+      "status": {
+       "o1": "pending",
+       "o2": "declined"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "quote",
+     "args": {
+      "o": "o1"
+     },
+     "label": "quote_again",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "quote_again",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "pending",
+       "o2": "declined"
+      },
+      "status": {
+       "o1": "pending",
+       "o2": "declined"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "settle",
+     "args": {
+      "late": "declined",
+      "o": "o1"
+     },
+     "label": "settle",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "settle",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "declined",
+       "o2": "declined"
+      },
+      "status": {
+       "o1": "pending",
+       "o2": "declined"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "entitle",
+     "args": {
+      "o": "o2"
+     },
+     "label": "entitle_unpaid",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "entitle_unpaid",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "declined",
+       "o2": "declined"
+      },
+      "status": {
+       "o1": "pending",
+       "o2": "declined"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "entitle",
+     "args": {
+      "o": "o2"
+     },
+     "label": "entitle_unpaid",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "entitle_unpaid",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "declined",
+       "o2": "declined"
+      },
+      "status": {
+       "o1": "pending",
+       "o2": "declined"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "first": "declined",
+      "o": "o2"
+     },
+     "label": "pay_closed",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "pay_closed",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "declined",
+       "o2": "declined"
+      },
+      "status": {
+       "o1": "pending",
+       "o2": "declined"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "quote",
+     "args": {
+      "o": "o2"
+     },
+     "label": "quote_again",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "quote_again",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "declined",
+       "o2": "declined"
+      },
+      "status": {
+       "o1": "pending",
+       "o2": "declined"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "entitle",
+     "args": {
+      "o": "o1"
+     },
+     "label": "entitle_unpaid",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "entitle_unpaid",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "declined",
+       "o2": "declined"
+      },
+      "status": {
+       "o1": "pending",
+       "o2": "declined"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "quote",
+     "args": {
+      "o": "o2"
+     },
+     "label": "quote_again",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "quote_again",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "declined",
+       "o2": "declined"
+      },
+      "status": {
+       "o1": "pending",
+       "o2": "declined"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o1"
+     },
+     "label": "reconcile_declined",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "reconcile_declined",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "declined",
+       "o2": "declined"
+      },
+      "status": {
+       "o1": "declined",
+       "o2": "declined"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "entitle",
+     "args": {
+      "o": "o2"
+     },
+     "label": "entitle_unpaid",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "entitle_unpaid",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "declined",
+       "o2": "declined"
+      },
+      "status": {
+       "o1": "declined",
+       "o2": "declined"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "quote",
+     "args": {
+      "o": "o2"
+     },
+     "label": "quote_again",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "quote_again",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "declined",
+       "o2": "declined"
+      },
+      "status": {
+       "o1": "declined",
+       "o2": "declined"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "first": "captured_wrong",
+      "o": "o2"
+     },
+     "label": "pay_closed",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "pay_closed",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "declined",
+       "o2": "declined"
+      },
+      "status": {
+       "o1": "declined",
+       "o2": "declined"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "quote",
+     "args": {
+      "o": "o2"
+     },
+     "label": "quote_again",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "quote_again",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "declined",
+       "o2": "declined"
+      },
+      "status": {
+       "o1": "declined",
+       "o2": "declined"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "entitle",
+     "args": {
+      "o": "o1"
+     },
+     "label": "entitle_unpaid",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "entitle_unpaid",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "declined",
+       "o2": "declined"
+      },
+      "status": {
+       "o1": "declined",
+       "o2": "declined"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "entitle",
+     "args": {
+      "o": "o1"
+     },
+     "label": "entitle_unpaid",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "entitle_unpaid",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "declined",
+       "o2": "declined"
+      },
+      "status": {
+       "o1": "declined",
+       "o2": "declined"
+      },
+      "violated": false
+     }
+    }
+   ]
+  },
+  {
+   "init": {
+    "entitled": {
+     "o1": 0,
+     "o2": 0
+    },
+    "label": "init",
+    "paidAfterPending": false,
+    "provider": {
+     "o1": "none",
+     "o2": "none"
+    },
+    "status": {
+     "o1": "none",
+     "o2": "none"
+    },
+    "violated": false
+   },
+   "steps": [
+    {
+     "action": "entitle",
+     "args": {
+      "o": "o1"
+     },
+     "label": "entitle_unpaid",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "entitle_unpaid",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "quote",
+     "args": {
+      "o": "o2"
+     },
+     "label": "quote",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "quote",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "none",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "first": "pending",
+      "o": "o1"
+     },
+     "label": "pay_unquoted",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "pay_unquoted",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "none",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "quote",
+     "args": {
+      "o": "o2"
+     },
+     "label": "quote_again",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "quote_again",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "none",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "quote",
+     "args": {
+      "o": "o1"
+     },
+     "label": "quote",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "quote",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "quoted",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "first": "pending",
+      "o": "o2"
+     },
+     "label": "pay_pending",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "pay_pending",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "none",
+       "o2": "pending"
+      },
+      "status": {
+       "o1": "quoted",
+       "o2": "pending"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o2"
+     },
+     "label": "reconcile_pending",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "reconcile_pending",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "none",
+       "o2": "pending"
+      },
+      "status": {
+       "o1": "quoted",
+       "o2": "pending"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o1"
+     },
+     "label": "reconcile_none",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "reconcile_none",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "none",
+       "o2": "pending"
+      },
+      "status": {
+       "o1": "quoted",
+       "o2": "pending"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "quote",
+     "args": {
+      "o": "o1"
+     },
+     "label": "quote_again",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "quote_again",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "none",
+       "o2": "pending"
+      },
+      "status": {
+       "o1": "quoted",
+       "o2": "pending"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "first": "declined",
+      "o": "o1"
+     },
+     "label": "pay_declined",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "pay_declined",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "declined",
+       "o2": "pending"
+      },
+      "status": {
+       "o1": "declined",
+       "o2": "pending"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "entitle",
+     "args": {
+      "o": "o1"
+     },
+     "label": "entitle_unpaid",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "entitle_unpaid",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "declined",
+       "o2": "pending"
+      },
+      "status": {
+       "o1": "declined",
+       "o2": "pending"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o1"
+     },
+     "label": "reconcile_none",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "reconcile_none",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "declined",
+       "o2": "pending"
+      },
+      "status": {
+       "o1": "declined",
+       "o2": "pending"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "quote",
+     "args": {
+      "o": "o2"
+     },
+     "label": "quote_again",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "quote_again",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "declined",
+       "o2": "pending"
+      },
+      "status": {
+       "o1": "declined",
+       "o2": "pending"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "quote",
+     "args": {
+      "o": "o1"
+     },
+     "label": "quote_again",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "quote_again",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "declined",
+       "o2": "pending"
+      },
+      "status": {
+       "o1": "declined",
+       "o2": "pending"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "first": "captured",
+      "o": "o1"
+     },
+     "label": "pay_closed",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "pay_closed",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "declined",
+       "o2": "pending"
+      },
+      "status": {
+       "o1": "declined",
+       "o2": "pending"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "first": "captured_wrong",
+      "o": "o2"
+     },
+     "label": "pay_pending",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "pay_pending",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "declined",
+       "o2": "pending"
+      },
+      "status": {
+       "o1": "declined",
+       "o2": "pending"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "quote",
+     "args": {
+      "o": "o1"
+     },
+     "label": "quote_again",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "quote_again",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "declined",
+       "o2": "pending"
+      },
+      "status": {
+       "o1": "declined",
+       "o2": "pending"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "settle",
+     "args": {
+      "late": "captured",
+      "o": "o2"
+     },
+     "label": "settle",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "settle",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "declined",
+       "o2": "captured"
+      },
+      "status": {
+       "o1": "declined",
+       "o2": "pending"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "entitle",
+     "args": {
+      "o": "o1"
+     },
+     "label": "entitle_unpaid",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "entitle_unpaid",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "declined",
+       "o2": "captured"
+      },
+      "status": {
+       "o1": "declined",
+       "o2": "pending"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "entitle",
+     "args": {
+      "o": "o1"
+     },
+     "label": "entitle_unpaid",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "entitle_unpaid",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "declined",
+       "o2": "captured"
+      },
+      "status": {
+       "o1": "declined",
+       "o2": "pending"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o1"
+     },
+     "label": "reconcile_none",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "reconcile_none",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "declined",
+       "o2": "captured"
+      },
+      "status": {
+       "o1": "declined",
+       "o2": "pending"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o2"
+     },
+     "label": "reconcile_paid",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "reconcile_paid",
+      "paidAfterPending": true,
+      "provider": {
+       "o1": "declined",
+       "o2": "captured"
+      },
+      "status": {
+       "o1": "declined",
+       "o2": "paid"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "quote",
+     "args": {
+      "o": "o1"
+     },
+     "label": "quote_again",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "quote_again",
+      "paidAfterPending": true,
+      "provider": {
+       "o1": "declined",
+       "o2": "captured"
+      },
+      "status": {
+       "o1": "declined",
+       "o2": "paid"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "first": "declined",
+      "o": "o1"
+     },
+     "label": "pay_closed",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "pay_closed",
+      "paidAfterPending": true,
+      "provider": {
+       "o1": "declined",
+       "o2": "captured"
+      },
+      "status": {
+       "o1": "declined",
+       "o2": "paid"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "entitle",
+     "args": {
+      "o": "o1"
+     },
+     "label": "entitle_unpaid",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "entitle_unpaid",
+      "paidAfterPending": true,
+      "provider": {
+       "o1": "declined",
+       "o2": "captured"
+      },
+      "status": {
+       "o1": "declined",
+       "o2": "paid"
+      },
+      "violated": false
+     }
+    }
+   ]
+  },
+  {
+   "init": {
+    "entitled": {
+     "o1": 0,
+     "o2": 0
+    },
+    "label": "init",
+    "paidAfterPending": false,
+    "provider": {
+     "o1": "none",
+     "o2": "none"
+    },
+    "status": {
+     "o1": "none",
+     "o2": "none"
+    },
+    "violated": false
+   },
+   "steps": [
+    {
+     "action": "pay",
+     "args": {
+      "first": "declined",
+      "o": "o1"
+     },
+     "label": "pay_unquoted",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "pay_unquoted",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "entitle",
+     "args": {
+      "o": "o2"
+     },
+     "label": "entitle_unpaid",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "entitle_unpaid",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "first": "captured",
+      "o": "o2"
+     },
+     "label": "pay_unquoted",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "pay_unquoted",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "quote",
+     "args": {
+      "o": "o1"
+     },
+     "label": "quote",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "quote",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "quoted",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o1"
+     },
+     "label": "reconcile_none",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "reconcile_none",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "quoted",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o1"
+     },
+     "label": "reconcile_none",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "reconcile_none",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "quoted",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "quote",
+     "args": {
+      "o": "o2"
+     },
+     "label": "quote",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "quote",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "quoted",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o1"
+     },
+     "label": "reconcile_none",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "reconcile_none",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "quoted",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o2"
+     },
+     "label": "reconcile_none",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "reconcile_none",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "quoted",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "first": "pending",
+      "o": "o2"
+     },
+     "label": "pay_pending",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "pay_pending",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "none",
+       "o2": "pending"
+      },
+      "status": {
+       "o1": "quoted",
+       "o2": "pending"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o1"
+     },
+     "label": "reconcile_none",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "reconcile_none",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "none",
+       "o2": "pending"
+      },
+      "status": {
+       "o1": "quoted",
+       "o2": "pending"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "first": "captured",
+      "o": "o1"
+     },
+     "label": "pay_captured",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "pay_captured",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "captured",
+       "o2": "pending"
+      },
+      "status": {
+       "o1": "paid",
+       "o2": "pending"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "first": "captured",
+      "o": "o2"
+     },
+     "label": "pay_pending",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "pay_pending",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "captured",
+       "o2": "pending"
+      },
+      "status": {
+       "o1": "paid",
+       "o2": "pending"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "first": "pending",
+      "o": "o2"
+     },
+     "label": "pay_pending",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "pay_pending",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "captured",
+       "o2": "pending"
+      },
+      "status": {
+       "o1": "paid",
+       "o2": "pending"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "quote",
+     "args": {
+      "o": "o2"
+     },
+     "label": "quote_again",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "quote_again",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "captured",
+       "o2": "pending"
+      },
+      "status": {
+       "o1": "paid",
+       "o2": "pending"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "quote",
+     "args": {
+      "o": "o2"
+     },
+     "label": "quote_again",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "quote_again",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "captured",
+       "o2": "pending"
+      },
+      "status": {
+       "o1": "paid",
+       "o2": "pending"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o2"
+     },
+     "label": "reconcile_pending",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "reconcile_pending",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "captured",
+       "o2": "pending"
+      },
+      "status": {
+       "o1": "paid",
+       "o2": "pending"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "quote",
+     "args": {
+      "o": "o2"
+     },
+     "label": "quote_again",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "quote_again",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "captured",
+       "o2": "pending"
+      },
+      "status": {
+       "o1": "paid",
+       "o2": "pending"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "settle",
+     "args": {
+      "late": "declined",
+      "o": "o2"
+     },
+     "label": "settle",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "settle",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "captured",
+       "o2": "declined"
+      },
+      "status": {
+       "o1": "paid",
+       "o2": "pending"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o1"
+     },
+     "label": "reconcile_none",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "reconcile_none",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "captured",
+       "o2": "declined"
+      },
+      "status": {
+       "o1": "paid",
+       "o2": "pending"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o2"
+     },
+     "label": "reconcile_declined",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "reconcile_declined",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "captured",
+       "o2": "declined"
+      },
+      "status": {
+       "o1": "paid",
+       "o2": "declined"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "entitle",
+     "args": {
+      "o": "o1"
+     },
+     "label": "entitle",
+     "state": {
+      "entitled": {
+       "o1": 1,
+       "o2": 0
+      },
+      "label": "entitle",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "captured",
+       "o2": "declined"
+      },
+      "status": {
+       "o1": "paid",
+       "o2": "declined"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "first": "declined",
+      "o": "o2"
+     },
+     "label": "pay_closed",
+     "state": {
+      "entitled": {
+       "o1": 1,
+       "o2": 0
+      },
+      "label": "pay_closed",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "captured",
+       "o2": "declined"
+      },
+      "status": {
+       "o1": "paid",
+       "o2": "declined"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "first": "declined",
+      "o": "o1"
+     },
+     "label": "pay_paid",
+     "state": {
+      "entitled": {
+       "o1": 1,
+       "o2": 0
+      },
+      "label": "pay_paid",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "captured",
+       "o2": "declined"
+      },
+      "status": {
+       "o1": "paid",
+       "o2": "declined"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "entitle",
+     "args": {
+      "o": "o1"
+     },
+     "label": "entitle_again",
+     "state": {
+      "entitled": {
+       "o1": 1,
+       "o2": 0
+      },
+      "label": "entitle_again",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "captured",
+       "o2": "declined"
+      },
+      "status": {
+       "o1": "paid",
+       "o2": "declined"
+      },
+      "violated": false
+     }
+    }
+   ]
+  },
+  {
+   "init": {
+    "entitled": {
+     "o1": 0,
+     "o2": 0
+    },
+    "label": "init",
+    "paidAfterPending": false,
+    "provider": {
+     "o1": "none",
+     "o2": "none"
+    },
+    "status": {
+     "o1": "none",
+     "o2": "none"
+    },
+    "violated": false
+   },
+   "steps": [
+    {
+     "action": "pay",
+     "args": {
+      "first": "captured",
+      "o": "o2"
+     },
+     "label": "pay_unquoted",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "pay_unquoted",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o2"
+     },
+     "label": "reconcile_none",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "reconcile_none",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "first": "pending",
+      "o": "o2"
+     },
+     "label": "pay_unquoted",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "pay_unquoted",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o2"
+     },
+     "label": "reconcile_none",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "reconcile_none",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "quote",
+     "args": {
+      "o": "o2"
+     },
+     "label": "quote",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "quote",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "none",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "first": "pending",
+      "o": "o1"
+     },
+     "label": "pay_unquoted",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "pay_unquoted",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "none",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "quote",
+     "args": {
+      "o": "o2"
+     },
+     "label": "quote_again",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "quote_again",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "none",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "quote",
+     "args": {
+      "o": "o1"
+     },
+     "label": "quote",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "quote",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "quoted",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "first": "captured",
+      "o": "o1"
+     },
+     "label": "pay_captured",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "pay_captured",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "captured",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "paid",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "first": "pending",
+      "o": "o2"
+     },
+     "label": "pay_pending",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "pay_pending",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "captured",
+       "o2": "pending"
+      },
+      "status": {
+       "o1": "paid",
+       "o2": "pending"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o2"
+     },
+     "label": "reconcile_pending",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "reconcile_pending",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "captured",
+       "o2": "pending"
+      },
+      "status": {
+       "o1": "paid",
+       "o2": "pending"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "entitle",
+     "args": {
+      "o": "o1"
+     },
+     "label": "entitle",
+     "state": {
+      "entitled": {
+       "o1": 1,
+       "o2": 0
+      },
+      "label": "entitle",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "captured",
+       "o2": "pending"
+      },
+      "status": {
+       "o1": "paid",
+       "o2": "pending"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "first": "captured_wrong",
+      "o": "o2"
+     },
+     "label": "pay_pending",
+     "state": {
+      "entitled": {
+       "o1": 1,
+       "o2": 0
+      },
+      "label": "pay_pending",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "captured",
+       "o2": "pending"
+      },
+      "status": {
+       "o1": "paid",
+       "o2": "pending"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o2"
+     },
+     "label": "reconcile_pending",
+     "state": {
+      "entitled": {
+       "o1": 1,
+       "o2": 0
+      },
+      "label": "reconcile_pending",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "captured",
+       "o2": "pending"
+      },
+      "status": {
+       "o1": "paid",
+       "o2": "pending"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "settle",
+     "args": {
+      "late": "captured_wrong",
+      "o": "o2"
+     },
+     "label": "settle",
+     "state": {
+      "entitled": {
+       "o1": 1,
+       "o2": 0
+      },
+      "label": "settle",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "captured",
+       "o2": "captured_wrong"
+      },
+      "status": {
+       "o1": "paid",
+       "o2": "pending"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "first": "captured",
+      "o": "o1"
+     },
+     "label": "pay_paid",
+     "state": {
+      "entitled": {
+       "o1": 1,
+       "o2": 0
+      },
+      "label": "pay_paid",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "captured",
+       "o2": "captured_wrong"
+      },
+      "status": {
+       "o1": "paid",
+       "o2": "pending"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "first": "declined",
+      "o": "o2"
+     },
+     "label": "pay_mismatch",
+     "state": {
+      "entitled": {
+       "o1": 1,
+       "o2": 0
+      },
+      "label": "pay_mismatch",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "captured",
+       "o2": "captured_wrong"
+      },
+      "status": {
+       "o1": "paid",
+       "o2": "mismatch"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "quote",
+     "args": {
+      "o": "o1"
+     },
+     "label": "quote_again",
+     "state": {
+      "entitled": {
+       "o1": 1,
+       "o2": 0
+      },
+      "label": "quote_again",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "captured",
+       "o2": "captured_wrong"
+      },
+      "status": {
+       "o1": "paid",
+       "o2": "mismatch"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "first": "declined",
+      "o": "o1"
+     },
+     "label": "pay_paid",
+     "state": {
+      "entitled": {
+       "o1": 1,
+       "o2": 0
+      },
+      "label": "pay_paid",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "captured",
+       "o2": "captured_wrong"
+      },
+      "status": {
+       "o1": "paid",
+       "o2": "mismatch"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "first": "captured_wrong",
+      "o": "o1"
+     },
+     "label": "pay_paid",
+     "state": {
+      "entitled": {
+       "o1": 1,
+       "o2": 0
+      },
+      "label": "pay_paid",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "captured",
+       "o2": "captured_wrong"
+      },
+      "status": {
+       "o1": "paid",
+       "o2": "mismatch"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o2"
+     },
+     "label": "reconcile_none",
+     "state": {
+      "entitled": {
+       "o1": 1,
+       "o2": 0
+      },
+      "label": "reconcile_none",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "captured",
+       "o2": "captured_wrong"
+      },
+      "status": {
+       "o1": "paid",
+       "o2": "mismatch"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "entitle",
+     "args": {
+      "o": "o1"
+     },
+     "label": "entitle_again",
+     "state": {
+      "entitled": {
+       "o1": 1,
+       "o2": 0
+      },
+      "label": "entitle_again",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "captured",
+       "o2": "captured_wrong"
+      },
+      "status": {
+       "o1": "paid",
+       "o2": "mismatch"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "entitle",
+     "args": {
+      "o": "o2"
+     },
+     "label": "entitle_unpaid",
+     "state": {
+      "entitled": {
+       "o1": 1,
+       "o2": 0
+      },
+      "label": "entitle_unpaid",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "captured",
+       "o2": "captured_wrong"
+      },
+      "status": {
+       "o1": "paid",
+       "o2": "mismatch"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o1"
+     },
+     "label": "reconcile_none",
+     "state": {
+      "entitled": {
+       "o1": 1,
+       "o2": 0
+      },
+      "label": "reconcile_none",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "captured",
+       "o2": "captured_wrong"
+      },
+      "status": {
+       "o1": "paid",
+       "o2": "mismatch"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "first": "captured_wrong",
+      "o": "o2"
+     },
+     "label": "pay_closed",
+     "state": {
+      "entitled": {
+       "o1": 1,
+       "o2": 0
+      },
+      "label": "pay_closed",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "captured",
+       "o2": "captured_wrong"
+      },
+      "status": {
+       "o1": "paid",
+       "o2": "mismatch"
+      },
+      "violated": false
+     }
+    }
+   ]
+  },
+  {
+   "init": {
+    "entitled": {
+     "o1": 0,
+     "o2": 0
+    },
+    "label": "init",
+    "paidAfterPending": false,
+    "provider": {
+     "o1": "none",
+     "o2": "none"
+    },
+    "status": {
+     "o1": "none",
+     "o2": "none"
+    },
+    "violated": false
+   },
+   "steps": [
+    {
+     "action": "quote",
+     "args": {
+      "o": "o1"
+     },
+     "label": "quote",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "quote",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "quoted",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "first": "captured_wrong",
+      "o": "o2"
+     },
+     "label": "pay_unquoted",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "pay_unquoted",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "quoted",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "entitle",
+     "args": {
+      "o": "o2"
+     },
+     "label": "entitle_unpaid",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "entitle_unpaid",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "none",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "quoted",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "first": "pending",
+      "o": "o1"
+     },
+     "label": "pay_pending",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "pay_pending",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "pending",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "pending",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o2"
+     },
+     "label": "reconcile_none",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "reconcile_none",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "pending",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "pending",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "first": "captured",
+      "o": "o1"
+     },
+     "label": "pay_pending",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "pay_pending",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "pending",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "pending",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "first": "captured_wrong",
+      "o": "o1"
+     },
+     "label": "pay_pending",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "pay_pending",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "pending",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "pending",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o1"
+     },
+     "label": "reconcile_pending",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "reconcile_pending",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "pending",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "pending",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "settle",
+     "args": {
+      "late": "captured_wrong",
+      "o": "o1"
+     },
+     "label": "settle",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "settle",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "captured_wrong",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "pending",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o1"
+     },
+     "label": "reconcile_mismatch",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "reconcile_mismatch",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "captured_wrong",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "mismatch",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "quote",
+     "args": {
+      "o": "o1"
+     },
+     "label": "quote_again",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "quote_again",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "captured_wrong",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "mismatch",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o2"
+     },
+     "label": "reconcile_none",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "reconcile_none",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "captured_wrong",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "mismatch",
+       "o2": "none"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "quote",
+     "args": {
+      "o": "o2"
+     },
+     "label": "quote",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "quote",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "captured_wrong",
+       "o2": "none"
+      },
+      "status": {
+       "o1": "mismatch",
+       "o2": "quoted"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "first": "captured",
+      "o": "o2"
+     },
+     "label": "pay_captured",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 0
+      },
+      "label": "pay_captured",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "captured_wrong",
+       "o2": "captured"
+      },
+      "status": {
+       "o1": "mismatch",
+       "o2": "paid"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "entitle",
+     "args": {
+      "o": "o2"
+     },
+     "label": "entitle",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "label": "entitle",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "captured_wrong",
+       "o2": "captured"
+      },
+      "status": {
+       "o1": "mismatch",
+       "o2": "paid"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "quote",
+     "args": {
+      "o": "o2"
+     },
+     "label": "quote_again",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "label": "quote_again",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "captured_wrong",
+       "o2": "captured"
+      },
+      "status": {
+       "o1": "mismatch",
+       "o2": "paid"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "first": "captured_wrong",
+      "o": "o2"
+     },
+     "label": "pay_paid",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "label": "pay_paid",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "captured_wrong",
+       "o2": "captured"
+      },
+      "status": {
+       "o1": "mismatch",
+       "o2": "paid"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "entitle",
+     "args": {
+      "o": "o2"
+     },
+     "label": "entitle_again",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "label": "entitle_again",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "captured_wrong",
+       "o2": "captured"
+      },
+      "status": {
+       "o1": "mismatch",
+       "o2": "paid"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o2"
+     },
+     "label": "reconcile_none",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "label": "reconcile_none",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "captured_wrong",
+       "o2": "captured"
+      },
+      "status": {
+       "o1": "mismatch",
+       "o2": "paid"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "first": "captured_wrong",
+      "o": "o1"
+     },
+     "label": "pay_closed",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "label": "pay_closed",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "captured_wrong",
+       "o2": "captured"
+      },
+      "status": {
+       "o1": "mismatch",
+       "o2": "paid"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "quote",
+     "args": {
+      "o": "o2"
+     },
+     "label": "quote_again",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "label": "quote_again",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "captured_wrong",
+       "o2": "captured"
+      },
+      "status": {
+       "o1": "mismatch",
+       "o2": "paid"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "entitle",
+     "args": {
+      "o": "o1"
+     },
+     "label": "entitle_unpaid",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "label": "entitle_unpaid",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "captured_wrong",
+       "o2": "captured"
+      },
+      "status": {
+       "o1": "mismatch",
+       "o2": "paid"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "reconcile",
+     "args": {
+      "o": "o2"
+     },
+     "label": "reconcile_none",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "label": "reconcile_none",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "captured_wrong",
+       "o2": "captured"
+      },
+      "status": {
+       "o1": "mismatch",
+       "o2": "paid"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "pay",
+     "args": {
+      "first": "pending",
+      "o": "o1"
+     },
+     "label": "pay_closed",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "label": "pay_closed",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "captured_wrong",
+       "o2": "captured"
+      },
+      "status": {
+       "o1": "mismatch",
+       "o2": "paid"
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "entitle",
+     "args": {
+      "o": "o2"
+     },
+     "label": "entitle_again",
+     "state": {
+      "entitled": {
+       "o1": 0,
+       "o2": 1
+      },
+      "label": "entitle_again",
+      "paidAfterPending": false,
+      "provider": {
+       "o1": "captured_wrong",
+       "o2": "captured"
+      },
+      "status": {
+       "o1": "mismatch",
+       "o2": "paid"
+      },
+      "violated": false
+     }
+    }
+   ]
+  }
+ ]
+}

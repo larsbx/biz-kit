@@ -1,0 +1,138 @@
+defmodule StorefrontCore.Web do
+  @moduledoc """
+  The storefront for a buyer with only a browser (B1): a thin Plug layer over
+  `StorefrontCore`, holding the store in the `:store` Agent a host starts.
+
+      GET  /                         the shown pages, each with its quote
+      GET  /keys.json                the seller's verification keys (W6)
+      POST /checkout                 release, holder: start and charge an order
+      POST /orders/:id/entitlement   token: the entitlement document (W4, W6)
+
+  The order id and token are fresh random values; the token is shown once,
+  on the checkout's response, and travels only in request bodies, never in
+  a URL. Every value written into HTML is escaped. `:today` (default
+  `Date.utc_today/0`) is the issue date.
+  """
+
+  use Plug.Router, copy_opts_to_assign: :storefront
+
+  alias Plug.HTML
+
+  plug(Plug.Parsers, parsers: [:urlencoded], pass: ["*/*"])
+  plug(:match)
+  plug(:dispatch)
+
+  @impl true
+  def init(opts), do: Keyword.put_new(opts, :today, &Date.utc_today/0)
+
+  @impl true
+  def call(conn, opts), do: super(conn, opts)
+
+  get "/" do
+    pages = Agent.get(conn.assigns.storefront[:store], &StorefrontCore.catalogue/1)
+    html(conn, 200, "Storefront", Enum.map_join(pages, &page/1))
+  end
+
+  get "/keys.json" do
+    keys = Agent.get(conn.assigns.storefront[:store], &StorefrontCore.keys/1)
+    json(conn, 200, Map.new(keys, fn {id, key} -> {id, Base.encode64(key)} end))
+  end
+
+  post "/checkout" do
+    id = random(16)
+    token = random(32)
+
+    %{"release" => release, "holder" => holder} =
+      Map.merge(%{"release" => nil, "holder" => nil}, conn.body_params)
+
+    result =
+      Agent.get_and_update(conn.assigns.storefront[:store], fn store ->
+        case StorefrontCore.checkout(store, release, holder, id, token) do
+          {:ok, store} ->
+            {store, event} = StorefrontCore.pay(store, id, conn.assigns.storefront[:today].())
+            {{:ok, event}, store}
+
+          error ->
+            {error, store}
+        end
+      end)
+
+    case result do
+      {:ok, event} ->
+        html(conn, 200, "Order", order(id, token, holder, event))
+
+      {:error, :hidden} ->
+        html(conn, 404, "Not sold", "<p>This release is not for sale.</p>")
+
+      {:error, _} ->
+        html(conn, 422, "Refused", "<p>Give a holder name of 1 to 200 printable characters.</p>")
+    end
+  end
+
+  post "/orders/:id/entitlement" do
+    token = conn.body_params["token"]
+
+    result =
+      Agent.get_and_update(conn.assigns.storefront[:store], fn store ->
+        if is_binary(token) and StorefrontCore.authorized?(store, id, token) do
+          {store, _} = StorefrontCore.reconcile(store, id, conn.assigns.storefront[:today].())
+          {StorefrontCore.deliver(store, id, token), store}
+        else
+          {{:error, :token}, store}
+        end
+      end)
+
+    case result do
+      {:ok, doc} -> json(conn, 200, doc)
+      {:error, :token} -> json(conn, 403, %{"error" => "token"})
+      {:error, :unready} -> json(conn, 409, %{"error" => "unready"})
+    end
+  end
+
+  match _ do
+    send_resp(conn, 404, "not found")
+  end
+
+  defp page(p) do
+    """
+    <article><h2>#{esc(p.name)}</h2><p>#{esc(p.summary)}</p>
+    <p>#{money(p.quote.total)} #{esc(p.quote.currency)} (fee #{money(p.quote.fee)})</p>
+    <p>Evidence: I#{p.stage}#{if p.unreviewed, do: " · unreviewed", else: ""} · lock #{esc(p.lock)}</p>
+    <form method="post" action="/checkout"><input type="hidden" name="release" value="#{esc(p.release)}">
+    <label>Holder <input name="holder" required maxlength="200"></label><button>Buy</button></form></article>
+    """
+  end
+
+  defp order(id, token, holder, event) do
+    """
+    <p data-order="#{esc(id)}" data-token="#{esc(token)}">Order #{esc(id)} for #{esc(holder)}: #{esc(Atom.to_string(event))}.</p>
+    <p>Keep this token; it is shown once: <code>#{esc(token)}</code></p>
+    <form method="post" action="/orders/#{esc(id)}/entitlement"><input type="hidden" name="token" value="#{esc(token)}">
+    <button>Download entitlement</button></form>
+    """
+  end
+
+  defp money(minor),
+    do:
+      "#{div(minor, 100)}.#{minor |> rem(100) |> Integer.to_string() |> String.pad_leading(2, "0")}"
+
+  defp esc(value), do: value |> HTML.html_escape() |> IO.iodata_to_binary()
+
+  defp random(bytes),
+    do: bytes |> :crypto.strong_rand_bytes() |> Base.url_encode64(padding: false)
+
+  defp html(conn, status, title, body) do
+    conn
+    |> put_resp_content_type("text/html")
+    |> put_resp_header("referrer-policy", "no-referrer")
+    |> put_resp_header("cache-control", "no-store")
+    |> send_resp(status, "<!doctype html><title>#{esc(title)}</title><main>#{body}</main>")
+  end
+
+  defp json(conn, status, body) do
+    conn
+    |> put_resp_content_type("application/json")
+    |> put_resp_header("cache-control", "no-store")
+    |> send_resp(status, Jason.encode!(body))
+  end
+end

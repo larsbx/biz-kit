@@ -933,6 +933,297 @@
         ],
         "agreement": "formal/link/lean/PackageCoreStandaloneAgreement.lean"
       }
+    },
+    "payment_port.checkout": {
+      "app": "payment_port",
+      "stage": "I6",
+      "kind": "quint",
+      "decision": "docs/architecture/2026-12-09-payment-port-checkout.md",
+      "contract_tests": [
+        "apps/payment_port/test/payment_port_test.exs"
+      ],
+      "model": {
+        "file": "formal/quint/obligations/payment_port_checkout.qnt",
+        "main": "payment_port_checkout",
+        "invariant": "obligation"
+      },
+      "sequences": {
+        "file": "apps/payment_port/test/fixtures/formal/checkout.sequences.json",
+        "seed": "1",
+        "samples": 2000,
+        "max_steps": 25,
+        "cover": 3,
+        "labels": [
+          "quote",
+          "quote_again",
+          "pay_unquoted",
+          "pay_paid",
+          "pay_closed",
+          "pay_captured",
+          "pay_mismatch",
+          "pay_pending",
+          "pay_declined",
+          "settle",
+          "reconcile_none",
+          "reconcile_paid",
+          "reconcile_mismatch",
+          "reconcile_declined",
+          "reconcile_pending",
+          "entitle_unpaid",
+          "entitle",
+          "entitle_again"
+        ],
+        "actions": {
+          "quote": [
+            "o"
+          ],
+          "pay": [
+            "o",
+            "first"
+          ],
+          "settle": [
+            "o",
+            "late"
+          ],
+          "reconcile": [
+            "o"
+          ],
+          "entitle": [
+            "o"
+          ]
+        }
+      },
+      "replay": {
+        "test": "apps/payment_port/test/payment_port/formal/checkout_replay_test.exs",
+        "browser": false
+      },
+      "mutants": [
+        {
+          "id": "inexact_amount",
+          "file": "apps/payment_port/lib/payment_port/checkout.ex",
+          "anchor": "o.amount_minor == c.quote.total and ",
+          "replacement": "",
+          "meaning": "Q4: a capture of another amount pays the order"
+        },
+        {
+          "id": "mismatch_paid",
+          "file": "apps/payment_port/lib/payment_port/checkout.ex",
+          "anchor": "else: {:mismatch, %{c | status: :mismatch, outcome: o}}",
+          "replacement": "else: {:paid, %{c | status: :paid, outcome: o}}",
+          "meaning": "Q4: a mismatched capture is taken as payment"
+        },
+        {
+          "id": "pending_paid",
+          "file": "apps/payment_port/lib/payment_port/checkout.ex",
+          "anchor": "defp take(c, %{status: :pending} = o), do: {:pending, %{c | status: :pending, outcome: o}}",
+          "replacement": "defp take(c, %{status: :pending} = o), do: {:paid, %{c | status: :paid, outcome: o}}",
+          "meaning": "Q5: a pending charge is assumed paid"
+        },
+        {
+          "id": "reconcile_blind",
+          "file": "apps/payment_port/lib/payment_port/checkout.ex",
+          "anchor": "outcome -> with {event, c} <- take(c, outcome), do: {c, state, event}",
+          "replacement": "_outcome -> {c, state, :pending}",
+          "meaning": "Q5: reconciliation ignores the provider's outcome"
+        },
+        {
+          "id": "charge_paid",
+          "file": "apps/payment_port/lib/payment_port/checkout.ex",
+          "anchor": "  def pay(%__MODULE__{status: :paid} = c, _adapter, state), do: {c, state, :already_paid}\n",
+          "replacement": "",
+          "meaning": "Q3: a paid order is charged again"
+        },
+        {
+          "id": "charge_closed",
+          "file": "apps/payment_port/lib/payment_port/checkout.ex",
+          "anchor": "when s in [:declined, :mismatch],",
+          "replacement": "when s in [],",
+          "meaning": "Q3: a declined or mismatched order is charged again"
+        },
+        {
+          "id": "declined_open",
+          "file": "apps/payment_port/lib/payment_port/checkout.ex",
+          "anchor": "defp take(c, %{status: :declined} = o), do: {:declined, %{c | status: :declined, outcome: o}}",
+          "replacement": "defp take(c, %{status: :declined} = o), do: {:declined, %{c | outcome: o}}",
+          "meaning": "Q3: a declined order stays open for another charge"
+        },
+        {
+          "id": "entitle_unpaid",
+          "file": "apps/payment_port/lib/payment_port/checkout.ex",
+          "anchor": "def entitle(%__MODULE__{status: :paid, entitlement: nil} = c, shop, today) do",
+          "replacement": "def entitle(%__MODULE__{entitlement: nil} = c, shop, today) do",
+          "meaning": "Q6: an unpaid order is entitled"
+        },
+        {
+          "id": "entitle_twice",
+          "file": "apps/payment_port/lib/payment_port/checkout.ex",
+          "anchor": "{:ok, shop, e} -> {:ok, %{c | entitlement: e}, shop, e}",
+          "replacement": "{:ok, shop, e} -> {:ok, c, shop, e}",
+          "meaning": "Q6: a paid order is entitled more than once"
+        }
+      ],
+      "lean": {
+        "module": "BizKitPaymentPortCheckout",
+        "theorem": "BizKitPaymentPortCheckout.reachable_obligation",
+        "witnesses": [
+          "BizKitPaymentPortCheckout.Instances.witness_reachable"
+        ],
+        "controls": [
+          "BizKitPaymentPortCheckout.Instances.control_violates",
+          "BizKitPaymentPortCheckout.Instances.control_entitles_pending"
+        ],
+        "agreement": "formal/link/lean/PaymentPortCheckoutAgreement.lean"
+      }
+    },
+    "storefront_core.purchase": {
+      "app": "storefront_core",
+      "stage": "I6",
+      "kind": "quint",
+      "decision": "docs/architecture/2026-12-09-storefront-core-purchase.md",
+      "contract_tests": [
+        "apps/storefront_core/test/storefront_core_test.exs",
+        "apps/storefront_core/test/storefront_core/web_test.exs"
+      ],
+      "model": {
+        "file": "formal/quint/obligations/storefront_core_purchase.qnt",
+        "main": "storefront_core_purchase",
+        "invariant": "obligation"
+      },
+      "sequences": {
+        "file": "apps/storefront_core/test/fixtures/formal/purchase.sequences.json",
+        "seed": "1",
+        "samples": 2000,
+        "max_steps": 40,
+        "cover": 3,
+        "labels": [
+          "publish",
+          "publish_again",
+          "publish_unlisted",
+          "publish_refused",
+          "publish_lock",
+          "withdraw",
+          "withdraw_deferred",
+          "withdraw_none",
+          "start",
+          "start_taken",
+          "start_hidden",
+          "pay_none",
+          "pay_captured",
+          "pay_pending",
+          "pay_declined",
+          "reconcile_none",
+          "reconcile_captured",
+          "reconcile_pending",
+          "reconcile_declined",
+          "deliver",
+          "deliver_again",
+          "deliver_token",
+          "deliver_unready"
+        ],
+        "actions": {
+          "publish": [
+            "truthful",
+            "lock"
+          ],
+          "withdraw": [],
+          "start": [
+            "o"
+          ],
+          "pay": [
+            "o",
+            "outcome"
+          ],
+          "reconcile": [
+            "o",
+            "outcome"
+          ],
+          "deliver": [
+            "o",
+            "token"
+          ]
+        }
+      },
+      "replay": {
+        "test": "apps/storefront_core/test/storefront_core/formal/purchase_replay_test.exs",
+        "browser": false
+      },
+      "mutants": [
+        {
+          "id": "unadmitted",
+          "file": "apps/storefront_core/lib/storefront_core.ex",
+          "anchor": "{:ok, admitted} <- admit(document, manifest, host),",
+          "replacement": "{:ok, admitted} <- admit(document, manifest, %{host | stage: 6}),",
+          "meaning": "W1: a listing that over-claims its evidence is shown"
+        },
+        {
+          "id": "other_lock",
+          "file": "apps/storefront_core/lib/storefront_core.ex",
+          "anchor": "do: if(admitted.release[\"manifest_sha256\"] == lock, do: :ok, else: {:error, :lock})",
+          "replacement": "do: if(admitted.release != lock, do: :ok, else: {:error, :lock})",
+          "meaning": "W1: a listing of another lock than the shop sells is shown"
+        },
+        {
+          "id": "republish",
+          "file": "apps/storefront_core/lib/storefront_core.ex",
+          "anchor": "      Map.has_key?(store.pages, release) or MapSet.member?(store.hiding, release) ->",
+          "replacement": "      false ->",
+          "meaning": "W1: a page is published again, re-showing a withdrawn one"
+        },
+        {
+          "id": "keep_quoted",
+          "file": "apps/storefront_core/lib/storefront_core.ex",
+          "anchor": "            {id, %{o | cancelled: true}}",
+          "replacement": "            {id, o}",
+          "meaning": "W5: an uncharged checkout survives its page's withdrawal and is charged"
+        },
+        {
+          "id": "withdraw_now",
+          "file": "apps/storefront_core/lib/storefront_core.ex",
+          "anchor": "          o.release == release and o.checkout.status == :pending",
+          "replacement": "          false",
+          "meaning": "W5: the shop stops selling while a charge is pending"
+        },
+        {
+          "id": "settle_never",
+          "file": "apps/storefront_core/lib/storefront_core.ex",
+          "anchor": "        {settle(store), event}",
+          "replacement": "        {store, event}",
+          "meaning": "W5: a deferred withdrawal never completes"
+        },
+        {
+          "id": "lazy_entitle",
+          "file": "apps/storefront_core/lib/storefront_core.ex",
+          "anchor": "  defp record(store, id, %Checkout{status: :paid} = c, event, today) do",
+          "replacement": "  defp record(store, id, %Checkout{status: :never} = c, event, today) do",
+          "meaning": "W3: a captured charge is not entitled at once"
+        },
+        {
+          "id": "any_token",
+          "file": "apps/storefront_core/lib/storefront_core.ex",
+          "anchor": "      not authorized?(store, id, token) -> {:error, :token}",
+          "replacement": "      store.orders[id] == nil -> {:error, :token}",
+          "meaning": "W4: any token fetches an order's entitlement"
+        },
+        {
+          "id": "ready_first",
+          "file": "apps/storefront_core/lib/storefront_core.ex",
+          "anchor": "      not authorized?(store, id, token) -> {:error, :token}\n      store.orders[id].checkout.entitlement == nil -> {:error, :unready}\n",
+          "replacement": "      store.orders[id] != nil and store.orders[id].checkout.entitlement == nil -> {:error, :unready}\n      not authorized?(store, id, token) -> {:error, :token}\n",
+          "meaning": "W4: readiness is told before the token is checked"
+        }
+      ],
+      "lean": {
+        "module": "BizKitStorefrontCorePurchase",
+        "theorem": "BizKitStorefrontCorePurchase.reachable_obligation",
+        "witnesses": [
+          "BizKitStorefrontCorePurchase.Instances.witness_reachable"
+        ],
+        "controls": [
+          "BizKitStorefrontCorePurchase.Instances.control_violates",
+          "BizKitStorefrontCorePurchase.Instances.control_any_token"
+        ],
+        "agreement": "formal/link/lean/StorefrontCorePurchaseAgreement.lean"
+      }
     }
   }
 }
