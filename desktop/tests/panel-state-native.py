@@ -142,6 +142,20 @@ def run(binary, session_timeout=60, service_owner_fixture=False, procurement_tls
                     request("POST", path + "/value", {"text": json.dumps({"token": f"native-unsaved-secret-{i}"}, separators=(",", ":"))})
                 until(intact, "independent drafts")
 
+                # Switching presentation uses the original DOM, not a second app.
+                mode = "[data-biz-mode-toggle]"
+                assert js("return document.documentElement.dataset.uiMode") == "bridge"
+                bg = js("return getComputedStyle(document.body).backgroundColor")
+                mode_layout = js("return localStorage.getItem('layout')")
+                click(mode)
+                until(lambda: js("return document.documentElement.dataset.uiMode") == "command", "Command presentation")
+                assert js("return document.querySelector(arguments[0]).getAttribute('aria-pressed')", mode) == "true"
+                assert js("return getComputedStyle(document.body).backgroundColor") != bg
+                assert intact(), "presentation change destroyed native drafts"
+                assert js("return localStorage.getItem('layout')") == mode_layout
+                assert fixture.read_text() == original, "presentation change wrote configuration"
+                # Keep Command selected through the original layout/restore acceptance.
+
                 # Surviving subtree moves up one level; both original DOM editors survive.
                 click('[data-panel=dispatch].tile [aria-label="Close tile"]')
                 until(intact, "adjacent-pane close")
@@ -191,6 +205,9 @@ def run(binary, session_timeout=60, service_owner_fixture=False, procurement_tls
                 until(lambda: js("return document.querySelectorAll('.tile[data-panel=hosts] .hosts-body[data-panel=configs] tbody tr').length === 2"), "restored duplicate panels")
                 assert js("return document.querySelectorAll('textarea').length") == 0
                 assert js("return localStorage.getItem('layout')") == saved
+                assert js("return document.documentElement.dataset.uiMode") == "command"
+                click(mode)
+                until(lambda: js("return document.documentElement.dataset.uiMode") == "bridge", "Bridge presentation")
                 assert fixture.read_text() == original, "unsaved draft changed the real fixture"
                 print("PASS: native Tauri/WebKit config drafts, duplicate panels, split, adjacent close, sidebar, pointer resize, zoom, geometry, storage, restore")
                 # Exercise actual reviewed writes and version guards through the real IPC backend.

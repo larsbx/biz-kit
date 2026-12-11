@@ -23,7 +23,7 @@ const server = http.createServer((req, res) => {
     return res.end(JSON.stringify(signedIn ? snapshot : {}));
   }
   if (url.pathname.startsWith('/auth/')) { res.writeHead(401); return res.end('{}'); }
-  const file = url.pathname === '/operations' ? 'operations.html' : url.pathname === '/app' ? 'index.html' : path.basename(url.pathname);
+  const file = url.pathname === '/operations' ? 'operations.html' : url.pathname === '/operations/knowledge' ? 'knowledge.html' : url.pathname === '/app' ? 'index.html' : path.basename(url.pathname);
   const target = path.join(assets, file);
   if (!fs.existsSync(target) || !fs.statSync(target).isFile()) { res.writeHead(404); return res.end(); }
   res.writeHead(200, { 'content-type': file.endsWith('.js') ? 'text/javascript' : file.endsWith('.css') ? 'text/css' : 'text/html',
@@ -37,7 +37,8 @@ const server = http.createServer((req, res) => {
   const browser = await chromium.launch({ ...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH } : {}) });
   const errors = [];
   try {
-    const page = await browser.newPage({ viewport: { width: 1800, height: 1100 } });
+    const context = await browser.newContext({ viewport: { width: 1800, height: 1100 } });
+    const page = await context.newPage();
     page.on('pageerror', e => errors.push(e.stack || e.message));
     page.setDefaultTimeout(10000);
     const tile = id => page.locator(`.section-tile[data-section="${id}"]`);
@@ -46,6 +47,22 @@ const server = http.createServer((req, res) => {
     await page.goto(base + '/operations');
     await page.locator('#task-list h3').filter({ hasText: 'Draft for review' }).waitFor();
     await page.locator('#search').fill('Draft');
+    const mode = page.locator('[data-biz-mode-toggle]');
+    assert.equal(await mode.getAttribute('aria-pressed'), 'false');
+    const bridgeBg = await page.locator('body').evaluate(el => getComputedStyle(el).backgroundColor);
+    const savedLayout = await page.evaluate(() => localStorage.getItem('biz-kit.operations.tiles.v1'));
+    const writes = [];
+    page.on('request', req => { if (!['GET', 'HEAD'].includes(req.method())) writes.push(req.url()); });
+    await page.evaluate(() => { window.savedModeForm = document.getElementById('search'); });
+    await mode.focus();
+    await mode.press('Space');
+    assert.equal(await mode.getAttribute('aria-pressed'), 'true');
+    assert.equal(await page.locator('html').getAttribute('data-ui-mode'), 'command');
+    assert.notEqual(await page.locator('body').evaluate(el => getComputedStyle(el).backgroundColor), bridgeBg);
+    assert.equal(await page.locator('#search').inputValue(), 'Draft');
+    assert.ok(await page.evaluate(() => window.savedModeForm === document.getElementById('search')));
+    assert.equal(await page.evaluate(() => localStorage.getItem('biz-kit.operations.tiles.v1')), savedLayout);
+    assert.deepEqual(writes, []);
     await page.evaluate(() => { window.savedInput = document.getElementById('search'); window.savedWork = document.getElementById('task-list'); });
     await control('work', 'Split right').click();
     await control('today', 'Close tile').click();
@@ -77,6 +94,7 @@ const server = http.createServer((req, res) => {
     assert.notEqual(saved, before);
     await page.reload();
     await tile('work').waitFor();
+    assert.equal(await mode.getAttribute('aria-pressed'), 'true');
     assert.equal(await page.evaluate(() => localStorage.getItem('biz-kit.operations.tiles.v1')), saved);
 
     await add('view-today');
@@ -99,8 +117,20 @@ const server = http.createServer((req, res) => {
     assert.ok(mobile.width <= 390 && mobile.width > 300);
     await page.keyboard.press('Escape');
 
+    // A sibling same-origin screen shares the mode and updates the open page.
+    const sibling = await page.context().newPage();
+    await sibling.goto(base + '/operations/knowledge');
+    const libraryMode = sibling.locator('[data-biz-mode-toggle]');
+    assert.equal(await libraryMode.getAttribute('aria-pressed'), 'true');
+    await libraryMode.click();
+    await page.waitForFunction(() => document.documentElement.dataset.uiMode === 'bridge');
+    assert.equal(await mode.getAttribute('aria-pressed'), 'false');
+    await libraryMode.click();
+    await page.waitForFunction(() => document.documentElement.dataset.uiMode === 'command');
+    await sibling.close();
     await page.setViewportSize({ width: 1800, height: 1100 });
     await page.goto(base + '/app');
+    assert.equal(await mode.getAttribute('aria-pressed'), 'true');
     await tile('tasks-heading').waitFor();
     await control('tasks-heading', 'Close tile').click();
     await page.evaluate(() => { location.hash = 'tasks-heading'; });
@@ -109,6 +139,10 @@ const server = http.createServer((req, res) => {
     await page.evaluate(() => { document.getElementById('admin-section').hidden = false; });
     await add('admin-0');
     await page.locator('#approve-code').fill('unsent-draft');
+    await mode.click();
+    assert.equal(await mode.getAttribute('aria-pressed'), 'false');
+    assert.equal(await page.locator('#approve-code').inputValue(), 'unsent-draft');
+    assert.deepEqual(writes, []);
     await control('admin-0', 'Close tile').click();
     await add('admin-0');
     assert.equal(await page.locator('#approve-code').inputValue(), 'unsent-draft');
@@ -119,7 +153,7 @@ const server = http.createServer((req, res) => {
     await tile('admin-0').waitFor({ state: 'visible' });
     assert.equal(await page.locator('#approve-code').inputValue(), 'unsent-draft');
     assert.deepEqual(errors, []);
-    console.log('PASS: Operations and TaskHost split, swap, close/reopen, DOM drafts, keyboard/pointer resize, zoom, restore, parallel views, auth clearing, mobile bounds, deep links and permission visibility');
+    console.log('PASS: Bridge/Command keyboard toggle, local preference and DOM/writes isolation; Operations and TaskHost split, swap, close/reopen, DOM drafts, keyboard/pointer resize, zoom, restore, parallel views, auth clearing, mobile bounds, deep links and permission visibility');
   } catch (error) {
     console.error("Browser errors:", errors);
     for (const context of browser.contexts()) for (const page of context.pages()) {

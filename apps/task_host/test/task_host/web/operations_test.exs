@@ -76,6 +76,26 @@ defmodule TaskHost.Web.OperationsTest do
   defp get(session), do: call(:get, "/api/v1/operations", [{"cookie", session}])
   defp body(conn), do: Jason.decode!(conn.resp_body)
 
+  test "presentation assets are same-origin static resources, not operational endpoints" do
+    for path <- ["/app", "/operations", "/operations/knowledge"] do
+      conn = call(:get, path, [])
+      assert conn.status == 200
+      assert conn.resp_body =~ "/app/presentation.js"
+      assert conn.resp_body =~ "/app/presentation.css"
+      assert [csp] = Plug.Conn.get_resp_header(conn, "content-security-policy")
+      assert csp =~ "script-src 'self'"
+    end
+
+    files = [{"presentation.js", "text/javascript"}, {"presentation.css", "text/css"}]
+
+    for {file, mime} <- files do
+      conn = call(:get, "/app/" <> file, [])
+      assert conn.status == 200
+      assert [content_type] = Plug.Conn.get_resp_header(conn, "content-type")
+      assert String.starts_with?(content_type, mime)
+    end
+  end
+
   test "anonymous and forged sessions get no configuration or task data" do
     for headers <- [[], [{"cookie", "bizkit_session=forged"}]] do
       conn = call(:get, "/api/v1/operations", headers)

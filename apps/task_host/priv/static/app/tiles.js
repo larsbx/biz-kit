@@ -67,6 +67,13 @@ export function mountTiles({ host, sections, key, defaultLayout }) {
   const add = element("select", "tile-picker");
   add.setAttribute("aria-label", "Add section");
   const reset = button("Reset section layout", "Reset layout", () => { zoomed = null; commit(defaultLayout()); });
+  const presentation = element("button", "", "");
+  presentation.type = "button";
+  presentation.setAttribute("data-biz-mode-toggle", "");
+  presentation.setAttribute("aria-pressed", String(document.documentElement.dataset.uiMode === "command"));
+  presentation.setAttribute("aria-label", "Bridge / Command presentation (pressed for Command)");
+  presentation.append(element("span", "", "Bridge"), element("span", "", "Command"));
+  toolbar.append(presentation);
   toolbar.append(add, reset, element("span", "tiles-help", "Split · choose a section · drag gaps to resize"));
   const surface = element("div", "section-tiles");
   host.classList.add("tiled-workspace");

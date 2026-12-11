@@ -4,14 +4,14 @@
 .knowledge-reason-field textarea { display: block; width: 100%; margin-top: 5px; resize: vertical; }
 .knowledge-previous-approval { margin: 10px 0; border-left: 3px solid var(--line); padding-left: 10px; }
 .knowledge-note { color: var(--muted); font-size: 13px; }
-.knowledge-item { border: 1px solid var(--line); border-radius: 8px; padding: 14px; margin: 12px 0; min-width: 0; }
+.knowledge-item { border: 1px solid var(--line); border-radius: var(--bk-radius); padding: 14px; margin: 12px 0; min-width: 0; }
 .knowledge-title { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 10px; }
 .knowledge-title h3 { margin: 0; }
 .knowledge-title a, .knowledge-item h3 { overflow-wrap: anywhere; }
-.knowledge-badge { display: inline-flex; border: 1px solid var(--line); border-radius: 5px; padding: 2px 7px; font-size: 11px; white-space: nowrap; color: var(--muted); }
+.knowledge-badge { display: inline-flex; border: 1px solid var(--line); border-radius: var(--bk-radius); padding: 2px 7px; font-size: 11px; white-space: nowrap; color: var(--muted); }
 .knowledge-approved { color: var(--accent); }
 .knowledge-pending, .knowledge-stale { color: var(--warn); }
-.knowledge-body { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; line-height: 1.6; max-height: 65vh; overflow: auto; padding: 12px; border: 1px solid var(--line); border-radius: 6px; }
+.knowledge-body { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; line-height: 1.6; max-height: 65vh; overflow: auto; padding: 12px; border: 1px solid var(--line); border-radius: var(--bk-radius); }
 .knowledge-provenance { margin: 10px 0; font-size: 12px; }
 .knowledge-provenance pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 40vh; overflow: auto; font-size: 12px; }
 .knowledge-provenance dt { font-weight: 600; }

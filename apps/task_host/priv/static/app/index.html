@@ -3,28 +3,19 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="stylesheet" href="/app/presentation.css" />
+    <script src="/app/presentation.js"></script>
     <title>Tasks and suggestions</title>
     <style>
       :root {
-        --bg: #fbfbfa;
-        --fg: #1d1d1b;
-        --muted: #6b6b66;
-        --line: #e3e2de;
-        --card: #ffffff;
-        --accent: #2f5d50;
-        --warn: #8a3b12;
-        color-scheme: light dark;
-      }
-      @media (prefers-color-scheme: dark) {
-        :root {
-          --bg: #161615;
-          --fg: #ecebe7;
-          --muted: #a3a29c;
-          --line: #2f2e2b;
-          --card: #1e1e1c;
-          --accent: #8cc4b2;
-          --warn: #f0a77a;
-        }
+        --bg: var(--bk-bg);
+        --fg: var(--bk-ink);
+        --muted: var(--bk-muted);
+        --line: var(--bk-line);
+        --card: var(--bk-panel);
+        --accent: var(--bk-accent);
+        --warn: var(--bk-warn);
+        --soft: var(--bk-raised);
       }
       * { box-sizing: border-box; }
       body {
@@ -38,25 +29,28 @@
       h1 { font-size: 1.25rem; margin: 0; }
       h2 { font-size: 1rem; margin: 24px 0 8px; }
       .muted { color: var(--muted); }
-      .card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; margin-bottom: 8px; }
+      .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--bk-radius); padding: 12px 14px; margin-bottom: 8px; }
       .row { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; justify-content: space-between; }
       .actions { display: flex; gap: 8px; margin-top: 8px; }
-      button { font: inherit; padding: 6px 12px; border-radius: 6px; border: 1px solid var(--line); background: var(--card); color: var(--fg); cursor: pointer; }
-      button.primary { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+      button { font: inherit; padding: 6px 12px; border-radius: var(--bk-radius); border: 1px solid var(--line); background: var(--card); color: var(--fg); cursor: pointer; }
+      button.primary { background: var(--accent); border-color: var(--accent); color: var(--bk-accent-ink); }
       button:disabled { opacity: 0.5; cursor: default; }
       code, pre { font: 13px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; }
-      pre { white-space: pre-wrap; word-break: break-word; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 8px; max-height: 50vh; overflow: auto; }
+      pre { white-space: pre-wrap; word-break: break-word; background: var(--bg); border: 1px solid var(--line); border-radius: var(--bk-radius); padding: 8px; max-height: 50vh; overflow: auto; }
       .status { min-height: 1.5em; }
       .status.error { color: var(--warn); }
-      dialog { max-width: min(640px, calc(100vw - 32px)); border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--fg); }
+      dialog { max-width: min(640px, calc(100vw - 32px)); border: 1px solid var(--line); border-radius: var(--bk-radius); background: var(--card); color: var(--fg); }
       dialog::backdrop { background: rgb(0 0 0 / 0.4); }
+      a { color: var(--accent); }
+      :is(a, button, input, select, textarea):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+      :root[data-ui-mode="command"] :is(h1, h2, h3, .code) { font-family: var(--bk-heading); }
       details summary { cursor: pointer; }
       #amend label, #evidence label, #readiness label { display: block; margin: 8px 0; }
       #readiness input { width: 100%; box-sizing: border-box; margin: 4px 0 0; font-family: ui-monospace, monospace; }
       #amend input, #amend select, #amend textarea { width: 100%; box-sizing: border-box; margin: 4px 0 0; }
       #amend .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0 12px; }
-      select, textarea { font: inherit; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); }
-      input { font: inherit; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); margin-left: 8px; }
+      select, textarea { font: inherit; padding: 6px 8px; border-radius: var(--bk-radius); border: 1px solid var(--line); background: var(--bg); color: var(--fg); }
+      input { font: inherit; padding: 6px 8px; border-radius: var(--bk-radius); border: 1px solid var(--line); background: var(--bg); color: var(--fg); margin-left: 8px; }
       h3 { font-size: 0.95rem; margin: 16px 0 4px; }
       #devices .row { padding: 6px 0; border-top: 1px solid var(--line); }
       #projects .row { padding: 6px 0; border-top: 1px solid var(--line); }
