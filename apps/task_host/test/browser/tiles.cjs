@@ -152,6 +152,54 @@ const server = http.createServer((req, res) => {
     await page.evaluate(() => { document.getElementById('admin-section').hidden = false; });
     await tile('admin-0').waitFor({ state: 'visible' });
     assert.equal(await page.locator('#approve-code').inputValue(), 'unsent-draft');
+    // The first-party library uses real native controls and explicit caller-owned state.
+    // Use a disposable DOM island after application authorization/layout regressions.
+    const observed = await page.evaluate(async () => {
+      const ui = await import("/app/components.js");
+      const fixture = document.createElement("div");
+      document.body.append(fixture);
+      let effects = 0, selected = null, entered = null, checked = null;
+      const action = ui.button("Local action", {onClick: () => effects++});
+      const disabled = ui.button("Disabled", {disabled: true, onClick: () => effects++});
+      const f = ui.field("Search fixture", {type: "search", help: "Only a hint", onInput: v => entered = v});
+      const r = ui.readout("Count", 2);
+      const p = ui.progress("Checks", 1, {max: 3});
+      const c = ui.choices("View", [{id:"a",label:"A"}, {id:"b",label:"B"}], {selected:"a", onSelect: id => selected = id});
+      const cl = ui.checklist([{id:"c", label:"Check"}], {onChange: (id, value) => checked = [id, value]});
+      const box = ui.panel("Fixture", [action, disabled, f, r, p, c, cl, ui.status("State", "warn"), ui.alert("Notice", "Test")]);
+      const table = ui.table("Fixture rows", ["Name"], [["<b>literal</b>"]]);
+      const measurement = ui.meter("Capacity", 8, {max:10, unit:"units"});
+      const series = ui.barSeries("Comparison", [{label:"A",value:2},{label:"B",value:4}], {max:5});
+      const popup = ui.dialog("Preview", [document.createTextNode("No submission")]);
+      fixture.append(box, table, measurement, series, popup);
+      const identity = ui.adopt(action, "button") === action;
+      action.click(); disabled.click();
+      f.querySelector("input").value = "draft";
+      f.querySelector("input").dispatchEvent(new Event("input"));
+      c.querySelector('[data-bk-choice="b"]').click();
+      const callerOwnsSelection = c.querySelector('[data-bk-choice="a"]').getAttribute("aria-pressed") === "true";
+      ui.setChoice(c, selected);
+      cl.querySelector("input").click();
+      ui.setReadout(r, 7, "ok"); ui.setProgress(p, null, 3);
+      popup.showModal(); popup.querySelector("button").click();
+      const result = {identity, effects, entered, selected, checked, callerOwnsSelection,
+        meter: [measurement.querySelector("meter").value, measurement.querySelector("meter").max],
+        series: [...series.querySelectorAll("meter")].map(el=>[el.value,el.max]), dialogClosed: !popup.open,
+        pressed: c.querySelector('[data-bk-choice="b"]').getAttribute("aria-pressed"),
+        nativeButton: action.type === "button", nativeField: f.querySelector("label").htmlFor === f.querySelector("input").id,
+        label: box.getAttribute("aria-labelledby") === box.querySelector("h2").id,
+        hint: document.getElementById(f.querySelector("input").getAttribute("aria-describedby")).textContent,
+        value: r.querySelector("[data-bk-value]").textContent,
+        unknown: !p.querySelector("progress").hasAttribute("value"),
+        literal: table.querySelector("td").textContent === "<b>literal</b>" && table.querySelector("td b") === null,
+        header: table.querySelector("th").scope};
+      fixture.remove();
+      return result;
+    });
+    assert.deepEqual(observed, {identity:true, effects:1, entered:"draft", selected:"b", checked:["c",true],
+      callerOwnsSelection:true, meter:[8,10], series:[[2,5],[4,5]], dialogClosed:true, pressed:"true", nativeButton:true, nativeField:true, label:true, hint:"Only a hint",
+      value:"7", unknown:true, literal:true, header:"col"});
+    assert.deepEqual(writes, []);
     assert.deepEqual(errors, []);
     console.log('PASS: Bridge/Command keyboard toggle, local preference and DOM/writes isolation; Operations and TaskHost split, swap, close/reopen, DOM drafts, keyboard/pointer resize, zoom, restore, parallel views, auth clearing, mobile bounds, deep links and permission visibility');
   } catch (error) {

@@ -43,7 +43,7 @@ portals and experimental microsites are not redesigned by this change.
 `desktop/ui/lib/presentation.{css,js}` are the shared resources; the existing
 `desktop/tools/sync-task-tiles.mjs` check enforces byte equality with the
 TaskHost allowlisted static copies. Token aliases adapt the same palette to
-both apps' existing component styles. The controller allowlists only the two
+both apps' existing component styles. The controller allowlists only the four
 new assets, preserving its current CSP. No API, feature flags, sessions,
 authority grants, signing commands, ledger events or validation conditions
 are changed by a mode switch.
@@ -55,3 +55,53 @@ DOM instances, form drafts, layout, and no non-read request on switching;
 unchanged assistant conversation, and the existing authorization and browser
 acceptance suite. These are targeted checks, not a full accessibility or
 safety certification.
+
+## First-party component system (v1)
+
+The design references above inform the broad design goals only. No source,
+styles, assets, typography, packages, or component implementation from either
+external library are used. This is an independently authored Biz-kit UI library,
+not a port, clone, or compatibility implementation.
+
+The public component API is `desktop/ui/lib/components.js` and the stylesheet
+is `components.css`. Both are served alongside the presentation resources
+and are synchronized byte-for-byte by the existing sync checker. All components
+are native HTML; the mode switch changes only presentation tokens.
+
+| Primitive | API | Boundary |
+|---|---|---|
+| Buttons and mode control | `button`, `modeToggle` | Buttons default to type button; callback is host-owned. |
+| Panel and adoption | `panel`, `adopt` | Adopt preserves the original DOM node, listeners, drafts and identity. |
+| Numerical readout | `readout`, `setReadout` | Display the supplied value; no inferred operational state. |
+| Status/notice | `status`, `alert` | Explicit text with closed semantic tone; optional polite live status. |
+| Task progress | `progress`, `setProgress` | Exact bounded values; unknown is indeterminate, not zero. |
+| Measurement/series | `meter`, `barSeries` | Declared bounds and common scale; no implicit units or authorization. |
+| Text fields | `field` | Native label/input/hint; onInput reports a draft only. |
+| Selection group | `choices`, `setChoice` | Caller controls selection; native button keyboard behavior. |
+| Tables | `table` | Caption and column headers, row widths checked; strings rendered as text. |
+| Timeline/checklist | `timeline`, `checklist` | Facts and user draft input; never signatures or evidence approval. |
+| Dialog | `dialog` | Native dialog shell, local close only; host opens and owns actions. |
+
+The initial integration migrates desktop and TaskHost tile frames and tile
+controls, Operations task statuses/actions and summary readouts. Existing signed
+forms, assistant request logic, API routes, authorization and data projections
+remain unchanged. Remaining product-specific rendering can adopt the library
+incrementally, with existing DOM/authority regressions retained.
+
+The owner-private preview site demonstrates the exact component resources with
+fictional data plus an interactive catalogue. It has no network/application
+service integrations; it does not replace the deployed production host.
+Verification includes local contrast arithmetic, constructor validation, native
+browser behavior, DOM identity, disabled controls, field associations, controlled
+selection, unknown progress, bounded meter, common-scale series, dialog close,
+literal table values and the application acceptance suite.
+
+The checked-in catalogue is rebuilt without a package install:
+
+```sh
+node desktop/tools/build-presentation-preview.mjs /tmp/biz-kit-preview
+```
+
+Serve the output directory with a static HTTP server. The emitted
+`source-hashes.json` records SHA-256 for every preview input and each canonical
+library resource. No bundling or vendor dependency is required.

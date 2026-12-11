@@ -1,5 +1,6 @@
 import { workViews, operationsTiles } from "./operations-tiles.js";
 import { connect, share, effectiveWorkspace } from "./assistant-host.js";
+import { status as uiStatus, adopt } from "./components.js";
 import {
   SnapshotState,
   taskRows,
@@ -277,16 +278,16 @@ function workspaceButton(label, id, count) {
 
 function card(row, timeZone, place) {
   const { task, workspace } = row;
-  const badges = [
-    el("span", {
-      className: `badge${task.state === "in_progress" ? " progress" : ""}`,
-      textContent: lifecycleLabel(task.state),
-    }),
-  ];
-  if (row.timing.overdue)
-    badges.push(
-      el("span", { className: "badge warning", textContent: "Past due" }),
-    );
+  const tone = task.state === "completed" ? "ok" : task.state === "in_progress" ? "info" : "neutral";
+  const lifecycle = uiStatus(lifecycleLabel(task.state), tone);
+  lifecycle.classList.add("badge");
+  if (task.state === "in_progress") lifecycle.classList.add("progress");
+  const badges = [lifecycle];
+  if (row.timing.overdue) {
+    const overdue = uiStatus("Past due", "warn");
+    overdue.classList.add("badge", "warning");
+    badges.push(overdue);
+  }
   const todos = Array.isArray(task.todos) ? task.todos : [];
   const open = todos.filter((todo) => todo.state === "open").length;
   const done = todos.filter((todo) => todo.state === "done").length;
@@ -336,7 +337,7 @@ function card(row, timeZone, place) {
       { className: "card-actions" },
       toggleButton(`task:${row.key}`, "Details"),
       el("a", {
-        className: "button",
+        className: "button bk-button",
         href: projectLink(workspace, { taskId: row.id, provider }),
         textContent: "Open task",
       }),
@@ -344,6 +345,7 @@ function card(row, timeZone, place) {
     knowledgeSuggestions.disclosure(workspace, { task_id: row.id }),
     expanded.has(`task:${row.key}`) ? detailNode(row, timeZone, { place }) : null,
   );
+  adopt(node, "panel");
   node.dataset.taskKey = row.key;
   return node;
 }

@@ -82,11 +82,17 @@ defmodule TaskHost.Web.OperationsTest do
       assert conn.status == 200
       assert conn.resp_body =~ "/app/presentation.js"
       assert conn.resp_body =~ "/app/presentation.css"
+      assert conn.resp_body =~ "/app/components.css"
       assert [csp] = Plug.Conn.get_resp_header(conn, "content-security-policy")
       assert csp =~ "script-src 'self'"
     end
 
-    files = [{"presentation.js", "text/javascript"}, {"presentation.css", "text/css"}]
+    files = [
+      {"presentation.js", "text/javascript"},
+      {"presentation.css", "text/css"},
+      {"components.js", "text/javascript"},
+      {"components.css", "text/css"}
+    ]
 
     for {file, mime} <- files do
       conn = call(:get, "/app/" <> file, [])

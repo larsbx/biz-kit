@@ -15,6 +15,7 @@ const walk = (dir) => {
   }
 };
 walk(root);
+walk(new URL("../presentation-preview/", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1"));
 walk(new URL("../../apps/task_host/priv/static/app/", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1"));
 
 let failed = 0;
