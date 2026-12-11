@@ -15,7 +15,7 @@ const snapshot = {
   schema_version: 1, title: 'Operations fixture', principal: 'fixture', time_zone: 'UTC',
   workspaces: [{ id: 'work', label: 'Team workspace', category: 'General', chapter_id: 'chapter', tenant_id: 'tenant', project_id: 'project',
     view: { suggestions: {}, workflows: {}, tasks: {
-      draft: { state: 'in_progress', title: 'Draft for review', timing: { due_ms: null, schedule: null }, dod: { submission: { event_id: 's1' } } },
+      draft: { state: 'in_progress', title: 'Draft for review', description: 'Description visible only on request', timing: { due_ms: null, schedule: null }, dod: { submission: { event_id: 's1' } } },
     } },
   }],
 };
@@ -55,8 +55,33 @@ const server = http.createServer((req, res) => {
     const add = id => page.getByRole('combobox', { name: 'Add section', exact: true }).selectOption(id);
     const control = (id, label) => tile(id).getByRole('button', { name: label, exact: true });
     await page.goto(base + '/operations');
+    await page.waitForFunction(()=>document.getElementById('metric-today').textContent==='1');
+    assert.equal(await page.locator('#task-list').isVisible(),false);
+    assert.equal(await page.locator('#task-list .task-card').count(),0);
+    assert.equal(await page.locator('.section-tile:visible .task-card').count(),0);
+    // The assistant's admitted focus destination is a single authorized record.
+    assert.equal(await page.evaluate(async()=> (await import('/app/operations.js')).focusTask('draft')),true);
+    const focused=tile('task-detail');
+    await focused.waitFor({state:'visible'});
+    assert.equal(await focused.locator('h3').textContent(),'Draft for review');
+    await focused.getByText('Description visible only on request').waitFor();
+    assert.equal(await page.locator('#task-list').isVisible(),false);
+    assert.equal(await tile('view-all').isVisible(),false);
+    await focused.getByRole('button',{name:'Close task'}).click();
+    await focused.waitFor({state:'hidden'});
+    await page.getByRole('button',{name:'Reset section layout'}).click();
+    assert.equal(await focused.locator('.drill').count(),0);
+    await page.locator('[data-tab="today"]').click();
     await page.locator('#task-list h3').filter({ hasText: 'Draft for review' }).waitFor();
+    assert.equal(await page.locator('#task-list .task-description').count(),0);
+    await page.locator('#task-list').getByRole('button',{name:'Details'}).click();
+    await page.locator('#task-list').getByText('Description visible only on request').waitFor();
+    await page.locator('#task-list').getByRole('button',{name:'Details'}).click();
+    assert.equal(await page.locator('#task-list .task-description').count(),0);
+    await page.locator('#hide-work').click();
+    assert.equal(await page.locator('#task-list .task-card').count(),0);
     await page.locator('#search').fill('Draft');
+    await page.locator('#task-list h3').filter({ hasText: 'Draft for review' }).waitFor();
     const mode = page.locator('[data-biz-mode-toggle]');
     assert.equal(await mode.getAttribute('aria-pressed'), 'false');
     const bridgeBg = await page.locator('body').evaluate(el => getComputedStyle(el).backgroundColor);
@@ -126,6 +151,9 @@ const server = http.createServer((req, res) => {
     assert.notEqual(saved, before);
     await page.reload();
     await tile('work').waitFor();
+    // A previous request is not silently repeated on reload.
+    assert.equal(await page.locator('#task-list').isVisible(),false);
+    await page.locator('[data-tab="today"]').click();
     assert.equal(await mode.getAttribute('aria-pressed'), 'true');
     assert.equal(await page.evaluate(() => localStorage.getItem('biz-kit.operations.tiles.v1')), saved);
 
@@ -242,9 +270,26 @@ const server = http.createServer((req, res) => {
     await previewPage.goto(base + '/preview/');
     const previewMetrics = previewPage.locator('#metrics .bk-readout-action');
     assert.equal(await previewMetrics.count(),4);
+    const queue=previewPage.locator('#queue'), detailPanel=previewPage.locator('#detail');
+    assert.equal(await queue.isVisible(),false);
+    assert.equal(await detailPanel.isVisible(),false);
+    assert.equal(await previewPage.locator('#task-table tbody tr').count(),0);
+    await previewPage.locator('#views [data-bk-choice="All work"]').tap();
+    assert.equal(await previewPage.locator('#task-table tbody tr').count(),6);
+    await previewPage.locator('#task-table').getByRole('button',{name:'Inspect Verify dispatch handoff'}).tap();
+    assert.equal(await queue.isVisible(),false);
+    assert.equal(await detailPanel.isVisible(),true);
+    assert.equal(await previewPage.locator('.detail-info h2').textContent(),'Verify dispatch handoff');
+    await detailPanel.getByRole('button',{name:'Back to results'}).tap();
+    assert.equal(await previewPage.locator('#task-table tbody tr').count(),6);
+    assert.equal(await detailPanel.isVisible(),false);
     await previewPage.getByRole('searchbox').fill('no matching task');
+    await queue.getByRole('button',{name:'Close list'}).tap();
+    assert.equal(await queue.isVisible(),false);
     for (const modeName of ['bridge','command']) {
       if (modeName==='command') await previewPage.locator('[data-biz-mode-toggle]').tap();
+      assert.equal(await queue.isVisible(),false);
+      assert.equal(await detailPanel.isVisible(),false);
       for (const card of await previewMetrics.all()) {
         const value=Number(await card.locator('strong').textContent());
         await card.locator('strong').tap();
@@ -252,6 +297,8 @@ const server = http.createServer((req, res) => {
         await modal.waitFor();
         assert.equal(await modal.locator('.summary-record').count(),value);
         assert.match(await modal.textContent(),/independent of queue filters/);
+        assert.equal(await queue.isVisible(),false);
+        assert.equal(await detailPanel.isVisible(),false);
         await previewPage.keyboard.press('Escape');
         assert.equal(await modal.count(),0);
         assert.equal(await card.evaluate(el=>el===document.activeElement),true);
@@ -260,10 +307,22 @@ const server = http.createServer((req, res) => {
     await previewMetrics.last().press('Enter');
     await previewPage.locator('dialog[open]').getByRole('button',{name:'Inspect Publish training procedure'}).click();
     assert.equal(await previewPage.locator('.detail-info h2').textContent(),'Publish training procedure');
+    assert.equal(await queue.isVisible(),false);
+    await detailPanel.getByRole('button',{name:'Back to results'}).tap();
+    assert.equal(await previewPage.locator('dialog[open] .summary-record').count(),1);
+    assert.equal(await detailPanel.isVisible(),false);
+    await previewPage.keyboard.press('Escape');
+    await previewPage.locator('#views [data-bk-choice="All work"]').tap();
     assert.equal(await previewPage.getByRole('searchbox').inputValue(),'no matching task');
+    await previewPage.getByRole('searchbox').fill('');
+    await previewPage.locator('#task-table').getByRole('button',{name:'Inspect Publish training procedure'}).tap();
+    await detailPanel.getByRole('button',{name:'Close task'}).tap();
+    assert.equal(await queue.isVisible(),false);
+    assert.equal(await detailPanel.isVisible(),false);
+    assert.equal(await previewPage.locator('.detail-info').count(),0);
     await previewPage.close();
     assert.deepEqual(errors, []);
-    console.log('PASS: Bridge/Command full-card metric navigation, exact preview drilldowns, keyboard and mobile touch, empty/unavailable records, local preference and DOM/writes isolation; Operations and TaskHost split, swap, close/reopen, DOM drafts, keyboard/pointer resize, zoom, restore, parallel views, auth clearing, mobile bounds, deep links and permission visibility');
+    console.log('PASS: Summary-first Operations, on-demand work lists and task details; Bridge/Command full-card metric navigation, exact preview drilldowns, keyboard and mobile touch, empty/unavailable records, local preference and DOM/writes isolation; Operations and TaskHost split, swap, close/reopen, DOM drafts, keyboard/pointer resize, zoom, restore, parallel views, auth clearing, mobile bounds, deep links and permission visibility');
   } catch (error) {
     console.error("Browser errors:", errors);
     for (const context of browser.contexts()) for (const page of context.pages()) {

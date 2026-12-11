@@ -40,6 +40,14 @@ closed, and reopened. Today, Upcoming, All work, Review, Unscheduled, Closed, an
 Workflows are also independent sections, so multiple views can stay visible.
 They share the selected workspace, category, and search.
 
+**Progressive disclosure:** Operations opens on the summary, not a task list.
+Choose a work view or search explicitly to request a list; Close list returns
+to the overview. A task row shows title, state and timing; description, todos
+and actions appear when that task is expanded. The assistant's specific-task
+navigation opens only that record, not All work. Explicit view/search URLs and
+manually opened parallel views still work. The preview similarly shows no
+preselected task or unrelated timeline/checklist.
+
 **Summary navigation:** any readout that counts underlying records must expose
 a destination on the entire card, not only a small icon. Operations' Today,
 Past due, and Awaiting review cards disclose exactly their counted tasks within

@@ -877,3 +877,11 @@ dialog p {
 #assistant-root .bk-row-detail td { background: var(--soft); }
 #assistant-root .bk-metric-toggle::after { color: var(--accent); }
 #assistant-root :is(.bk-open, .bk-prefill, .bk-metric-toggle, .bk-row-toggle):focus-visible { outline-color: var(--accent); }
+
+.work-overview-hint { margin: 12px 0; padding: 0 12px; }
+#focused-task .list-heading { flex-wrap: wrap; gap: 8px; }
+#focused-task > .task-meta, #focused-task > .bk-status { margin: 8px 12px; }
+#focused-task .drill { margin: 12px; }
+
+.drill-toggle.task-details-toggle { width: auto; height: auto; padding: 6px 8px; }
+.drill-toggle.task-details-toggle::after { margin-inline-start: 6px; }

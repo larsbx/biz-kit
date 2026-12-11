@@ -51,12 +51,15 @@ const say = obj => process.stdout.write(JSON.stringify(obj) + '\n');
     await tile.locator('.bk-metric-toggle').click();
     await tile.locator('.bk-expandable .bk-table', { hasText: 'Chase late invoice' }).waitFor();
 
-    // A task row expands; "Show on page" opens All work with that card's details.
+    // A task row expands; "Show on page" opens the specific task without a work list.
     await tile.locator('.bk-row-toggle', { hasText: 'Task release' }).click();
     await tile.getByRole('button', { name: 'Show on page' }).click();
-    const all = page.locator('[data-section="view-all"]');
-    await all.waitFor({ state: 'visible' });
-    await all.locator('.task-card .drill .drill-actions').first().waitFor();
+    const focused = page.locator('[data-section="task-detail"]');
+    await focused.waitFor({ state: 'visible' });
+    await focused.locator('.drill .drill-actions').waitFor();
+    assert.equal(await focused.locator('h3').textContent(), 'Task release');
+    assert.equal(await page.locator('[data-section="view-all"]').isVisible(), false);
+    await focused.getByRole('button',{name:'Close task'}).click();
 
     // A number on the page expands into its tasks, a task into details and
     // next steps, and "Ask the assistant" asks the chat as the person.
