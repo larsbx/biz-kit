@@ -60,8 +60,8 @@ const say = obj => process.stdout.write(JSON.stringify(obj) + '\n');
 
     // A number on the page expands into its tasks, a task into details and
     // next steps, and "Ask the assistant" asks the chat as the person.
-    const overdue = page.locator('#metric-overdue').locator('..');
-    await overdue.locator('.drill-toggle').click();
+    const overdue = page.locator('[data-section="overdue"] .metric');
+    await overdue.locator('#metric-overdue').click();
     await overdue.locator('.drill-row', { hasText: 'Chase late invoice' }).click();
     const detail = overdue.locator('.drill');
     await detail.locator('dt', { hasText: 'Due' }).waitFor();

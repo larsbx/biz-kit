@@ -71,18 +71,32 @@
             </div>
           </section>
           <section class="metrics" aria-label="Work summary">
-            <div class="metric bk-readout">
-              <span>On your radar today</span
-              ><strong class="bk-value" id="metric-today">—</strong
-              ><span class="metric-note bk-caption">Due, scheduled, or in progress</span>
+            <div class="metric">
+              <button type="button" class="bk-readout bk-readout-action" data-toggle="metric:today" aria-expanded="false" aria-controls="metric-today-results" disabled>
+                <span class="bk-label">On your radar today</span>
+                <strong class="bk-value" id="metric-today">—</strong>
+                <span class="metric-note bk-caption">Due, scheduled, or in progress</span>
+                <span class="bk-readout-link">Tasks unavailable</span>
+              </button>
+              <div id="metric-today-results"></div>
             </div>
-            <div class="metric bk-readout">
-              <span>Past due</span><strong class="bk-value" id="metric-overdue">—</strong
-              ><span class="metric-note bk-caption">Unfinished work with a deadline</span>
+            <div class="metric">
+              <button type="button" class="bk-readout bk-readout-action" data-toggle="metric:overdue" aria-expanded="false" aria-controls="metric-overdue-results" disabled>
+                <span class="bk-label">Past due</span>
+                <strong class="bk-value" id="metric-overdue">—</strong>
+                <span class="metric-note bk-caption">Unfinished work with a deadline</span>
+                <span class="bk-readout-link">Tasks unavailable</span>
+              </button>
+              <div id="metric-overdue-results"></div>
             </div>
-            <div class="metric bk-readout">
-              <span>Awaiting review</span><strong class="bk-value" id="metric-review">—</strong
-              ><span class="metric-note bk-caption">Evidence submitted for review</span>
+            <div class="metric">
+              <button type="button" class="bk-readout bk-readout-action" data-toggle="metric:review" aria-expanded="false" aria-controls="metric-review-results" disabled>
+                <span class="bk-label">Awaiting review</span>
+                <strong class="bk-value" id="metric-review">—</strong>
+                <span class="metric-note bk-caption">Evidence submitted for review</span>
+                <span class="bk-readout-link">Tasks unavailable</span>
+              </button>
+              <div id="metric-review-results"></div>
             </div>
           </section>
           <section class="work-panel bk-panel" aria-label="Work">

@@ -29,13 +29,35 @@ $('sidebar-note').append(alert('Isolated preview','Fictional records. No network
 $('preview-status').append(status('Preview / read only','info'));$('catalogue-status').append(status('First-party primitives','ok'));
 const views=choices('Work views',items(['All work','Today','Awaiting review','Past due','Completed']),{selected:'All work',onSelect:v=>{state.view=v;setChoice(views,v);renderQueue();}});$('views').append(views);
 const workspaces=choices('Workspaces',items(['All workspaces',...new Set(rows.map(r=>r.group))]),{selected:state.workspace,onSelect:v=>{state.workspace=v;setChoice(workspaces,v);renderQueue();}});$('workspaces').append(workspaces);
+// One membership predicate supplies both the count and its destination.
 const metricItems=[
- ['On your radar',rows.filter(r=>r.due.startsWith('Today')).length,'Due or scheduled','neutral'],
- ['Past due',rows.filter(r=>r.state==='Past due').length,'Attention required','warn'],
- ['Awaiting review',rows.filter(r=>r.state==='Awaiting review').length,'Evidence ready','info'],
- ['Completed',rows.filter(r=>r.state==='Completed').length,'Closed work','ok']
+ ['On your radar',r=>r.due.startsWith('Today'),'Due or scheduled','neutral'],
+ ['Past due',r=>r.state==='Past due','Attention required','warn'],
+ ['Awaiting review',r=>r.state==='Awaiting review','Evidence ready','info'],
+ ['Completed',r=>r.state==='Completed','Closed work','ok']
 ];
-$('metrics').append(...metricItems.map(([label,value,caption,tone])=>readout(label,value,{caption,tone})));
+function metricReadout([label,predicate,caption,cardTone]){
+ const members=rows.filter(predicate);
+ const list=elem('div','','summary-records');
+ const summary=elem('p',members.length+' '+(members.length===1?'task':'tasks')+' · All workspaces (independent of queue filters)','bk-caption');
+ let popup;
+ for(const r of members){
+   const record=elem('div','','summary-record');
+   const name=elem('div');name.append(elem('strong',r.title),elem('span',r.id+' / '+r.group,'task-id'),status(r.state,tone(r.state)));
+   record.append(name,button('Inspect',{name:'Inspect '+r.title,onClick:()=>{
+     popup.close();showScreen('operations');select(r.id);
+     detail.querySelector('.detail-info h2').tabIndex=-1;
+     detail.querySelector('.detail-info h2').focus({preventScroll:true});
+     detail.scrollIntoView({block:'nearest'});
+   }}));list.append(record);
+ }
+ if(!members.length)list.append(alert('No matching tasks','No records are included in this summary.'));
+ popup=dialog(label,[summary,list]);document.body.append(popup);
+ const card=readout(label,members.length,{caption,tone:cardTone,actionLabel:'View tasks',onActivate:()=>popup.showModal()});
+ card.setAttribute('aria-haspopup','dialog');
+ return card;
+}
+$('metrics').append(...metricItems.map(metricReadout));
 const filter=field('Search tasks',{type:'search',placeholder:'Search title, ID or workspace',onInput:v=>{state.query=v;renderQueue();}});
 const count=elem('span','','bk-caption');const filterRow=elem('div','','queue-filter');filterRow.append(filter,count);const taskTable=elem('div');taskTable.id='task-table';
 $('queue').append(panel('Work queue',[filterRow,taskTable]));
@@ -77,8 +99,8 @@ function demo(title,body,wide=false){
  const p=panel(title,body);if(wide)p.classList.add('wide');p.id='demo-'+title.toLowerCase().replace(/[^a-z]+/g,'-');
  const link=elem('a',title);link.href='#'+p.id;$('catalogue-links').append(link);catalogue.append(p);return p;
 }
-const demoCount=readout('Processed',24,{unit:'items',caption:'Live local example',tone:'info'});
-const demoReadouts=elem('div','','demo-readouts');demoReadouts.append(demoCount,readout('Pending reviews',3,{caption:'Not automatically approved',tone:'warn'}));
+const demoCount=readout('Processed',24,{unit:'items',caption:'Display-only measurement',tone:'info'});
+const demoReadouts=elem('div','','demo-readouts');demoReadouts.append(demoCount,metricReadout(metricItems[2]));
 let v=24;
 demo('Readouts',[demoReadouts,button('Increment locally',{variant:'primary',onClick:()=>setReadout(demoCount,++v)})]);
 const statuses=elem('div','','bk-toolbar');for(const [a,b]of [['Ready','neutral'],['In progress','info'],['Verified','ok'],['Needs attention','warn'],['Blocked','bad']])statuses.append(status(a,b));

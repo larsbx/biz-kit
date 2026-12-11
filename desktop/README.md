@@ -40,6 +40,17 @@ closed, and reopened. Today, Upcoming, All work, Review, Unscheduled, Closed, an
 Workflows are also independent sections, so multiple views can stay visible.
 They share the selected workspace, category, and search.
 
+**Summary navigation:** any readout that counts underlying records must expose
+a destination on the entire card, not only a small icon. Operations' Today,
+Past due, and Awaiting review cards disclose exactly their counted tasks within
+the selected workspace/category (independent of the free-text queue search).
+Zero opens an explicit empty result; an unavailable snapshot disables the card
+and removes its records. A second activation closes the disclosure. Native
+buttons support tap, pointer, Enter, Space, and visible focus in both modes.
+The shared `readout` constructor accepts `onActivate` and `actionLabel`
+for actionable counts, while passive instrumentation stays non-interactive.
+Readout navigation does not grant authority or make writes.
+
 The project's TaskHost page uses the same controls for tasks, suggestions,
 workflows, reviews, delegations, history, device enrolment, and each administration
 card. **Add section** opens or focuses a section; a tile's picker swaps positions

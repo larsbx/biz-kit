@@ -207,12 +207,18 @@ export function focusTask(taskId) {
 
 function renderMetricDrills(rows, timeZone) {
   for (const id of ["today", "overdue", "review"]) {
-    const box = $(`metric-${id}`).parentElement;
-    box.querySelector(".metric-drill")?.remove();
+    const box = $(`metric-${id}`).closest(".metric");
+    const trigger = box.querySelector(".bk-readout-action");
+    const results = $(`metric-${id}-results`);
+    results.querySelector(".metric-drill")?.remove();
     const members = metricMembers(rows, id);
     const key = `metric:${id}`;
-    const drill = el("div", { className: "metric-drill" }, toggleButton(key, "Tasks counted here"));
-    if (expanded.has(key))
+    const open = expanded.has(key);
+    trigger.disabled = false;
+    trigger.setAttribute("aria-expanded", String(open));
+    trigger.querySelector(".bk-readout-link").textContent = open ? "Hide tasks" : "View tasks";
+    const drill = el("div", { className: "metric-drill" });
+    if (open) {
       drill.append(members.length
         ? el("ul", { className: "metric-list" }, ...members.map((row) => {
             const taskKey = `task:${row.key}`;
@@ -220,8 +226,9 @@ function renderMetricDrills(rows, timeZone) {
               toggleButton(taskKey, "Details", "drill-row", row.task.title || row.id),
               expanded.has(taskKey) ? detailNode(row, timeZone, { inList: true, place: `metric-${id}` }) : null);
           }))
-        : el("p", { className: "metric-note", textContent: "None" }));
-    box.append(drill);
+        : el("p", { className: "metric-note", textContent: "No tasks match this summary." }));
+      results.append(drill);
+    }
   }
 }
 
@@ -469,7 +476,11 @@ function render() {
     $("time-zone").textContent = "";
     for (const id of ["today", "overdue", "review"]) {
       $(`metric-${id}`).textContent = "—";
-      $(`metric-${id}`).parentElement.querySelector(".metric-drill")?.remove();
+      const trigger = $(`metric-${id}`).closest("button");
+      trigger.disabled = true;
+      trigger.setAttribute("aria-expanded", "false");
+      trigger.querySelector(".bk-readout-link").textContent = "Tasks unavailable";
+      $(`metric-${id}-results`).querySelector(".metric-drill")?.remove();
     }
     knowledgeSuggestions.endRender();
     placeChat();
@@ -756,6 +767,16 @@ window.addEventListener("pageshow", (event) => {
     refresh();
   }
 });
+// The entire count card is the disclosure. One native target for touch and keyboard.
+for (const id of ["today", "overdue", "review"]) {
+  const trigger = $(`metric-${id}`).closest("button");
+  trigger.addEventListener("click", () => {
+    const key = `metric:${id}`;
+    flip(key);
+    if (expanded.has(key))
+      $(`metric-${id}-results`).scrollIntoView({ block: "nearest" });
+  });
+}
 render();
 refresh();
 poll = setInterval(refresh, 15_000);

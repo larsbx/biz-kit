@@ -5,6 +5,10 @@ const assert = require('node:assert/strict');
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
+const os = require('node:os');
+const { execFileSync } = require('node:child_process');
+const preview = fs.mkdtempSync(path.join(os.tmpdir(), 'biz-kit-preview-'));
+execFileSync(process.execPath, [path.resolve(__dirname, '../../../../desktop/tools/build-presentation-preview.mjs'), preview]);
 
 const assets = path.resolve(__dirname, '../../priv/static/app');
 const snapshot = {
@@ -23,6 +27,12 @@ const server = http.createServer((req, res) => {
     return res.end(JSON.stringify(signedIn ? snapshot : {}));
   }
   if (url.pathname.startsWith('/auth/')) { res.writeHead(401); return res.end('{}'); }
+  if (url.pathname.startsWith('/preview/')) {
+    const relative = url.pathname.slice('/preview/'.length) || 'index.html';
+    if (!['index.html', 'preview.js', 'preview.css', 'lib/components.js', 'lib/components.css', 'lib/presentation.js', 'lib/presentation.css'].includes(relative)) { res.writeHead(404); return res.end(); }
+    res.writeHead(200, { 'content-type': relative.endsWith('.js') ? 'text/javascript' : relative.endsWith('.css') ? 'text/css' : 'text/html' });
+    return res.end(fs.readFileSync(path.join(preview, relative)));
+  }
   const file = url.pathname === '/operations' ? 'operations.html' : url.pathname === '/operations/knowledge' ? 'knowledge.html' : url.pathname === '/app' ? 'index.html' : path.basename(url.pathname);
   const target = path.join(assets, file);
   if (!fs.existsSync(target) || !fs.statSync(target).isFile()) { res.writeHead(404); return res.end(); }
@@ -53,6 +63,17 @@ const server = http.createServer((req, res) => {
     const savedLayout = await page.evaluate(() => localStorage.getItem('biz-kit.operations.tiles.v1'));
     const writes = [];
     page.on('request', req => { if (!['GET', 'HEAD'].includes(req.method())) writes.push(req.url()); });
+    // The number itself is the button, not an unrelated tiny chevron.
+    const today = tile('today').locator('[data-toggle="metric:today"]');
+    const review = tile('review').locator('[data-toggle="metric:review"]');
+    const overdue = tile('overdue').locator('[data-toggle="metric:overdue"]');
+    await today.locator('strong').click();
+    assert.equal(await today.getAttribute('aria-expanded'), 'true');
+    assert.equal(await tile('today').locator('.metric-list > li').count(), Number(await today.locator('strong').textContent()));
+    await tile('today').getByRole('button', {name:'Draft for review'}).waitFor();
+    await today.press('Enter');
+    assert.equal(await today.getAttribute('aria-expanded'), 'false');
+    assert.equal(await tile('today').locator('.metric-list').count(), 0);
     await page.evaluate(() => { window.savedModeForm = document.getElementById('search'); });
     await mode.focus();
     await mode.press('Space');
@@ -62,6 +83,17 @@ const server = http.createServer((req, res) => {
     assert.equal(await page.locator('#search').inputValue(), 'Draft');
     assert.ok(await page.evaluate(() => window.savedModeForm === document.getElementById('search')));
     assert.equal(await page.evaluate(() => localStorage.getItem('biz-kit.operations.tiles.v1')), savedLayout);
+    // Search narrows the queue, not the summary's authorized membership.
+    await page.locator('#search').fill('no matching title');
+    await review.press('Space');
+    assert.equal(await review.getAttribute('aria-expanded'), 'true');
+    assert.equal(await tile('review').locator('.metric-list > li').count(), Number(await review.locator('strong').textContent()));
+    await tile('review').getByRole('button', {name:'Draft for review'}).waitFor();
+    await review.press('Space');
+    await overdue.locator('strong').click();
+    await tile('overdue').getByText('No tasks match this summary.').waitFor();
+    await overdue.press('Enter');
+    await page.locator('#search').fill('Draft');
     assert.deepEqual(writes, []);
     await page.evaluate(() => { window.savedInput = document.getElementById('search'); window.savedWork = document.getElementById('task-list'); });
     await control('work', 'Split right').click();
@@ -102,9 +134,13 @@ const server = http.createServer((req, res) => {
     assert.match(await tile('view-today').textContent(), /Draft for review/);
     assert.match(await tile('view-review').textContent(), /Draft for review/);
     // A failed/unauthorized refresh must clear every view, including closed DOM.
+    await review.press('Enter');
     signedIn = false;
     await page.locator('#refresh').click();
     await page.waitForFunction(() => !document.body.textContent.includes('Draft for review'));
+    assert.equal(await review.isDisabled(), true);
+    assert.equal(await review.getAttribute('aria-expanded'), 'false');
+    assert.equal(await page.locator('.metric-list').count(), 0);
     signedIn = true;
     await page.locator('#refresh').click();
     await page.locator('#task-list h3').waitFor();
@@ -200,8 +236,34 @@ const server = http.createServer((req, res) => {
       callerOwnsSelection:true, meter:[8,10], series:[[2,5],[4,5]], dialogClosed:true, pressed:"true", nativeButton:true, nativeField:true, label:true, hint:"Only a hint",
       value:"7", unknown:true, literal:true, header:"col"});
     assert.deepEqual(writes, []);
+    // Exercise the actual built preview at a desktop and touch viewport.
+    const previewPage = await browser.newPage({viewport:{width:390,height:844},hasTouch:true});
+    previewPage.on('pageerror', e => errors.push(e.stack || e.message));
+    await previewPage.goto(base + '/preview/');
+    const previewMetrics = previewPage.locator('#metrics .bk-readout-action');
+    assert.equal(await previewMetrics.count(),4);
+    await previewPage.getByRole('searchbox').fill('no matching task');
+    for (const modeName of ['bridge','command']) {
+      if (modeName==='command') await previewPage.locator('[data-biz-mode-toggle]').tap();
+      for (const card of await previewMetrics.all()) {
+        const value=Number(await card.locator('strong').textContent());
+        await card.locator('strong').tap();
+        const modal=previewPage.locator('dialog[open]');
+        await modal.waitFor();
+        assert.equal(await modal.locator('.summary-record').count(),value);
+        assert.match(await modal.textContent(),/independent of queue filters/);
+        await previewPage.keyboard.press('Escape');
+        assert.equal(await modal.count(),0);
+        assert.equal(await card.evaluate(el=>el===document.activeElement),true);
+      }
+    }
+    await previewMetrics.last().press('Enter');
+    await previewPage.locator('dialog[open]').getByRole('button',{name:'Inspect Publish training procedure'}).click();
+    assert.equal(await previewPage.locator('.detail-info h2').textContent(),'Publish training procedure');
+    assert.equal(await previewPage.getByRole('searchbox').inputValue(),'no matching task');
+    await previewPage.close();
     assert.deepEqual(errors, []);
-    console.log('PASS: Bridge/Command keyboard toggle, local preference and DOM/writes isolation; Operations and TaskHost split, swap, close/reopen, DOM drafts, keyboard/pointer resize, zoom, restore, parallel views, auth clearing, mobile bounds, deep links and permission visibility');
+    console.log('PASS: Bridge/Command full-card metric navigation, exact preview drilldowns, keyboard and mobile touch, empty/unavailable records, local preference and DOM/writes isolation; Operations and TaskHost split, swap, close/reopen, DOM drafts, keyboard/pointer resize, zoom, restore, parallel views, auth clearing, mobile bounds, deep links and permission visibility');
   } catch (error) {
     console.error("Browser errors:", errors);
     for (const context of browser.contexts()) for (const page of context.pages()) {
@@ -210,4 +272,4 @@ const server = http.createServer((req, res) => {
     }
     throw error;
   } finally { await browser.close(); }
-})().catch(error => { console.error(error); process.exitCode = 1; }).finally(() => server.close());
+})().catch(error => { console.error(error); process.exitCode = 1; }).finally(() => { server.close(); fs.rmSync(preview,{recursive:true,force:true}); });
