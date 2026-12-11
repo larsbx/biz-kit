@@ -3,6 +3,7 @@
 // recreate its forms, feed listeners, selections or signing state.
 import { leaf, split, leaves, parseLayout, serialize, layoutFrames, closeLeaf, splitLeaf } from "./layout.js";
 import { divider } from "./divider.js";
+import { button as uiButton, modeToggle, adopt } from "./components.js";
 
 const EMPTY = "__empty__";
 const element = (tag, className, text) => {
@@ -12,11 +13,9 @@ const element = (tag, className, text) => {
   return el;
 };
 const button = (label, text, action) => {
-  const el = element("button", "tile-button", text);
-  el.type = "button";
+  const el = uiButton(text, {name: label, onClick: action, variant: "compact"});
+  el.classList.add("tile-button");
   el.title = label;
-  el.setAttribute("aria-label", label);
-  el.addEventListener("click", action);
   return el;
 };
 const read = (key) => { try { return localStorage.getItem(key); } catch { return null; } };
@@ -67,6 +66,7 @@ export function mountTiles({ host, sections, key, defaultLayout }) {
   const add = element("select", "tile-picker");
   add.setAttribute("aria-label", "Add section");
   const reset = button("Reset section layout", "Reset layout", () => { zoomed = null; commit(defaultLayout()); });
+  toolbar.append(modeToggle());
   toolbar.append(add, reset, element("span", "tiles-help", "Split · choose a section · drag gaps to resize"));
   const surface = element("div", "section-tiles");
   host.classList.add("tiled-workspace");
@@ -86,9 +86,9 @@ export function mountTiles({ host, sections, key, defaultLayout }) {
   const tileKey = (l) => l.p === EMPTY ? `empty:${l.id}` : l.p;
   function create(l) {
     const p = byId.get(l.p);
-    const el = element("section", "section-tile");
+    const el = adopt(element("section", "section-tile"), "panel");
     el.dataset.section = l.p;
-    const head = element("div", "section-tile-head");
+    const head = adopt(element("div", "section-tile-head"), "panel-head");
     const picker = element("select", "tile-picker");
     picker.setAttribute("aria-label", "Section in this tile");
     const body = element("div", "section-tile-body");

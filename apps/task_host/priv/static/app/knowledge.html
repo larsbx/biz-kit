@@ -4,6 +4,9 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="referrer" content="no-referrer" />
+    <link rel="stylesheet" href="/app/presentation.css" />
+    <link rel="stylesheet" href="/app/components.css" />
+    <script src="/app/presentation.js"></script>
     <title>Reference library · Biz-kit</title>
     <link rel="stylesheet" href="/app/operations.css" />
     <link rel="stylesheet" href="/app/knowledge.css" />
@@ -29,6 +32,7 @@
         <header class="topbar">
           <div><span class="eyebrow">BIZOPS</span><strong>Reference library</strong></div>
           <div class="topbar-actions">
+            <button type="button" data-biz-mode-toggle aria-pressed="false" aria-label="Bridge / Command presentation (pressed for Command)"><span>Bridge</span><span>Command</span></button>
             <button id="refresh" type="button" class="quiet">Refresh</button>
             <a id="sign-in" class="button primary" href="/auth/workos/login" hidden>Sign in</a>
             <button id="sign-out" type="button" class="quiet" hidden>Sign out</button>

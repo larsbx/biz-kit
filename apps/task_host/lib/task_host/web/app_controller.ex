@@ -13,6 +13,10 @@ defmodule TaskHost.Web.AppController do
   @files %{
     "index.html" => "text/html",
     "app.js" => "text/javascript",
+    "presentation.js" => "text/javascript",
+    "presentation.css" => "text/css",
+    "components.js" => "text/javascript",
+    "components.css" => "text/css",
     "cbor.js" => "text/javascript",
     "device.js" => "text/javascript",
     "view.js" => "text/javascript",

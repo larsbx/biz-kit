@@ -4,6 +4,9 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="referrer" content="same-origin" />
+    <link rel="stylesheet" href="/app/presentation.css" />
+    <link rel="stylesheet" href="/app/components.css" />
+    <script src="/app/presentation.js"></script>
     <title>Operations · Biz-kit</title>
     <link rel="stylesheet" href="/app/operations.css" />
     <link rel="stylesheet" href="/app/project-knowledge.css" />
@@ -68,26 +71,26 @@
             </div>
           </section>
           <section class="metrics" aria-label="Work summary">
-            <div class="metric">
+            <div class="metric bk-readout">
               <span>On your radar today</span
-              ><strong id="metric-today">—</strong
-              ><span class="metric-note">Due, scheduled, or in progress</span>
+              ><strong class="bk-value" id="metric-today">—</strong
+              ><span class="metric-note bk-caption">Due, scheduled, or in progress</span>
             </div>
-            <div class="metric">
-              <span>Past due</span><strong id="metric-overdue">—</strong
-              ><span class="metric-note">Unfinished work with a deadline</span>
+            <div class="metric bk-readout">
+              <span>Past due</span><strong class="bk-value" id="metric-overdue">—</strong
+              ><span class="metric-note bk-caption">Unfinished work with a deadline</span>
             </div>
-            <div class="metric">
-              <span>Awaiting review</span><strong id="metric-review">—</strong
-              ><span class="metric-note">Evidence submitted for review</span>
+            <div class="metric bk-readout">
+              <span>Awaiting review</span><strong class="bk-value" id="metric-review">—</strong
+              ><span class="metric-note bk-caption">Evidence submitted for review</span>
             </div>
           </section>
-          <section class="work-panel" aria-label="Work">
+          <section class="work-panel bk-panel" aria-label="Work">
             <div class="toolbar">
               <label class="search-label"
                 ><span class="sr-only">Search work</span
                 ><input
-                  id="search"
+                  class="bk-control" id="search"
                   type="search"
                   placeholder="Search work…"
                   autocomplete="off"
@@ -95,12 +98,12 @@
               /></label>
               <label class="category-label"
                 ><span class="sr-only">Category</span
-                ><select id="category-filter">
+                ><select class="bk-control" id="category-filter">
                   <option value="">All categories</option>
                 </select></label
               >
             </div>
-            <nav id="view-tabs" class="tabs" aria-label="Work views">
+            <nav id="view-tabs" class="tabs bk-choice" aria-label="Work views">
               <button type="button" data-tab="today" aria-current="page">
                 Today
               </button>

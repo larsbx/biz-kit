@@ -1,68 +1,27 @@
 /* biz-kit desktop. The shell is the Crew Deck's (factorio-mods/deck/ui/style.css);
    the panel section at the end is biz-kit's own. Themes: <html data-theme> comes from
    Settings (prefs.js). */
-:root, [data-theme="dark"] {
-  --bg: #16130f;
-  --panel: #1f1b16;
-  --panel-2: #27221c;
-  --line: #3a3229;
-  --line-soft: #2e2821;
-  --text: #ece4d8;
-  --muted: #a3978a;
-  --faint: #6f655a;
-  --accent: #e8a030;
-  --accent-ink: #1b1306;
-  --ok: #7fbf6a;
-  --warn: #e0b04a;
-  --bad: #e06a5a;
-  --info: #6aa6d8;
-  --titlebar: #120f0c;
-  --plan-bg: #241f17;
-  --mark-2: #3a3026;
-  color-scheme: dark;
-}
-[data-theme="light"] {
-  --bg: #f4efe7;
-  --panel: #fffcf7;
-  --panel-2: #eee6da;
-  --line: #d3c6b5;
-  --line-soft: #e4dacd;
-  --text: #241d15;
-  --muted: #5c5144;
-  --faint: #7d7061;
-  --accent: #b8700c;
-  --accent-ink: #ffffff;
-  --ok: #3b7a2a;
-  --warn: #8f6106;
-  --bad: #b03a2b;
-  --info: #2d6a9f;
-  --titlebar: #e8dfd2;
-  --plan-bg: #fbf1e0;
-  --mark-2: #d8c9b4;
-  color-scheme: light;
-}
-[data-theme="contrast"] {
-  --bg: #000000;
-  --panel: #0a0a0a;
-  --panel-2: #1a1a1a;
-  --line: #a0a0a0;
-  --line-soft: #5c5c5c;
-  --text: #ffffff;
-  --muted: #e2e2e2;
-  --faint: #c0c0c0;
-  --accent: #ffb340;
-  --accent-ink: #000000;
-  --ok: #7dff8a;
-  --warn: #ffd84a;
-  --bad: #ff7b6b;
-  --info: #6cc4ff;
-  --titlebar: #000000;
-  --plan-bg: #1a1408;
-  --mark-2: #555555;
-  color-scheme: dark;
+:root {
+  --bg: var(--bk-bg);
+  --panel: var(--bk-panel);
+  --panel-2: var(--bk-raised);
+  --line: var(--bk-line);
+  --line-soft: var(--bk-line);
+  --text: var(--bk-ink);
+  --muted: var(--bk-muted);
+  --faint: var(--bk-muted);
+  --accent: var(--bk-accent);
+  --accent-ink: var(--bk-accent-ink);
+  --ok: var(--bk-ok);
+  --warn: var(--bk-warn);
+  --bad: var(--bk-bad);
+  --info: var(--bk-info);
+  --titlebar: var(--bk-panel);
+  --plan-bg: var(--bk-raised);
+  --mark-2: var(--bk-line);
 }
 :root {
-  --radius: 6px;
+  --radius: var(--bk-radius);
   --mono: ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace;
   --sans: "Inter", "Cantarell", "Ubuntu", system-ui, sans-serif;
 }
@@ -237,10 +196,10 @@ kbd {
 .theme .sub { color: var(--faint); font-size: .8rem; }
 .swatch { display: flex; height: 1.1rem; border-radius: 4px; overflow: hidden; border: 1px solid var(--line); margin-bottom: 3px; }
 .swatch i { flex: 1; }
-.swatch.dark i:nth-child(1) { background: #16130f; } .swatch.dark i:nth-child(2) { background: #27221c; } .swatch.dark i:nth-child(3) { background: #e8a030; }
-.swatch.light i:nth-child(1) { background: #f4efe7; } .swatch.light i:nth-child(2) { background: #eee6da; } .swatch.light i:nth-child(3) { background: #b8700c; }
-.swatch.contrast i:nth-child(1) { background: #000; } .swatch.contrast i:nth-child(2) { background: #fff; } .swatch.contrast i:nth-child(3) { background: #ffb340; }
-.swatch.system i:nth-child(1) { background: #16130f; } .swatch.system i:nth-child(2) { background: #f4efe7; } .swatch.system i:nth-child(3) { background: linear-gradient(90deg, #e8a030, #b8700c); }
+.swatch.dark i:nth-child(1) { background: #15232c; } .swatch.dark i:nth-child(2) { background: #29414e; } .swatch.dark i:nth-child(3) { background: #7bd3f7; }
+.swatch.light i:nth-child(1) { background: #e7edf0; } .swatch.light i:nth-child(2) { background: #f0f4f6; } .swatch.light i:nth-child(3) { background: #00618b; }
+.swatch.contrast i:nth-child(1) { background: #000; } .swatch.contrast i:nth-child(2) { background: #fff; } .swatch.contrast i:nth-child(3) { background: #80e6ff; }
+.swatch.system i:nth-child(1) { background: #15232c; } .swatch.system i:nth-child(2) { background: #e7edf0; } .swatch.system i:nth-child(3) { background: linear-gradient(90deg, #7bd3f7, #00618b); }
 .slider-row { align-items: center; }
 .font-value { flex: 1; text-align: center; font-variant-numeric: tabular-nums; font-weight: 600; }
 .btn:disabled { opacity: .4; cursor: not-allowed; }
@@ -383,3 +342,17 @@ code { font-family: var(--mono); font-size: .92em; }
 .hosts-body { flex: 1; min-height: 0; overflow: auto; padding: 10px; }
 .hosts-body[hidden] { display: none; }
 .hosts-tools:not([hidden]) { display: flex; align-items: center; gap: 6px; min-width: 0; }
+
+/* Shared controls retain their dimensions and interaction contracts. */
+:root[data-ui-mode="command"] :is(.titlebar, .tile-head) {
+  border-bottom: 2px solid var(--accent);
+}
+:root[data-ui-mode="command"] :is(.tile-title, .sidebar h2, .brand, .sync, .chip) {
+  font-family: var(--bk-heading);
+  letter-spacing: .03em;
+}
+:root[data-ui-mode="command"] :is(.btn, .icon-btn, .chip, .side-item, .tile-tools input, .tile-title select) {
+  border-radius: var(--radius);
+}
+:root[data-ui-mode="command"] .tile-title { color: var(--accent); }
+:root :is(button, select, input, a):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

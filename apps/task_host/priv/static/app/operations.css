@@ -1,15 +1,14 @@
 :root {
-  color-scheme: light;
-  --bg: #f4f5f3;
-  --paper: #fff;
-  --ink: #172b29;
-  --muted: #62716d;
-  --line: #dde4df;
-  --accent: #1b6551;
-  --soft: #e9f1ec;
-  --warn: #9b431f;
-  --warn-soft: #fbefe7;
-  --radius: 12px;
+  --bg: var(--bk-bg);
+  --paper: var(--bk-panel);
+  --ink: var(--bk-ink);
+  --muted: var(--bk-muted);
+  --line: var(--bk-line);
+  --accent: var(--bk-accent);
+  --soft: var(--bk-raised);
+  --warn: var(--bk-warn);
+  --warn-soft: var(--bk-warn-soft);
+  --radius: var(--bk-radius);
 }
 * {
   box-sizing: border-box;
@@ -56,7 +55,7 @@ button:focus-visible,
 a:focus-visible,
 input:focus-visible,
 select:focus-visible {
-  outline: 3px solid #56a88a;
+  outline: 3px solid var(--accent);
   outline-offset: 3px;
 }
 .sr-only {
@@ -88,7 +87,7 @@ select:focus-visible {
 }
 .sidebar {
   padding: 30px 18px 22px;
-  background: #f9faf8;
+  background: var(--soft);
   border-right: 1px solid var(--line);
   display: flex;
   flex-direction: column;
@@ -110,8 +109,8 @@ select:focus-visible {
   display: grid;
   place-items: center;
   background: var(--accent);
-  color: white;
-  border-radius: 11px;
+  color: var(--bk-accent-ink);
+  border-radius: var(--radius);
   width: 39px;
   height: 43px;
   font-size: 30px;
@@ -146,7 +145,7 @@ select:focus-visible {
   align-items: center;
   text-align: left;
   padding: 12px;
-  border-radius: 9px;
+  border-radius: var(--radius);
   width: 100%;
   min-height: 48px;
   overflow-wrap: anywhere;
@@ -164,7 +163,7 @@ select:focus-visible {
   width: 9px;
   height: 9px;
   flex: 0 0 9px;
-  background: #7fa293;
+  background: var(--muted);
   border-radius: 50%;
 }
 .workspace-button.active .workspace-dot {
@@ -233,7 +232,7 @@ select:focus-visible {
 .button {
   border: 1px solid transparent;
   background: transparent;
-  border-radius: 7px;
+  border-radius: var(--radius);
   padding: 9px 12px;
   min-height: 42px;
   font-size: 13px;
@@ -251,7 +250,7 @@ select:focus-visible {
 }
 .primary {
   background: var(--accent) !important;
-  color: white !important;
+  color: var(--bk-accent-ink) !important;
   border-color: var(--accent) !important;
 }
 .subtle {
@@ -358,8 +357,8 @@ h3 {
 .toolbar select {
   width: 100%;
   border: 1px solid var(--line);
-  background: #fafbf9;
-  border-radius: 7px;
+  background: var(--paper);
+  border-radius: var(--radius);
   color: var(--ink);
   padding: 10px 12px;
   min-height: 44px;
@@ -392,7 +391,7 @@ h3 {
 }
 .tabs button:hover {
   color: var(--accent);
-  background: #f8faf7;
+  background: var(--soft);
 }
 .list-heading {
   display: flex;
@@ -406,7 +405,7 @@ h3 {
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 10px 18px;
   padding: 20px 24px;
-  border-top: 1px solid #eef1ec;
+  border-top: 1px solid var(--line);
   align-items: center;
 }
 .task-card:first-child {
@@ -444,21 +443,21 @@ h3 {
   min-height: 22px;
   padding: 2px 7px;
   border: 1px solid var(--line);
-  border-radius: 5px;
+  border-radius: var(--radius);
   font-size: 10px;
   font-weight: 600;
   color: var(--muted);
-  background: #fafbf9;
+  background: var(--paper);
 }
 .badge.warning {
   color: var(--warn);
   background: var(--warn-soft);
-  border-color: #f0d8c5;
+  border-color: var(--warn);
 }
 .badge.progress {
   color: var(--accent);
   background: var(--soft);
-  border-color: #d7e5db;
+  border-color: var(--line);
 }
 .timing {
   font-size: 12px;
@@ -500,7 +499,7 @@ h3 {
   padding: 18px 20px;
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  background: #fafbf9;
+  background: var(--paper);
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -531,7 +530,7 @@ h3 {
 }
 dialog {
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: var(--radius);
   background: var(--paper);
   color: var(--ink);
   padding: 24px;
@@ -785,10 +784,10 @@ dialog p {
   font: inherit; color: var(--accent); background: none; border: 0; padding: 6px 0;
   cursor: pointer; text-align: left; min-height: 32px;
 }
-.drill-toggle { width: 32px; height: 32px; padding: 0; text-align: center; border-radius: 8px; }
+.drill-toggle { width: 32px; height: 32px; padding: 0; text-align: center; border-radius: var(--radius); }
 .drill-toggle:hover { background: var(--soft); text-decoration: none; }
 .drill-toggle:hover, .drill-row:hover { text-decoration: underline; }
-.drill-toggle:focus-visible, .drill-row:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.drill-toggle:focus-visible, .drill-row:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--radius); }
 .drill-toggle::after { content: "▾"; font-size: 1.1rem; }
 .drill-toggle[aria-expanded="true"]::after { content: "▴"; }
 .metric-drill { margin-top: 8px; }
@@ -796,7 +795,7 @@ dialog p {
 .metric-list > li { border-top: 1px solid var(--line); }
 .drill-row { color: var(--ink); width: 100%; }
 .drill {
-  grid-column: 1 / -1; margin-top: 10px; padding: 12px 14px; border-radius: 10px;
+  grid-column: 1 / -1; margin-top: 10px; padding: 12px 14px; border-radius: var(--radius);
   background: var(--soft); display: grid; gap: 10px; font-size: 0.92rem;
 }
 .drill dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 14px; margin: 0; }
@@ -810,7 +809,7 @@ dialog p {
 /* The chat, opened in the panel it was asked from (operations.js placeChat). */
 .inline-chat {
   display: flex; flex-direction: column; height: min(480px, 70vh); margin-top: 4px;
-  border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--paper);
+  border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: var(--paper);
 }
 .inline-chat-bar {
   display: flex; justify-content: space-between; align-items: center; padding: 2px 4px 2px 12px;
@@ -819,3 +818,60 @@ dialog p {
 .inline-chat #assistant-root { flex: 1; min-height: 0; }
 .chat-dock::after { content: "×"; }
 .assistant-away { color: var(--muted); padding: 12px; margin: 0; }
+
+/* Command uses rigid instrument frames and tabular telemetry typography.
+   Red/amber warnings remain reserved for actual warning or error states. */
+:root[data-ui-mode="command"] :is(.eyebrow, .sidebar-heading, .topbar strong, .metric strong, .list-heading h2, .brand-sub) {
+  font-family: var(--bk-heading);
+  letter-spacing: .04em;
+}
+:root[data-ui-mode="command"] .metric strong { color: var(--accent); }
+:root[data-ui-mode="command"] .topbar { border-bottom: 2px solid var(--accent); }
+@media (max-width: 740px) {
+  .topbar { flex-wrap: wrap; }
+  .topbar-actions { flex-shrink: 1; }
+}
+
+/* The lazily loaded OpenUI island inherits these scoped colors rather than
+   changing its provider, message state, or closed response library. */
+#assistant-root {
+  --openui-background: var(--bg);
+  --openui-foreground: var(--paper);
+  --openui-popover-background: var(--paper);
+  --openui-sunk-light: var(--soft);
+  --openui-sunk: var(--soft);
+  --openui-sunk-deep: var(--soft);
+  --openui-elevated-light: var(--soft);
+  --openui-elevated: var(--soft);
+  --openui-elevated-strong: var(--line);
+  --openui-highlight-subtle: var(--soft);
+  --openui-highlight: var(--soft);
+  --openui-highlight-strong: var(--line);
+  --openui-text-neutral-primary: var(--ink);
+  --openui-text-neutral-secondary: var(--muted);
+  --openui-text-neutral-tertiary: var(--muted);
+  --openui-text-neutral-link: var(--accent);
+  --openui-text-brand: var(--accent);
+  --openui-text-accent-primary: var(--bk-accent-ink);
+  --openui-text-success-primary: var(--bk-ok);
+  --openui-text-alert-primary: var(--bk-warn);
+  --openui-text-danger-primary: var(--bk-bad);
+  --openui-text-info-primary: var(--bk-info);
+  --openui-interactive-accent-default: var(--accent);
+  --openui-interactive-accent-hover: var(--accent);
+  --openui-interactive-accent-pressed: var(--accent);
+  --openui-chat-user-response-bg: var(--soft);
+  --openui-chat-user-response-text: var(--ink);
+  --openui-border-default: var(--line);
+  --openui-border-interactive: var(--line);
+  --openui-border-interactive-emphasis: var(--accent);
+  --openui-border-interactive-selected: var(--accent);
+}
+#assistant-root .bk-metric, #assistant-root .bk-table :is(th, td) { border-color: var(--line); }
+#assistant-root .bk-note { color: var(--muted); }
+#assistant-root .bk-open, #assistant-root .bk-prefill { border-color: var(--accent); border-radius: var(--radius); }
+#assistant-root .bk-open { background: var(--paper); color: var(--accent); }
+#assistant-root .bk-prefill { background: var(--accent); color: var(--bk-accent-ink); }
+#assistant-root .bk-row-detail td { background: var(--soft); }
+#assistant-root .bk-metric-toggle::after { color: var(--accent); }
+#assistant-root :is(.bk-open, .bk-prefill, .bk-metric-toggle, .bk-row-toggle):focus-visible { outline-color: var(--accent); }

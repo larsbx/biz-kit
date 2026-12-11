@@ -6,6 +6,7 @@ import { appInfo, inApp } from "./lib/api.js";
 import { $, esc, h, store } from "./lib/dom.js";
 import { icon } from "./lib/icons.js";
 import { divider } from "./lib/divider.js";
+import { adopt } from "./lib/components.js";
 import {
   PRESETS, closeLeaf, currentPreset, layoutFrames, leaves, parseLayout,
   reconcile, retainPanels, serialize, setPanel, splitLeaf,
@@ -86,8 +87,8 @@ function render() {
 function createTile(leaf) {
   const panel = panelById(leaf.p);
   const options = PANELS.map((p) => `<option value="${p.id}"${p.id === leaf.p ? " selected" : ""}>${esc(p.label)}</option>`).join("");
-  const el = h("section", { class: `tile ${panel.id}`, "data-panel": panel.id, "aria-label": panel.label });
-  const head = h("div", { class: "tile-head" });
+  const el = adopt(h("section", { class: `tile ${panel.id}`, "data-panel": panel.id, "aria-label": panel.label }), "panel");
+  const head = adopt(h("div", { class: "tile-head" }), "panel-head");
   head.innerHTML = `
     <span class="tile-title"><select class="picker" aria-label="Panel in this tile" title="Change what this tile shows">${options}</select></span>
     <span class="tile-meta"></span>
@@ -98,6 +99,7 @@ function createTile(leaf) {
       <button class="icon-btn" data-act="zoom" title="Zoom to fill" aria-label="Zoom" aria-pressed="false">${icon("zoom")}</button>
       <button class="icon-btn" data-act="close" title="Close tile" aria-label="Close tile">${icon("close")}</button>
     </span>`;
+  for (const control of head.querySelectorAll(".icon-btn")) adopt(control, "button", {variant: "compact"});
   const body = h("div", { class: "tile-body" });
   el.append(head, body);
   surface.append(el);

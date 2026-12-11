@@ -1,0 +1,119 @@
+/* Biz-kit presentation tokens. Original industrial and telemetry treatments:
+   no third-party artwork, typefaces, dependencies or remote resources.
+   Operational status colors are separate from the presentation accent. */
+:root {
+  --bk-bg: #e7edf0;
+  --bk-panel: #ffffff;
+  --bk-raised: #f0f4f6;
+  --bk-line: #71828d;
+  --bk-ink: #192d39;
+  --bk-muted: #475b68;
+  --bk-accent: #00618b;
+  --bk-accent-ink: #ffffff;
+  --bk-ok: #206a45;
+  --bk-warn: #97400c;
+  --bk-bad: #a52a29;
+  --bk-info: #00618b;
+  --bk-warn-soft: #fff0e2;
+  --bk-radius: 5px;
+  --bk-heading: system-ui, sans-serif;
+  --bk-mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --bk-bg: #15232c;
+  --bk-panel: #1d303c;
+  --bk-raised: #29414e;
+  --bk-line: #92a7b3;
+  --bk-ink: #f1f6f8;
+  --bk-muted: #b5cbd5;
+  --bk-accent: #7bd3f7;
+  --bk-accent-ink: #10232e;
+  --bk-ok: #8ce5af;
+  --bk-warn: #ffbd78;
+  --bk-bad: #ffaba4;
+  --bk-info: #7bd3f7;
+  --bk-warn-soft: #482e23;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+:root:not([data-theme]):not([data-ui-mode="command"]) {
+  --bk-bg: #15232c;
+  --bk-panel: #1d303c;
+  --bk-raised: #29414e;
+  --bk-line: #92a7b3;
+  --bk-ink: #f1f6f8;
+  --bk-muted: #b5cbd5;
+  --bk-accent: #7bd3f7;
+  --bk-accent-ink: #10232e;
+  --bk-ok: #8ce5af;
+  --bk-warn: #ffbd78;
+  --bk-bad: #ffaba4;
+  --bk-info: #7bd3f7;
+  --bk-warn-soft: #482e23;
+  color-scheme: dark;
+}
+}
+:root[data-ui-mode="command"] {
+  --bk-bg: #100f15;
+  --bk-panel: #191923;
+  --bk-raised: #252433;
+  --bk-line: #a28d79;
+  --bk-ink: #f6f0e7;
+  --bk-muted: #c8c0b4;
+  --bk-accent: #ffbd68;
+  --bk-accent-ink: #22160c;
+  --bk-ok: #7fe8bc;
+  --bk-warn: #ffcf84;
+  --bk-bad: #ffa0a3;
+  --bk-info: #a6ceff;
+  --bk-warn-soft: #46282d;
+  --bk-radius: 0px;
+  --bk-heading: var(--bk-mono);
+  color-scheme: dark;
+}
+/* High contrast remains an accessibility option in either desktop mode. */
+:root[data-theme="contrast"] {
+  --bk-bg: #000000;
+  --bk-panel: #080808;
+  --bk-raised: #202020;
+  --bk-line: #ffffff;
+  --bk-ink: #ffffff;
+  --bk-muted: #eeeeee;
+  --bk-accent: #80e6ff;
+  --bk-accent-ink: #000000;
+  --bk-ok: #9cff9c;
+  --bk-warn: #ffe369;
+  --bk-bad: #ff9f9f;
+  --bk-info: #80e6ff;
+  --bk-warn-soft: #382700;
+  color-scheme: dark;
+}
+:root[data-theme="contrast"][data-ui-mode="command"] {
+  --bk-accent: #ffca80;
+}
+/* A labelled two-state native button, independent of panel/layout controls. */
+button[data-biz-mode-toggle] {
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+  padding: 2px;
+  min-height: 36px;
+  flex: 0 0 auto;
+  border: 1px solid var(--bk-line);
+  border-radius: var(--bk-radius);
+  background: var(--bk-panel);
+  color: var(--bk-muted);
+  font: 600 .82rem/1.2 system-ui, sans-serif;
+  cursor: pointer;
+}
+button[data-biz-mode-toggle] span { padding: 6px 8px; border-radius: var(--bk-radius); }
+button[data-biz-mode-toggle][aria-pressed="false"] span:first-child,
+button[data-biz-mode-toggle][aria-pressed="true"] span:last-child {
+  background: var(--bk-accent);
+  color: var(--bk-accent-ink);
+}
+button[data-biz-mode-toggle]:focus-visible {
+  outline: 3px solid var(--bk-accent);
+  outline-offset: 2px;
+}

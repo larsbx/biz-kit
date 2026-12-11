@@ -1,0 +1,97 @@
+import { button, modeToggle, panel, readout, status, progress, field, choices, setChoice, table, alert, timeline, checklist, setProgress, setReadout, meter, barSeries, dialog } from './lib/components.js';
+const $ = (id) => document.getElementById(id);
+const elem = (tag, text = '', cls = '') => {const e=document.createElement(tag); e.textContent=text; if(cls)e.className=cls; return e;};
+const rows=[
+ {id:'O-042', title:'Prepare supplier order', group:'Procurement', state:'In progress', due:'Today, 16:00', progress:68, detail:'Reconcile requested quantities with the supplier quote. A purchase requires separate authorized approval.'},
+ {id:'O-041', title:'Verify dispatch handoff', group:'Dispatch', state:'Awaiting review', due:'Today, 14:30', progress:100, detail:'Review the shipment evidence and signed handoff receipt. This preview cannot approve it.'},
+ {id:'O-037', title:'Reconcile stock count', group:'Inventory', state:'Past due', due:'Yesterday', progress:44, detail:'Compare physical stock with the recorded inventory. Resolve discrepancies before requesting a new stock event.'},
+ {id:'O-038', title:'Review shift checklist', group:'Operations', state:'In progress', due:'Today, 18:00', progress:75, detail:'Confirm assigned checks are evidenced before submitting the checklist for review.'},
+ {id:'O-035', title:'Publish training procedure', group:'Knowledge', state:'Completed', due:'Closed', progress:100, detail:'Read a published reference snapshot. Reading does not confer workflow authority.'},
+ {id:'O-039', title:'Review member benefits', group:'Storefront', state:'Upcoming', due:'Tomorrow', progress:12, detail:'Review eligibility rules before the next catalogue update. No checkout or payment is connected.'},
+];
+const tone=(s)=>({Completed:'ok','In progress':'info','Past due':'warn','Awaiting review':'neutral',Upcoming:'neutral'}[s]||'neutral');
+const state={view:'All work',workspace:'All workspaces',selected:rows[0].id,query:'',screen:'operations',checked:new Set(['read'])};
+const items=(names)=>names.map(id=>({id,label:id}));
+function showScreen(id){
+ state.screen=id; const catalogue=id==='catalogue';
+ $('operations').hidden=catalogue; $('catalogue').hidden=!catalogue;
+ for(const el of $('sidebar').querySelectorAll('.side-section:not(#catalogue-nav)'))el.hidden=catalogue;
+ $('catalogue-nav').hidden=!catalogue;
+ $('aside-head').querySelector('h2').textContent=catalogue?'Design system':'Cooperative operations';
+ setChoice(top,id);
+}
+const top=choices('Preview views',[{id:'operations',label:'Operations'},{id:'catalogue',label:'Components'}],{selected:state.screen,onSelect:showScreen});$('topnav').append(top);
+const lighting=button('Bridge: night',{variant:'quiet',onClick:()=>{const next=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=next;lighting.textContent=next==='dark'?'Bridge: day':'Bridge: night';}});
+$('presentation').append(modeToggle(),lighting);
+const lightingState=()=>{lighting.disabled=document.documentElement.dataset.uiMode==='command';lighting.title=lighting.disabled?'Command uses fixed dark lighting':'Change Bridge lighting'};
+lightingState();new MutationObserver(lightingState).observe(document.documentElement,{attributes:true,attributeFilter:['data-ui-mode']});
+$('sidebar-note').append(alert('Isolated preview','Fictional records. No network services, signing or live approvals.',{tone:'info'}));
+$('preview-status').append(status('Preview / read only','info'));$('catalogue-status').append(status('First-party primitives','ok'));
+const views=choices('Work views',items(['All work','Today','Awaiting review','Past due','Completed']),{selected:'All work',onSelect:v=>{state.view=v;setChoice(views,v);renderQueue();}});$('views').append(views);
+const workspaces=choices('Workspaces',items(['All workspaces',...new Set(rows.map(r=>r.group))]),{selected:state.workspace,onSelect:v=>{state.workspace=v;setChoice(workspaces,v);renderQueue();}});$('workspaces').append(workspaces);
+const metricItems=[
+ ['On your radar',rows.filter(r=>r.due.startsWith('Today')).length,'Due or scheduled','neutral'],
+ ['Past due',rows.filter(r=>r.state==='Past due').length,'Attention required','warn'],
+ ['Awaiting review',rows.filter(r=>r.state==='Awaiting review').length,'Evidence ready','info'],
+ ['Completed',rows.filter(r=>r.state==='Completed').length,'Closed work','ok']
+];
+$('metrics').append(...metricItems.map(([label,value,caption,tone])=>readout(label,value,{caption,tone})));
+const filter=field('Search tasks',{type:'search',placeholder:'Search title, ID or workspace',onInput:v=>{state.query=v;renderQueue();}});
+const count=elem('span','','bk-caption');const filterRow=elem('div','','queue-filter');filterRow.append(filter,count);const taskTable=elem('div');taskTable.id='task-table';
+$('queue').append(panel('Work queue',[filterRow,taskTable]));
+const detail=panel('Selected task',[]);$('detail').append(detail);
+function select(id){
+ state.selected=id;renderDetail();
+ for(const b of taskTable.querySelectorAll('[data-task-id]')){
+   const active=b.dataset.taskId===id;b.dataset.bkVariant=active?'primary':'default';b.setAttribute('aria-pressed',String(active));
+ }
+}
+function renderQueue(){
+ const needle=state.query.trim().toLowerCase();
+ const visible=rows.filter(r=>(state.workspace==='All workspaces'||r.group===state.workspace)&&(state.view==='All work'||(state.view==='Today'?r.due.startsWith('Today'):r.state===state.view))&&[r.title,r.group,r.id,r.state].join(' ').toLowerCase().includes(needle));
+ count.textContent=visible.length+' '+(visible.length===1?'record':'records');
+ const contents=visible.map(r=>{const name=elem('div');name.append(elem('span',r.title,'task-link'),elem('span',r.id+' / '+r.group,'task-id'));
+  const action=button('Inspect',{name:'Inspect '+r.title,onClick:()=>select(r.id),variant:state.selected===r.id?'primary':'default'});action.dataset.taskId=r.id;action.setAttribute('aria-pressed',String(state.selected===r.id));
+  return [name,status(r.state,tone(r.state)),r.due,action];});
+ taskTable.replaceChildren(visible.length?table('Authorized-work fixture',['Task','State','Due','Action'],contents):alert('No matching work','Change the search or workspace filter.',{tone:'neutral'}));
+}
+function renderDetail(){
+ const r=rows.find(x=>x.id===state.selected);const body=elem('div','','detail-info');const meta=elem('span',r.id+' / '+r.group,'micro');const facts=elem('dl');
+ for(const [k,v]of [['Due',r.due],['Authority','Preview only'],['Evidence','Illustrative fixture']])facts.append(elem('dt',k),elem('dd',v));
+ body.append(meta,elem('h2',r.title),status(r.state,tone(r.state)),elem('p',r.detail),progress('Checklist progress',r.progress,{tone:tone(r.state)==='neutral'?'info':tone(r.state)}),facts);
+ detail.querySelector('.bk-panel-body').replaceChildren(body);
+}
+$('events').append(panel('Evidence timeline',[timeline([
+ {time:'14:30',title:'Handoff receipt recorded',state:'Awaiting review',tone:'info',detail:'Synthetic dispatch receipt'},
+ {time:'12:15',title:'Stock variance flagged',state:'Past due',tone:'warn',detail:'Synthetic inventory reconciliation'},
+ {time:'09:00',title:'Procedure published',state:'Completed',tone:'ok',detail:'Synthetic reference snapshot'}
+])]));
+const ck=progress('Local demonstration checklist',1,{max:3,tone:'info'});
+const ckList=checklist([{id:'read',label:'Read task evidence',checked:true},{id:'match',label:'Compare against requirements'},{id:'draft',label:'Prepare a review draft'}],{onChange:(id,checked)=>{checked?state.checked.add(id):state.checked.delete(id);setProgress(ck,state.checked.size,3,'info');}});
+$('checks').append(panel('Checklist',[ck,ckList,alert('No authority implied','The checkboxes are demonstration state only.',{tone:'neutral'})]));
+renderQueue();renderDetail();
+
+// The catalogue renders the same constructors, not screenshots or CSS lookalikes.
+const catalogue=$('catalogue-grid');
+function demo(title,body,wide=false){
+ const p=panel(title,body);if(wide)p.classList.add('wide');p.id='demo-'+title.toLowerCase().replace(/[^a-z]+/g,'-');
+ const link=elem('a',title);link.href='#'+p.id;$('catalogue-links').append(link);catalogue.append(p);return p;
+}
+const demoCount=readout('Processed',24,{unit:'items',caption:'Live local example',tone:'info'});
+const demoReadouts=elem('div','','demo-readouts');demoReadouts.append(demoCount,readout('Pending reviews',3,{caption:'Not automatically approved',tone:'warn'}));
+let v=24;
+demo('Readouts',[demoReadouts,button('Increment locally',{variant:'primary',onClick:()=>setReadout(demoCount,++v)})]);
+const statuses=elem('div','','bk-toolbar');for(const [a,b]of [['Ready','neutral'],['In progress','info'],['Verified','ok'],['Needs attention','warn'],['Blocked','bad']])statuses.append(status(a,b));
+demo('Status labels',[statuses,alert('Review required','Status is a display of existing evidence, never a permission grant.',{tone:'warn'})]);
+const btns=elem('div','','bk-toolbar');const message=elem('p','No action triggered.','bk-caption');btns.append(button('Primary',{variant:'primary',onClick:()=>message.textContent='Primary demo action selected.'}),button('Secondary',{onClick:()=>message.textContent='Secondary demo action selected.'}),button('Quiet',{variant:'quiet',onClick:()=>message.textContent='Quiet demo action selected.'}),button('Disabled',{disabled:true}));demo('Buttons',[btns,message]);
+const previewProgress=progress('Checks completed',4,{max:8,tone:'ok'});let n=4;demo('Progress',[previewProgress,progress('Waiting for measurement',null),button('Advance one check',{onClick:()=>{n=(n+1)%9;setProgress(previewProgress,n,8,'ok')}})]);
+const echo=elem('p','Type a value.','bk-caption');demo('Fields and groups',[field('Search example',{type:'search',help:'The label and hint are native accessible associations.',placeholder:'Type here',onInput:s=>echo.textContent='Entered: '+s}),echo]);
+const group=choices('Example selection',items(['Today','Upcoming','Closed']),{selected:'Today',onSelect:s=>setChoice(group,s)});demo('Selection group',[group,alert('Explicit selection','Keyboard-accessible buttons; the caller controls the selected value.')]);
+demo('Data table',[table('Three fictional entries',['ID','Record','State'],[['A1','Inventory',status('Ready','ok')],['A2','Evidence',status('Review','info')],['A3','Procurement',status('Blocked','bad')]])],true);
+demo('Timeline',[timeline([{time:'08:30',title:'Task created',state:'Recorded',tone:'neutral',detail:'Evidence remains distinct from approval.'},{time:'10:15',title:'Evidence submitted',state:'Review',tone:'info',detail:'Human adjudication is separate.'}])]);
+demo('Checklist',[checklist([{id:'a',label:'Read information',checked:true},{id:'b',label:'Inspect evidence'},{id:'c',label:'Restricted item',disabled:true}])]);
+
+demo('Bounded measurements',[meter('Capacity used',38,{max:50,unit:'units',tone:'info'}),meter('Stock on hand',17,{max:20,unit:'items',tone:'ok'})]);
+demo('Comparison bars',[barSeries('Open work by workspace',[{label:'Procurement',value:3},{label:'Dispatch',value:2},{label:'Inventory',value:5,tone:'warn'}],{max:6})]);
+const modal=dialog('Inspect evidence',[alert('Illustrative record','This native dialog is read only; it cannot approve or sign.',{tone:'info'})]);
+document.body.append(modal);demo('Dialog',[button('Open dialog',{variant:'primary',onClick:()=>modal.showModal()}),elem('p','Native modal focus and Escape behavior.','bk-caption')]);
