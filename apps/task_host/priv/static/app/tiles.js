@@ -3,7 +3,7 @@
 // recreate its forms, feed listeners, selections or signing state.
 import { leaf, split, leaves, parseLayout, serialize, layoutFrames, closeLeaf, splitLeaf } from "./layout.js";
 import { divider } from "./divider.js";
-import { button as uiButton, modeToggle, adopt } from "./components.js";
+import { button as uiButton, themeToggle, adopt } from "./components.js";
 
 const EMPTY = "__empty__";
 const element = (tag, className, text) => {
@@ -66,7 +66,7 @@ export function mountTiles({ host, sections, key, defaultLayout }) {
   const add = element("select", "tile-picker");
   add.setAttribute("aria-label", "Add section");
   const reset = button("Reset section layout", "Reset layout", () => { zoomed = null; commit(defaultLayout()); });
-  toolbar.append(modeToggle());
+  toolbar.append(themeToggle());
   toolbar.append(add, reset, element("span", "tiles-help", "Split · choose a section · drag gaps to resize"));
   const surface = element("div", "section-tiles");
   host.classList.add("tiled-workspace");

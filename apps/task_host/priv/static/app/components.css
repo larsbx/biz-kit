@@ -64,12 +64,12 @@
 .bk-checklist { display: grid; gap: .28rem; }
 .bk-checklist label { display: flex; align-items: center; gap: .65rem; padding: .5rem 0; min-height: 2rem; }
 .bk-checklist input { accent-color: var(--bk-accent); width: 1rem; height: 1rem; flex: none; }
-:root[data-ui-mode="command"] .bk-panel-head { border-inline-start: 4px solid var(--bk-accent); }
-:root[data-ui-mode="command"] .bk-readout { position: relative; border-block-start: 3px solid var(--bk-tone, var(--bk-accent)); }
-:root[data-ui-mode="command"] .bk-status::before { border-radius: 0; transform: rotate(45deg); }
-:root[data-ui-mode="command"] :is(.bk-label, .bk-table th, .bk-panel-head h2, .bk-panel-head h3) { font-family: var(--bk-mono); letter-spacing: .035em; }
-:root[data-ui-mode="command"] .bk-value { font-size: 2.4rem; font-weight: 700; }
-:root[data-ui-mode="command"] .bk-progress progress { height: 1rem; }
+:root[data-ui-theme="evangelion"] .bk-panel-head { border-inline-start: 4px solid var(--bk-accent); }
+:root[data-ui-theme="evangelion"] .bk-readout { position: relative; border-block-start: 3px solid var(--bk-tone, var(--bk-accent)); }
+:root[data-ui-theme="evangelion"] .bk-status::before { border-radius: 0; transform: rotate(45deg); }
+:root[data-ui-theme="evangelion"] :is(.bk-label, .bk-table th, .bk-panel-head h2, .bk-panel-head h3) { font-family: var(--bk-mono); letter-spacing: .035em; }
+:root[data-ui-theme="evangelion"] .bk-value { font-size: 2.4rem; font-weight: 700; }
+:root[data-ui-theme="evangelion"] .bk-progress progress { height: 1rem; }
 @media (prefers-reduced-motion: reduce) { .bk-progress progress { animation: none; } }
 
 .bk-meter { display: grid; gap: .35rem; min-width: 0; }

@@ -82,7 +82,7 @@ const server = http.createServer((req, res) => {
     assert.equal(await page.locator('#task-list .task-card').count(),0);
     await page.locator('#search').fill('Draft');
     await page.locator('#task-list h3').filter({ hasText: 'Draft for review' }).waitFor();
-    const mode = page.locator('[data-biz-mode-toggle]');
+    const mode = page.locator('[data-biz-theme-toggle]');
     assert.equal(await mode.getAttribute('aria-pressed'), 'false');
     const bridgeBg = await page.locator('body').evaluate(el => getComputedStyle(el).backgroundColor);
     const savedLayout = await page.evaluate(() => localStorage.getItem('biz-kit.operations.tiles.v1'));
@@ -103,7 +103,7 @@ const server = http.createServer((req, res) => {
     await mode.focus();
     await mode.press('Space');
     assert.equal(await mode.getAttribute('aria-pressed'), 'true');
-    assert.equal(await page.locator('html').getAttribute('data-ui-mode'), 'command');
+    assert.equal(await page.locator('html').getAttribute('data-ui-theme'), 'evangelion');
     assert.notEqual(await page.locator('body').evaluate(el => getComputedStyle(el).backgroundColor), bridgeBg);
     assert.equal(await page.locator('#search').inputValue(), 'Draft');
     assert.ok(await page.evaluate(() => window.savedModeForm === document.getElementById('search')));
@@ -184,13 +184,13 @@ const server = http.createServer((req, res) => {
     // A sibling same-origin screen shares the mode and updates the open page.
     const sibling = await page.context().newPage();
     await sibling.goto(base + '/operations/knowledge');
-    const libraryMode = sibling.locator('[data-biz-mode-toggle]');
+    const libraryMode = sibling.locator('[data-biz-theme-toggle]');
     assert.equal(await libraryMode.getAttribute('aria-pressed'), 'true');
     await libraryMode.click();
-    await page.waitForFunction(() => document.documentElement.dataset.uiMode === 'bridge');
+    await page.waitForFunction(() => document.documentElement.dataset.uiTheme === 'openbridge');
     assert.equal(await mode.getAttribute('aria-pressed'), 'false');
     await libraryMode.click();
-    await page.waitForFunction(() => document.documentElement.dataset.uiMode === 'command');
+    await page.waitForFunction(() => document.documentElement.dataset.uiTheme === 'evangelion');
     await sibling.close();
     await page.setViewportSize({ width: 1800, height: 1100 });
     await page.goto(base + '/app');
@@ -286,8 +286,10 @@ const server = http.createServer((req, res) => {
     await previewPage.getByRole('searchbox').fill('no matching task');
     await queue.getByRole('button',{name:'Close list'}).tap();
     assert.equal(await queue.isVisible(),false);
-    for (const modeName of ['bridge','command']) {
-      if (modeName==='command') await previewPage.locator('[data-biz-mode-toggle]').tap();
+    for (const modeName of ['openbridge','evangelion']) {
+      if (modeName==='evangelion') await previewPage.locator('[data-biz-theme-toggle]').tap();
+      assert.equal(await previewPage.locator('html').getAttribute('data-ui-theme'), modeName);
+      assert.equal(await previewPage.evaluate(()=>document.documentElement.scrollWidth <= innerWidth),true);
       assert.equal(await queue.isVisible(),false);
       assert.equal(await detailPanel.isVisible(),false);
       for (const card of await previewMetrics.all()) {
@@ -322,7 +324,7 @@ const server = http.createServer((req, res) => {
     assert.equal(await previewPage.locator('.detail-info').count(),0);
     await previewPage.close();
     assert.deepEqual(errors, []);
-    console.log('PASS: Summary-first Operations, on-demand work lists and task details; Bridge/Command full-card metric navigation, exact preview drilldowns, keyboard and mobile touch, empty/unavailable records, local preference and DOM/writes isolation; Operations and TaskHost split, swap, close/reopen, DOM drafts, keyboard/pointer resize, zoom, restore, parallel views, auth clearing, mobile bounds, deep links and permission visibility');
+    console.log('PASS: Summary-first Operations, on-demand work lists and task details; theme-independent full-card metric navigation, exact preview drilldowns, keyboard and mobile touch, empty/unavailable records, local preference and DOM/writes isolation; Operations and TaskHost split, swap, close/reopen, DOM drafts, keyboard/pointer resize, zoom, restore, parallel views, auth clearing, mobile bounds, deep links and permission visibility');
   } catch (error) {
     console.error("Browser errors:", errors);
     for (const context of browser.contexts()) for (const page of context.pages()) {

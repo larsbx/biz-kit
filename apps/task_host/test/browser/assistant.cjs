@@ -35,11 +35,11 @@ const say = obj => process.stdout.write(JSON.stringify(obj) + '\n');
     await table.waitFor({ timeout: 20_000 });
     assert.match(await table.innerText(), /Task release/);
     // Appearance is independent of the assistant conversation and chosen scope.
-    const mode = page.locator('[data-biz-mode-toggle]');
+    const mode = page.locator('[data-biz-theme-toggle]');
     const reply = await table.innerText();
     const originalAccent = await table.evaluate(el => getComputedStyle(el).getPropertyValue('--openui-text-brand').trim());
     await mode.click();
-    assert.equal(await page.locator('html').getAttribute('data-ui-mode'), 'command');
+    assert.equal(await page.locator('html').getAttribute('data-ui-theme'), 'evangelion');
     assert.notEqual(await table.evaluate(el => getComputedStyle(el).getPropertyValue('--openui-text-brand').trim()), originalAccent);
     assert.equal(await table.innerText(), reply);
     await mode.click();

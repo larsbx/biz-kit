@@ -6,7 +6,10 @@
 <title>{{title}}</title>
 <meta name="description" content="{{description}}">
 <link rel="canonical" href="{{canonical}}">
+<link rel="stylesheet" href="{{assets}}presentation.css">
+<link rel="stylesheet" href="{{assets}}components.css">
 <link rel="stylesheet" href="{{assets}}site.css">
+<script src="{{assets}}presentation.js"></script>
 {{jsonld}}
 </head>
 <body data-page="{{page}}" data-api="{{api}}" data-service="{{service}}">
@@ -16,6 +19,6 @@
 </header>
 {{body}}
 <footer>Proof of concept. Partner network, prices and coverage are synthetic; no request is sent to a real provider.</footer>
-<script src="{{assets}}app.js"></script>
+<script type="module" src="{{assets}}app.js"></script>
 </body>
 </html>

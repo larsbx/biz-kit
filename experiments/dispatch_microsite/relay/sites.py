@@ -21,7 +21,7 @@ from .services import SERVICES, Service, by_trade
 
 ROOT = Path(__file__).resolve().parent.parent
 TEMPLATES = {p.stem: p.read_text() for p in (ROOT / "templates").glob("*.html")}
-ASSETS = ("site.css", "app.js")
+ASSETS = ("site.css", "app.js", "presentation.css", "presentation.js", "components.css", "components.js")
 
 
 @dataclass(frozen=True)

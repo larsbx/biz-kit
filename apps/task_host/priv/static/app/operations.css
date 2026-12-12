@@ -821,14 +821,14 @@ dialog p {
 .chat-dock::after { content: "×"; }
 .assistant-away { color: var(--muted); padding: 12px; margin: 0; }
 
-/* Command uses rigid instrument frames and tabular telemetry typography.
+/* Evangelion-inspired uses rigid instrument frames and tabular telemetry typography.
    Red/amber warnings remain reserved for actual warning or error states. */
-:root[data-ui-mode="command"] :is(.eyebrow, .sidebar-heading, .topbar strong, .metric strong, .list-heading h2, .brand-sub) {
+:root[data-ui-theme="evangelion"] :is(.eyebrow, .sidebar-heading, .topbar strong, .metric strong, .list-heading h2, .brand-sub) {
   font-family: var(--bk-heading);
   letter-spacing: .04em;
 }
-:root[data-ui-mode="command"] .metric strong { color: var(--accent); }
-:root[data-ui-mode="command"] .topbar { border-bottom: 2px solid var(--accent); }
+:root[data-ui-theme="evangelion"] .metric strong { color: var(--accent); }
+:root[data-ui-theme="evangelion"] .topbar { border-bottom: 2px solid var(--accent); }
 @media (max-width: 740px) {
   .topbar { flex-wrap: wrap; }
   .topbar-actions { flex-shrink: 1; }

@@ -41,5 +41,5 @@ body.project-tiles { height: 100dvh; display: flex; flex-direction: column; over
 body.project-tiles > .tiled-workspace { flex: 1; min-height: 0; height: auto; }
 @media (max-width: 740px) { .tiles-help { display: none; } }
 
-:root[data-ui-mode="command"] .section-tile-head { border-bottom: 2px solid var(--bk-accent); background: var(--bk-raised); }
-:root[data-ui-mode="command"] .tile-picker { font-family: var(--bk-heading); }
+:root[data-ui-theme="evangelion"] .section-tile-head { border-bottom: 2px solid var(--bk-accent); background: var(--bk-raised); }
+:root[data-ui-theme="evangelion"] .tile-picker { font-family: var(--bk-heading); }

@@ -43,13 +43,13 @@ export function button(label, {name, onClick, variant = "default", disabled = fa
   return el;
 }
 /** The one persisted appearance control; presentation.js owns its state. */
-export function modeToggle() {
+export function themeToggle() {
   const el = node("button");
   el.type = "button";
-  el.setAttribute("data-biz-mode-toggle", "");
-  el.setAttribute("aria-pressed", String(document.documentElement.dataset.uiMode === "command"));
-  el.setAttribute("aria-label", "Bridge / Command presentation (pressed for Command)");
-  el.append(node("span", "", "Bridge"), node("span", "", "Command"));
+  el.setAttribute("data-biz-theme-toggle", "");
+  el.setAttribute("aria-pressed", String(document.documentElement.dataset.uiTheme === "evangelion"));
+  el.setAttribute("aria-label", "Visual theme (pressed for Evangelion-inspired)");
+  el.append(node("span", "", "OpenBridge-inspired"), node("span", "", "Evangelion-inspired"));
   return el;
 }
 export function panel(title, content = [], {actions = [], level = 2} = {}) {
