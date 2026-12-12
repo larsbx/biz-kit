@@ -1,5 +1,7 @@
 """Theme resources, served markup and both static layouts."""
 import unittest
+import subprocess
+import sys
 from html.parser import HTMLParser
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -33,7 +35,7 @@ class PresentationTests(unittest.TestCase):
             p.feed(html)
             self.assertEqual(len(p.ids), len(set(p.ids)))
             self.assertTrue({"track", "t-id", "t-status", "t-next", "t-steps", "t-banners",
-                             "t-trade", "t-quote", "t-pro", "t-eta", "t-trace"} <= set(p.ids))
+                             "t-trade", "t-quote", "t-pro", "t-eta", "t-trace", "availability", "decision-history", "state-detail"} <= set(p.ids))
             self.assertEqual(set(p.assets), {"/static/" + a for a in ASSETS if a != "components.js"})
         self.assertIn('from "./components.js"', (ROOT / "static/app.js").read_text())
 
@@ -45,3 +47,15 @@ class PresentationTests(unittest.TestCase):
                 for dest in [out, *(out / m["slug"] for m in manifest)]:
                     for name in ASSETS:
                         self.assertEqual((dest / name).read_bytes(), (ROOT / "static" / name).read_bytes())
+
+    def test_shared_tracker_preview(self):
+        with TemporaryDirectory() as tmp:
+            subprocess.run([sys.executable, str(ROOT / "preview/build.py"), tmp], check=True)
+            html = (Path(tmp) / "index.html").read_text()
+            fragment = (ROOT / "templates/_track.html").read_text()
+            self.assertIn(fragment, html)
+            self.assertIn(fragment, render_hub())
+            self.assertIn(fragment, render_service(next(iter(SERVICES.values()))))
+            self.assertIn("connect-src 'none'", html)
+            self.assertIn("form-action 'none'", html)
+            self.assertNotIn('id="form"', html)
