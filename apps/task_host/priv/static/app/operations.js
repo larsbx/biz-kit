@@ -25,6 +25,9 @@ const options = {
   query: params.get("q") || "",
   tab: ["today", "upcoming", "all", "review", "unscheduled", "completed", "workflows"].includes(params.get("tab")) ? params.get("tab") : "today",
 };
+// A URL naming a work view or a search is itself an explicit request.
+let workRequested = (params.has("tab") && params.get("tab") === options.tab) || Boolean(options.query);
+let focusedTaskKey = null;
 $("search").value = options.query;
 let request = null;
 let poll = null;
@@ -172,6 +175,8 @@ function detailNode(row, timeZone, { inList = false, place } = {}) {
   return el(
     "div",
     { className: "drill" },
+    row.task.description ? el("p", { className: "task-description", textContent: row.task.description }) : null,
+    row.stage ? el("p", { className: "stage", textContent: row.stage }) : null,
     el("dl", {}, ...d.facts.flatMap(([k, v]) => [el("dt", { textContent: k }), el("dd", { textContent: v })])),
     list("Todos", d.todos.map((t) =>
       el("li", { className: t.state === "open" ? "" : "muted", textContent:
@@ -191,28 +196,63 @@ function detailNode(row, timeZone, { inList = false, place } = {}) {
   );
 }
 
-/** Opens a task's card in the parallel "All work" view (asked for by the assistant). */
+/** A specific task request opens that record alone, never an All work listing. */
 export function focusTask(taskId) {
   const row = taskRows(state.value).find(
-    (r) => r.id === taskId && (!options.workspace || r.workspace.id === options.workspace),
+    (r) => r.id === taskId &&
+      (!options.workspace || r.workspace.id === options.workspace) &&
+      (!options.category || r.workspace.category === options.category),
   );
   if (!row) return false;
-  const key = `task:${row.key}`;
-  if (!expanded.has(key)) expanded = toggle(expanded, key);
-  operationsTiles.open("view-all");
+  focusedTaskKey = row.key;
+  if (chatAt?.place === "task-detail" && chatAt.key !== `task:${row.key}`) chatAt = null;
   render();
-  workViews.get("all").querySelector(`[data-toggle="${CSS.escape(key)}"]`)?.closest(".task-card")?.scrollIntoView({ block: "nearest" });
+  operationsTiles.open("task-detail");
+  $("focused-task").querySelector("h3")?.focus();
   return true;
+}
+
+function clearFocusedTask() {
+  focusedTaskKey = null;
+  if (chatAt?.place === "task-detail") chatAt = null;
+  $("focused-task").hidden = true;
+  $("focused-task").replaceChildren();
+}
+
+function renderFocusedTask(rows, timeZone) {
+  const row = rows.find((r) => r.key === focusedTaskKey);
+  if (!row) {
+    // Remove only the focused task; shared chat cleanup is handled by placeChat.
+    clearFocusedTask();
+    return;
+  }
+  const target = $("focused-task");
+  const title = el("h3", { textContent: row.task.title || row.id, tabIndex: -1 });
+  const close = el("button", { type: "button", className: "bk-button", textContent: "Close task" });
+  close.addEventListener("click", () => { clearFocusedTask(); render(); operationsTiles.refresh(); $("view-tabs").querySelector("button")?.focus(); });
+  target.replaceChildren(
+    el("div", { className: "list-heading" }, title, close),
+    el("p", { className: "task-meta", textContent: row.workspace.label }),
+    uiStatus(lifecycleLabel(row.task.state)),
+    detailNode(row, timeZone, { inList: true, place: "task-detail" }),
+  );
+  target.hidden = false;
 }
 
 function renderMetricDrills(rows, timeZone) {
   for (const id of ["today", "overdue", "review"]) {
-    const box = $(`metric-${id}`).parentElement;
-    box.querySelector(".metric-drill")?.remove();
+    const box = $(`metric-${id}`).closest(".metric");
+    const trigger = box.querySelector(".bk-readout-action");
+    const results = $(`metric-${id}-results`);
+    results.querySelector(".metric-drill")?.remove();
     const members = metricMembers(rows, id);
     const key = `metric:${id}`;
-    const drill = el("div", { className: "metric-drill" }, toggleButton(key, "Tasks counted here"));
-    if (expanded.has(key))
+    const open = expanded.has(key);
+    trigger.disabled = false;
+    trigger.setAttribute("aria-expanded", String(open));
+    trigger.querySelector(".bk-readout-link").textContent = open ? "Hide tasks" : "View tasks";
+    const drill = el("div", { className: "metric-drill" });
+    if (open) {
       drill.append(members.length
         ? el("ul", { className: "metric-list" }, ...members.map((row) => {
             const taskKey = `task:${row.key}`;
@@ -220,8 +260,9 @@ function renderMetricDrills(rows, timeZone) {
               toggleButton(taskKey, "Details", "drill-row", row.task.title || row.id),
               expanded.has(taskKey) ? detailNode(row, timeZone, { inList: true, place: `metric-${id}` }) : null);
           }))
-        : el("p", { className: "metric-note", textContent: "None" }));
-    box.append(drill);
+        : el("p", { className: "metric-note", textContent: "No tasks match this summary." }));
+      results.append(drill);
+    }
   }
 }
 
@@ -240,6 +281,8 @@ function empty(title, detail) {
 }
 
 function resetFilters() {
+  workRequested = false;
+  clearFocusedTask();
   options.workspace = "";
   options.category = "";
   options.query = "";
@@ -288,9 +331,6 @@ function card(row, timeZone, place) {
     overdue.classList.add("badge", "warning");
     badges.push(overdue);
   }
-  const todos = Array.isArray(task.todos) ? task.todos : [];
-  const open = todos.filter((todo) => todo.state === "open").length;
-  const done = todos.filter((todo) => todo.state === "done").length;
   const node = el(
     "article",
     { className: "task-card" },
@@ -312,30 +352,12 @@ function card(row, timeZone, place) {
         el("h3", { textContent: task.title || row.id }),
         ...badges,
       ),
-      task.description
-        ? el("p", {
-            className: "task-description",
-            textContent: task.description,
-          })
-        : null,
-      el("div", {
-        className: "timing",
-        textContent: timingLabel(row, timeZone),
-      }),
-      row.stage
-        ? el("div", { className: "stage", textContent: row.stage })
-        : null,
-      todos.length
-        ? el("div", {
-            className: "stage",
-            textContent: `${done} checklist items complete · ${open} open`,
-          })
-        : null,
+      el("div", { className: "timing", textContent: timingLabel(row, timeZone) }),
     ),
     el(
       "div",
       { className: "card-actions" },
-      toggleButton(`task:${row.key}`, "Details"),
+      toggleButton(`task:${row.key}`, "Details", "drill-toggle task-details-toggle", "Details"),
       el("a", {
         className: "button bk-button",
         href: projectLink(workspace, { taskId: row.id, provider }),
@@ -436,7 +458,7 @@ function renderWorkViews(snapshot) {
 function render() {
   knowledgeSuggestions.beginRender();
   const navigation = new URLSearchParams({ provider });
-  for (const [key, value] of [["workspace", options.workspace], ["category", options.category], ["q", options.query], ["tab", options.tab]]) {
+  for (const [key, value] of [["workspace", options.workspace], ["category", options.category], ["q", options.query], ["tab", workRequested ? options.tab : ""]]) {
     if (value) navigation.set(key, value);
   }
   $("knowledge-link").href = `/operations/knowledge?${new URLSearchParams({ provider, back: navigation.toString() })}`;
@@ -446,14 +468,20 @@ function render() {
   $("view-description").textContent = description;
   $("list-title").textContent = heading;
   for (const button of $("view-tabs").querySelectorAll("button")) {
-    if (button.dataset.tab === options.tab)
+    if (workRequested && button.dataset.tab === options.tab)
       button.setAttribute("aria-current", "page");
     else button.removeAttribute("aria-current");
+    button.setAttribute("aria-controls", "task-list");
+    button.setAttribute("aria-expanded", String(workRequested && button.dataset.tab === options.tab));
   }
+  $("task-list").hidden = !workRequested;
+  $("work-list-heading").hidden = !workRequested;
+  $("work-overview-hint").hidden = workRequested;
   $("task-list").setAttribute("aria-busy", "false");
   if (!snapshot) {
     share(chatRoot(), [], "");
     renderWorkViews(null);
+    clearFocusedTask();
     $("operations-title").textContent = "Operations";
     document.title = "Operations · Biz-kit";
     $("workspace-list").replaceChildren();
@@ -461,15 +489,17 @@ function render() {
     $("category-filter").replaceChildren(
       el("option", { value: "", textContent: "All categories" }),
     );
-    $("task-list").replaceChildren(
-      empty("Your work will appear here", unavailable),
-    );
+    $("task-list").replaceChildren(...(workRequested ? [empty("Your work will appear here", unavailable)] : []));
     $("result-count").textContent = "";
     $("date-label").textContent = "YOUR DAY, IN ONE PLACE";
     $("time-zone").textContent = "";
     for (const id of ["today", "overdue", "review"]) {
       $(`metric-${id}`).textContent = "—";
-      $(`metric-${id}`).parentElement.querySelector(".metric-drill")?.remove();
+      const trigger = $(`metric-${id}`).closest("button");
+      trigger.disabled = true;
+      trigger.setAttribute("aria-expanded", "false");
+      trigger.querySelector(".bk-readout-link").textContent = "Tasks unavailable";
+      $(`metric-${id}-results`).querySelector(".metric-drill")?.remove();
     }
     knowledgeSuggestions.endRender();
     placeChat();
@@ -520,11 +550,15 @@ function render() {
   for (const id of ["today", "overdue", "review"])
     $(`metric-${id}`).textContent = String(counts[id]);
   renderMetricDrills(scoped, snapshot.time_zone);
-  const nodes = viewNodes(snapshot, options.tab, rows, "work");
+  renderFocusedTask(scoped, snapshot.time_zone);
+  const nodes = workRequested ? viewNodes(snapshot, options.tab, rows, "work") : [];
 
   $("result-count").textContent =
     `${nodes.length} ${options.tab === "workflows" ? "workflows" : "tasks"}`;
-  if (!snapshot.workspaces.length) {
+  if (!workRequested) {
+    $("task-list").replaceChildren();
+    $("result-count").textContent = "";
+  } else if (!snapshot.workspaces.length) {
     $("task-list").replaceChildren(
       empty(
         "No workspaces available",
@@ -688,6 +722,11 @@ $("refresh").onclick = () => {
 };
 $("search").oninput = () => {
   options.query = $("search").value;
+  workRequested = true;
+  if ($("task-list").closest(".section-tile")?.hidden) {
+    operationsTiles.open("work");
+    $("search").focus();
+  }
   render();
 };
 $("category-filter").onchange = () => {
@@ -698,8 +737,15 @@ $("view-tabs").onclick = (event) => {
   const button = event.target.closest("button[data-tab]");
   if (button && Object.hasOwn(tabs, button.dataset.tab)) {
     options.tab = button.dataset.tab;
+    workRequested = true;
     render();
   }
+};
+$("hide-work").onclick = () => {
+  workRequested = false;
+  if (chatAt?.place === "work") chatAt = null;
+  render();
+  $("view-tabs").querySelector(`button[data-tab="${options.tab}"]`)?.focus();
 };
 $("settings").onclick = () => {
   renderSettings();
@@ -756,6 +802,16 @@ window.addEventListener("pageshow", (event) => {
     refresh();
   }
 });
+// The entire count card is the disclosure. One native target for touch and keyboard.
+for (const id of ["today", "overdue", "review"]) {
+  const trigger = $(`metric-${id}`).closest("button");
+  trigger.addEventListener("click", () => {
+    const key = `metric:${id}`;
+    flip(key);
+    if (expanded.has(key))
+      $(`metric-${id}-results`).scrollIntoView({ block: "nearest" });
+  });
+}
 render();
 refresh();
 poll = setInterval(refresh, 15_000);

@@ -10,7 +10,7 @@ const rows=[
  {id:'O-039', title:'Review member benefits', group:'Storefront', state:'Upcoming', due:'Tomorrow', progress:12, detail:'Review eligibility rules before the next catalogue update. No checkout or payment is connected.'},
 ];
 const tone=(s)=>({Completed:'ok','In progress':'info','Past due':'warn','Awaiting review':'neutral',Upcoming:'neutral'}[s]||'neutral');
-const state={view:'All work',workspace:'All workspaces',selected:rows[0].id,query:'',screen:'operations',checked:new Set(['read'])};
+const state={view:'Overview',workspace:'All workspaces',selected:null,query:'',screen:'operations'};
 const items=(names)=>names.map(id=>({id,label:id}));
 function showScreen(id){
  state.screen=id; const catalogue=id==='catalogue';
@@ -27,49 +27,79 @@ const lightingState=()=>{lighting.disabled=document.documentElement.dataset.uiTh
 lightingState();new MutationObserver(lightingState).observe(document.documentElement,{attributes:true,attributeFilter:['data-ui-theme']});
 $('sidebar-note').append(alert('Isolated preview','Fictional records. No network services, signing or live approvals.',{tone:'info'}));
 $('preview-status').append(status('Preview / read only','info'));$('catalogue-status').append(status('First-party primitives','ok'));
-const views=choices('Work views',items(['All work','Today','Awaiting review','Past due','Completed']),{selected:'All work',onSelect:v=>{state.view=v;setChoice(views,v);renderQueue();}});$('views').append(views);
-const workspaces=choices('Workspaces',items(['All workspaces',...new Set(rows.map(r=>r.group))]),{selected:state.workspace,onSelect:v=>{state.workspace=v;setChoice(workspaces,v);renderQueue();}});$('workspaces').append(workspaces);
+const views=choices('Work views',items(['Overview','All work','Today','Awaiting review','Past due','Completed']),{selected:state.view,onSelect:v=>openView(v)});$('views').append(views);
+const workspaces=choices('Workspaces',items(['All workspaces',...new Set(rows.map(r=>r.group))]),{selected:state.workspace,onSelect:v=>{state.workspace=v;setChoice(workspaces,v);if(!$('queue').hidden)renderQueue();}});$('workspaces').append(workspaces);
+// One membership predicate supplies both the count and its destination.
 const metricItems=[
- ['On your radar',rows.filter(r=>r.due.startsWith('Today')).length,'Due or scheduled','neutral'],
- ['Past due',rows.filter(r=>r.state==='Past due').length,'Attention required','warn'],
- ['Awaiting review',rows.filter(r=>r.state==='Awaiting review').length,'Evidence ready','info'],
- ['Completed',rows.filter(r=>r.state==='Completed').length,'Closed work','ok']
+ ['On your radar',r=>r.due.startsWith('Today'),'Due or scheduled','neutral'],
+ ['Past due',r=>r.state==='Past due','Attention required','warn'],
+ ['Awaiting review',r=>r.state==='Awaiting review','Evidence ready','info'],
+ ['Completed',r=>r.state==='Completed','Closed work','ok']
 ];
-$('metrics').append(...metricItems.map(([label,value,caption,tone])=>readout(label,value,{caption,tone})));
+function metricReadout([label,predicate,caption,cardTone]){
+ const members=rows.filter(predicate);
+ const list=elem('div','','summary-records');
+ const summary=elem('p',members.length+' '+(members.length===1?'task':'tasks')+' · All workspaces (independent of queue filters)','bk-caption');
+ let popup;
+ for(const r of members){
+   const record=elem('div','','summary-record');
+   const name=elem('div');name.append(elem('strong',r.title),elem('span',r.id+' / '+r.group,'task-id'),status(r.state,tone(r.state)));
+   record.append(name,button('Inspect',{name:'Inspect '+r.title,onClick:()=>{
+     popup.close();showScreen('operations');select(r.id,()=>popup.showModal());
+   }}));list.append(record);
+ }
+ if(!members.length)list.append(alert('No matching tasks','No records are included in this summary.'));
+ popup=dialog(label,[summary,list]);document.body.append(popup);
+ const card=readout(label,members.length,{caption,tone:cardTone,actionLabel:'View tasks',onActivate:()=>{
+   if(state.screen==='operations')openView('Overview');
+   popup.showModal();
+ }});
+ card.setAttribute('aria-haspopup','dialog');
+ return card;
+}
+$('metrics').append(...metricItems.map(metricReadout));
 const filter=field('Search tasks',{type:'search',placeholder:'Search title, ID or workspace',onInput:v=>{state.query=v;renderQueue();}});
 const count=elem('span','','bk-caption');const filterRow=elem('div','','queue-filter');filterRow.append(filter,count);const taskTable=elem('div');taskTable.id='task-table';
-$('queue').append(panel('Work queue',[filterRow,taskTable]));
-const detail=panel('Selected task',[]);$('detail').append(detail);
-function select(id){
- state.selected=id;renderDetail();
- for(const b of taskTable.querySelectorAll('[data-task-id]')){
-   const active=b.dataset.taskId===id;b.dataset.bkVariant=active?'primary':'default';b.setAttribute('aria-pressed',String(active));
- }
+const queue=panel('Work queue',[filterRow,taskTable],{actions:[button('Close list',{variant:'quiet',onClick:()=>openView('Overview',{focus:true})})]});$('queue').append(queue);
+const back=button('Back to results',{variant:'quiet',onClick:()=>{const restore=returnTo;hideDetail();restore?.();}});
+const closeTask=button('Close task',{variant:'quiet',onClick:()=>openView('Overview',{focus:true})});
+const detail=panel('Task details',[],{actions:[back,closeTask]});$('detail').append(detail);
+let returnTo=null;
+function hideDetail(){
+ state.selected=null;returnTo=null;$('detail').hidden=true;detail.querySelector('.bk-panel-body').replaceChildren();
+}
+function hideQueue(){
+ $('queue').hidden=true;taskTable.replaceChildren();
+}
+function openView(view,{focus=false}={}){
+ hideDetail();state.view=view;setChoice(views,view);setChoice(top,'operations');
+ if(view==='Overview'){hideQueue();if(focus)views.querySelector('[data-bk-choice="Overview"]').focus();return;}
+ $('queue').hidden=false;renderQueue();
+ if(focus){queue.querySelector('h2').tabIndex=-1;queue.querySelector('h2').focus();}
+}
+function select(id,restore){
+ const r=rows.find(x=>x.id===id);if(!r)return;
+ hideQueue();hideDetail();state.selected=id;returnTo=restore;
+ $('detail').hidden=false;back.hidden=typeof restore!=='function';renderDetail(r);
+ const heading=detail.querySelector('.detail-info h2');heading.tabIndex=-1;heading.focus({preventScroll:true});
+ detail.scrollIntoView({block:'nearest'});
 }
 function renderQueue(){
+ if($('queue').hidden)return;
  const needle=state.query.trim().toLowerCase();
  const visible=rows.filter(r=>(state.workspace==='All workspaces'||r.group===state.workspace)&&(state.view==='All work'||(state.view==='Today'?r.due.startsWith('Today'):r.state===state.view))&&[r.title,r.group,r.id,r.state].join(' ').toLowerCase().includes(needle));
  count.textContent=visible.length+' '+(visible.length===1?'record':'records');
  const contents=visible.map(r=>{const name=elem('div');name.append(elem('span',r.title,'task-link'),elem('span',r.id+' / '+r.group,'task-id'));
-  const action=button('Inspect',{name:'Inspect '+r.title,onClick:()=>select(r.id),variant:state.selected===r.id?'primary':'default'});action.dataset.taskId=r.id;action.setAttribute('aria-pressed',String(state.selected===r.id));
+  const action=button('Inspect',{name:'Inspect '+r.title,onClick:()=>{const view=state.view;select(r.id,()=>{openView(view);taskTable.querySelector('[data-task-id="'+r.id+'"]')?.focus();});}});action.dataset.taskId=r.id;
   return [name,status(r.state,tone(r.state)),r.due,action];});
  taskTable.replaceChildren(visible.length?table('Authorized-work fixture',['Task','State','Due','Action'],contents):alert('No matching work','Change the search or workspace filter.',{tone:'neutral'}));
 }
-function renderDetail(){
- const r=rows.find(x=>x.id===state.selected);const body=elem('div','','detail-info');const meta=elem('span',r.id+' / '+r.group,'micro');const facts=elem('dl');
+function renderDetail(r){
+ const body=elem('div','','detail-info');const meta=elem('span',r.id+' / '+r.group,'micro');const facts=elem('dl');
  for(const [k,v]of [['Due',r.due],['Authority','Preview only'],['Evidence','Illustrative fixture']])facts.append(elem('dt',k),elem('dd',v));
  body.append(meta,elem('h2',r.title),status(r.state,tone(r.state)),elem('p',r.detail),progress('Checklist progress',r.progress,{tone:tone(r.state)==='neutral'?'info':tone(r.state)}),facts);
  detail.querySelector('.bk-panel-body').replaceChildren(body);
 }
-$('events').append(panel('Evidence timeline',[timeline([
- {time:'14:30',title:'Handoff receipt recorded',state:'Awaiting review',tone:'info',detail:'Synthetic dispatch receipt'},
- {time:'12:15',title:'Stock variance flagged',state:'Past due',tone:'warn',detail:'Synthetic inventory reconciliation'},
- {time:'09:00',title:'Procedure published',state:'Completed',tone:'ok',detail:'Synthetic reference snapshot'}
-])]));
-const ck=progress('Local demonstration checklist',1,{max:3,tone:'info'});
-const ckList=checklist([{id:'read',label:'Read task evidence',checked:true},{id:'match',label:'Compare against requirements'},{id:'draft',label:'Prepare a review draft'}],{onChange:(id,checked)=>{checked?state.checked.add(id):state.checked.delete(id);setProgress(ck,state.checked.size,3,'info');}});
-$('checks').append(panel('Checklist',[ck,ckList,alert('No authority implied','The checkboxes are demonstration state only.',{tone:'neutral'})]));
-renderQueue();renderDetail();
 
 // The catalogue renders the same constructors, not screenshots or CSS lookalikes.
 const catalogue=$('catalogue-grid');
@@ -77,8 +107,8 @@ function demo(title,body,wide=false){
  const p=panel(title,body);if(wide)p.classList.add('wide');p.id='demo-'+title.toLowerCase().replace(/[^a-z]+/g,'-');
  const link=elem('a',title);link.href='#'+p.id;$('catalogue-links').append(link);catalogue.append(p);return p;
 }
-const demoCount=readout('Processed',24,{unit:'items',caption:'Live local example',tone:'info'});
-const demoReadouts=elem('div','','demo-readouts');demoReadouts.append(demoCount,readout('Pending reviews',3,{caption:'Not automatically approved',tone:'warn'}));
+const demoCount=readout('Processed',24,{unit:'items',caption:'Display-only measurement',tone:'info'});
+const demoReadouts=elem('div','','demo-readouts');demoReadouts.append(demoCount,metricReadout(metricItems[2]));
 let v=24;
 demo('Readouts',[demoReadouts,button('Increment locally',{variant:'primary',onClick:()=>setReadout(demoCount,++v)})]);
 const statuses=elem('div','','bk-toolbar');for(const [a,b]of [['Ready','neutral'],['In progress','info'],['Verified','ok'],['Needs attention','warn'],['Blocked','bad']])statuses.append(status(a,b));

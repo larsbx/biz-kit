@@ -16,6 +16,16 @@
 .bk-label { display: block; color: var(--bk-muted); font: 600 .83rem/1.35 system-ui, sans-serif; }
 .bk-caption { display: block; color: var(--bk-muted); font: 400 .79rem/1.45 system-ui, sans-serif; overflow-wrap: anywhere; }
 .bk-readout { display: flex; flex-direction: column; gap: .45rem; padding: .85rem; }
+.bk-readout-action { width: 100%; align-items: stretch; text-align: start; color: inherit; font: inherit; cursor: pointer; }
+.bk-readout-action:hover:not(:disabled), .bk-readout-action[aria-expanded="true"] { border-color: var(--bk-accent); background: var(--bk-raised); }
+.bk-readout-action:focus-visible { outline: 2px solid var(--bk-accent); outline-offset: -3px; }
+.bk-readout-action:disabled { cursor: default; }
+.bk-readout-link { display: flex; align-items: center; justify-content: space-between; gap: .4rem; color: var(--bk-accent); font: 650 .8rem/1.4 system-ui, sans-serif; }
+.bk-readout-link::after { content: "→" / ""; font-size: 1rem; }
+.bk-readout-action[aria-expanded] .bk-readout-link::after { content: "▾" / ""; }
+.bk-readout-action[aria-expanded="true"] .bk-readout-link::after { content: "▴" / ""; }
+.bk-readout-action:disabled .bk-readout-link { color: var(--bk-muted); }
+.bk-readout-action:disabled .bk-readout-link::after { content: none; }
 .bk-value-line { display: flex; align-items: baseline; gap: .4rem; flex-wrap: wrap; }
 .bk-value { font: 650 2.15rem/1 var(--bk-heading); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .bk-unit { color: var(--bk-muted); font-size: var(--bk-unit-size); }

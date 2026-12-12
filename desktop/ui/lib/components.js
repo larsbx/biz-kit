@@ -65,14 +65,23 @@ export function panel(title, content = [], {actions = [], level = 2} = {}) {
   box.append(head, body);
   return box;
 }
-export function readout(label, value, {unit = "", caption = "", tone = "neutral"} = {}) {
-  const box = adopt(node("div"), "readout", {tone});
+/** Readouts with a destination are native buttons; passive measurements remain text. */
+export function readout(label, value, {unit = "", caption = "", tone = "neutral", onActivate, actionLabel = "View details", disabled = false} = {}) {
+  const actionable = typeof onActivate === "function";
+  const box = adopt(node(actionable ? "button" : "div"), "readout", {tone});
+  if (actionable) {
+    box.type = "button";
+    box.classList.add("bk-readout-action");
+    box.disabled = Boolean(disabled);
+    box.addEventListener("click", onActivate);
+  }
   const labelNode = adopt(node("span", "", label), "label");
   const data = adopt(node("strong", "", value == null ? "—" : value), "value");
   data.dataset.bkValue = "";
-  const line = node("div", "bk-value-line");
+  const line = node("span", "bk-value-line");
   line.append(data, node("span", "bk-unit", unit));
   box.append(labelNode, line, adopt(node("span", "", caption), "caption"));
+  if (actionable) box.append(node("span", "bk-readout-link", actionLabel));
   return box;
 }
 export function setReadout(box, value, tone) {

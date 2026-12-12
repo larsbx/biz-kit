@@ -15,11 +15,12 @@ const sections = [
   // Extract nested sections before mounting their original parents.
   ["status", "Connection status", $(".status-box")],
   ["overview", "View overview", $(".page-heading")],
-  ["today", "On your radar today", $("#metric-today").parentElement],
-  ["overdue", "Past due", $("#metric-overdue").parentElement],
-  ["review", "Awaiting review", $("#metric-review").parentElement],
+  ["today", "On your radar today", $("#metric-today").closest(".metric")],
+  ["overdue", "Past due", $("#metric-overdue").closest(".metric")],
+  ["review", "Awaiting review", $("#metric-review").closest(".metric")],
   ["filters", "Search & category", $(".toolbar")],
   ["work", "Work & workflows", $(".work-panel")],
+  ["task-detail", "Task details", $("#focused-task")],
   ["projects", "Open workspaces", $("#workspace-actions")],
   // The assistant's chat (assistant-host.js); hidden until the host answers.
   ["assistant", "Assistant", $("#assistant-panel")],

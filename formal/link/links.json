@@ -298,7 +298,7 @@
         {
           "id": "early",
           "file": "apps/task_host/priv/static/app/operations.js",
-          "anchor": "$(`metric-${id}`).parentElement.querySelector(\".metric-drill\")?.remove();",
+          "anchor": "$(`metric-${id}-results`).querySelector(\".metric-drill\")?.remove();",
           "replacement": "",
           "meaning": "the no-snapshot render keeps the drawers and their chat slot"
         },
