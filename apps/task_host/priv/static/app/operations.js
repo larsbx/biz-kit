@@ -41,7 +41,7 @@ const knowledgeSuggestions = new KnowledgeSuggestions({ principal: () => state.v
 const tabs = {
   today: [
     "Today",
-    "A clear view of the work that needs your attention.",
+    "Overdue, due today, scheduled today, or in progress.",
     "Today’s work",
   ],
   upcoming: [
@@ -198,11 +198,21 @@ function detailNode(row, timeZone, { inList = false, place } = {}) {
 
 /** A specific task request opens that record alone, never an All work listing. */
 export function focusTask(taskId) {
-  const row = taskRows(state.value).find(
+  const matches = taskRows(state.value).filter(
     (r) => r.id === taskId &&
       (!options.workspace || r.workspace.id === options.workspace) &&
       (!options.category || r.workspace.category === options.category),
   );
+  if (matches.length !== 1) return false;
+  const [row] = matches;
+  return focusRecord(row.key);
+}
+
+// Direct UI selections carry the full scoped record key, never a bare task ID.
+function focusRecord(key) {
+  const row = taskRows(state.value).find((r) => r.key === key &&
+    (!options.workspace || r.workspace.id === options.workspace) &&
+    (!options.category || r.workspace.category === options.category));
   if (!row) return false;
   focusedTaskKey = row.key;
   if (chatAt?.place === "task-detail" && chatAt.key !== `task:${row.key}`) chatAt = null;
@@ -314,7 +324,15 @@ function workspaceButton(label, id, count) {
   button.setAttribute("aria-pressed", String(options.workspace === id));
   button.onclick = () => {
     options.workspace = id;
+    // Selecting a workspace is a request to see its work, not just a filter.
+    options.category = "";
+    options.tab = "all";
+    workRequested = true;
+    clearFocusedTask();
+    if (chatAt) chatAt = null;
     render();
+    operationsTiles.open("work");
+    $("workspace-list").querySelector(`[data-workspace="${CSS.escape(id)}"]`)?.focus();
   };
   return button;
 }
@@ -357,6 +375,7 @@ function card(row, timeZone, place) {
     el(
       "div",
       { className: "card-actions" },
+      el("button", { type: "button", className: "bk-button", textContent: "Inspect task", onclick: () => focusRecord(row.key) }),
       toggleButton(`task:${row.key}`, "Details", "drill-toggle task-details-toggle", "Details"),
       el("a", {
         className: "button bk-button",
@@ -588,10 +607,6 @@ function render() {
           "div",
           { className: "workspace-card" },
           el("h3", { textContent: w.label }),
-          el("p", {
-            textContent:
-              "Open this project to manage tasks, checklists, and workflow runs.",
-          }),
           el("a", {
             href: projectLink(w, { provider }),
             textContent: "Open workspace →",
