@@ -20,7 +20,7 @@
     <div class="chips" id="chips" data-tauri-drag-region></div>
     <span class="spacer" data-tauri-drag-region></span>
     <span class="sync" id="sync" data-tauri-drag-region>loading…</span>
-    <button type="button" data-biz-mode-toggle aria-pressed="false" aria-label="Bridge / Command presentation (pressed for Command)"><span>Bridge</span><span>Command</span></button>
+    <button type="button" data-biz-theme-toggle aria-pressed="false" aria-label="Visual theme (pressed for Evangelion-inspired)"><span>OpenBridge-inspired</span><span>Evangelion-inspired</span></button>
     <button class="icon-btn" id="open-settings" title="Settings (Ctrl+,)" aria-label="Settings">
       <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 14V9M3 6V2M8 14V8M8 5V2M13 14v-3M13 8V2M1 9h4M6 5h4M11 11h4"/></svg>
     </button>
@@ -57,8 +57,8 @@
           <h2>Settings</h2>
         </div>
         <section>
-          <h2>Bridge lighting &amp; contrast</h2>
-          <p class="hint">Use the title bar to switch presentation. Command uses a dark palette; high contrast works in both modes.</p>
+          <h2>OpenBridge-inspired lighting &amp; contrast</h2>
+          <p class="hint">Use the title bar to switch presentation. Evangelion-inspired uses a dark palette; high contrast works in both themes.</p>
           <div class="themes" id="themes" role="radiogroup" aria-label="Theme"></div>
         </section>
         <section>
@@ -83,7 +83,7 @@
         </section>
         <section class="foot">
           <p class="hint">Stored on this machine, not in <code>config.json</code>.</p>
-          <button class="btn" id="reset-prefs" data-biz-mode-reset>Restore defaults</button>
+          <button class="btn" id="reset-prefs" data-biz-theme-reset>Restore defaults</button>
         </section>
       </div>
     </nav>

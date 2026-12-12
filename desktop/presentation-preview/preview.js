@@ -1,4 +1,4 @@
-import { button, modeToggle, panel, readout, status, progress, field, choices, setChoice, table, alert, timeline, checklist, setProgress, setReadout, meter, barSeries, dialog } from './lib/components.js';
+import { button, themeToggle, panel, readout, status, progress, field, choices, setChoice, table, alert, timeline, checklist, setProgress, setReadout, meter, barSeries, dialog } from './lib/components.js';
 const $ = (id) => document.getElementById(id);
 const elem = (tag, text = '', cls = '') => {const e=document.createElement(tag); e.textContent=text; if(cls)e.className=cls; return e;};
 const rows=[
@@ -21,10 +21,10 @@ function showScreen(id){
  setChoice(top,id);
 }
 const top=choices('Preview views',[{id:'operations',label:'Operations'},{id:'catalogue',label:'Components'}],{selected:state.screen,onSelect:showScreen});$('topnav').append(top);
-const lighting=button('Bridge: night',{variant:'quiet',onClick:()=>{const next=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=next;lighting.textContent=next==='dark'?'Bridge: day':'Bridge: night';}});
-$('presentation').append(modeToggle(),lighting);
-const lightingState=()=>{lighting.disabled=document.documentElement.dataset.uiMode==='command';lighting.title=lighting.disabled?'Command uses fixed dark lighting':'Change Bridge lighting'};
-lightingState();new MutationObserver(lightingState).observe(document.documentElement,{attributes:true,attributeFilter:['data-ui-mode']});
+const lighting=button('OpenBridge-inspired: night',{variant:'quiet',onClick:()=>{const next=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=next;lighting.textContent=next==='dark'?'OpenBridge-inspired: day':'OpenBridge-inspired: night';}});
+$('presentation').append(themeToggle(),lighting);
+const lightingState=()=>{lighting.disabled=document.documentElement.dataset.uiTheme==='evangelion';lighting.title=lighting.disabled?'Evangelion-inspired uses fixed dark lighting':'Change OpenBridge-inspired lighting'};
+lightingState();new MutationObserver(lightingState).observe(document.documentElement,{attributes:true,attributeFilter:['data-ui-theme']});
 $('sidebar-note').append(alert('Isolated preview','Fictional records. No network services, signing or live approvals.',{tone:'info'}));
 $('preview-status').append(status('Preview / read only','info'));$('catalogue-status').append(status('First-party primitives','ok'));
 const views=choices('Work views',items(['All work','Today','Awaiting review','Past due','Completed']),{selected:'All work',onSelect:v=>{state.view=v;setChoice(views,v);renderQueue();}});$('views').append(views);

@@ -45,11 +45,11 @@ h1{font-size:clamp(29px,3.5vw,43px);line-height:1.15;letter-spacing:-.045em;marg
 .demo-readouts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .catalogue-grid .wide{grid-column:1/-1}
 footer{font-size:12px;color:var(--bk-muted);margin-top:20px;line-height:1.5}
-:root[data-ui-mode="command"] .appbar{border-bottom:3px solid var(--bk-accent)}
-:root[data-ui-mode="command"] .brand{font-family:var(--bk-mono);letter-spacing:0}
-:root[data-ui-mode="command"] h1{font-family:var(--bk-heading);font-size:clamp(27px,3.3vw,40px);letter-spacing:-.045em}
-:root[data-ui-mode="command"] .side-section .bk-button[aria-pressed="true"]{background:var(--bk-raised);border-inline-start:4px solid var(--bk-accent);color:var(--bk-accent)}
-:root[data-ui-mode="command"] .section-heading{border-bottom:1px solid var(--bk-line);padding-bottom:16px}
+:root[data-ui-theme="evangelion"] .appbar{border-bottom:3px solid var(--bk-accent)}
+:root[data-ui-theme="evangelion"] .brand{font-family:var(--bk-mono);letter-spacing:0}
+:root[data-ui-theme="evangelion"] h1{font-family:var(--bk-heading);font-size:clamp(27px,3.3vw,40px);letter-spacing:-.045em}
+:root[data-ui-theme="evangelion"] .side-section .bk-button[aria-pressed="true"]{background:var(--bk-raised);border-inline-start:4px solid var(--bk-accent);color:var(--bk-accent)}
+:root[data-ui-theme="evangelion"] .section-heading{border-bottom:1px solid var(--bk-line);padding-bottom:16px}
 @media(max-width:1100px){.workbench{grid-template-columns:195px minmax(0,1fr)}main{padding:20px 16px}.content-grid{grid-template-columns:1fr}.metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:700px){.appbar{flex-wrap:wrap;gap:10px;padding:12px}.brand small{font-size:9px}#topnav{order:3;width:100%}#presentation{flex-wrap:nowrap}.workbench{display:block}aside{border-right:0;border-bottom:1px solid var(--bk-line);padding:12px;gap:10px}.aside-head,.site-foot{display:none}.side-section .bk-choice{display:flex;flex-wrap:wrap}.side-section .bk-button{min-height:34px;font-size:12px}.side-section>.micro{padding:0 0 4px}.section-heading{align-items:start;flex-wrap:wrap;gap:10px}.metric-grid{gap:8px}.bk-value{font-size:1.9rem}.catalogue-grid{grid-template-columns:1fr}.catalogue-grid .wide{grid-column:auto}main{padding:16px 12px}.queue-filter{flex-wrap:wrap}.queue-filter .bk-caption{padding-bottom:0}.bk-table{min-width:470px}}
 

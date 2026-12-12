@@ -1,0 +1,34 @@
+name: Dispatch visual theme parity
+on:
+  pull_request:
+    paths:
+      - 'experiments/dispatch_microsite/**'
+      - 'desktop/ui/lib/**'
+      - 'desktop/tools/sync-task-tiles.mjs'
+      - 'apps/task_host/priv/static/app/**'
+      - '.github/workflows/dispatch-presentation.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'experiments/dispatch_microsite/**'
+      - 'desktop/ui/lib/**'
+      - 'desktop/tools/sync-task-tiles.mjs'
+      - 'apps/task_host/priv/static/app/**'
+      - '.github/workflows/dispatch-presentation.yml'
+permissions:
+  contents: read
+jobs:
+  parity:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: node desktop/tools/sync-task-tiles.mjs --check
+      - run: node --test desktop/ui/lib/presentation.test.js desktop/ui/lib/components.test.js
+      - run: python -m unittest discover -s tests
+        working-directory: experiments/dispatch_microsite
