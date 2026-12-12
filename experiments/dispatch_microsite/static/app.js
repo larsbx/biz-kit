@@ -1,3 +1,4 @@
+import {adopt, themeToggle, setReadout, timeline, alert as notice} from "./components.js";
 // Shared client for the hub, every service microsite and the ops board.
 // Config comes from <body data-page data-api data-service>.
 const cfg = document.body.dataset;
@@ -13,40 +14,60 @@ const api = (p, body) => fetch(API + p, body ? {method:"POST", headers:{"Content
 function describe(t){
   const d = t.data;
   switch(t.type){
-    case "received": return `request in from ${esc(d.zip)}${d.site ? ` via <b>${esc(d.site)}</b>` : ""}: “${esc(d.text.slice(0,90))}”`;
-    case "triaged": return `→ <b>${esc(d.service)}</b> (${esc(d.trade)}), ${esc(d.urgency)}, hazard ${esc(d.hazard)}, confidence ${esc(d.confidence)} <span class="muted">(${esc(d.source)})</span>`
-                    + (d.suggested ? ` <span class="muted">· text reads more like ${esc(d.suggested)}</span>` : "");
-    case "safety_hold": case "safety_advice": return d.notes.map(esc).join(" ");
-    case "located": return `${esc(d.metro)}, ${esc(d.state)}`;
-    case "quoted": return `${money(d)} · <span class="muted">${esc(d.basis)}</span>`;
-    case "matched": return `${d.candidates.length} eligible: ` + d.candidates.slice(0,3).map(c => `${esc(c.name)} (${c.km} km, ★${c.rating}, score ${c.score})`).join("; ")
-                    + (d.excluded.length ? ` <span class="muted">· excluded ${d.excluded.map(x => esc(x.name)+" — "+esc(x.reason)).join("; ")}</span>` : "");
-    case "offered": return `offer → ${esc(d.name)}`;
-    case "declined": return `${esc(d.name)} declined; next on the list`;
-    case "assigned": return `${esc(d.name)} accepted · ETA ${d.eta_min} min`;
-    case "escalated": return `handed to a human dispatcher: ${esc(d.reason)}`;
-    case "out_of_coverage": return `ZIP ${esc(d.zip)} outside current metros — waitlisted`;
+    case "received": return `request in from ${d.zip}${d.site ? ` via ${d.site}` : ""}: “${d.text.slice(0,90)}”`;
+    case "triaged": return `→ ${d.service} (${d.trade}), ${d.urgency}, hazard ${d.hazard}, confidence ${d.confidence} (${d.source})`
+                    + (d.suggested ? ` · text reads more like ${d.suggested}` : "");
+    case "safety_hold": case "safety_advice": return d.notes.join(" ");
+    case "located": return `${d.metro}, ${d.state}`;
+    case "quoted": return `${money(d)} · ${d.basis}`;
+    case "matched": return `${d.candidates.length} eligible: ` + d.candidates.slice(0,3).map(c => `${c.name} (${c.km} km, ★${c.rating}, score ${c.score})`).join("; ")
+                    + (d.excluded.length ? ` · excluded ${d.excluded.map(x => x.name+" — "+x.reason).join("; ")}` : "");
+    case "offered": return `offer → ${d.name}`;
+    case "declined": return `${d.name} declined; next on the list`;
+    case "assigned": return `${d.name} accepted · ETA ${d.eta_min} min`;
+    case "escalated": return `handed to a human dispatcher: ${d.reason}`;
+    case "out_of_coverage": return `ZIP ${d.zip} outside current metros — waitlisted`;
     default: return t.type.replace("_"," ");
   }
 }
 
+const tone = state => ({completed:"ok",assigned:"ok",en_route:"info",on_site:"info",safety_hold:"bad",escalated:"warn",out_of_coverage:"warn"}[state] || "neutral");
+if ($("track")) {
+  document.querySelector("body > header").append(themeToggle());
+  adopt($("track"), "panel");
+  adopt($("t-status"), "status");
+  for (const id of ["t-trade","t-quote","t-pro","t-eta"]) {
+    const value = $(id), box = value.parentElement;
+    adopt(box,"readout",{tone:"neutral"});
+    adopt(box.firstElementChild,"label");
+    adopt(value,"value");
+    value.dataset.bkValue = "";
+  }
+}
 let timer;
-function render(j){
+export function render(j){
   $("track").style.display = "block";
   $("t-id").textContent = "#" + j.id;
   $("t-status").textContent = LABEL[j.status] || j.status;
+  adopt($("t-status"),"status",{tone:tone(j.status)});
   $("t-next").textContent = j.next ? `next: ${j.next.type.replace("_"," ")} in ${Math.ceil(j.next.in_s)}s` : "";
   const reached = FLOW.indexOf({matching:"quoted", escalated:"quoted"}[j.status] || j.status);
   $("t-steps").innerHTML = FLOW.map((_, i) => `<i class="${i <= reached ? "on" : ""}"></i>`).join("");
-  $("t-trade").textContent = j.service ? `${j.service_name} · ${j.urgency}` : "–";
-  $("t-quote").textContent = money(j.quote);
-  $("t-pro").textContent = j.provider ? `${j.provider.name} ★${j.provider.rating}` : "–";
-  $("t-eta").textContent = j.arrived_at ? "arrived" : j.eta_min ? `${j.eta_min} min` : "–";
+  setReadout($("t-trade").parentElement, j.service ? `${j.service_name} · ${j.urgency}` : "–");
+  setReadout($("t-quote").parentElement, money(j.quote));
+  setReadout($("t-pro").parentElement, j.provider ? `${j.provider.name} ★${j.provider.rating}` : "–");
+  setReadout($("t-eta").parentElement, j.arrived_at ? "arrived" : j.eta_min ? `${j.eta_min} min` : "–");
   const notes = j.trace.filter(t => t.type === "safety_hold" || t.type === "safety_advice");
-  $("t-banners").innerHTML = notes.map(t => `<div class="banner ${t.type === "safety_hold" ? "halt" : "advise"}">${t.data.notes.map(esc).join("<br>")}</div>`).join("");
-  $("t-trace").innerHTML = j.trace.map(t => `<div><span class="ag">${t.agent}</span>${describe(t)}</div>`).join("");
+  $("t-banners").replaceChildren(...notes.map(t => notice(
+    t.type === "safety_hold" ? "Safety first — not dispatched" : "Safety advice",
+    t.data.notes.join("\n"), {tone:t.type === "safety_hold" ? "bad" : "warn"})));
+  $("t-trace").replaceChildren(timeline(j.trace.map(t => ({
+    time: Number.isFinite(t.at) ? new Date(t.at * 1000).toISOString() : "",
+    title: t.agent, state: LABEL[t.type] || t.type.replaceAll("_"," "),
+    tone: tone(t.type), detail: describe(t)
+  }))));
   clearTimeout(timer);
-  if (j.next) timer = setTimeout(() => api(`/api/jobs/${j.id}`).then(r => r.ok && render(r.data)), 1000);
+  if (j.next && cfg.page !== "preview") timer = setTimeout(() => api(`/api/jobs/${j.id}`).then(r => r.ok && render(r.data)), 1000);
 }
 
 function intake(){
@@ -69,4 +90,4 @@ async function ops(){
   setTimeout(ops, 2000);
 }
 
-cfg.page === "ops" ? ops() : intake();
+if (cfg.page === "ops") ops(); else if (cfg.page !== "preview") intake();

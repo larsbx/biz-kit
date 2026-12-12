@@ -6,10 +6,10 @@
 const PREFS = (() => {
   const KEY = "prefs"; // the key the SvelteKit app used, so saved settings carry over
   const THEMES = [
-    { id: "dark", label: "Dark", hint: "Bridge default" },
+    { id: "dark", label: "Dark", hint: "OpenBridge-inspired default" },
     { id: "light", label: "Light", hint: "Bright rooms" },
     { id: "contrast", label: "High contrast", hint: "Black, brighter text" },
-    { id: "system", label: "Match system", hint: "Bridge follows the OS" },
+    { id: "system", label: "Match system", hint: "OpenBridge-inspired follows the OS" },
   ];
   const FONT = { min: 12, max: 22, step: 1, default: 15 };
   const DEFAULTS = { theme: "dark", fontSize: FONT.default };

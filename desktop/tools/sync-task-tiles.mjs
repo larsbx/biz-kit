@@ -9,4 +9,9 @@ for (const file of ["layout.js", "divider.js", "presentation.js", "presentation.
   if (check) {
     if (!bytes.equals(readFileSync(target))) throw new Error(`${file}: run node tools/sync-task-tiles.mjs from desktop/`);
   } else writeFileSync(target, bytes);
+  if (["presentation.js", "presentation.css", "components.js", "components.css"].includes(file)) {
+    const dispatch = new URL(`../../experiments/dispatch_microsite/static/${file}`, import.meta.url);
+    if (check) { if (!bytes.equals(readFileSync(dispatch))) throw new Error(`${file}: Dispatch resource drift`); }
+    else writeFileSync(dispatch, bytes);
+  }
 }

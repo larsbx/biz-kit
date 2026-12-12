@@ -37,7 +37,7 @@
   color-scheme: dark;
 }
 @media (prefers-color-scheme: dark) {
-:root:not([data-theme]):not([data-ui-mode="command"]) {
+:root:not([data-theme]):not([data-ui-theme="evangelion"]) {
   --bk-bg: #15232c;
   --bk-panel: #1d303c;
   --bk-raised: #29414e;
@@ -54,7 +54,7 @@
   color-scheme: dark;
 }
 }
-:root[data-ui-mode="command"] {
+:root[data-ui-theme="evangelion"] {
   --bk-bg: #100f15;
   --bk-panel: #191923;
   --bk-raised: #252433;
@@ -89,17 +89,20 @@
   --bk-warn-soft: #382700;
   color-scheme: dark;
 }
-:root[data-theme="contrast"][data-ui-mode="command"] {
+:root[data-theme="contrast"][data-ui-theme="evangelion"] {
   --bk-accent: #ffca80;
 }
 /* A labelled two-state native button, independent of panel/layout controls. */
-button[data-biz-mode-toggle] {
+button[data-biz-theme-toggle] {
   display: inline-flex;
   align-items: center;
   gap: 0;
   padding: 2px;
   min-height: 36px;
-  flex: 0 0 auto;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  flex-wrap: wrap;
   border: 1px solid var(--bk-line);
   border-radius: var(--bk-radius);
   background: var(--bk-panel);
@@ -107,13 +110,13 @@ button[data-biz-mode-toggle] {
   font: 600 .82rem/1.2 system-ui, sans-serif;
   cursor: pointer;
 }
-button[data-biz-mode-toggle] span { padding: 6px 8px; border-radius: var(--bk-radius); }
-button[data-biz-mode-toggle][aria-pressed="false"] span:first-child,
-button[data-biz-mode-toggle][aria-pressed="true"] span:last-child {
+button[data-biz-theme-toggle] span { overflow-wrap: anywhere; padding: 6px 8px; border-radius: var(--bk-radius); }
+button[data-biz-theme-toggle][aria-pressed="false"] span:first-child,
+button[data-biz-theme-toggle][aria-pressed="true"] span:last-child {
   background: var(--bk-accent);
   color: var(--bk-accent-ink);
 }
-button[data-biz-mode-toggle]:focus-visible {
+button[data-biz-theme-toggle]:focus-visible {
   outline: 3px solid var(--bk-accent);
   outline-offset: 2px;
 }

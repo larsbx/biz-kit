@@ -1,9 +1,9 @@
-# Biz-kit: one operational interface, two presentation modes
+# Biz-kit: one operational interface, two visual themes
 
 ## Decision
 
-Bridge is the default industrial interface: neutral surfaces, clear instrument
-boundaries, readable type, and distinct operational status colors. Command is
+OpenBridge-inspired is the default industrial interface: neutral surfaces, clear instrument
+boundaries, readable type, and distinct operational status colors. Evangelion-inspired is
 an optional dark telemetry interface with amber selection accents, squared
 instrument frames, and tabular/monospace headings. Both are original Biz-kit
 implementations over the existing UI, informed by:
@@ -17,26 +17,25 @@ are imported. This is not a claim of OpenBridge conformance.
 
 ## Where a person switches
 
-- Desktop: the title bar's **Bridge / Command** button.
+- Desktop: the title bar's **OpenBridge-inspired / Evangelion-inspired** button.
 - TaskHost Operations and project tasks: the always-visible section-layout
   toolbar, outside the individual tiles.
 - Reference library: the top bar.
 
-The pressed state of the native button means Command; Bridge is unpressed.
-The modes share controls, labels, focus, order and layout. Dark/light/system
-lighting remains a desktop Bridge setting; high contrast remains available
-in either mode. Web Bridge honors the OS dark preference. Command is dark.
+The pressed state of the native button means Evangelion-inspired; OpenBridge-inspired is unpressed.
+The themes share controls, labels, focus, order and layout. Dark/light/system
+lighting remains a desktop OpenBridge-inspired setting; high contrast remains available
+in either theme. Web OpenBridge-inspired honors the OS dark preference. Evangelion-inspired is dark.
 The Operations assistant's presentation inherits the same palette without
 remounting or changing its response library.
 
 The validated preference lives at `biz-kit.presentation.v1` in local storage.
-Unknown/unavailable storage falls back to Bridge; switching still works in
+Legacy bridge/command values are read as openbridge/evangelion respectively. Unknown/unavailable storage falls back to OpenBridge-inspired; switching still works in
 memory when persistence is blocked. Same-origin pages and tabs share the
 preference. The remote Operations child webview and native desktop shell have
 independent origins and therefore independent preferences: no cross-origin
 IPC or injection is added. External embedded applications (e.g. a seller's
-orders board) retain their own presentation. Standalone dispatch/customer
-portals and experimental microsites are not redesigned by this change.
+orders board) retain their own presentation. The Dispatch experimental customer tracker adopts these themes; the operations board retains its existing layout. Other standalone portals are unchanged.
 
 ## Source and verification boundary
 
@@ -46,7 +45,7 @@ TaskHost allowlisted static copies. Token aliases adapt the same palette to
 both apps' existing component styles. The controller allowlists only the four
 new assets, preserving its current CSP. No API, feature flags, sessions,
 authority grants, signing commands, ledger events or validation conditions
-are changed by a mode switch.
+are changed by a theme switch.
 
 Tests cover default, invalid and unavailable storage; same-origin
 synchronization; WCAG contrast arithmetic (4.5:1 token text, 3:1 boundaries);
@@ -66,11 +65,11 @@ not a port, clone, or compatibility implementation.
 The public component API is `desktop/ui/lib/components.js` and the stylesheet
 is `components.css`. Both are served alongside the presentation resources
 and are synchronized byte-for-byte by the existing sync checker. All components
-are native HTML; the mode switch changes only presentation tokens.
+are native HTML; the theme switch changes only presentation tokens.
 
 | Primitive | API | Boundary |
 |---|---|---|
-| Buttons and mode control | `button`, `modeToggle` | Buttons default to type button; callback is host-owned. |
+| Buttons and theme control | `button`, `themeToggle` | Buttons default to type button; callback is host-owned. |
 | Panel and adoption | `panel`, `adopt` | Adopt preserves the original DOM node, listeners, drafts and identity. |
 | Numerical readout | `readout`, `setReadout` | Display the supplied value; no inferred operational state. |
 | Status/notice | `status`, `alert` | Explicit text with closed semantic tone; optional polite live status. |

@@ -25,40 +25,40 @@ function fixture(stored, unavailable = false) {
   return { data, dataset, button, click, events, windowEvents };
 }
 
-test("Bridge is default; unknown values are normalized; toggling is local only", () => {
+test("OpenBridge-inspired is default; unknown values are normalized; toggling is local only", () => {
   const f = fixture("untrusted");
-  assert.equal(f.dataset.uiMode, "bridge");
+  assert.equal(f.dataset.uiTheme, "openbridge");
   assert.equal(f.button["aria-pressed"], "false");
-  f.click("[data-biz-mode-toggle]");
-  assert.equal(f.dataset.uiMode, "command");
+  f.click("[data-biz-theme-toggle]");
+  assert.equal(f.dataset.uiTheme, "evangelion");
   assert.equal(f.button["aria-pressed"], "true");
-  assert.equal(f.data.get(key), "command");
+  assert.equal(f.data.get(key), "evangelion");
   assert.equal(f.data.get("other-state"), "preserve");
-  assert.equal(fixture(f.data.get(key)).dataset.uiMode, "command");
-  f.click("[data-biz-mode-reset]");
-  assert.equal(f.dataset.uiMode, "bridge");
-  assert.equal(f.data.get(key), "bridge");
+  assert.equal(fixture(f.data.get(key)).dataset.uiTheme, "evangelion");
+  f.click("[data-biz-theme-reset]");
+  assert.equal(f.dataset.uiTheme, "openbridge");
+  assert.equal(f.data.get(key), "openbridge");
 });
 
 test("blocked storage permits in-document switching; unrelated clicks do nothing", () => {
   const f = fixture(null, true);
   f.click("other");
-  assert.equal(f.dataset.uiMode, "bridge");
-  f.click("[data-biz-mode-toggle]");
-  assert.equal(f.dataset.uiMode, "command");
+  assert.equal(f.dataset.uiTheme, "openbridge");
+  f.click("[data-biz-theme-toggle]");
+  assert.equal(f.dataset.uiTheme, "evangelion");
   f.events.DOMContentLoaded();
   assert.equal(f.button["aria-pressed"], "true");
 });
 
 test("same-origin storage events synchronize tabs without changing other state", () => {
-  const f = fixture("bridge");
-  f.windowEvents.storage({ key: "other-state", newValue: "command" });
-  assert.equal(f.dataset.uiMode, "bridge");
-  f.windowEvents.storage({ key, newValue: "command" });
-  assert.equal(f.dataset.uiMode, "command");
+  const f = fixture("openbridge");
+  f.windowEvents.storage({ key: "other-state", newValue: "evangelion" });
+  assert.equal(f.dataset.uiTheme, "openbridge");
+  f.windowEvents.storage({ key, newValue: "evangelion" });
+  assert.equal(f.dataset.uiTheme, "evangelion");
   assert.equal(f.button["aria-pressed"], "true");
   f.windowEvents.storage({ key: null, newValue: null });
-  assert.equal(f.dataset.uiMode, "bridge");
+  assert.equal(f.dataset.uiTheme, "openbridge");
 });
 
 function luminance(hex) {
@@ -84,4 +84,13 @@ test("token foregrounds meet 4.5:1 on each operational surface in all palettes",
     assert.ok(contrast(p.warn, p["warn-soft"]) >= 4.5);
     for (const bg of ["bg", "panel", "raised"]) assert.ok(contrast(p[bg], p.line) >= 3, `boundary ${bg}/${p.line}`);
   }
+});
+
+test("legacy stored appearance values migrate without assigning authority", () => {
+  assert.equal(fixture("bridge").dataset.uiTheme, "openbridge");
+  const f = fixture("command");
+  assert.equal(f.dataset.uiTheme, "evangelion");
+  f.click("[data-biz-theme-toggle]");
+  assert.equal(f.data.get(key), "openbridge");
+  assert.equal(f.data.get("other-state"), "preserve");
 });
