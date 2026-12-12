@@ -105,3 +105,27 @@ The browser test verifies native theme switching, DOM identity, focus, unchanged
 projection refresh, operational status text and contrast, responsive widths and
 absence of API requests. This is targeted accessibility validation, not a full
 accessibility certification.
+
+## Motivated tracker presentation
+
+The hub, service pages and isolated preview now share the same tracker fragment.
+The request status is primary, readouts are passive, and decision evidence is
+available in a native disclosure. Missing values have explicit labels; an
+unverified last-known snapshot is distinguished from an available current
+projection. A failed tracking refresh retries only the existing read-only GET
+for the current job; definite refusal or missing record stops reads and hides the previous projection. Intake and operational authorities are unchanged.
+
+The preview has nine fictional scenarios and retains its no-connection,
+no-form-submission CSP. The canonical component resources remain byte-identical
+across all consumers.
+
+### Papa test deployment boundary
+
+For pre-operational testing, deploy only the built static preview to a dedicated
+loopback-only location under the existing authenticated host administration.
+This is not the separately installed `truck-dispatch.service` and does not
+start Relay, activate a provider, access a database, change a proxy, or publish
+a network port. Build from the exact approved revision using
+`python preview/build.py /path/to/isolated-output`; record the source SHA and
+file hashes, and verify the served bytes and read-only health. An actual
+production Dispatch integration requires its separate authority and release gates.
