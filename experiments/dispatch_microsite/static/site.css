@@ -60,3 +60,33 @@ body:has(#track) button.go{color:var(--bk-accent-ink)}
 #track summary { cursor:pointer; }
 #track .muted { color:var(--bk-muted); }
 @media(max-width:600px) { body:has(#track) > header { position:static; } }
+
+/* Motivated tracker: one record, passive readouts, evidence on demand. */
+[hidden] { display:none!important; }
+#track { padding:clamp(1rem,3vw,1.5rem); }
+#track .track-head { align-items:flex-start; }
+#track .track-head > div { display:flex; flex-direction:column; gap:.6rem; }
+.request-id { color:var(--bk-muted); font:500 .84rem/1.5 var(--bk-mono); }
+#t-status { font-size:1rem; font-weight:700; }
+#t-banners:empty { display:none; }
+#t-banners .bk-alert { margin:.9rem 0 0; }
+#t-banners .bk-alert p { margin:0; }
+#track .kv { grid-template-columns:repeat(2,minmax(0,1fr)); gap:1.2rem 1.5rem; padding:1.25rem 0; margin:.9rem 0 0; border-block:1px solid var(--bk-line); }
+#track .kv > .bk-readout { padding:0; border:0; border-radius:0; background:transparent; gap:.3rem; }
+#track .kv .bk-label { font-size:.85rem; font-weight:550; }
+#track .kv .bk-value { font-size:clamp(1.05rem,2.5vw,1.35rem); line-height:1.4; }
+.state-detail { font-size:.95rem; color:var(--bk-muted); margin:1rem 0 .4rem; }
+#decision-history { margin-top:.55rem; }
+#track .trace { margin-top:0; padding-top:.8rem; }
+#availability { color:var(--bk-ink); border-inline-start:3px solid var(--bk-warn); background:var(--bk-panel); margin:0 0 .9rem; padding:.85rem 1rem; }
+#track summary:focus-visible, .dispatch-help summary:focus-visible { outline:2px solid var(--bk-accent); outline-offset:3px; }
+.dispatch-help { margin-top:1rem; }
+.dispatch-help summary { cursor:pointer; font-weight:600; padding:.65rem 0; }
+#track #t-banners .bk-alert > strong { display:block; }
+#track #t-banners .bk-alert.tracking-hold-note > strong { display:none; }
+@media(max-width:420px) { #track .kv { grid-template-columns:1fr; gap:1rem; } }
+
+.state-detail:empty {display:none}
+#availability[data-state="empty"] {border-inline-start-color:var(--bk-muted)}
+#availability[data-state="unavailable"] {border-inline-start-color:var(--bk-bad)}
+#decision-history summary {cursor:pointer;font-weight:650;padding:.65rem 0;min-height:44px}
