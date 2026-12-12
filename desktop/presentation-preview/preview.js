@@ -26,15 +26,15 @@ $('presentation').append(themeToggle(),lighting);
 const lightingState=()=>{lighting.disabled=document.documentElement.dataset.uiTheme==='evangelion';lighting.title=lighting.disabled?'Evangelion-inspired uses fixed dark lighting':'Change OpenBridge-inspired lighting'};
 lightingState();new MutationObserver(lightingState).observe(document.documentElement,{attributes:true,attributeFilter:['data-ui-theme']});
 $('sidebar-note').append(alert('Isolated preview','Fictional records. No network services, signing or live approvals.',{tone:'info'}));
-$('preview-status').append(status('Preview / read only','info'));$('catalogue-status').append(status('First-party primitives','ok'));
+$('preview-status').append(status('Preview / read only','info'));$('catalogue-status').append(status('Component examples','neutral'));
 const views=choices('Work views',items(['Overview','All work','Today','Awaiting review','Past due','Completed']),{selected:state.view,onSelect:v=>openView(v)});$('views').append(views);
 const workspaces=choices('Workspaces',items(['All workspaces',...new Set(rows.map(r=>r.group))]),{selected:state.workspace,onSelect:v=>{state.workspace=v;setChoice(workspaces,v);if(!$('queue').hidden)renderQueue();}});$('workspaces').append(workspaces);
 // One membership predicate supplies both the count and its destination.
 const metricItems=[
  ['On your radar',r=>r.due.startsWith('Today'),'Due or scheduled','neutral'],
- ['Past due',r=>r.state==='Past due','Attention required','warn'],
+ ['Past due',r=>r.state==='Past due','Unfinished work past its deadline','warn'],
  ['Awaiting review',r=>r.state==='Awaiting review','Evidence ready','info'],
- ['Completed',r=>r.state==='Completed','Closed work','ok']
+ ['Completed',r=>r.state==='Completed','Completed tasks','ok']
 ];
 function metricReadout([label,predicate,caption,cardTone]){
  const members=rows.filter(predicate);
