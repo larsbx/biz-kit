@@ -491,7 +491,7 @@ function render() {
     );
     $("task-list").replaceChildren(...(workRequested ? [empty("Your work will appear here", unavailable)] : []));
     $("result-count").textContent = "";
-    $("date-label").textContent = "YOUR DAY, IN ONE PLACE";
+    $("date-label").textContent = "";
     $("time-zone").textContent = "";
     for (const id of ["today", "overdue", "review"]) {
       $(`metric-${id}`).textContent = "—";
