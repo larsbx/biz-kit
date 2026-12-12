@@ -1,19 +1,17 @@
-<section id="track" class="card" aria-live="polite" aria-label="Dispatch tracking">
-  <div class="track-head"><div><span class="pill" id="t-id"></span> <span class="status" id="t-status"></span></div><span id="t-next" class="muted"></span></div>
-  <div class="stepper" id="t-steps" aria-hidden="true"></div>
-  <div id="t-banners"></div>
-  <div class="kv">
-    <div><span>Service</span><b id="t-trade">–</b></div>
-    <div><span>Estimate</span><b id="t-quote">–</b></div>
-    <div><span>Pro</span><b id="t-pro">–</b></div>
-    <div><span>ETA</span><b id="t-eta">–</b></div>
-  </div>
-  <details open><summary><b>Agent trace</b> <span class="muted">— every decision, in order</span></summary><div class="trace" id="t-trace"></div></details>
-</section>
-<h2 id="how">How it works</h2>
-<div class="steps">
-  <div class="card"><b>1 · Triage agent</b>Reads your words and sets the urgency. A fixed safety screen runs on top and can stop dispatch and send you to 911.</div>
-  <div class="card"><b>2 · Quote agent</b>Prices from a published rate card, with any emergency uplift shown, before anyone rolls.</div>
-  <div class="card"><b>3 · Match agent</b>Ranks partners by distance, rating and reliability, and drops anyone not licensed in your state.</div>
-  <div class="card"><b>4 · Dispatch agent</b>Offers the job down the ranked list until a pro accepts, escalating to a human dispatcher if nobody does.</div>
-</div>
+  <p id="availability" role="status" aria-live="polite" hidden></p>
+  <section id="track" class="card" aria-live="polite" aria-label="Dispatch tracking">
+    <div class="track-head">
+      <div><span class="request-id" id="t-id"></span> <span id="t-status" class="status"></span></div>
+      <span id="t-next" class="muted"></span>
+    </div>
+    <div class="stepper" id="t-steps" aria-hidden="true" hidden></div>
+    <div id="t-banners"></div>
+    <div class="kv">
+      <div><span>Service</span><b id="t-trade">–</b></div>
+      <div><span>Estimate</span><b id="t-quote">–</b></div>
+      <div><span>Provider</span><b id="t-pro">–</b></div>
+      <div><span>Arrival</span><b id="t-eta">–</b></div>
+    </div>
+    <p class="state-detail" id="state-detail"></p>
+    <details id="decision-history"><summary>Decision history</summary><div class="trace" id="t-trace"></div></details>
+  </section>
