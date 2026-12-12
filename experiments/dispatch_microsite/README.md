@@ -90,3 +90,18 @@ GET /api/jobs/<id>  = fold(job, events | at ≤ now)
 | Customer-only flow | Partner app, human dispatcher console for escalations, SLA and quality monitoring |
 
 All partners, prices and coverage are synthetic. No request is sent to a real provider.
+
+## Isolated presentation regression
+
+The checked-in preview uses fictional states and disables network connections and
+form submission through its CSP. Build it with
+`python preview/build.py /tmp/dispatch-preview`. Serve only the output directory
+on loopback to compare the two themes, not the Relay runtime.
+
+The presentation workflow runs the full Dispatch unittest suite (including both
+catalog export layouts), canonical resource synchronization and component tests,
+then `python tests/browser_tracking.py` after installing Playwright and Chromium.
+The browser test verifies native theme switching, DOM identity, focus, unchanged
+projection refresh, operational status text and contrast, responsive widths and
+absence of API requests. This is targeted accessibility validation, not a full
+accessibility certification.
