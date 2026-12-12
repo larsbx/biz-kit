@@ -46,11 +46,20 @@ def main():
                     document.querySelector('#track details').open""")
                 page.locator("#track summary").click()
                 assert page.evaluate("() => document.querySelector('#track').innerText === trackText")
+                roller = page.locator("#scenario")
+                def choose(scenario):
+                    # Deterministic selection for the matrix. Real keyboard, click,
+                    # wheel, pointer and browser-native touch are exercised below.
+                    page.locator("#scenario-" + scenario).evaluate("(option) => option.click()")
+                    assert roller.get_attribute("aria-activedescendant") == "scenario-" + scenario
+                    assert page.locator("#scenario-" + scenario).get_attribute("aria-selected") == "true"
+                    assert roller.locator('[aria-selected="true"]').count() == 1
+
                 for mode in ["openbridge", "evangelion"]:
                     if page.locator("html").get_attribute("data-ui-theme") != mode:
                         toggle.click()
                     for scenario, tone in [("pending", "neutral"), ("normal", "info"), ("hold", "bad"), ("escalated", "warn"), ("complete", "ok"), ("coverage", "warn")]:
-                        page.locator("#" + scenario).click()
+                        choose(scenario)
                         assert page.locator("#t-status").get_attribute("data-bk-tone") == tone
                         assert page.locator("#t-trace ol li").count() > 0
                         if page.locator("#decision-history").get_attribute("open") is None:
@@ -63,35 +72,61 @@ def main():
                         page.evaluate("""() => {window.trace = document.querySelector('#t-trace ol');
                             window.steps = document.querySelector('#t-steps i');
                             window.notice = document.querySelector('#t-banners .bk-alert');}""")
-                        page.locator("#" + scenario).click()
+                        choose(scenario)
                         assert page.evaluate("""() => trace === document.querySelector('#t-trace ol') &&
                             steps === document.querySelector('#t-steps i') &&
                             notice === document.querySelector('#t-banners .bk-alert')""")
-                    page.locator("#availability-controls summary").click()
                     for case in ["empty", "unavailable"]:
-                        page.locator("#" + case).click()
+                        choose(case)
                         assert not page.locator("#track").is_visible()
                         assert page.locator("#availability").is_visible()
-                        assert page.locator("#" + case).get_attribute("aria-pressed") == "true"
-                    page.locator("#stale").click()
+                        assert page.locator("#scenario-" + case).get_attribute("aria-selected") == "true"
+                    choose("stale")
                     assert page.locator("#track").is_visible()
                     assert "not verified" in page.locator("#availability").inner_text()
                     assert "Last known" in page.locator("#t-eta").inner_text()
                     assert "Last known" in page.locator("#t-status").inner_text()
-                    page.locator("#normal").click()
+                    choose("normal")
                     assert not page.locator("#availability").is_visible()
-                    page.locator("#availability-controls summary").click()
                     for width in [320, 390, 768, 1100]:
                         page.set_viewport_size({"width": width, "height": 900})
-                        for scenario in ["pending", "normal", "hold", "escalated", "complete", "coverage"]:
-                            page.locator("#" + scenario).click()
+                        for scenario in ["pending", "normal", "hold", "escalated", "complete", "coverage", "empty", "unavailable", "stale"]:
+                            choose(scenario)
                             assert page.evaluate("() => document.documentElement.scrollWidth <= innerWidth"), (mode, width, scenario)
-                        page.locator("#availability-controls summary").click()
-                        for scenario in ["empty", "unavailable", "stale"]:
-                            page.locator("#" + scenario).click()
-                            assert page.evaluate("() => document.documentElement.scrollWidth <= innerWidth"), (mode, width, scenario)
-                        page.locator("#normal").click()
-                        page.locator("#availability-controls summary").click()
+                        choose("normal")
+                        assert page.evaluate("""() => {
+                            const roller = document.querySelector('#scenario');
+                            const option = document.querySelector('#scenario-normal');
+                            const guide = getComputedStyle(roller.parentElement, '::after');
+                            return option.offsetHeight === 46 && guide.height === '46px' &&
+                                guide.top === '47px' &&
+                                Math.abs(roller.scrollTop - option.offsetHeight) <= 1 &&
+                                getComputedStyle(roller).touchAction.includes('pan-y') &&
+                                getComputedStyle(option).filter === 'none' &&
+                                getComputedStyle(document.querySelector('#scenario-complete')).filter.includes('blur') &&
+                                ['#t-status', '#t-eta'].every(id => document.querySelector(id).getBoundingClientRect().bottom < 480);
+                        }"""), (mode, width, "roller geometry and primary readouts")
+                    # Keyboard selection, real adjacent click and mouse drag.
+                    roller.focus()
+                    for key, case in [("Home", "pending"), ("End", "stale"), ("ArrowUp", "unavailable"), ("PageUp", "escalated"), ("Home", "pending"), ("ArrowDown", "normal")]:
+                        roller.press(key)
+                        assert roller.get_attribute("aria-activedescendant") == "scenario-" + case
+                        assert page.evaluate("document.activeElement.id") == "scenario"
+                    page.locator("#scenario-complete").click()
+                    assert roller.get_attribute("aria-activedescendant") == "scenario-complete"
+                    choose("normal")
+                    box = roller.bounding_box()
+                    x, y = box["x"] + box["width"]/2, box["y"] + 105
+                    page.mouse.move(x, y)
+                    page.mouse.down()
+                    page.mouse.move(x, y-100, steps=8)
+                    page.mouse.up()
+                    assert roller.get_attribute("aria-activedescendant") == "scenario-hold"
+                    choose("normal")
+                    page.mouse.move(x, y)
+                    page.mouse.wheel(0, 100)
+                    page.wait_for_function("document.querySelector('#scenario').getAttribute('aria-activedescendant') === 'scenario-hold'")
+                    choose("normal")
                     # Verify readable text and operational tones against canonical surface.
                     assert page.evaluate("""() => {
                         const root = getComputedStyle(document.documentElement);
@@ -106,6 +141,44 @@ def main():
                 assert toggle.get_attribute("aria-pressed") == "true"
                 assert not errors, errors
                 assert all(m == "GET" and u.startswith(url) and "/api/" not in u for m, u in requests), requests
+                # Chromium's actual touch input path (not a synthetic DOM event).
+                # Device emulation verifies movement and commit; hardware haptics
+                # and physical-device feel remain outside this browser test.
+                touch_context = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True, device_scale_factor=1)
+                touch = touch_context.new_page()
+                touch_requests, touch_errors = [], []
+                touch.on("request", lambda r: touch_requests.append((r.method, r.url)))
+                touch.on("pageerror", lambda e: touch_errors.append(str(e)))
+                touch.goto(url)
+                touch.locator("#t-status").wait_for()
+                mobile_roller = touch.locator("#scenario")
+                cdp = touch_context.new_cdp_session(touch)
+                for mode in ["openbridge", "evangelion"]:
+                    if touch.locator("html").get_attribute("data-ui-theme") != mode:
+                        touch.locator("[data-biz-theme-toggle]").tap()
+                    touch.locator("#scenario-normal").evaluate("(option) => option.click()")
+                    box = mobile_roller.bounding_box()
+                    x, y = round(box["x"] + box["width"]/2), round(box["y"] + 120)
+                    before = mobile_roller.evaluate("el => el.scrollTop")
+                    cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": x, "y": y}]})
+                    for offset in range(10, 111, 10):
+                        cdp.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": x, "y": y-offset}]})
+                        touch.wait_for_timeout(17)
+                    assert mobile_roller.evaluate("el => el.scrollTop") > before + 46, "native pan barely moved"
+                    assert not mobile_roller.evaluate("el => el.classList.contains('is-rolling')")
+                    cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+                    touch.wait_for_function("""() => {
+                        const el = document.querySelector('#scenario');
+                        const selected = el.querySelector('[aria-selected="true"]');
+                        const options = [...el.querySelectorAll('[role="option"]')];
+                        const index = options.indexOf(selected);
+                        return index >= 3 && Math.abs(el.scrollTop - index * 46) <= 1;
+                    }""")
+                    assert mobile_roller.locator('[aria-selected="true"]').count() == 1
+                assert not touch_errors, touch_errors
+                assert all(m == "GET" and u.startswith(url) and "/api/" not in u for m, u in touch_requests), touch_requests
+                touch_context.close()
+
                 # Real exported hub markup with fictional intercepted responses:
                 # failure cannot imply current status and retry is a GET only.
                 build(Path(tmp)/"hub", url.rstrip("/"))
@@ -191,7 +264,7 @@ def main():
         finally:
             server.shutdown()
             server.server_close()
-    print("PASS: themes, keyboard, focus, DOM, scenario parity, unchanged refresh, contrast, four widths, persistence, zero preview API requests, exported hub stale/read-only recovery")
+    print("PASS: themes, keyboard, focus, DOM, scenario parity, unchanged refresh, contrast, four widths, persistence, native touch pan, roller keyboard/click/drag/wheel, zero preview API requests, exported hub stale/read-only recovery")
 
 if __name__ == "__main__":
     main()

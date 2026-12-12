@@ -13,31 +13,28 @@
 <script src="./presentation.js"></script>
 </head>
 <body data-page="preview" data-api="" data-service="">
-<header><span class="workspace-name">Dispatch</span></header>
+<header><h1>Dispatch tracking</h1></header>
 <main>
-  <div class="page-intro">
-    <h1>Track a service</h1>
-    <p class="test-boundary">Fictional test data. No requests are sent to real providers.</p>
-  </div>
-  <section class="scenario-controls" aria-labelledby="scenario-label">
-    <h2 id="scenario-label">Test outcome</h2>
-    <div class="bk-choice" role="group" aria-label="Dispatch outcomes">
-      <button class="bk-button" type="button" id="pending" aria-pressed="false">Awaiting assignment</button>
-      <button class="bk-button" type="button" id="normal" aria-pressed="true">En route</button>
-      <button class="bk-button" type="button" id="complete" aria-pressed="false">Completed</button>
-      <button class="bk-button" type="button" id="hold" aria-pressed="false">Safety hold</button>
-      <button class="bk-button" type="button" id="escalated" aria-pressed="false">Escalated</button>
-      <button class="bk-button" type="button" id="coverage" aria-pressed="false">Outside coverage</button>
-    </div>
-    <details id="availability-controls">
-      <summary>Data availability tests</summary>
-      <div class="bk-choice" role="group" aria-label="Data availability">
-        <button class="bk-button" type="button" id="empty" aria-pressed="false">No record</button>
-        <button class="bk-button" type="button" id="unavailable" aria-pressed="false">Unavailable</button>
-        <button class="bk-button" type="button" id="stale" aria-pressed="false">Last known</button>
+  <p class="test-boundary">Fictional test · no real requests sent.</p>
+  <div class="scenario-control">
+    <span id="scenario-label" class="scenario-label">Test outcome</span>
+    <div class="roller-frame">
+      <div id="scenario" class="scenario-roller" role="listbox" tabindex="0" aria-labelledby="scenario-label" aria-describedby="roller-help" aria-activedescendant="scenario-normal">
+        <div class="roller-spacer" aria-hidden="true"></div>
+        <div role="option" id="scenario-pending" data-value="pending" aria-selected="false">Awaiting assignment</div>
+        <div role="option" id="scenario-normal" data-value="normal" aria-selected="true">En route</div>
+        <div role="option" id="scenario-complete" data-value="complete" aria-selected="false">Completed</div>
+        <div role="option" id="scenario-hold" data-value="hold" aria-selected="false">Safety hold</div>
+        <div role="option" id="scenario-escalated" data-value="escalated" aria-selected="false">Escalated</div>
+        <div role="option" id="scenario-coverage" data-value="coverage" aria-selected="false">Outside coverage</div>
+        <div role="option" id="scenario-empty" data-value="empty" aria-selected="false">No record</div>
+        <div role="option" id="scenario-unavailable" data-value="unavailable" aria-selected="false">Unavailable</div>
+        <div role="option" id="scenario-stale" data-value="stale" aria-selected="false">Last known</div>
+        <div class="roller-spacer" aria-hidden="true"></div>
       </div>
-    </details>
-  </section>
+      <span id="roller-help" class="visually-hidden">Swipe or scroll to select. Arrow keys change the selected outcome; Home and End reach the first and last outcomes.</span>
+    </div>
+  </div>
   <!-- TRACKER -->
 </main>
 <script type="module" src="./app.js"></script>

@@ -115,8 +115,12 @@ unverified last-known snapshot is distinguished from an available current
 projection. A failed tracking refresh retries only the existing read-only GET
 for the current job; definite refusal or missing record stops reads and hides the previous projection. Intake and operational authorities are unchanged.
 
-The preview has nine fictional scenarios and retains its no-connection,
-no-form-submission CSP. The canonical component resources remain byte-identical
+The preview has a nine-outcome fictional scenario roller with native vertical
+touch scrolling/momentum, 46px detents, keyboard, click and mouse-wheel
+selection, and optional click/haptic feedback on trusted user interaction.
+It retains its no-connection, no-form-submission CSP. The roller is a preview
+fixture selector, never a real dispatch command. The shared tracker puts
+status and arrival first in both themes. The canonical component resources remain byte-identical
 across all consumers.
 
 ### Papa test deployment boundary

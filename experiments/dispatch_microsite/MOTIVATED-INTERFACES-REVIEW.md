@@ -5,7 +5,7 @@ Scope: the tracker shared by actual experimental hub/service microsites and the 
 | User task | Element | Reason and change | Verification |
 |---|---|---|---|
 | Orient | Preview header and boundary | One workspace name and visible fictional-data disclosure; remove dead self-link and redundant promotion. Actual microsite links to real catalog remain. | Prior staged visual review; shared markup regression. |
-| Select test case | Canonical native buttons | Six domain outcomes and three availability cases; explicit pressed state and optional availability disclosure. No selection is an authority change. | Chromium, both themes, nine cases at four widths. |
+| Select test case | Accessible scenario roller | Six domain outcomes and three availability cases; native touch scrolling, keyboard operation and explicit selected state. No selection is an authority change. | Chromium, both themes, nine cases at four widths. |
 | Verify a request | Status and record identity | Keep canonical status and original DOM anchors; suppress unlabelled progress strip from view. | Chromium node identity on switch and unchanged refresh. |
 | Decide | Service, quote, provider, arrival | Keep passive readouts; remove repeated card borders and label absent values. Zero ETA remains a measured zero. | Chromium normal/hold/pending/unavailable and mock exported hub zero-ETA test. |
 | Understand safety | Current safety state plus notice body | Remove only the repeated safety-hold heading; retain safety advice titles and all notes. | Hold fixture, canonical rendering and Python safety suite. |
@@ -17,3 +17,28 @@ Scope: the tracker shared by actual experimental hub/service microsites and the 
 ## Verification
 
 Local: 40 Python tests including all catalog exports and shared fragment; eight Node component/presentation tests; canonical synchronization; Chromium test covering 72 scenario/theme/width combinations plus mock real-page tracking recovery and refusal/late-response controls. The earlier private staging visual audit inspected both themes at desktop and narrow widths. No physical touch device or screen-reader audio test; no live provider or production authorization test. The hosted CI gate remains required. Papa deployment is a separate release action, not established by these tests.
+
+
+## Pre-Papa phone-test refinement
+
+Source: the owner-private test Site's exact source revision
+`9cc2a18fa77021db08ae334a81bcd7a1cd3b6de2`, built over Biz-kit
+`27efdd033870159ca4d22259c04712986842ddd6`. The source receipt's Git blob
+hashes and staging-only SHA-256 hashes were checked before copying the three
+preview files and the shared tracker fragment. Canonical static application
+and shared library files are unchanged from that pinned branch.
+
+| User task | Behavior | Motivation and evidence |
+|---|---|---|
+| Swipe to choose | Native vertical pan and momentum, proximity snap, settle on one detent | A custom touch drag barely moved on the owner's phone. Native scrolling then moved; the owner asked for a tiny increase in travel. 46px pitch instead of 44px, no intercepted finger movement or changed browser friction. The hosted regression exercises genuine Chromium CDP touch input and committed selection in both themes. |
+| Locate selection | One sharp centered option, 0.45px adjacent blur, aligned detent guide | Shows the physical selection; higher-contrast preference disables blur. Keyboard, click, drag and wheel regression covers selection, focus and snapping. |
+| Sense a change | Short quiet click and optional 8ms vibration on trusted interaction | Feedback follows actual detent transitions; browser support, hardware availability and user-activation policy govern feedback. No synthetic event should enable audio/haptics. No feedback is required for selection. |
+| Check status and arrival first | Reorder the shared tracker status and arrival; compact preview header and passive readouts | Keep the primary decision visible, including in the narrow layout. Preserve tracker DOM IDs and native history disclosure. |
+| Preserve evidence and boundaries | Keep all nine outcomes, explicit unavailable/last-known states, and isolated CSP | 72 staging fixture/theme/width combinations passed including alignment, identity and non-intercepted modeled pan. The existing exported-hub regression remains intact (only fictional intercepted responses); no live requests, provider activation or server deployment. |
+
+Local after port: 40 Dispatch Python tests, eight Node tests, canonical sync
+check and source receipt passed. The exact staged layout previously passed the
+72-case browser matrix. The newly extended hosted Chromium test must pass
+before merging; local Chromium binary is unavailable in the current runner.
+Physical-device motor feel, actual audio and vibration, and screen-reader
+hardware behavior are not asserted by the automation.
