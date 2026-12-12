@@ -9,7 +9,7 @@ const LABEL = {received:"Received",triaged:"Triaged",quoted:"Quoted",matching:"F
 const money = q => q ? `$${q.low}–$${q.high}` : "–";
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const api = (p, body) => fetch(API + p, body ? {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)} : {})
-  .then(async r => ({ok:r.ok, data:await r.json()}));
+  .then(async r => ({ok:r.ok, status:r.status, data:await r.json().catch(() => null)}));
 
 function describe(t){
   const d = t.data;
@@ -51,10 +51,73 @@ function renderChildrenIfChanged(target, model, makeChildren) {
   target.replaceChildren(...makeChildren(model));
   target._dispatchViewKey = key;
 }
-let timer;
+let timer, generation = 0, lastProjection;
+const stateDetail = {
+  matching: "Waiting for a provider to accept.",
+  offering: "Waiting for a provider to accept.",
+  escalated: "A dispatcher must review the request. No provider is assigned.",
+  out_of_coverage: "No service is available at this location."
+};
+export function showAvailability(kind){
+  const availability = $("availability");
+  if (!["empty", "unavailable", "stale"].includes(kind)) throw new Error("Unknown availability state");
+  if (kind === "stale" && !lastProjection) kind = "unavailable";
+  availability.hidden = false;
+  availability.dataset.state = kind;
+  if (kind === "stale") {
+    const j = lastProjection;
+    const times = j.trace.map(t => t.at).filter(Number.isFinite);
+    const last = times.length ? new Date(Math.max(...times) * 1000).toISOString() : null;
+    availability.textContent = "Last known snapshot" + (last ? " · last recorded event " + last : "") +
+      ". Current status and arrival are not verified.";
+    $("t-status").textContent = "Last known: " + (LABEL[j.status] || j.status);
+    adopt($("t-status"), "status", {tone:"warn"});
+    const eta = j.arrived_at != null ? "Arrived" : j.eta_min != null ? j.eta_min + " min" : "Not available";
+    setReadout($("t-eta").parentElement, "Last known: " + eta);
+    $("t-next").textContent = "";
+    $("state-detail").textContent = "";
+  } else {
+    clearTimeout(timer);
+    generation++;
+    lastProjection = undefined;
+    $("track").hidden = true;
+    availability.textContent = kind === "empty" ? "No request record is available." : "Tracking data is unavailable.";
+    if (cfg.page === "preview") availability.textContent += " Choose another test outcome.";
+  }
+}
+function schedulePoll(j, token){
+  timer = setTimeout(async () => {
+    try {
+      const r = await api(`/api/jobs/${j.id}`);
+      if (token !== generation) return;
+      // An explicit refusal or missing record is not a transient outage.
+      // Stop reads and hide the old projection rather than treating revoked
+      // access as merely stale data.
+      if (r.status === 401 || r.status === 403) {showAvailability("unavailable");return;}
+      if (r.status === 404) {showAvailability("empty");return;}
+      if (!r.ok || r.data?.id !== j.id || !Array.isArray(r.data.trace)) throw new Error("Tracking unavailable");
+      render(r.data);
+    } catch {
+      if (token !== generation) return;
+      showAvailability("stale");
+      // Retry only the existing read-only projection, never the intake.
+      schedulePoll(j, token);
+    }
+  }, 1000);
+}
 export function render(j){
+  clearTimeout(timer);
+  const token = ++generation;
+  if (j.status === "unknown" && !j.trace.length) {
+    showAvailability("empty");
+    return;
+  }
+  lastProjection = j;
+  $("availability").hidden = true;
+  $("availability").textContent = "";
+  $("track").hidden = false;
   $("track").style.display = "block";
-  $("t-id").textContent = "#" + j.id;
+  $("t-id").textContent = "Request #" + j.id;
   $("t-status").textContent = LABEL[j.status] || j.status;
   adopt($("t-status"),"status",{tone:tone(j.status)});
   $("t-next").textContent = j.next ? `next: ${j.next.type.replace("_"," ")} in ${Math.ceil(j.next.in_s)}s` : "";
@@ -64,21 +127,24 @@ export function render(j){
     step.classList.toggle("on", i <= n);
     return step;
   }));
-  setReadout($("t-trade").parentElement, j.service ? `${j.service_name} · ${j.urgency}` : "–");
-  setReadout($("t-quote").parentElement, money(j.quote));
-  setReadout($("t-pro").parentElement, j.provider ? `${j.provider.name} ★${j.provider.rating}` : "–");
-  setReadout($("t-eta").parentElement, j.arrived_at ? "arrived" : j.eta_min ? `${j.eta_min} min` : "–");
+  setReadout($("t-trade").parentElement, j.service ? `${j.service_name} · ${j.urgency}` : "Not identified");
+  setReadout($("t-quote").parentElement, j.quote ? money(j.quote) : "Not quoted");
+  setReadout($("t-pro").parentElement, j.provider ? `${j.provider.name} ★${j.provider.rating}` : j.status === "safety_hold" ? "Not dispatched" : "Not assigned");
+  setReadout($("t-eta").parentElement, j.arrived_at != null ? "Arrived" : j.eta_min != null ? `${j.eta_min} min` : ["safety_hold","out_of_coverage"].includes(j.status) ? "Not applicable" : "Not available");
+  $("state-detail").textContent = stateDetail[j.status] || "";
   const notes = j.trace.filter(t => t.type === "safety_hold" || t.type === "safety_advice");
-  renderChildrenIfChanged($("t-banners"), notes, items => items.map(t => notice(
-    t.type === "safety_hold" ? "Safety first — not dispatched" : "Safety advice",
-    t.data.notes.join("\n"), {tone:t.type === "safety_hold" ? "bad" : "warn"})));
+  renderChildrenIfChanged($("t-banners"), notes, items => items.map(t => {
+    const el = notice(t.type === "safety_hold" ? "Safety first — not dispatched" : "Safety advice",
+      t.data.notes.join("\n"), {tone:t.type === "safety_hold" ? "bad" : "warn"});
+    if (t.type === "safety_hold") el.classList.add("tracking-hold-note");
+    return el;
+  }));
   renderChildrenIfChanged($("t-trace"), j.trace, items => [timeline(items.map(t => ({
     time: Number.isFinite(t.at) ? new Date(t.at * 1000).toISOString() : "",
     title: t.agent, state: LABEL[t.type] || t.type.replaceAll("_"," "),
     tone: tone(t.type), detail: describe(t)
   })))]);
-  clearTimeout(timer);
-  if (j.next && cfg.page !== "preview") timer = setTimeout(() => api(`/api/jobs/${j.id}`).then(r => r.ok && render(r.data)), 1000);
+  if (j.next && cfg.page !== "preview") schedulePoll(j, token);
 }
 
 function intake(){
@@ -89,7 +155,7 @@ function intake(){
     const r = await api("/api/requests", body)
       .catch(() => ({ok:false, data:{error:"Can't reach dispatch right now. Please try again in a minute."}}))
       .finally(() => $("go").disabled = false);
-    if (!r.ok) return $("err").textContent = r.data.error;
+    if (!r.ok || !r.data) return $("err").textContent = r.data?.error || "Tracking data is unavailable.";
     render(r.data); $("track").scrollIntoView({behavior:"smooth"});
   };
 }
