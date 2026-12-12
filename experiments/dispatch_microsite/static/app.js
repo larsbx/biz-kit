@@ -44,6 +44,13 @@ if ($("track")) {
     value.dataset.bkValue = "";
   }
 }
+// Memoization is presentation-only; the server still owns each projection.
+function renderChildrenIfChanged(target, model, makeChildren) {
+  const key = JSON.stringify(model);
+  if (target._dispatchViewKey === key) return;
+  target.replaceChildren(...makeChildren(model));
+  target._dispatchViewKey = key;
+}
 let timer;
 export function render(j){
   $("track").style.display = "block";
@@ -52,20 +59,24 @@ export function render(j){
   adopt($("t-status"),"status",{tone:tone(j.status)});
   $("t-next").textContent = j.next ? `next: ${j.next.type.replace("_"," ")} in ${Math.ceil(j.next.in_s)}s` : "";
   const reached = FLOW.indexOf({matching:"quoted", escalated:"quoted"}[j.status] || j.status);
-  $("t-steps").innerHTML = FLOW.map((_, i) => `<i class="${i <= reached ? "on" : ""}"></i>`).join("");
+  renderChildrenIfChanged($("t-steps"), reached, n => FLOW.map((_, i) => {
+    const step = document.createElement("i");
+    step.classList.toggle("on", i <= n);
+    return step;
+  }));
   setReadout($("t-trade").parentElement, j.service ? `${j.service_name} · ${j.urgency}` : "–");
   setReadout($("t-quote").parentElement, money(j.quote));
   setReadout($("t-pro").parentElement, j.provider ? `${j.provider.name} ★${j.provider.rating}` : "–");
   setReadout($("t-eta").parentElement, j.arrived_at ? "arrived" : j.eta_min ? `${j.eta_min} min` : "–");
   const notes = j.trace.filter(t => t.type === "safety_hold" || t.type === "safety_advice");
-  $("t-banners").replaceChildren(...notes.map(t => notice(
+  renderChildrenIfChanged($("t-banners"), notes, items => items.map(t => notice(
     t.type === "safety_hold" ? "Safety first — not dispatched" : "Safety advice",
     t.data.notes.join("\n"), {tone:t.type === "safety_hold" ? "bad" : "warn"})));
-  $("t-trace").replaceChildren(timeline(j.trace.map(t => ({
+  renderChildrenIfChanged($("t-trace"), j.trace, items => [timeline(items.map(t => ({
     time: Number.isFinite(t.at) ? new Date(t.at * 1000).toISOString() : "",
     title: t.agent, state: LABEL[t.type] || t.type.replaceAll("_"," "),
     tone: tone(t.type), detail: describe(t)
-  }))));
+  })))]);
   clearTimeout(timer);
   if (j.next && cfg.page !== "preview") timer = setTimeout(() => api(`/api/jobs/${j.id}`).then(r => r.ok && render(r.data)), 1000);
 }
