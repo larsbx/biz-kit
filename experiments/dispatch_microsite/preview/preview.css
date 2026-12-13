@@ -5,11 +5,11 @@ body[data-page="preview"] > header, body[data-page="preview"] main {
   max-width:760px; margin-inline:auto; padding-inline:clamp(.75rem,4vw,1.5rem);
 }
 body[data-page="preview"] > header {
-  position:static; background:transparent; border:0; gap:.65rem 1rem;
+  position:static; background:transparent; border:0; gap:.65rem .5rem; flex-wrap:nowrap; align-items:center;
   padding-block:1.15rem .25rem;
 }
 body[data-page="preview"] > header h1 {
-  font:700 clamp(1.35rem,4vw,1.75rem)/1.2 var(--bk-heading); margin:0; letter-spacing:normal;
+  font:700 clamp(1.35rem,4vw,1.75rem)/1.2 var(--bk-heading); margin:0; letter-spacing:normal; min-width:0;
 }
 body[data-page="preview"] main { padding-block:.35rem 1.5rem; }
 .test-boundary { color:var(--bk-muted); margin:0 0 .85rem; font-size:.92rem; }
@@ -42,7 +42,6 @@ body[data-page="preview"] main { padding-block:.35rem 1.5rem; }
 .visually-hidden {
   position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap;
 }
-body[data-page="preview"] button[data-biz-theme-toggle] { min-height:44px; }
 body[data-page="preview"] #track .track-head > div { gap:.35rem; }
 body[data-page="preview"] #track #t-status { font-size:1.05rem; }
 body[data-page="preview"] #track #t-next:empty { display:none; }
@@ -52,14 +51,8 @@ body[data-page="preview"] #track .kv {
 }
 body[data-page="preview"] #track .kv .bk-value { font-size:clamp(1rem,3.6vw,1.35rem); }
 body[data-page="preview"] #track .kv > .bk-readout:first-child .bk-value { font-size:clamp(1.15rem,4.5vw,1.5rem); }
-body[data-page="preview"] #decision-history summary { min-height:44px; }
 body[data-page="preview"] summary:focus-visible { outline:2px solid var(--bk-accent); outline-offset:3px; border-radius:var(--bk-radius); }
 @media(max-width:520px) {
-  body[data-page="preview"] > header { flex-direction:column; align-items:stretch; }
-  body[data-page="preview"] button[data-biz-theme-toggle] {
-    display:grid; grid-template-columns:1fr 1fr; width:100%;
-  }
-  body[data-page="preview"] button[data-biz-theme-toggle] span { text-align:center; padding-inline:.25rem; }
   .roller-frame { flex:1 1 100%; width:100%; }
 }
 @media(max-width:300px) {

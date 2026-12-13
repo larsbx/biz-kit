@@ -133,3 +133,33 @@ a network port. Build from the exact approved revision using
 `python preview/build.py /path/to/isolated-output`; record the source SHA and
 file hashes, and verify the served bytes and read-only health. An actual
 production Dispatch integration requires its separate authority and release gates.
+
+### Isolated street-map tracker
+
+The phone-test preview shows real public OSM street geography with a
+fictional connected-road example and eight discrete recorded-point demo
+samples. MapLibre GL JS (5.10.0, CSP worker) and Leaflet (1.9.4, no-WebGL
+fallback) load locally under the preview's no-connection/no-form CSP.
+Everything needed for the build is checked in under `preview/map-assets`;
+the manifest pins decompressed bytes and the vendor licenses are retained.
+`preview/map-provenance.json` pins the public data source, ODbL attribution,
+and package integrity. `python preview/build-map-data.py INPUT.osm OUTPUT.js`
+reproduces the geography derivation when supplied the recorded source bytes.
+The source XML includes contributor metadata and is **not** shipped.
+The derived sample dataset is available under ODbL 1.0.
+
+```sh
+python preview/build.py /tmp/dispatch-preview
+python -m unittest discover -s tests
+python tests/browser_tracking.py
+MAP_ENGINE=MapLibre python tests/map-browser.py
+MAP_ENGINE=Leaflet python tests/map-browser.py
+```
+
+Use the pinned Playwright installation from the presentation workflow.
+The map and replay remain fixture-only. The actual microsite has the same
+compact appearance toggle and history disclosure, but no synthetic
+provider coordinates, map or demo-derived ETA. Production customer
+tracking must be integrated through the existing scoped location
+projection and authorized provider configuration; this change does not
+activate or deploy any production service.

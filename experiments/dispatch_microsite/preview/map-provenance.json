@@ -1,0 +1,26 @@
+{
+  "mapData": {
+    "source": "https://api.openstreetmap.org/api/0.6/map?bbox=-83.011,39.958,-82.991,39.973",
+    "retrievedUtc": "2026-12-13T01:19Z",
+    "sourceSha256": "0fba2ca5192b68e8e13231d1df3262e207b3ef675b1c8f301044c2a607b8a31a",
+    "attribution": "© OpenStreetMap contributors",
+    "copyright": "https://www.openstreetmap.org/copyright",
+    "license": "https://opendatacommons.org/licenses/odbl/1-0/",
+    "scope": "Public downtown Columbus, Ohio sample, not the user's or any provider's position.",
+    "derivation": "build-map-data.py creates a small public-data extract and connected-road example path; no contributor identifiers, private observations, or real navigation. The derivative map dataset is offered under ODbL 1.0."
+  },
+  "maplibre": {
+    "source": "https://github.com/maplibre/maplibre-gl-js",
+    "package": "maplibre-gl@5.10.0",
+    "integrity": "sha512-eLhlX8Fnpaoo7+uGqggZmXmZld6WrbzOJUPB7G8JB8XpminlTnrQTtXilMHduR8fsNVxrzD8yRRqEoajONc8LQ==",
+    "license": "vendor/maplibre/LICENSE.txt",
+    "distribution": "Unmodified CSP bundle, worker, CSS and upstream license."
+  },
+  "leaflet": {
+    "source": "https://github.com/Leaflet/Leaflet",
+    "package": "leaflet@1.9.4",
+    "integrity": "sha512-nxS1ynzJOmOlHp+iL3FyWqK89GtNL8U8rvlMOsQdTTssxZwCXh8N2NB3GDQOL+YR3XnWyZAxwQixURb+FA74PA==",
+    "license": "vendor/leaflet/LICENSE.txt",
+    "distribution": "Unmodified JS, CSS, CSS images and upstream license; local no-WebGL fallback."
+  }
+}

@@ -1,4 +1,5 @@
 import {render, showAvailability} from "./app.js";
+import {showMapScenario} from "./tracking-map.js";
 const event=(type,agent,data={},i=0)=>({type,agent,data,at:1797000000+i*60});
 const received=event("received","Intake",{zip:"00000",text:"Fictional burst pipe <test>",site:"pipe-repair"});
 const triaged=event("triaged","Triage",{service:"Pipe repair",trade:"Plumbing",urgency:"urgent",hazard:"none",confidence:"high",source:"fixture"},1);
@@ -190,8 +191,9 @@ selector.addEventListener("keydown",event=>{
   }
 });
 function show(id) {
-  if (id==="empty"||id==="unavailable") {showAvailability(id); return;}
-  if (id==="stale") {render(fixtures.normal);showAvailability("stale");return;}
+  if (id==="empty"||id==="unavailable") {showAvailability(id);showMapScenario(id);return;}
+  if (id==="stale") {render(fixtures.normal);showAvailability("stale");showMapScenario(id);return;}
   render(fixtures[id]);
+  showMapScenario(id);
 }
 choose(options.findIndex(option=>option.dataset.value==="normal"));

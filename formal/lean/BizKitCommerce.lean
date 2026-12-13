@@ -119,3 +119,58 @@ theorem naive_rounding_counterexample :
 example : shares 1 2 [1, 1] [true, false] = [1, 0] ∧ total 1 2 [1, 1] = 1 := by decide
 
 end BizKitCommerce
+
+/-! Promotion arithmetic kernel (#514). Abstract eligible offers only; this is
+not a refinement theorem for the Elixir validator, ordering, or signed host. -/
+namespace BizKitCommerce.Promotions
+
+def cap (balance offer : Nat) : Nat := min balance offer
+
+def remaining (balance offer : Nat) : Nat := balance - cap balance offer
+
+theorem cap_bound (balance offer : Nat) : cap balance offer ≤ balance :=
+  Nat.min_le_left _ _
+
+theorem conservation (balance offer : Nat) :
+    remaining balance offer + cap balance offer = balance := by
+  have h := cap_bound balance offer
+  unfold remaining
+  omega
+
+theorem fee_floor (balance offer fees : Nat) :
+    fees ≤ remaining balance offer + fees ∧
+      remaining balance offer + fees ≤ balance + fees := by
+  have h := conservation balance offer
+  omega
+
+def ordered : Nat → List Nat → Nat
+  | balance, [] => balance
+  | balance, offer :: rest => ordered (remaining balance offer) rest
+
+theorem ordered_bound (balance : Nat) (offers : List Nat) :
+    ordered balance offers ≤ balance := by
+  induction offers generalizing balance with
+  | nil => exact Nat.le_refl _
+  | cons offer rest ih =>
+    have h := ih (remaining balance offer)
+    have hc := conservation balance offer
+    simp only [ordered]
+    omega
+
+def bestPair (balance a b : Nat) : Nat :=
+  max (cap balance a) (cap balance b)
+
+theorem best_pair_comm (balance a b : Nat) :
+    bestPair balance a b = bestPair balance b a := by
+  unfold bestPair
+  exact Nat.max_comm _ _
+
+theorem best_pair_bound (balance a b : Nat) :
+    bestPair balance a b ≤ balance := by
+  unfold bestPair
+  exact Nat.max_le.mpr ⟨cap_bound balance a, cap_bound balance b⟩
+
+example : remaining 100 110 + 20 = 20 := by decide
+example : ordered 100 [70, 70] = 0 := by decide
+
+end BizKitCommerce.Promotions

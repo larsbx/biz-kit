@@ -1,0 +1,67 @@
+{
+  "map-data.js": {
+    "archive": "cartography.tar.gz",
+    "bytes": 817693,
+    "sha256": "d8f631f46ff9c6133b887f4774fb5d6ab789b0af5dcfb3bab4ee306009cae200"
+  },
+  "vendor/leaflet/LICENSE.txt": {
+    "archive": "leaflet.tar.gz",
+    "bytes": 1395,
+    "sha256": "53e8dc25862014e4324741ca18fbe3611e11d42ef69f59f86ea8c5389647d4cb"
+  },
+  "vendor/leaflet/images/layers-2x.png": {
+    "archive": "leaflet.tar.gz",
+    "bytes": 1259,
+    "sha256": "066daca850d8ffbef007af00b06eac0015728dee279c51f3cb6c716df7c42edf"
+  },
+  "vendor/leaflet/images/layers.png": {
+    "archive": "leaflet.tar.gz",
+    "bytes": 696,
+    "sha256": "1dbbe9d028e292f36fcba8f8b3a28d5e8932754fc2215b9ac69e4cdecf5107c6"
+  },
+  "vendor/leaflet/images/marker-icon-2x.png": {
+    "archive": "leaflet.tar.gz",
+    "bytes": 2464,
+    "sha256": "00179c4c1ee830d3a108412ae0d294f55776cfeb085c60129a39aa6fc4ae2528"
+  },
+  "vendor/leaflet/images/marker-icon.png": {
+    "archive": "leaflet.tar.gz",
+    "bytes": 1466,
+    "sha256": "574c3a5cca85f4114085b6841596d62f00d7c892c7b03f28cbfa301deb1dc437"
+  },
+  "vendor/leaflet/images/marker-shadow.png": {
+    "archive": "leaflet.tar.gz",
+    "bytes": 618,
+    "sha256": "264f5c640339f042dd729062cfc04c17f8ea0f29882b538e3848ed8f10edb4da"
+  },
+  "vendor/leaflet/leaflet.css": {
+    "archive": "leaflet.tar.gz",
+    "bytes": 14806,
+    "sha256": "a7837102824184820dfa198d1ebcd109ff6d0ff9a2672a074b9a1b4d147d04c6"
+  },
+  "vendor/leaflet/leaflet.js": {
+    "archive": "leaflet.tar.gz",
+    "bytes": 147552,
+    "sha256": "db49d009c841f5ca34a888c96511ae936fd9f5533e90d8b2c4d57596f4e5641a"
+  },
+  "vendor/maplibre/LICENSE.txt": {
+    "archive": "maplibre.tar.gz",
+    "bytes": 5984,
+    "sha256": "ee5fc05a0677eaf69601d2c7db0d9ecd6cc27c3abc1d0733bc9ed34707cf8ef2"
+  },
+  "vendor/maplibre/maplibre-gl-csp-worker.js": {
+    "archive": "maplibre.tar.gz",
+    "bytes": 379707,
+    "sha256": "cd0db236819a83cb2cff34897f58f105cb85739ec1bafe5f544d714446378945"
+  },
+  "vendor/maplibre/maplibre-gl-csp.js": {
+    "archive": "maplibre.tar.gz",
+    "bytes": 880503,
+    "sha256": "455f81a62e99e52ca8cdc1cb5da9c63e6fbd50ccc77274917bcf195f196d6ab4"
+  },
+  "vendor/maplibre/maplibre-gl.css": {
+    "archive": "maplibre.tar.gz",
+    "bytes": 69430,
+    "sha256": "43c1d886b5fdf0aac4e7135bd6f84b823d9f48283a648012665f9be52c01389f"
+  }
+}

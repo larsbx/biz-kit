@@ -2,12 +2,14 @@
 import os
 import subprocess
 import sys
+import re
+import time
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Thread
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, expect
 # Import source without requiring the package to be installed.
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from relay.sites import build
@@ -23,7 +25,7 @@ def main():
         try:
             with sync_playwright() as p:
                 executable = os.environ.get("CHROMIUM_EXECUTABLE")
-                browser = p.chromium.launch(**({"executable_path": executable} if executable else {}))
+                browser = p.chromium.launch(**({"executable_path": executable} if executable else {}), args=["--disable-webgl"])
                 context = browser.new_context(viewport={"width": 1100, "height": 900}, color_scheme="light", reduced_motion="reduce")
                 page = context.new_page()
                 requests, errors = [], []
@@ -31,21 +33,26 @@ def main():
                 page.on("pageerror", lambda e: errors.append(str(e)))
                 page.goto(url)
                 page.locator("#t-status").wait_for()
+                page.locator(".track-marker.provider").wait_for(state="visible")
                 toggle = page.locator("[data-biz-theme-toggle]")
                 assert toggle.get_attribute("aria-pressed") == "false"
                 page.evaluate("""() => {
-                    window.nodes = [...document.querySelectorAll('#track, #track *, [data-biz-theme-toggle]')];
-                    window.trackText = document.querySelector('#track').innerText;
+                    window.nodes = [...document.querySelectorAll('#track, #track *, [data-biz-theme-toggle]')].filter(n => !n.closest('#dispatch-map'));
+                    window.trackText = [...document.querySelectorAll('#t-status,#t-id,#t-eta,#t-trade,#t-quote,#t-pro')].map(n => n.innerText).join('|');
                 }""")
                 page.locator("#track summary").click()
+                assert page.locator("#decision-history .history-close").is_visible()
+                assert not page.locator("#decision-history .history-chevron").is_visible()
                 toggle.focus()
                 page.keyboard.press("Space")
                 assert toggle.get_attribute("aria-pressed") == "true"
                 assert page.evaluate("""() => nodes.every(n => n.isConnected) &&
                     document.activeElement === document.querySelector('[data-biz-theme-toggle]') &&
                     document.querySelector('#track details').open""")
-                page.locator("#track summary").click()
-                assert page.evaluate("() => document.querySelector('#track').innerText === trackText")
+                page.locator("#decision-history .history-close").click()
+                assert page.locator("#decision-history .history-chevron").is_visible()
+                assert page.locator("#decision-history .history-close").is_hidden()
+                assert page.evaluate("() => [...document.querySelectorAll('#t-status,#t-id,#t-eta,#t-trade,#t-quote,#t-pro')].map(n => n.innerText).join('|') === trackText")
                 roller = page.locator("#scenario")
                 def choose(scenario):
                     # Deterministic selection for the matrix. Real keyboard, click,
@@ -98,7 +105,12 @@ def main():
                             const roller = document.querySelector('#scenario');
                             const option = document.querySelector('#scenario-normal');
                             const guide = getComputedStyle(roller.parentElement, '::after');
-                            return option.offsetHeight === 46 && guide.height === '46px' &&
+                            const theme = document.querySelector('[data-biz-theme-toggle]');
+                            const title = document.querySelector('h1').getBoundingClientRect();
+                            const toggleRect = theme.getBoundingClientRect();
+                            return toggleRect.width === 48 && toggleRect.height >= 44 &&
+                                toggleRect.left >= title.right &&
+                                option.offsetHeight === 46 && guide.height === '46px' &&
                                 guide.top === '47px' &&
                                 Math.abs(roller.scrollTop - option.offsetHeight) <= 1 &&
                                 getComputedStyle(roller).touchAction.includes('pan-y') &&
@@ -125,7 +137,7 @@ def main():
                     choose("normal")
                     page.mouse.move(x, y)
                     page.mouse.wheel(0, 100)
-                    page.wait_for_function("document.querySelector('#scenario').getAttribute('aria-activedescendant') === 'scenario-hold'")
+                    expect(roller).to_have_attribute("aria-activedescendant", "scenario-hold", timeout=5000)
                     choose("normal")
                     # Verify readable text and operational tones against canonical surface.
                     assert page.evaluate("""() => {
@@ -167,13 +179,17 @@ def main():
                     assert mobile_roller.evaluate("el => el.scrollTop") > before + 46, "native pan barely moved"
                     assert not mobile_roller.evaluate("el => el.classList.contains('is-rolling')")
                     cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
-                    touch.wait_for_function("""() => {
-                        const el = document.querySelector('#scenario');
-                        const selected = el.querySelector('[aria-selected="true"]');
+                    # Use locator assertions and utility-world DOM reads, not
+                    # wait_for_function's string eval under strict page CSP.
+                    expect(mobile_roller).to_have_attribute("aria-activedescendant", re.compile(r"scenario-(hold|escalated|coverage|empty|unavailable|stale)$"), timeout=5000)
+                    deadline = time.monotonic() + 2
+                    while not mobile_roller.evaluate("""el => {
                         const options = [...el.querySelectorAll('[role="option"]')];
-                        const index = options.indexOf(selected);
+                        const index = options.indexOf(el.querySelector('[aria-selected="true"]'));
                         return index >= 3 && Math.abs(el.scrollTop - index * 46) <= 1;
-                    }""")
+                    }"""):
+                        assert time.monotonic() < deadline, "native touch did not settle on its detent"
+                        touch.wait_for_timeout(50)
                     assert mobile_roller.locator('[aria-selected="true"]').count() == 1
                 assert not touch_errors, touch_errors
                 assert all(m == "GET" and u.startswith(url) and "/api/" not in u for m, u in touch_requests), touch_requests
@@ -215,6 +231,18 @@ def main():
                 live.locator("#t-status").filter(has_text="Job complete").wait_for(timeout=5000)
                 assert live.locator("#availability").is_hidden()
                 assert calls == ["POST","GET","GET"], calls
+                assert live.locator("#tracking-map").count() == 0
+                real_toggle=live.locator("[data-biz-theme-toggle]")
+                assert real_toggle.bounding_box()["width"] == 48
+                real_toggle.focus()
+                real_toggle.press("Space")
+                assert real_toggle.get_attribute("aria-pressed") == "false"
+                real_toggle.press("Space")
+                assert real_toggle.get_attribute("aria-pressed") == "true"
+                live.locator("#decision-history summary").click()
+                assert live.locator("#decision-history .history-close").is_visible()
+                live.locator("#decision-history .history-close").click()
+                assert live.locator("#decision-history .history-chevron").is_visible()
 
                 # A delayed old-job read may not replace the newer projection.
                 live.unroute("**/api/**", mock)

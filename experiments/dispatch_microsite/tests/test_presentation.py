@@ -1,5 +1,9 @@
 """Theme resources, served markup and both static layouts."""
 import unittest
+import hashlib
+import json
+import shutil
+from preview.build import stage_map_assets
 import subprocess
 import sys
 from html.parser import HTMLParser
@@ -53,9 +57,45 @@ class PresentationTests(unittest.TestCase):
             subprocess.run([sys.executable, str(ROOT / "preview/build.py"), tmp], check=True)
             html = (Path(tmp) / "index.html").read_text()
             fragment = (ROOT / "templates/_track.html").read_text()
-            self.assertIn(fragment, html)
+            map_section = (ROOT / "preview/tracking-map.html").read_text()
+            self.assertIn(fragment, html.replace(map_section, ""))
+            self.assertIn(map_section, html)
+            self.assertNotIn('id="tracking-map"', render_hub())
+            self.assertNotIn('id="tracking-map"', render_service(next(iter(SERVICES.values()))))
             self.assertIn(fragment, render_hub())
             self.assertIn(fragment, render_service(next(iter(SERVICES.values()))))
             self.assertIn("connect-src 'none'", html)
             self.assertIn("form-action 'none'", html)
             self.assertNotIn('id="form"', html)
+
+
+    def test_map_assets_manifest_and_offline_boundary(self):
+        root = ROOT / "preview/map-assets"
+        manifest = json.loads((root / "manifest.json").read_text())
+        with TemporaryDirectory() as tmp:
+            out = Path(tmp) / "built"
+            subprocess.run([sys.executable, str(ROOT / "preview/build.py"), str(out)], check=True)
+            for name, record in manifest.items():
+                data = (out / name).read_bytes()
+                self.assertEqual(len(data), record["bytes"])
+                self.assertEqual(hashlib.sha256(data).hexdigest(), record["sha256"])
+            source = (out / "map-provenance.json").read_text()
+            self.assertIn("OpenStreetMap contributors", source)
+            self.assertIn("ODbL 1.0", source)
+            self.assertIn("maplibre-gl@5.10.0", source)
+            self.assertIn("leaflet@1.9.4", source)
+            html = (out / "index.html").read_text()
+            self.assertIn("worker-src 'self'", html)
+            self.assertIn("connect-src 'none'", html)
+            self.assertNotIn("unsafe-eval", html)
+            self.assertNotIn('id="form"', html)
+
+            # A forged digest rejects the whole asset staging before any outputs.
+            corrupted = Path(tmp) / "corrupted"
+            shutil.copytree(root, corrupted)
+            manifest["map-data.js"]["sha256"] = "0" * 64
+            (corrupted / "manifest.json").write_text(json.dumps(manifest))
+            refused = Path(tmp) / "refused"
+            with self.assertRaisesRegex(ValueError, "digest mismatch"):
+                stage_map_assets(refused, corrupted)
+            self.assertFalse(refused.exists())

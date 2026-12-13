@@ -90,3 +90,50 @@ body:has(#track) button.go{color:var(--bk-accent-ink)}
 #availability[data-state="empty"] {border-inline-start-color:var(--bk-muted)}
 #availability[data-state="unavailable"] {border-inline-start-color:var(--bk-bad)}
 #decision-history summary {cursor:pointer;font-weight:650;padding:.65rem 0;min-height:44px}
+
+/* The canonical pressed button keeps its name and state; only its visual
+   treatment changes to a conventional compact switch. 44px touch target. */
+body:has(#track) button[data-biz-theme-toggle] {
+  position:relative; display:inline-flex; flex:0 0 48px;
+  width:48px; min-width:48px; min-height:44px; padding:0;
+  border:0; border-radius:6px; background:transparent;
+}
+body:has(#track) button[data-biz-theme-toggle] span { display:none; }
+body:has(#track) button[data-biz-theme-toggle]::before,
+body:has(#track) button[data-biz-theme-toggle]::after {
+  content:""; position:absolute; top:50%; transform:translateY(-50%);
+  border-radius:999px; box-sizing:border-box; pointer-events:none;
+}
+body:has(#track) button[data-biz-theme-toggle]::before {
+  inset-inline-start:6px; width:36px; height:20px;
+  border:1px solid var(--bk-line); background:var(--bk-panel);
+}
+body:has(#track) button[data-biz-theme-toggle]::after {
+  inset-inline-start:9px; width:14px; height:14px; background:var(--bk-ink);
+}
+body:has(#track) button[data-biz-theme-toggle][aria-pressed="true"]::before {
+  border-color:var(--bk-accent); background:var(--bk-accent);
+}
+body:has(#track) button[data-biz-theme-toggle][aria-pressed="true"]::after {
+  inset-inline-start:25px; background:var(--bk-accent-ink);
+}
+
+/* History is a native disclosure: show a chevron when closed and an X
+   when open. The icon is decorative to assistive technology; summary retains
+   its name, expanded state, keyboard behavior, and full-width tap target. */
+#decision-history summary {
+  min-height:44px; display:flex; align-items:center; justify-content:space-between;
+  gap:.5rem; list-style:none;
+}
+#decision-history summary::-webkit-details-marker { display:none; }
+.history-toggle-icon {
+  flex:0 0 1.75rem; width:1.75rem; height:1.75rem;
+  display:grid; place-items:center; color:var(--bk-ink);
+}
+.history-chevron {
+  width:.55rem; height:.55rem; border-inline-end:2px solid currentColor;
+  border-block-end:2px solid currentColor; transform:translateY(-2px) rotate(45deg);
+}
+.history-close { display:none; font:400 1.6rem/1 system-ui,sans-serif; }
+#decision-history[open] .history-chevron { display:none; }
+#decision-history[open] .history-close { display:block; }

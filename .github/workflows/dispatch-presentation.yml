@@ -37,3 +37,11 @@ jobs:
       - run: python -m playwright install --with-deps chromium
       - run: python tests/browser_tracking.py
         working-directory: experiments/dispatch_microsite
+      - run: python tests/map-browser.py
+        working-directory: experiments/dispatch_microsite
+        env:
+          MAP_ENGINE: MapLibre
+      - run: python tests/map-browser.py
+        working-directory: experiments/dispatch_microsite
+        env:
+          MAP_ENGINE: Leaflet
