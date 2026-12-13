@@ -22,15 +22,33 @@ defmodule PaymentPortTest do
     test "a charge is the seller's, for the quote's total, under the order's key" do
       {_c, state, :captured} = Checkout.pay(quoted(), TestAdapter, adapter())
 
-      assert [%{key: "o1", seller: "acme", amount_minor: 10_320, currency: "USD"}] =
+      assert [%{key: "o1", seller: "acme", amount_minor: 10_329, currency: "USD"}] =
                TestAdapter.requests(state)
     end
   end
 
   describe "Q2 the quote" do
-    test "a buyer-borne fee is added to the total; the seller nets the price" do
-      assert {:ok, %Quote{price: 10_000, fee: 320, total: 10_320, seller_net: 10_000}} =
+    test "a buyer-borne fee is the provider's fee on the total charged; the seller nets the price" do
+      assert {:ok, %Quote{price: 10_000, fee: 329, total: 10_329, seller_net: 10_000} = q} =
                PaymentPort.quote(TestAdapter, adapter(), 10_000, "USD", :buyer)
+
+      assert TestAdapter.fee(adapter(), q.total, "USD") == {:ok, q.fee}
+    end
+
+    test "a buyer-borne total always nets the seller exactly the price" do
+      for fixed <- [0, 30, 99],
+          bp <- [0, 1, 290, 999, 4_999],
+          price <- [0, 1, 99, 10_000, 123_457] do
+        a = TestAdapter.new(%{fixed: fixed, basis_points: bp})
+        {:ok, q} = PaymentPort.quote(TestAdapter, a, price, "USD", :buyer)
+        {:ok, fee} = TestAdapter.fee(a, q.total, "USD")
+        assert {q.total - fee, q.fee} == {price, fee}, inspect({fixed, bp, price})
+      end
+    end
+
+    test "a fee that grows as fast as the total cannot be borne by the buyer" do
+      a = TestAdapter.new(%{fixed: 30, basis_points: 10_000})
+      assert {:error, :fee_unbounded} = PaymentPort.quote(TestAdapter, a, 10_000, "USD", :buyer)
     end
 
     test "a seller-borne fee is taken from the price; the buyer pays the price" do

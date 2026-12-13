@@ -20,9 +20,13 @@ buyer (B1).
   holds no funds and sees no card data. This induction ships the port and a
   deterministic `PaymentPort.TestAdapter`; no live provider.
 - **The fee is visible before the charge (Q2).** `PaymentPort.quote/5` asks
-  the adapter for its fee and states who bears it: a buyer-borne fee is added
-  to the total; a seller-borne fee comes out of the seller's net. Biz-kit
-  adds no cut (ADR open question 2 stays open; the quote has no slot for one).
+  the adapter for its fee and states who bears it. A seller-borne fee is the
+  fee on the price, which is what is charged, and comes out of the seller's
+  net. A buyer-borne fee is the fee on the total actually charged: the least
+  total `t` with `t = price + fee(t)`, so the seller nets exactly the price
+  (the adapter's fee must not decrease as the amount grows; a fee that grows
+  as fast as the amount is refused as `:fee_unbounded`). Biz-kit adds no cut
+  (ADR open question 2 stays open; the quote has no slot for one).
 - **The order id is the one key (S3).** It is the charge's idempotency key,
   the provider's reference and the entitlement's id, so the seller's ledger,
   the provider and the buyer's entitlement reconcile on one id.
@@ -45,7 +49,7 @@ buyer (B1).
 | Rule | Statement |
 | --- | --- |
 | Q1 adapter | A charge goes to the seller's own adapter, for the quote's total, under the order's key (S1) |
-| Q2 quote | The fee is the adapter's, shown before the charge, borne by buyer or seller; a fee above a seller-borne price is refused |
+| Q2 quote | The fee is the adapter's, shown before the charge, borne by buyer or seller; a buyer-borne fee is the fee on the total charged, so the seller nets the price; a fee above a seller-borne price is refused |
 | Q3 idempotent | Paying again under the same key never charges twice: a paid order calls nothing, and the provider answers a retried key with its first outcome |
 | Q4 exact | Only a capture of exactly the quoted total in its currency pays; any other capture closes the order as a mismatch |
 | Q5 pending | A pending charge is reconciled by lookup, never taken as paid |

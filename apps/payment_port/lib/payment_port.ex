@@ -31,7 +31,11 @@ defmodule PaymentPort do
           ref: String.t()
         }
 
-  @doc "The provider's fee for charging `amount_minor` in `currency`."
+  @doc """
+  The provider's fee for charging `amount_minor` in `currency`. It must not
+  decrease as the amount grows: `quote/5` grosses a buyer-borne fee up
+  against it.
+  """
   @callback fee(state :: term(), amount_minor :: non_neg_integer(), currency :: String.t()) ::
               {:ok, non_neg_integer()} | {:error, term()}
 
@@ -41,11 +45,36 @@ defmodule PaymentPort do
   @doc "The provider's current outcome for `key`, or `:unknown`."
   @callback lookup(state :: term(), key :: String.t()) :: {outcome() | :unknown, term()}
 
-  @doc "Q2: a visible quote for `price_minor`, with the adapter's fee borne by `bearer`."
+  @doc """
+  Q2: a visible quote for `price_minor`, with the adapter's fee borne by
+  `bearer`. A seller-borne fee is the fee on the price, which is what is
+  charged. A buyer-borne fee is the fee on the total charged: the least
+  total `t` with `t = price + fee(t)`, found from `t = price` by iterating,
+  so the seller nets exactly the price. A fee that grows as fast as the
+  amount has no such total: `{:error, :fee_unbounded}`.
+  """
+  @rounds 64
   @spec quote(module(), term(), integer(), String.t(), :buyer | :seller) ::
           {:ok, Quote.t()} | {:error, term()}
+  def quote(adapter, state, price_minor, currency, :buyer) when is_integer(price_minor) do
+    with {:ok, total} <- gross_up(adapter, state, price_minor, currency, price_minor, @rounds),
+         do: Quote.new(price_minor, currency, total - price_minor, :buyer)
+  end
+
   def quote(adapter, state, price_minor, currency, bearer) do
     with {:ok, fee} <- adapter.fee(state, price_minor, currency),
          do: Quote.new(price_minor, currency, fee, bearer)
+  end
+
+  # The fee is non-decreasing, so the totals rise to the least fixed point.
+  defp gross_up(_adapter, _state, _price, _currency, _total, 0), do: {:error, :fee_unbounded}
+
+  defp gross_up(adapter, state, price, currency, total, rounds) do
+    with {:ok, fee} <- adapter.fee(state, total, currency) do
+      case price + fee do
+        ^total -> {:ok, total}
+        next -> gross_up(adapter, state, price, currency, next, rounds - 1)
+      end
+    end
   end
 end

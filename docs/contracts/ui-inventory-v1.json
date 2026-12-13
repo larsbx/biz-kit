@@ -151,6 +151,7 @@
         "apps/commerce_core/lib/commerce_core/merchant_pilot/validation.ex",
         "apps/commerce_core/lib/commerce_core/merchant_pilot/workflow.ex",
         "apps/commerce_core/lib/commerce_core/pricing.ex",
+        "apps/commerce_core/lib/commerce_core/promotions.ex",
         "apps/commerce_core/lib/commerce_core/tax.ex",
         "apps/commerce_core/lib/commerce_core/tax/jurisdictions.ex",
         "apps/commerce_core/lib/mix/tasks/commerce.pilot.ex",

@@ -2,8 +2,8 @@ defmodule PaymentPort.Quote do
   @moduledoc """
   Q2: what both parties see before a charge. The fee is the seller's
   adapter's, passed through visibly: borne by the buyer it is added to the
-  total; borne by the seller it is taken from the price. In both cases
-  `total = seller_net + fee`.
+  total (`PaymentPort.quote/5` computes it on that total); borne by the
+  seller it is taken from the price. In both cases `total = seller_net + fee`.
   """
 
   @enforce_keys [:price, :fee, :bearer, :total, :seller_net, :currency]

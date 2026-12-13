@@ -96,7 +96,7 @@ defmodule StorefrontCore.Web do
   defp page(p) do
     """
     <article><h2>#{esc(p.name)}</h2><p>#{esc(p.summary)}</p>
-    <p>#{money(p.quote.total)} #{esc(p.quote.currency)} (fee #{money(p.quote.fee)})</p>
+    <p>#{money(p.quote.total, p.quote.currency)} #{esc(p.quote.currency)} (fee #{money(p.quote.fee, p.quote.currency)})</p>
     <p>Evidence: I#{p.stage}#{if p.unreviewed, do: " · unreviewed", else: ""} · lock #{esc(p.lock)}</p>
     <form method="post" action="/checkout"><input type="hidden" name="release" value="#{esc(p.release)}">
     <label>Holder <input name="holder" required maxlength="200"></label><button>Buy</button></form></article>
@@ -112,9 +112,19 @@ defmodule StorefrontCore.Web do
     """
   end
 
-  defp money(minor),
-    do:
-      "#{div(minor, 100)}.#{minor |> rem(100) |> Integer.to_string() |> String.pad_leading(2, "0")}"
+  # ISO 4217 minor units: the amount the adapter charges, shown as the buyer reads it.
+  @zero ~w(BIF CLP DJF GNF ISK JPY KMF KRW PYG RWF UGX UYI VND VUV XAF XOF XPF)
+  @three ~w(BHD IQD JOD KWD LYD OMR TND)
+
+  defp money(minor, currency) when currency in @zero, do: Integer.to_string(minor)
+  defp money(minor, currency) when currency in @three, do: decimal(minor, 3)
+  defp money(minor, _currency), do: decimal(minor, 2)
+
+  defp decimal(minor, places) do
+    unit = Integer.pow(10, places)
+
+    "#{div(minor, unit)}.#{minor |> rem(unit) |> Integer.to_string() |> String.pad_leading(places, "0")}"
+  end
 
   defp esc(value), do: value |> HTML.html_escape() |> IO.iodata_to_binary()
 

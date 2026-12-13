@@ -331,7 +331,7 @@
       "proof_status": "not_proven",
       "runtime_conformance": "not_established",
       "evidence_git_blobs": {
-        "apps/commerce_core/lib/commerce_core/pricing.ex": "7dfb9a672008075e16a46104ca306fb5e68a08f9",
+        "apps/commerce_core/lib/commerce_core/pricing.ex": "32add535591fa6077675cf6b1228841c4cf86d15",
         "apps/commerce_core/lib/commerce_core/tax.ex": "9d1a2b861fb416c97f3e8944b7f85a5eccb625d8",
         "apps/commerce_core/test/kitchen_checkout_safety_test.exs": "b974b920f1b5d07efe3b9acf943643858a0c713c"
       }
@@ -848,9 +848,9 @@
       "runtime_conformance": "not_established",
       "registered_at_sha": "914fcfec41416e4f88286cf53ca2405c2ce39c7f",
       "evidence_git_blobs": {
-        "apps/payment_port/lib/payment_port.ex": "3ce3df28ec57aa8605fd99ed338bb258fc0acd54",
+        "apps/payment_port/lib/payment_port.ex": "6b874fa86f6d6b3f7de3614199a5ba214729fcb1",
         "apps/payment_port/lib/payment_port/checkout.ex": "3afa6fb39ac04fda1641f4287195fb0d5635b17a",
-        "apps/payment_port/test/payment_port_test.exs": "4db73e1fd6deb0eeb288e287685d695a8190ff5d"
+        "apps/payment_port/test/payment_port_test.exs": "0b32be773ebefe2020a22ba56519d31a0bf1c14d"
       }
     },
     {
@@ -887,8 +887,8 @@
       "evidence_git_blobs": {
         "apps/storefront_core/lib/storefront_core.ex": "b0643cab9e0275ffffc35ac46a15aa7cc0928701",
         "apps/storefront_core/lib/storefront_core/receipt.ex": "9a680a6a12e4e118e7c7f5ea5e2879a187c00d2f",
-        "apps/storefront_core/lib/storefront_core/web.ex": "883402d361e3556c951606fe065248db30eaedce",
-        "apps/storefront_core/test/storefront_core_test.exs": "d6a4b60b5e17fe392b39b33065d16f3b7985a9d0"
+        "apps/storefront_core/lib/storefront_core/web.ex": "0be7084112380c6f419eee513cc626b1f314b2dc",
+        "apps/storefront_core/test/storefront_core_test.exs": "2d0ff4eac4590f858cbf99d0d41bfe971a9a81d8"
       }
     },
     {
@@ -1816,6 +1816,21 @@
       "registered": [],
       "refreshed_paths": [
         "apps/proof_bank_core/lib/proof_bank_core/portfolio.ex"
+      ],
+      "renamed": {},
+      "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"
+    },
+    {
+      "at_sha": "d31ad26859398a0458dc0a127ad1511454a848bf",
+      "date": "2026-12-13",
+      "decision": "owner: register and refresh; re-characterize at the next milestone",
+      "registered": [],
+      "refreshed_paths": [
+        "apps/commerce_core/lib/commerce_core/pricing.ex",
+        "apps/payment_port/lib/payment_port.ex",
+        "apps/payment_port/test/payment_port_test.exs",
+        "apps/storefront_core/lib/storefront_core/web.ex",
+        "apps/storefront_core/test/storefront_core_test.exs"
       ],
       "renamed": {},
       "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"
