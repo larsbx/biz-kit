@@ -46,18 +46,31 @@ defmodule PaymentPort do
   @callback lookup(state :: term(), key :: String.t()) :: {outcome() | :unknown, term()}
 
   @doc """
+  The largest amount the provider will charge in `currency`. Optional:
+  without it, 99,999,999 minor units.
+  """
+  @callback max_charge(state :: term(), currency :: String.t()) :: pos_integer()
+  @optional_callbacks max_charge: 2
+  @max_charge 99_999_999
+
+  @doc """
   Q2: a visible quote for `price_minor`, with the adapter's fee borne by
   `bearer`. A seller-borne fee is the fee on the price, which is what is
   charged. A buyer-borne fee is the fee on the total charged: the least
   total `t` with `t = price + fee(t)`, found from `t = price` by iterating,
-  so the seller nets exactly the price. A fee that grows as fast as the
-  amount has no such total: `{:error, :fee_unbounded}`.
+  so the seller nets exactly the price. The totals only rise, so the
+  iteration ends at that total or once it passes the provider's maximum
+  charge, where no chargeable total nets the price: `{:error, :fee_unbounded}`.
   """
-  @rounds 64
   @spec quote(module(), term(), integer(), String.t(), :buyer | :seller) ::
           {:ok, Quote.t()} | {:error, term()}
   def quote(adapter, state, price_minor, currency, :buyer) when is_integer(price_minor) do
-    with {:ok, total} <- gross_up(adapter, state, price_minor, currency, price_minor, @rounds),
+    max =
+      if Code.ensure_loaded?(adapter) and function_exported?(adapter, :max_charge, 2),
+        do: adapter.max_charge(state, currency),
+        else: @max_charge
+
+    with {:ok, total} <- gross_up(adapter, state, price_minor, currency, price_minor, max),
          do: Quote.new(price_minor, currency, total - price_minor, :buyer)
   end
 
@@ -66,14 +79,19 @@ defmodule PaymentPort do
          do: Quote.new(price_minor, currency, fee, bearer)
   end
 
-  # The fee is non-decreasing, so the totals rise to the least fixed point.
-  defp gross_up(_adapter, _state, _price, _currency, _total, 0), do: {:error, :fee_unbounded}
+  # The fee is non-decreasing, so the totals rise to the least fixed point,
+  # which lies above every total passed on the way: one above `max` means
+  # none at or below it. Each round rises by at least 1, so it terminates; a
+  # fee that falls breaks the contract and is refused.
+  defp gross_up(_adapter, _state, _price, _currency, total, max) when total > max,
+    do: {:error, :fee_unbounded}
 
-  defp gross_up(adapter, state, price, currency, total, rounds) do
+  defp gross_up(adapter, state, price, currency, total, max) do
     with {:ok, fee} <- adapter.fee(state, total, currency) do
       case price + fee do
         ^total -> {:ok, total}
-        next -> gross_up(adapter, state, price, currency, next, rounds - 1)
+        next when next < total -> {:error, :fee_decreasing}
+        next -> gross_up(adapter, state, price, currency, next, max)
       end
     end
   end

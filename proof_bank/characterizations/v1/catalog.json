@@ -848,9 +848,9 @@
       "runtime_conformance": "not_established",
       "registered_at_sha": "914fcfec41416e4f88286cf53ca2405c2ce39c7f",
       "evidence_git_blobs": {
-        "apps/payment_port/lib/payment_port.ex": "6b874fa86f6d6b3f7de3614199a5ba214729fcb1",
+        "apps/payment_port/lib/payment_port.ex": "da591230dd53994d57dec0707d4b42c4f8ff965b",
         "apps/payment_port/lib/payment_port/checkout.ex": "3afa6fb39ac04fda1641f4287195fb0d5635b17a",
-        "apps/payment_port/test/payment_port_test.exs": "0b32be773ebefe2020a22ba56519d31a0bf1c14d"
+        "apps/payment_port/test/payment_port_test.exs": "ba9cc2f764681c51d3cb35702e38f2ca6485b34f"
       }
     },
     {
@@ -1831,6 +1831,18 @@
         "apps/payment_port/test/payment_port_test.exs",
         "apps/storefront_core/lib/storefront_core/web.ex",
         "apps/storefront_core/test/storefront_core_test.exs"
+      ],
+      "renamed": {},
+      "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"
+    },
+    {
+      "at_sha": "0a5cf95bec104aa62fefea2394d150df0cf1d25e",
+      "date": "2026-12-13",
+      "decision": "owner: register and refresh; re-characterize at the next milestone",
+      "registered": [],
+      "refreshed_paths": [
+        "apps/payment_port/lib/payment_port.ex",
+        "apps/payment_port/test/payment_port_test.exs"
       ],
       "renamed": {},
       "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"

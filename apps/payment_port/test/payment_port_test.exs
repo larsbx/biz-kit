@@ -37,13 +37,27 @@ defmodule PaymentPortTest do
 
     test "a buyer-borne total always nets the seller exactly the price" do
       for fixed <- [0, 30, 99],
-          bp <- [0, 1, 290, 999, 4_999],
+          bp <- [0, 1, 290, 999, 4_999, 9_000, 9_900],
           price <- [0, 1, 99, 10_000, 123_457] do
         a = TestAdapter.new(%{fixed: fixed, basis_points: bp})
         {:ok, q} = PaymentPort.quote(TestAdapter, a, price, "USD", :buyer)
         {:ok, fee} = TestAdapter.fee(a, q.total, "USD")
         assert {q.total - fee, q.fee} == {price, fee}, inspect({fixed, bp, price})
       end
+    end
+
+    test "a slowly converging buyer-borne fee is still quoted at its least total" do
+      a = TestAdapter.new(%{fixed: 30, basis_points: 9_000})
+
+      assert {:ok, %Quote{total: 100_291, fee: 90_291, seller_net: 10_000}} =
+               PaymentPort.quote(TestAdapter, a, 10_000, "USD", :buyer)
+    end
+
+    test "a total above the provider's maximum charge is refused, not truncated" do
+      a = TestAdapter.new(%{fixed: 30, basis_points: 9_990})
+
+      assert {:error, :fee_unbounded} =
+               PaymentPort.quote(TestAdapter, a, 10_000_000, "USD", :buyer)
     end
 
     test "a fee that grows as fast as the total cannot be borne by the buyer" do

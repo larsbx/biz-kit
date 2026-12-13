@@ -24,8 +24,12 @@ buyer (B1).
   fee on the price, which is what is charged, and comes out of the seller's
   net. A buyer-borne fee is the fee on the total actually charged: the least
   total `t` with `t = price + fee(t)`, so the seller nets exactly the price
-  (the adapter's fee must not decrease as the amount grows; a fee that grows
-  as fast as the amount is refused as `:fee_unbounded`). Biz-kit adds no cut
+  (the adapter's fee must not decrease as the amount grows). The total is
+  found by iterating from the price; the totals only rise, so the search ends
+  at that total or once it passes the provider's maximum charge (an optional
+  adapter callback, 99,999,999 minor units by default), where no chargeable
+  total nets the price and the quote is refused as `:fee_unbounded`. A fee
+  that falls is refused as `:fee_decreasing`. Biz-kit adds no cut
   (ADR open question 2 stays open; the quote has no slot for one).
 - **The order id is the one key (S3).** It is the charge's idempotency key,
   the provider's reference and the entitlement's id, so the seller's ledger,
