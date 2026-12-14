@@ -1,0 +1,33 @@
+name: Estate integration source pin
+
+on:
+  pull_request:
+    paths:
+      - 'apps/task_core/priv/estate_integration/**'
+      - 'tools/verify_estate_integration_pin.py'
+      - 'tools/test_verify_estate_integration_pin.py'
+      - '.github/workflows/estate-integration-pin.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'apps/task_core/priv/estate_integration/**'
+      - 'tools/verify_estate_integration_pin.py'
+      - 'tools/test_verify_estate_integration_pin.py'
+      - '.github/workflows/estate-integration-pin.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  exact-source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Reject mutated consumer pins
+        run: python3 -m unittest discover -s tools -p test_verify_estate_integration_pin.py -v
+      - name: Verify reviewed upstream Git objects and retained bytes
+        run: python3 tools/verify_estate_integration_pin.py
