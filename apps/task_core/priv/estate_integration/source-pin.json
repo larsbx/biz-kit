@@ -1,0 +1,24 @@
+{
+  "schema": "estate.integration-consumer-pin.v1",
+  "repository": "larsbx/estate-governance",
+  "commit": "89f1c834032febf16aa09511fdd395429f2d038d",
+  "tree": "cea42ce461d5ae46a9c90947a427e329e2f73d29",
+  "files": {
+    "SOP.md": {
+      "path": "policy/integration/SOP.md",
+      "sha256": "a6ee4630dd5d0e9158424b1daba4044044798ee9daedc1d8707f86be758ae83a"
+    },
+    "blueprint.json": {
+      "path": "policy/integration/blueprint.json",
+      "sha256": "c3e6ce55b9f7e9e1044699a7598f27aa27e72ac5ba8c16bc97b1877031cd1271"
+    },
+    "evidence-protocol.md": {
+      "path": "policy/integration/evidence-protocol.md",
+      "sha256": "3780bb8fff851128722b78f4c985301755d7ec0548a4df84d57375648bd7b3ad"
+    },
+    "programme.json": {
+      "path": "policy/integration/programme.json",
+      "sha256": "85cb09229b0ff71e9c2642448d2db10ca460b85b153fc521e169f20939bb6c40"
+    }
+  }
+}
