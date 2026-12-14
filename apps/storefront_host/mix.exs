@@ -13,6 +13,8 @@ defmodule StorefrontHost.MixProject do
       start_permanent: Mix.env() == :prod,
       deps: [
         {:storefront_core, in_umbrella: true},
+        {:membership_core, in_umbrella: true},
+        {:package_core, in_umbrella: true},
         {:plug, "~> 1.18"},
         {:bandit, "~> 1.14"},
         {:jason, "~> 1.4"}
