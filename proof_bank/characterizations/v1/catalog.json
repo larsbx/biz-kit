@@ -1394,8 +1394,8 @@
       "registered_at_sha": "d4db0c7066a9c8ff83c980bdb461422d559f4ced",
       "evidence_git_blobs": {
         "apps/guidance_core/lib/guidance_core.ex": "db60484dc41f7a9b1a189a580f99b3a45e2b03ac",
-        "apps/guidance_core/lib/guidance_core/ledger.ex": "fe5a5c4c9c0a76604ee7bde897dc088ac0833b51",
-        "apps/guidance_core/test/guidance_core_test.exs": "06e7689aa7c526860f3f96f3f18873a546a6f513"
+        "apps/guidance_core/lib/guidance_core/ledger.ex": "eee4460feddcf1c5ceb993a80f34a0a820eff702",
+        "apps/guidance_core/test/guidance_core_test.exs": "731627e8eae0a9c2debf43ffdf8a202f39064004"
       }
     }
   ],
@@ -1889,6 +1889,18 @@
       "registered": [],
       "refreshed_paths": [
         "apps/proof_bank_core/lib/proof_bank_core/portfolio.ex"
+      ],
+      "renamed": {},
+      "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"
+    },
+    {
+      "at_sha": "5483716f4ef814155d5fe66d50679ff6c7592d5b",
+      "date": "2026-12-14",
+      "decision": "owner: register and refresh; re-characterize at the next milestone",
+      "registered": [],
+      "refreshed_paths": [
+        "apps/guidance_core/lib/guidance_core/ledger.ex",
+        "apps/guidance_core/test/guidance_core_test.exs"
       ],
       "renamed": {},
       "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"
