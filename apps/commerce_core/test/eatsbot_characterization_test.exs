@@ -20,21 +20,40 @@ defmodule CommerceCore.EatsbotCharacterizationTest do
   @currencies Map.new(~w(USD EUR CLP JPY)a, &{Atom.to_string(&1), &1})
   @adjustments Map.new(~w(discount_total tax_total delivery_fee tip)a, &{Atom.to_string(&1), &1})
 
+  # The one deliberate divergence (owner decision, 2026-12-14; #529): an order
+  # discount larger than the merchandise subtotal is refused, never paid out,
+  # where the old eatsbot priced it whenever the total stayed non-negative.
+  # These are the recorded baskets it supersedes.
+  @superseded 10
+
   test "the fixture is the pinned copy from #{@source}" do
     assert :crypto.hash(:sha256, File.read!(@path)) |> Base.encode16(case: :lower) == @sha256
   end
 
-  test "CommerceCore.Pricing reproduces every recorded basket, refusals included" do
+  test "CommerceCore.Pricing reproduces every recorded basket, refusals included, but one rule" do
     records = @path |> File.stream!() |> Enum.map(&:json.decode/1)
     assert length(records) == 314
 
     mismatches =
       for {%{"input" => input, "result" => recorded}, i} <- Enum.with_index(records),
           (actual = price(input)) != recorded,
-          do: {i, recorded, actual}
+          do: {i, input, recorded, actual}
 
-    assert mismatches == []
+    {superseded, other} = Enum.split_with(mismatches, &discount_exceeds_subtotal?/1)
+    assert other == []
+    assert length(superseded) == @superseded
   end
+
+  # Recorded as priced, now refused, and its order discount is larger than the
+  # subtotal the old eatsbot recorded.
+  defp discount_exceeds_subtotal?(
+         {_i, %{"adjustments" => %{"discount_total" => [_, discount]}},
+          %{"ok" => %{"subtotal" => %{"minor" => subtotal}}},
+          %{"error" => "discount_exceeds_subtotal"}}
+       ),
+       do: discount > subtotal
+
+  defp discount_exceeds_subtotal?(_mismatch), do: false
 
   defp price(%{"currency" => currency, "lines" => lines, "adjustments" => adjustments}) do
     result =
