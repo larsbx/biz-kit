@@ -12,7 +12,7 @@ defmodule CommerceCore.OrderPipelineTest do
   defp m(minor, currency \\ :USD), do: Money.from_integer(minor, currency)
   defp minor(money), do: money |> Money.to_integer_exp() |> elem(1)
 
-  property "I₂: line subtotals and the total follow from the inputs, or the total is refused" do
+  property "I₂: line subtotals and the total follow from the inputs, or the order is refused" do
     check all(
             currency <- member_of([:USD, :EUR, :CLP]),
             raw <-
@@ -46,9 +46,15 @@ defmodule CommerceCore.OrderPipelineTest do
           assert minor(priced.subtotal) == Enum.sum(subtotals)
           assert minor(priced.total) == expected
           assert expected >= 0
+          assert discount <= Enum.sum(subtotals)
 
         {:error, :negative_total} ->
           assert expected < 0
+
+        # An order discount is never larger than the merchandise it discounts.
+        {:error, :discount_exceeds_subtotal} ->
+          assert expected >= 0
+          assert discount > Enum.sum(subtotals)
       end
     end
   end
