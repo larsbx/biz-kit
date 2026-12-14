@@ -1023,6 +1023,22 @@
       ]
     },
     {
+      "app": "storefront_host",
+      "disposition": "domain",
+      "target": "A local storefront demo: one listing with its quote and evidence, checkout under any holder name, a one-time token and the signed entitlement download",
+      "mapping_status": "pending",
+      "source_files": [
+        "apps/storefront_host/README.md",
+        "apps/storefront_host/lib/mix/tasks/storefront.demo.ex",
+        "apps/storefront_host/lib/mix/tasks/storefront.verify.ex",
+        "apps/storefront_host/lib/storefront_host.ex",
+        "apps/storefront_host/lib/storefront_host/demo.ex",
+        "apps/storefront_host/lib/storefront_host/server.ex",
+        "apps/storefront_host/lib/storefront_host/verify.ex",
+        "apps/storefront_host/mix.exs"
+      ]
+    },
+    {
       "app": "task_core",
       "disposition": "domain",
       "target": "Tasks, workflows, checklists, evidence and reviews",
