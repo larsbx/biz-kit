@@ -7,7 +7,7 @@ defmodule TaskCore.EstateIntegrationTest do
   @root Path.expand("../priv/estate_integration", __DIR__)
 
   defp bytes(name), do: File.read!(Path.join(@root, name))
-  defp json(name), do: :json.decode(bytes(name))
+  defp json(name), do: JSON.decode!(bytes(name))
   defp hash(name), do: :crypto.hash(:sha256, bytes(name))
   defp hex(name), do: Base.encode16(hash(name), case: :lower)
 
