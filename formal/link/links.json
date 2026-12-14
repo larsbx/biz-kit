@@ -1,6 +1,297 @@
 {
   "schema": "biz-kit.formal-links.v1",
   "links": {
+    "entitlement_core.delivery": {
+      "app": "entitlement_core",
+      "stage": "I6",
+      "kind": "quint",
+      "decision": "docs/architecture/2026-12-09-entitlement-core-delivery.md",
+      "contract_tests": [
+        "apps/entitlement_core/test/entitlement_core_test.exs"
+      ],
+      "model": {
+        "file": "formal/quint/obligations/entitlement_core_delivery.qnt",
+        "main": "entitlement_core_delivery",
+        "invariant": "obligation"
+      },
+      "sequences": {
+        "file": "apps/entitlement_core/test/fixtures/formal/delivery.sequences.json",
+        "seed": "1",
+        "samples": 2000,
+        "max_steps": 20,
+        "cover": 3,
+        "labels": [
+          "sell",
+          "sell_duplicate",
+          "sell_unlisted",
+          "deliver",
+          "deliver_again",
+          "deliver_other",
+          "forge_refused",
+          "install",
+          "install_mismatch",
+          "install_unheld",
+          "withdraw",
+          "withdraw_installed",
+          "withdraw_none",
+          "use",
+          "use_withdrawn",
+          "use_missing",
+          "reconcile_pending",
+          "reconcile_clean"
+        ],
+        "actions": {
+          "sell": [
+            "b",
+            "r",
+            "i"
+          ],
+          "deliver": [
+            "b",
+            "i"
+          ],
+          "forge": [
+            "b",
+            "r",
+            "i"
+          ],
+          "install": [
+            "b",
+            "i",
+            "r"
+          ],
+          "withdraw": [
+            "r"
+          ],
+          "use": [
+            "b",
+            "r"
+          ],
+          "reconcile": [
+            "b"
+          ]
+        }
+      },
+      "replay": {
+        "test": "apps/entitlement_core/test/entitlement_core/formal/delivery_replay_test.exs",
+        "browser": false
+      },
+      "mutants": [
+        {
+          "id": "unsigned",
+          "file": "apps/entitlement_core/lib/entitlement_core.ex",
+          "anchor": "not signed?(entitlement, keys) -> {:error, :tampered}",
+          "replacement": "false -> {:error, :tampered}",
+          "meaning": "E3: a certificate under a pinned key id is accepted unsigned (a forgery is recorded)"
+        },
+        {
+          "id": "any_holder",
+          "file": "apps/entitlement_core/lib/entitlement_core.ex",
+          "anchor": "entitlement.holder != holder -> {:error, :wrong_holder}",
+          "replacement": "false -> {:error, :wrong_holder}",
+          "meaning": "E2: a home records another home's entitlement"
+        },
+        {
+          "id": "any_lock",
+          "file": "apps/entitlement_core/lib/entitlement_core.ex",
+          "anchor": "entitlement.lock != lock -> {:error, :lock_mismatch}",
+          "replacement": "false -> {:error, :lock_mismatch}",
+          "meaning": "E5: a package installs whatever its lock"
+        },
+        {
+          "id": "any_holder_reconciled",
+          "file": "apps/entitlement_core/lib/entitlement_core.ex",
+          "anchor": "h == owner.holder,",
+          "replacement": "true,",
+          "meaning": "E7: reconciliation counts other holders' sales as owed to this one"
+        },
+        {
+          "id": "again_is_new",
+          "file": "apps/entitlement_core/lib/entitlement_core/owner.ex",
+          "anchor": ":ok when is_map_key(owner.held, {entitlement.seller, entitlement.id}) ->",
+          "replacement": ":ok when false ->",
+          "meaning": "E4: a repeated delivery is recorded as new"
+        },
+        {
+          "id": "duplicate_resold",
+          "file": "apps/entitlement_core/lib/entitlement_core/shop.ex",
+          "anchor": "Map.has_key?(shop.sales, id) ->\n        {:error, :duplicate, shop}",
+          "replacement": "false ->\n        {:error, :duplicate, shop}",
+          "meaning": "E1: a sold id is sold again, overwriting the sale"
+        },
+        {
+          "id": "unlisted_sold",
+          "file": "apps/entitlement_core/lib/entitlement_core/shop.ex",
+          "anchor": "not Map.has_key?(shop.locks, release) ->\n        {:error, :unlisted, shop}",
+          "replacement": "false ->\n        {:error, :unlisted, shop}",
+          "meaning": "E1: a withdrawn release is still sold"
+        },
+        {
+          "id": "withdraw_ignored",
+          "file": "apps/entitlement_core/lib/entitlement_core/shop.ex",
+          "anchor": "do: {%{shop | locks: Map.delete(shop.locks, release)}, Map.has_key?(shop.locks, release)}",
+          "replacement": "do: {shop, Map.has_key?(shop.locks, release)}",
+          "meaning": "E1/E6: withdrawing does not stop the sale of a release"
+        },
+        {
+          "id": "wrong_lock_issued",
+          "file": "apps/entitlement_core/lib/entitlement_core/shop.ex",
+          "anchor": "lock: shop.locks[release],",
+          "replacement": "lock: shop.locks |> Map.values() |> List.first(),",
+          "meaning": "E5/S3: the entitlement names a lock other than the release's"
+        }
+      ],
+      "lean": {
+        "module": "BizKitEntitlementCoreDelivery",
+        "theorem": "BizKitEntitlementCoreDelivery.reachable_obligation",
+        "witnesses": [
+          "BizKitEntitlementCoreDelivery.Instances.witness_reachable"
+        ],
+        "controls": [
+          "BizKitEntitlementCoreDelivery.Instances.control_violates",
+          "BizKitEntitlementCoreDelivery.Instances.control_records_other",
+          "BizKitEntitlementCoreDelivery.Instances.control_uninstalls"
+        ],
+        "agreement": "formal/link/lean/EntitlementCoreDeliveryAgreement.lean"
+      }
+    },
+    "guidance_core.grant": {
+      "app": "guidance_core",
+      "stage": "I6",
+      "kind": "quint",
+      "decision": "docs/architecture/2026-12-14-guidance-core-grant.md",
+      "contract_tests": [
+        "apps/guidance_core/test/guidance_core_test.exs"
+      ],
+      "model": {
+        "file": "formal/quint/obligations/guidance_core_grant.qnt",
+        "main": "guidance_core_grant",
+        "invariant": "obligation"
+      },
+      "sequences": {
+        "file": "apps/guidance_core/test/fixtures/formal/grant.sequences.json",
+        "seed": "1",
+        "samples": 2000,
+        "max_steps": 20,
+        "cover": 3,
+        "labels": [
+          "tick",
+          "grant",
+          "grant_refused_self",
+          "grant_refused_other",
+          "revoke",
+          "revoke_none",
+          "read",
+          "read_refused_none",
+          "read_refused_member",
+          "read_refused_scope",
+          "read_refused_expired"
+        ],
+        "actions": {
+          "tick": [],
+          "grant": [
+            "p",
+            "a",
+            "s"
+          ],
+          "revoke": [
+            "a"
+          ],
+          "read": [
+            "a",
+            "s"
+          ]
+        }
+      },
+      "replay": {
+        "test": "apps/guidance_core/test/guidance_core/formal/grant_replay_test.exs",
+        "browser": false
+      },
+      "mutants": [
+        {
+          "id": "grant_by_anyone",
+          "file": "apps/guidance_core/lib/guidance_core/ledger.ex",
+          "anchor": "      ok = by == l.member\n",
+          "replacement": "      ok = true\n",
+          "meaning": "A6: an advisor can grant itself or another advisor access"
+        },
+        {
+          "id": "grant_by_advisor",
+          "file": "apps/guidance_core/lib/guidance_core/ledger.ex",
+          "anchor": "      ok = by == l.member\n",
+          "replacement": "      ok = by == l.member or by == advisor\n",
+          "meaning": "A6: an advisor can grant itself access"
+        },
+        {
+          "id": "read_any_scope",
+          "file": "apps/guidance_core/lib/guidance_core/ledger.ex",
+          "anchor": "      %{^advisor => %{scope: ^scope, until: until}} ->",
+          "replacement": "      %{^advisor => %{until: until}} ->",
+          "meaning": "A2: a grant admits every scope"
+        },
+        {
+          "id": "read_on_until",
+          "file": "apps/guidance_core/lib/guidance_core/ledger.ex",
+          "anchor": "if Date.compare(today, until) == :lt, do: nil, else: :expired",
+          "replacement": "if Date.compare(today, until) != :gt, do: nil, else: :expired",
+          "meaning": "A3: a grant still admits on its `until` day"
+        },
+        {
+          "id": "read_expired",
+          "file": "apps/guidance_core/lib/guidance_core/ledger.ex",
+          "anchor": "if Date.compare(today, until) == :lt, do: nil, else: :expired",
+          "replacement": "nil",
+          "meaning": "A3: a grant never expires"
+        },
+        {
+          "id": "read_out_of_scope",
+          "file": "apps/guidance_core/lib/guidance_core/ledger.ex",
+          "anchor": "      %{^advisor => _} ->\n        :scope",
+          "replacement": "      %{^advisor => _} ->\n        nil",
+          "meaning": "A1/A2: a grant of another scope admits"
+        },
+        {
+          "id": "revoke_noop",
+          "file": "apps/guidance_core/lib/guidance_core/ledger.ex",
+          "anchor": "    %{l | grants: grants}\n  end",
+          "replacement": "    _ = grants\n    l\n  end",
+          "meaning": "A4: a revocation leaves the grant live"
+        },
+        {
+          "id": "refusal_unrecorded",
+          "file": "apps/guidance_core/lib/guidance_core/ledger.ex",
+          "anchor": "    l = record(l, :read, advisor, advisor, scope, reason == nil, today)\n",
+          "replacement": "    l = if reason, do: l, else: record(l, :read, advisor, advisor, scope, true, today)\n",
+          "meaning": "A5: a refused read is not recorded"
+        },
+        {
+          "id": "grant_refusal_unrecorded",
+          "file": "apps/guidance_core/lib/guidance_core/ledger.ex",
+          "anchor": "      l = record(l, :grant, by, advisor, scope, ok, today)\n",
+          "replacement": "      l = if ok, do: record(l, :grant, by, advisor, scope, ok, today), else: l\n",
+          "meaning": "A5: a refused grant is not recorded"
+        },
+        {
+          "id": "revoke_unrecorded",
+          "file": "apps/guidance_core/lib/guidance_core/ledger.ex",
+          "anchor": "    l = record(l, :revoke, l.member, advisor, grant && grant.scope, grant != nil, today)\n",
+          "replacement": "",
+          "meaning": "A5: a revocation is not recorded"
+        }
+      ],
+      "lean": {
+        "module": "BizKitGuidanceCoreGrant",
+        "theorem": "BizKitGuidanceCoreGrant.reachable_obligation",
+        "witnesses": [
+          "BizKitGuidanceCoreGrant.Instances.witness_reachable"
+        ],
+        "controls": [
+          "BizKitGuidanceCoreGrant.Instances.control_violates",
+          "BizKitGuidanceCoreGrant.Instances.control_self_grant"
+        ],
+        "agreement": "formal/link/lean/GuidanceCoreGrantAgreement.lean"
+      }
+    },
     "licence_core.verification": {
       "app": "licence_core",
       "stage": "I6",
@@ -159,195 +450,136 @@
         "agreement": "formal/link/lean/LicenceCoreVerificationAgreement.lean"
       }
     },
-    "task_host.assistant_effects": {
-      "app": "task_host",
+    "listing_core.profile": {
+      "app": "listing_core",
       "stage": "I6",
       "kind": "quint",
-      "decision": "docs/architecture/2026-12-02-operations-assistant.md",
+      "decision": "docs/architecture/2026-12-09-listing-core-profile.md",
       "contract_tests": [
-        "apps/task_host/test/task_host/assistant/lang_test.exs",
-        "apps/task_host/test/task_host/assistant_test.exs",
-        "apps/task_host/test/task_host/web/assistant_test.exs"
+        "apps/listing_core/test/listing_core_test.exs"
       ],
       "model": {
-        "file": "formal/quint/obligations/task_host_assistant.qnt",
-        "main": "task_host_assistant",
+        "file": "formal/quint/obligations/listing_core_profile.qnt",
+        "main": "listing_core_profile",
         "invariant": "obligation"
       },
       "sequences": {
-        "file": "apps/task_host/test/fixtures/formal/assistant_effects.sequences.json",
+        "file": "apps/listing_core/test/fixtures/formal/profile.sequences.json",
         "seed": "1",
         "samples": 2000,
-        "max_steps": 16,
+        "max_steps": 20,
         "cover": 3,
         "labels": [
-          "ask",
-          "ask_unreadable",
-          "tool_granted",
-          "tool_denied_acl",
-          "tool_denied_session",
-          "finish_released",
-          "finish_released_empty",
-          "finish_refused_unverified",
-          "finish_refused_session",
-          "revoke",
-          "revoke_mid_answer",
-          "prefill",
-          "sign"
+          "refuse_commit",
+          "refuse_identity",
+          "refuse_fingerprint",
+          "refuse_bundle",
+          "refuse_overclaim",
+          "refuse_status",
+          "refuse_receipt",
+          "refuse_label",
+          "admit_unreviewed",
+          "admit_modest",
+          "admit_extension",
+          "admit_standalone",
+          "admit_both"
         ],
         "actions": {
-          "ask": [
-            "who",
-            "w"
-          ],
-          "tool": [
-            "w"
-          ],
-          "finish": [
-            "ids"
-          ],
-          "revoke": [
-            "who"
-          ],
-          "prefill": [
-            "t"
-          ],
-          "sign": [
-            "who",
-            "t"
+          "submit": [
+            "lock",
+            "commit",
+            "forms",
+            "bundle",
+            "claimed",
+            "verified",
+            "status",
+            "generated",
+            "receipt",
+            "reviewed",
+            "unreviewed"
           ]
         }
       },
       "replay": {
-        "test": "apps/task_host/test/task_host/formal/assistant_effects_replay_test.exs",
+        "test": "apps/listing_core/test/listing_core/formal/profile_replay_test.exs",
         "browser": false
       },
       "mutants": [
         {
-          "id": "workspace",
-          "file": "apps/task_host/lib/task_host/assistant.ex",
-          "anchor": "args = Map.put(input, \"workspace_id\", state.input.workspace_id)",
-          "replacement": "args = Map.put_new(input, \"workspace_id\", state.input.workspace_id)",
-          "meaning": "tools run on the workspace the model names"
+          "id": "short_commit",
+          "file": "apps/listing_core/lib/listing_core.ex",
+          "anchor": "commit: full_commit?(release[\"source_commit\"]),",
+          "replacement": "commit: true,",
+          "meaning": "L1: a short source commit is admitted"
         },
         {
-          "id": "task_ids",
-          "file": "apps/task_host/lib/task_host/assistant.ex",
-          "anchor": "MapSet.subset?(Lang.task_ids(tree, state.library), state.seen) or",
-          "replacement": "true or",
-          "meaning": "a program may name task ids no tool returned"
+          "id": "other_release",
+          "file": "apps/listing_core/lib/listing_core.ex",
+          "anchor": "identity: release[\"id\"] == manifest[:id] and release[\"version\"] == manifest[:version],",
+          "replacement": "identity: true,",
+          "meaning": "L2: a release naming another version is admitted (substitution)"
         },
         {
-          "id": "final_session",
-          "file": "apps/task_host/lib/task_host/web/assistant_controller.ex",
-          "anchor": ":ok <- current(session, principal) do\n        stream(conn, program)",
-          "replacement": "true do\n        stream(conn, program)",
-          "meaning": "an answer is released after its session ended"
+          "id": "any_manifest",
+          "file": "apps/listing_core/lib/listing_core.ex",
+          "anchor": "fingerprint: ReleaseLock.fingerprint(manifest) == {:ok, release[\"manifest_sha256\"]},",
+          "replacement": "fingerprint: true,",
+          "meaning": "L3: a manifest the lock does not fingerprint is admitted (substitution)"
         },
         {
-          "id": "tool_session",
-          "file": "apps/task_host/lib/task_host/assistant.ex",
-          "anchor": "state.input.reauthenticate",
-          "replacement": "fn -> :ok end",
-          "meaning": "tools keep disclosing after the session ended"
+          "id": "any_bundle",
+          "file": "apps/listing_core/lib/listing_core.ex",
+          "anchor": "bundle: software[\"bundle\"] == expected_bundle(software),",
+          "replacement": "bundle: true,",
+          "meaning": "L4: a standalone form with a partial or empty bundle is admitted"
+        },
+        {
+          "id": "trust_claim",
+          "file": "apps/listing_core/lib/listing_core.ex",
+          "anchor": "overclaim: @stages[software[\"evidence\"][\"stage\"]] <= host.stage,",
+          "replacement": "overclaim: true,",
+          "meaning": "L5: the listing's claimed stage is trusted (the model's control)"
+        },
+        {
+          "id": "any_status",
+          "file": "apps/listing_core/lib/listing_core.ex",
+          "anchor": "status: software[\"evidence\"][\"proof_bank\"] == host.proof_bank,",
+          "replacement": "status: true,",
+          "meaning": "L6: a Proof Bank status other than the host's is admitted"
+        },
+        {
+          "id": "any_receipt",
+          "file": "apps/listing_core/lib/listing_core.ex",
+          "anchor": "receipt: software[\"custody_receipt\"] == host.custody_receipt,",
+          "replacement": "receipt: true,",
+          "meaning": "L7: a generated listing without its custody receipt is admitted"
+        },
+        {
+          "id": "any_label",
+          "file": "apps/listing_core/lib/listing_core.ex",
+          "anchor": "label: software[\"unreviewed\"] == (generated and not host.reviewed)",
+          "replacement": "label: true",
+          "meaning": "L8: a generated, unreviewed listing that does not say so is admitted"
+        },
+        {
+          "id": "never_modest",
+          "file": "apps/listing_core/lib/listing_core.ex",
+          "anchor": "modest: claimed < host.stage,",
+          "replacement": "modest: false,",
+          "meaning": "P2: a claim below the verified stage is not marked modest"
         }
       ],
       "lean": {
-        "module": "BizKitAssistantEffects",
-        "theorem": "BizKitAssistantEffects.reachable_obligation",
+        "module": "BizKitListingCoreProfile",
+        "theorem": "BizKitListingCoreProfile.reachable_obligation",
         "witnesses": [
-          "BizKitAssistantEffects.Instances.witness_reachable"
+          "BizKitListingCoreProfile.Instances.witness_reachable"
         ],
         "controls": [
-          "BizKitAssistantEffects.Instances.control_violates"
+          "BizKitListingCoreProfile.Instances.control_violates"
         ],
-        "agreement": "formal/link/lean/AssistantEffectsAgreement.lean"
+        "agreement": "formal/link/lean/ListingCoreProfileAgreement.lean"
       }
-    },
-    "task_host.chat_placement": {
-      "app": "task_host",
-      "stage": "I6",
-      "kind": "tla",
-      "decision": "docs/architecture/2026-12-02-operations-assistant.md",
-      "contract_tests": [
-        "apps/task_host/test/task_host/web/assistant_browser_test.exs",
-        "apps/task_host/test/js/assistant.test.mjs",
-        "apps/task_host/test/js/drilldown.test.mjs"
-      ],
-      "model": {
-        "file": "formal/tla/OperationsChat.tla",
-        "config": "formal/tla/OperationsChat.cfg",
-        "check": "formal/tla/check.sh"
-      },
-      "sequences": {
-        "file": "apps/task_host/test/fixtures/formal/chat_placement.sequences.json",
-        "max_steps": 24
-      },
-      "replay": {
-        "test": "apps/task_host/test/task_host/formal/chat_placement_replay_test.exs",
-        "browser": true
-      },
-      "mutants": [
-        {
-          "id": "lookup",
-          "file": "apps/task_host/priv/static/app/operations.js",
-          "anchor": "const chatRoot = () => chatRootNode;",
-          "replacement": "const chatRoot = () => document.getElementById(\"assistant-root\");",
-          "meaning": "the chat is found by id, which misses a detached node"
-        },
-        {
-          "id": "early",
-          "file": "apps/task_host/priv/static/app/operations.js",
-          "anchor": "$(`metric-${id}-results`).querySelector(\".metric-drill\")?.remove();",
-          "replacement": "",
-          "meaning": "the no-snapshot render keeps the drawers and their chat slot"
-        },
-        {
-          "id": "collapse",
-          "file": "apps/task_host/priv/static/app/operations.js",
-          "anchor": "if (chatAt?.key === key && !expanded.has(key)) chatAt = null;",
-          "replacement": "",
-          "meaning": "collapsing a task leaves its chat placed under it"
-        }
-      ],
-      "lean": {
-        "module": "BizKitOperationsChat",
-        "theorem": "BizKitOperationsChat.reachable_placed",
-        "witnesses": [
-          "BizKitOperationsChat.Instances.inline_reachable"
-        ],
-        "controls": [
-          "BizKitOperationsChat.Instances.lookup_loses_chat",
-          "BizKitOperationsChat.Instances.early_return_orphans"
-        ],
-        "agreement": "formal/link/lean/OperationsChatAgreement.lean"
-      }
-    },
-    "task_host.click_signing": {
-      "app": "task_host",
-      "stage": "I0",
-      "kind": "quint",
-      "decision": "docs/architecture/2026-12-03-click-signing-correspondence.md",
-      "contract_tests": [],
-      "model": {
-        "file": "formal/quint/obligations/task_host_click_signing.qnt",
-        "main": "task_host_click_signing",
-        "invariant": "obligation"
-      },
-      "mutants": []
-    },
-    "task_host.click_signing_ui": {
-      "app": "task_host",
-      "stage": "I0",
-      "kind": "tla",
-      "decision": "docs/architecture/2026-12-03-click-signing-correspondence.md",
-      "contract_tests": [],
-      "model": {
-        "file": "formal/tla/ClickSigning.tla",
-        "config": "formal/tla/ClickSigning.cfg",
-        "check": "formal/tla/check.sh"
-      },
-      "mutants": []
     },
     "membership_core.gate": {
       "app": "membership_core",
@@ -502,291 +734,6 @@
           "BizKitMembershipCoreGate.Instances.control_sweeps_in_grace"
         ],
         "agreement": "formal/link/lean/MembershipCoreGateAgreement.lean"
-      }
-    },
-    "entitlement_core.delivery": {
-      "app": "entitlement_core",
-      "stage": "I6",
-      "kind": "quint",
-      "decision": "docs/architecture/2026-12-09-entitlement-core-delivery.md",
-      "contract_tests": [
-        "apps/entitlement_core/test/entitlement_core_test.exs"
-      ],
-      "model": {
-        "file": "formal/quint/obligations/entitlement_core_delivery.qnt",
-        "main": "entitlement_core_delivery",
-        "invariant": "obligation"
-      },
-      "sequences": {
-        "file": "apps/entitlement_core/test/fixtures/formal/delivery.sequences.json",
-        "seed": "1",
-        "samples": 2000,
-        "max_steps": 20,
-        "cover": 3,
-        "labels": [
-          "sell",
-          "sell_duplicate",
-          "sell_unlisted",
-          "deliver",
-          "deliver_again",
-          "deliver_other",
-          "forge_refused",
-          "install",
-          "install_mismatch",
-          "install_unheld",
-          "withdraw",
-          "withdraw_installed",
-          "withdraw_none",
-          "use",
-          "use_withdrawn",
-          "use_missing",
-          "reconcile_pending",
-          "reconcile_clean"
-        ],
-        "actions": {
-          "sell": [
-            "b",
-            "r",
-            "i"
-          ],
-          "deliver": [
-            "b",
-            "i"
-          ],
-          "forge": [
-            "b",
-            "r",
-            "i"
-          ],
-          "install": [
-            "b",
-            "i",
-            "r"
-          ],
-          "withdraw": [
-            "r"
-          ],
-          "use": [
-            "b",
-            "r"
-          ],
-          "reconcile": [
-            "b"
-          ]
-        }
-      },
-      "replay": {
-        "test": "apps/entitlement_core/test/entitlement_core/formal/delivery_replay_test.exs",
-        "browser": false
-      },
-      "mutants": [
-        {
-          "id": "unsigned",
-          "file": "apps/entitlement_core/lib/entitlement_core.ex",
-          "anchor": "not signed?(entitlement, keys) -> {:error, :tampered}",
-          "replacement": "false -> {:error, :tampered}",
-          "meaning": "E3: a certificate under a pinned key id is accepted unsigned (a forgery is recorded)"
-        },
-        {
-          "id": "any_holder",
-          "file": "apps/entitlement_core/lib/entitlement_core.ex",
-          "anchor": "entitlement.holder != holder -> {:error, :wrong_holder}",
-          "replacement": "false -> {:error, :wrong_holder}",
-          "meaning": "E2: a home records another home's entitlement"
-        },
-        {
-          "id": "any_lock",
-          "file": "apps/entitlement_core/lib/entitlement_core.ex",
-          "anchor": "entitlement.lock != lock -> {:error, :lock_mismatch}",
-          "replacement": "false -> {:error, :lock_mismatch}",
-          "meaning": "E5: a package installs whatever its lock"
-        },
-        {
-          "id": "any_holder_reconciled",
-          "file": "apps/entitlement_core/lib/entitlement_core.ex",
-          "anchor": "h == owner.holder,",
-          "replacement": "true,",
-          "meaning": "E7: reconciliation counts other holders' sales as owed to this one"
-        },
-        {
-          "id": "again_is_new",
-          "file": "apps/entitlement_core/lib/entitlement_core/owner.ex",
-          "anchor": ":ok when is_map_key(owner.held, {entitlement.seller, entitlement.id}) ->",
-          "replacement": ":ok when false ->",
-          "meaning": "E4: a repeated delivery is recorded as new"
-        },
-        {
-          "id": "duplicate_resold",
-          "file": "apps/entitlement_core/lib/entitlement_core/shop.ex",
-          "anchor": "Map.has_key?(shop.sales, id) ->\n        {:error, :duplicate, shop}",
-          "replacement": "false ->\n        {:error, :duplicate, shop}",
-          "meaning": "E1: a sold id is sold again, overwriting the sale"
-        },
-        {
-          "id": "unlisted_sold",
-          "file": "apps/entitlement_core/lib/entitlement_core/shop.ex",
-          "anchor": "not Map.has_key?(shop.locks, release) ->\n        {:error, :unlisted, shop}",
-          "replacement": "false ->\n        {:error, :unlisted, shop}",
-          "meaning": "E1: a withdrawn release is still sold"
-        },
-        {
-          "id": "withdraw_ignored",
-          "file": "apps/entitlement_core/lib/entitlement_core/shop.ex",
-          "anchor": "do: {%{shop | locks: Map.delete(shop.locks, release)}, Map.has_key?(shop.locks, release)}",
-          "replacement": "do: {shop, Map.has_key?(shop.locks, release)}",
-          "meaning": "E1/E6: withdrawing does not stop the sale of a release"
-        },
-        {
-          "id": "wrong_lock_issued",
-          "file": "apps/entitlement_core/lib/entitlement_core/shop.ex",
-          "anchor": "lock: shop.locks[release],",
-          "replacement": "lock: shop.locks |> Map.values() |> List.first(),",
-          "meaning": "E5/S3: the entitlement names a lock other than the release's"
-        }
-      ],
-      "lean": {
-        "module": "BizKitEntitlementCoreDelivery",
-        "theorem": "BizKitEntitlementCoreDelivery.reachable_obligation",
-        "witnesses": [
-          "BizKitEntitlementCoreDelivery.Instances.witness_reachable"
-        ],
-        "controls": [
-          "BizKitEntitlementCoreDelivery.Instances.control_violates",
-          "BizKitEntitlementCoreDelivery.Instances.control_records_other",
-          "BizKitEntitlementCoreDelivery.Instances.control_uninstalls"
-        ],
-        "agreement": "formal/link/lean/EntitlementCoreDeliveryAgreement.lean"
-      }
-    },
-    "listing_core.profile": {
-      "app": "listing_core",
-      "stage": "I6",
-      "kind": "quint",
-      "decision": "docs/architecture/2026-12-09-listing-core-profile.md",
-      "contract_tests": [
-        "apps/listing_core/test/listing_core_test.exs"
-      ],
-      "model": {
-        "file": "formal/quint/obligations/listing_core_profile.qnt",
-        "main": "listing_core_profile",
-        "invariant": "obligation"
-      },
-      "sequences": {
-        "file": "apps/listing_core/test/fixtures/formal/profile.sequences.json",
-        "seed": "1",
-        "samples": 2000,
-        "max_steps": 20,
-        "cover": 3,
-        "labels": [
-          "refuse_commit",
-          "refuse_identity",
-          "refuse_fingerprint",
-          "refuse_bundle",
-          "refuse_overclaim",
-          "refuse_status",
-          "refuse_receipt",
-          "refuse_label",
-          "admit_unreviewed",
-          "admit_modest",
-          "admit_extension",
-          "admit_standalone",
-          "admit_both"
-        ],
-        "actions": {
-          "submit": [
-            "lock",
-            "commit",
-            "forms",
-            "bundle",
-            "claimed",
-            "verified",
-            "status",
-            "generated",
-            "receipt",
-            "reviewed",
-            "unreviewed"
-          ]
-        }
-      },
-      "replay": {
-        "test": "apps/listing_core/test/listing_core/formal/profile_replay_test.exs",
-        "browser": false
-      },
-      "mutants": [
-        {
-          "id": "short_commit",
-          "file": "apps/listing_core/lib/listing_core.ex",
-          "anchor": "commit: full_commit?(release[\"source_commit\"]),",
-          "replacement": "commit: true,",
-          "meaning": "L1: a short source commit is admitted"
-        },
-        {
-          "id": "other_release",
-          "file": "apps/listing_core/lib/listing_core.ex",
-          "anchor": "identity: release[\"id\"] == manifest[:id] and release[\"version\"] == manifest[:version],",
-          "replacement": "identity: true,",
-          "meaning": "L2: a release naming another version is admitted (substitution)"
-        },
-        {
-          "id": "any_manifest",
-          "file": "apps/listing_core/lib/listing_core.ex",
-          "anchor": "fingerprint: ReleaseLock.fingerprint(manifest) == {:ok, release[\"manifest_sha256\"]},",
-          "replacement": "fingerprint: true,",
-          "meaning": "L3: a manifest the lock does not fingerprint is admitted (substitution)"
-        },
-        {
-          "id": "any_bundle",
-          "file": "apps/listing_core/lib/listing_core.ex",
-          "anchor": "bundle: software[\"bundle\"] == expected_bundle(software),",
-          "replacement": "bundle: true,",
-          "meaning": "L4: a standalone form with a partial or empty bundle is admitted"
-        },
-        {
-          "id": "trust_claim",
-          "file": "apps/listing_core/lib/listing_core.ex",
-          "anchor": "overclaim: @stages[software[\"evidence\"][\"stage\"]] <= host.stage,",
-          "replacement": "overclaim: true,",
-          "meaning": "L5: the listing's claimed stage is trusted (the model's control)"
-        },
-        {
-          "id": "any_status",
-          "file": "apps/listing_core/lib/listing_core.ex",
-          "anchor": "status: software[\"evidence\"][\"proof_bank\"] == host.proof_bank,",
-          "replacement": "status: true,",
-          "meaning": "L6: a Proof Bank status other than the host's is admitted"
-        },
-        {
-          "id": "any_receipt",
-          "file": "apps/listing_core/lib/listing_core.ex",
-          "anchor": "receipt: software[\"custody_receipt\"] == host.custody_receipt,",
-          "replacement": "receipt: true,",
-          "meaning": "L7: a generated listing without its custody receipt is admitted"
-        },
-        {
-          "id": "any_label",
-          "file": "apps/listing_core/lib/listing_core.ex",
-          "anchor": "label: software[\"unreviewed\"] == (generated and not host.reviewed)",
-          "replacement": "label: true",
-          "meaning": "L8: a generated, unreviewed listing that does not say so is admitted"
-        },
-        {
-          "id": "never_modest",
-          "file": "apps/listing_core/lib/listing_core.ex",
-          "anchor": "modest: claimed < host.stage,",
-          "replacement": "modest: false,",
-          "meaning": "P2: a claim below the verified stage is not marked modest"
-        }
-      ],
-      "lean": {
-        "module": "BizKitListingCoreProfile",
-        "theorem": "BizKitListingCoreProfile.reachable_obligation",
-        "witnesses": [
-          "BizKitListingCoreProfile.Instances.witness_reachable"
-        ],
-        "controls": [
-          "BizKitListingCoreProfile.Instances.control_violates"
-        ],
-        "agreement": "formal/link/lean/ListingCoreProfileAgreement.lean"
       }
     },
     "package_core.standalone": {
@@ -1224,6 +1171,196 @@
         ],
         "agreement": "formal/link/lean/StorefrontCorePurchaseAgreement.lean"
       }
+    },
+    "task_host.assistant_effects": {
+      "app": "task_host",
+      "stage": "I6",
+      "kind": "quint",
+      "decision": "docs/architecture/2026-12-02-operations-assistant.md",
+      "contract_tests": [
+        "apps/task_host/test/task_host/assistant/lang_test.exs",
+        "apps/task_host/test/task_host/assistant_test.exs",
+        "apps/task_host/test/task_host/web/assistant_test.exs"
+      ],
+      "model": {
+        "file": "formal/quint/obligations/task_host_assistant.qnt",
+        "main": "task_host_assistant",
+        "invariant": "obligation"
+      },
+      "sequences": {
+        "file": "apps/task_host/test/fixtures/formal/assistant_effects.sequences.json",
+        "seed": "1",
+        "samples": 2000,
+        "max_steps": 16,
+        "cover": 3,
+        "labels": [
+          "ask",
+          "ask_unreadable",
+          "tool_granted",
+          "tool_denied_acl",
+          "tool_denied_session",
+          "finish_released",
+          "finish_released_empty",
+          "finish_refused_unverified",
+          "finish_refused_session",
+          "revoke",
+          "revoke_mid_answer",
+          "prefill",
+          "sign"
+        ],
+        "actions": {
+          "ask": [
+            "who",
+            "w"
+          ],
+          "tool": [
+            "w"
+          ],
+          "finish": [
+            "ids"
+          ],
+          "revoke": [
+            "who"
+          ],
+          "prefill": [
+            "t"
+          ],
+          "sign": [
+            "who",
+            "t"
+          ]
+        }
+      },
+      "replay": {
+        "test": "apps/task_host/test/task_host/formal/assistant_effects_replay_test.exs",
+        "browser": false
+      },
+      "mutants": [
+        {
+          "id": "workspace",
+          "file": "apps/task_host/lib/task_host/assistant.ex",
+          "anchor": "args = Map.put(input, \"workspace_id\", state.input.workspace_id)",
+          "replacement": "args = Map.put_new(input, \"workspace_id\", state.input.workspace_id)",
+          "meaning": "tools run on the workspace the model names"
+        },
+        {
+          "id": "task_ids",
+          "file": "apps/task_host/lib/task_host/assistant.ex",
+          "anchor": "MapSet.subset?(Lang.task_ids(tree, state.library), state.seen) or",
+          "replacement": "true or",
+          "meaning": "a program may name task ids no tool returned"
+        },
+        {
+          "id": "final_session",
+          "file": "apps/task_host/lib/task_host/web/assistant_controller.ex",
+          "anchor": ":ok <- current(session, principal) do\n        stream(conn, program)",
+          "replacement": "true do\n        stream(conn, program)",
+          "meaning": "an answer is released after its session ended"
+        },
+        {
+          "id": "tool_session",
+          "file": "apps/task_host/lib/task_host/assistant.ex",
+          "anchor": "state.input.reauthenticate",
+          "replacement": "fn -> :ok end",
+          "meaning": "tools keep disclosing after the session ended"
+        }
+      ],
+      "lean": {
+        "module": "BizKitAssistantEffects",
+        "theorem": "BizKitAssistantEffects.reachable_obligation",
+        "witnesses": [
+          "BizKitAssistantEffects.Instances.witness_reachable"
+        ],
+        "controls": [
+          "BizKitAssistantEffects.Instances.control_violates"
+        ],
+        "agreement": "formal/link/lean/AssistantEffectsAgreement.lean"
+      }
+    },
+    "task_host.chat_placement": {
+      "app": "task_host",
+      "stage": "I6",
+      "kind": "tla",
+      "decision": "docs/architecture/2026-12-02-operations-assistant.md",
+      "contract_tests": [
+        "apps/task_host/test/task_host/web/assistant_browser_test.exs",
+        "apps/task_host/test/js/assistant.test.mjs",
+        "apps/task_host/test/js/drilldown.test.mjs"
+      ],
+      "model": {
+        "file": "formal/tla/OperationsChat.tla",
+        "config": "formal/tla/OperationsChat.cfg",
+        "check": "formal/tla/check.sh"
+      },
+      "sequences": {
+        "file": "apps/task_host/test/fixtures/formal/chat_placement.sequences.json",
+        "max_steps": 24
+      },
+      "replay": {
+        "test": "apps/task_host/test/task_host/formal/chat_placement_replay_test.exs",
+        "browser": true
+      },
+      "mutants": [
+        {
+          "id": "lookup",
+          "file": "apps/task_host/priv/static/app/operations.js",
+          "anchor": "const chatRoot = () => chatRootNode;",
+          "replacement": "const chatRoot = () => document.getElementById(\"assistant-root\");",
+          "meaning": "the chat is found by id, which misses a detached node"
+        },
+        {
+          "id": "early",
+          "file": "apps/task_host/priv/static/app/operations.js",
+          "anchor": "$(`metric-${id}-results`).querySelector(\".metric-drill\")?.remove();",
+          "replacement": "",
+          "meaning": "the no-snapshot render keeps the drawers and their chat slot"
+        },
+        {
+          "id": "collapse",
+          "file": "apps/task_host/priv/static/app/operations.js",
+          "anchor": "if (chatAt?.key === key && !expanded.has(key)) chatAt = null;",
+          "replacement": "",
+          "meaning": "collapsing a task leaves its chat placed under it"
+        }
+      ],
+      "lean": {
+        "module": "BizKitOperationsChat",
+        "theorem": "BizKitOperationsChat.reachable_placed",
+        "witnesses": [
+          "BizKitOperationsChat.Instances.inline_reachable"
+        ],
+        "controls": [
+          "BizKitOperationsChat.Instances.lookup_loses_chat",
+          "BizKitOperationsChat.Instances.early_return_orphans"
+        ],
+        "agreement": "formal/link/lean/OperationsChatAgreement.lean"
+      }
+    },
+    "task_host.click_signing": {
+      "app": "task_host",
+      "stage": "I0",
+      "kind": "quint",
+      "decision": "docs/architecture/2026-12-03-click-signing-correspondence.md",
+      "contract_tests": [],
+      "model": {
+        "file": "formal/quint/obligations/task_host_click_signing.qnt",
+        "main": "task_host_click_signing",
+        "invariant": "obligation"
+      },
+      "mutants": []
+    },
+    "task_host.click_signing_ui": {
+      "app": "task_host",
+      "stage": "I0",
+      "kind": "tla",
+      "decision": "docs/architecture/2026-12-03-click-signing-correspondence.md",
+      "contract_tests": [],
+      "model": {
+        "file": "formal/tla/ClickSigning.tla",
+        "config": "formal/tla/ClickSigning.cfg",
+        "check": "formal/tla/check.sh"
+      },
+      "mutants": []
     }
   }
 }

@@ -5579,6 +5579,15 @@
    "status": "pending"
   },
   {
+   "module": "GuidanceCore.Ledger",
+   "app": "guidance_core",
+   "path": "apps/guidance_core/lib/guidance_core/ledger.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
    "module": "Keel.Asset",
    "app": "keel",
    "path": "apps/keel/lib/keel/primitives.ex",

@@ -58,6 +58,8 @@ defmodule ProofBankCore.Portfolio do
      "A home installs only on a certificate a pinned key signed for it and its line, and nothing remote stops an installed home."},
     {"listing_core", :foundation, :lean,
      "A software listing is admitted exactly when truthful: its lock names the manifest it ships, and it claims no more evidence than the host verified."},
+    {"guidance_core", :foundation, :lean,
+     "An advisor reads a member's records only under the member's live, scoped, revocable grant, every attempt is recorded, and membership admits nothing."},
     {"marketing_core", :capability, :conformance,
      "Marketing attribution and promotions must not circumvent current consent or independently commit money."},
     {"entitlement_core", :foundation, :lean,
@@ -117,6 +119,7 @@ defmodule ProofBankCore.Portfolio do
     "package_core" => "formal/lean/BizKitPackageCoreStandalone.lean",
     "payment_port" => "formal/lean/BizKitPaymentPortCheckout.lean",
     "storefront_core" => "formal/lean/BizKitStorefrontCorePurchase.lean",
+    "guidance_core" => "formal/lean/BizKitGuidanceCoreGrant.lean",
     "spruce_goose" => "formal/quint/event_cursor.qnt"
   }
 

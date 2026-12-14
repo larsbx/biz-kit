@@ -5,6 +5,12 @@ What is delivered and what comes next: [the roadmap](../roadmap.md).
 The consolidation target is one signed business-event ledger and rebuildable
 domain views. The imported histories and existing identifiers remain intact.
 
+- [guidance_core grant — 2026-12-14](2026-12-14-guidance-core-grant.md):
+  professional guidance as a scoped grant (G1): an advisor reads a member's
+  records only under the member's live grant of that scope and term; only
+  the member grants, revocation takes effect at once, every grant, refusal,
+  revocation and read attempt is recorded in the member's ledger, and an
+  advisor's own membership admits nothing.
 - [storefront_core purchase — 2026-12-09](2026-12-09-storefront-core-purchase.md):
   the public storefront (B1): a page only for a listing listing_core admits
   of the lock the shop sells; anyone buys under a holder name, without an

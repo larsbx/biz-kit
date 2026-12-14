@@ -982,7 +982,7 @@
       "runtime_conformance": "not_established",
       "evidence_git_blobs": {
         "apps/proof_bank_core/lib/proof_bank_core.ex": "6e61648ee1ea23ae2f938b1af64d6e45725db4aa",
-        "apps/proof_bank_core/lib/proof_bank_core/portfolio.ex": "2d2dd8fe3893f246e232f85c361be5b786caa4f4",
+        "apps/proof_bank_core/lib/proof_bank_core/portfolio.ex": "acccb9015e0a301ae3c38ffde8c8e5c557e0c072",
         "apps/proof_bank_core/test/proof_bank_core_test.exs": "ac75b4c1dbba56e74800528fc756462a9f20c3a1"
       }
     },
@@ -1361,6 +1361,41 @@
         "apps/scf_host/lib/scf_host/mcp.ex": "9a12a4a82b08e1b87eb82679ef989f0bba7d1e80",
         "apps/scf_host/lib/scf_host/web.ex": "72c61cda75d564656ce9309d590b5aab0d5499cd",
         "apps/scf_host/test/mcp_test.exs": "1c1f52abc229e448e3b888695fbe6e06480eb072"
+      }
+    },
+    {
+      "schema": "biz-kit.proof-bank.characterization.v1",
+      "id": "guidance_core",
+      "source_repo": "larsbx/biz-kit",
+      "source_sha": "07ae05ca55befe2b4ff7bbf22db2d5b54c8ff03c",
+      "category": "foundation",
+      "intended_purpose": "Professional guidance as a scoped grant: an advisor sees a member's records only through the member's explicit, time-bounded, revocable grant, recorded in the member's ledger",
+      "intended_features": [
+        "Grants only by the member, to one advisor for one scope and a term",
+        "Reads admitted only under a live grant of their scope",
+        "Revocation that takes effect at once",
+        "An append-only ledger of every grant, refusal, revocation and read attempt",
+        "No membership input: an advisor's membership admits nothing"
+      ],
+      "observed_code_paths": [
+        "apps/guidance_core/lib/guidance_core.ex",
+        "apps/guidance_core/lib/guidance_core/ledger.ex"
+      ],
+      "observed_test_path": "apps/guidance_core/test/guidance_core_test.exs",
+      "audit_finding": "Built model-first (guidance_core.grant: Quint, Apalache, Lean twin) and test-first, replayed through the model with ten mutants; persistence, principal authentication and what a scope contains are the host's",
+      "first_formal_obligation": "An advisor reads a member's records only under the member's live grant of that scope; only the member grants, revocation takes effect at once, every grant, refusal, revocation and read attempt is recorded, and an advisor's membership admits nothing",
+      "first_formal_layer": "L2",
+      "priority": "P0",
+      "review_status": "needs_owner_review",
+      "test_result": "not_executed",
+      "implementation_conformance": "not_established",
+      "proof_status": "not_proven",
+      "runtime_conformance": "not_established",
+      "registered_at_sha": "d4db0c7066a9c8ff83c980bdb461422d559f4ced",
+      "evidence_git_blobs": {
+        "apps/guidance_core/lib/guidance_core.ex": "db60484dc41f7a9b1a189a580f99b3a45e2b03ac",
+        "apps/guidance_core/lib/guidance_core/ledger.ex": "fe5a5c4c9c0a76604ee7bde897dc088ac0833b51",
+        "apps/guidance_core/test/guidance_core_test.exs": "06e7689aa7c526860f3f96f3f18873a546a6f513"
       }
     }
   ],
@@ -1843,6 +1878,17 @@
       "refreshed_paths": [
         "apps/payment_port/lib/payment_port.ex",
         "apps/payment_port/test/payment_port_test.exs"
+      ],
+      "renamed": {},
+      "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"
+    },
+    {
+      "at_sha": "d4db0c7066a9c8ff83c980bdb461422d559f4ced",
+      "date": "2026-12-14",
+      "decision": "owner: register and refresh; re-characterize at the next milestone",
+      "registered": [],
+      "refreshed_paths": [
+        "apps/proof_bank_core/lib/proof_bank_core/portfolio.ex"
       ],
       "renamed": {},
       "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"
