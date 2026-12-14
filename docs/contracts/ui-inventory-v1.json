@@ -604,6 +604,18 @@
       ]
     },
     {
+      "app": "guidance_core",
+      "disposition": "domain",
+      "target": "Advisor access to a member's records through the member's scoped, time-bounded, revocable grant, with every attempt recorded in the member's ledger",
+      "mapping_status": "pending",
+      "source_files": [
+        "apps/guidance_core/README.md",
+        "apps/guidance_core/lib/guidance_core.ex",
+        "apps/guidance_core/lib/guidance_core/ledger.ex",
+        "apps/guidance_core/mix.exs"
+      ]
+    },
+    {
       "app": "hawala_capability",
       "disposition": "external",
       "target": "Integration contract review; no enabled UI",
