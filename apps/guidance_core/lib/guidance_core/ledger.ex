@@ -71,7 +71,7 @@ defmodule GuidanceCore.Ledger do
 
   @doc "A read attempt by `advisor` of `scope` on `today`, recorded either way (A5)."
   @spec read(t(), String.t(), String.t(), Date.t()) ::
-          {:ok, t()} | {:error, :no_grant | :scope | :expired, t()}
+          {:ok, t()} | {:error, :no_grant | :scope | :not_started | :expired, t()}
   def read(%__MODULE__{} = l, advisor, scope, %Date{} = today)
       when text?(advisor) and text?(scope) do
     reason = refusal(l, advisor, scope, today)
@@ -81,8 +81,12 @@ defmodule GuidanceCore.Ledger do
 
   defp refusal(l, advisor, scope, today) do
     case l.grants do
-      %{^advisor => %{scope: ^scope, until: until}} ->
-        if Date.compare(today, until) == :lt, do: nil, else: :expired
+      %{^advisor => %{scope: ^scope, from: from, until: until}} ->
+        cond do
+          Date.compare(today, from) == :lt -> :not_started
+          Date.compare(today, until) == :lt -> nil
+          true -> :expired
+        end
 
       %{^advisor => _} ->
         :scope
