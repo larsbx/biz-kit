@@ -10,6 +10,13 @@ on:
       - 'scripts/test-federation-service.sh'
       - 'scripts/test-federation-authority.sh'
       - '.github/workflows/federation-discovery.yml'
+      - '.github/actions/complete-lock-audit/**'
+      - 'tools/complete_lock_audit.py'
+      - 'tools/complete_lock_freshness.py'
+      - 'tools/test_complete_lock_audit.py'
+      - 'tools/ci_impact_selector.py'
+      - '.github/workflows/complete-lock-audit.yml'
+      - '.github/workflows/complete-lock-freshness.yml'
   push:
     branches: [main]
     paths:
@@ -21,6 +28,13 @@ on:
       - 'scripts/test-federation-service.sh'
       - 'scripts/test-federation-authority.sh'
       - '.github/workflows/federation-discovery.yml'
+      - '.github/actions/complete-lock-audit/**'
+      - 'tools/complete_lock_audit.py'
+      - 'tools/complete_lock_freshness.py'
+      - 'tools/test_complete_lock_audit.py'
+      - 'tools/ci_impact_selector.py'
+      - '.github/workflows/complete-lock-audit.yml'
+      - '.github/workflows/complete-lock-freshness.yml'
 permissions:
   contents: read
 jobs:
@@ -82,38 +96,14 @@ jobs:
           BIZKIT_GOSSIP_EXECUTABLE: ${{ github.workspace }}/native/marketplace_gossip/target/debug/bizkit-marketplace-gossip
 
   full-lock-audit:
-    # Audit every shared-lock entry, including optional and unused packages.
-    # No ignored advisories or informational failure allowance.
+    # Stable blocking PR/push job; schedule is deliberately separate.
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      - uses: erlef/setup-beam@v1
+          persist-credentials: false
+      - uses: ./.github/actions/complete-lock-audit
         with:
-          otp-version: '27.3.4'
-          elixir-version: '1.19.0'
-      - run: mix local.hex --force
-      - name: Audit full shared lock
-        id: audit
-        run: |
-          mkdir -p /tmp/bizkit-full-lock-audit
-          cp mix.lock /tmp/bizkit-full-lock-audit/
-          cd /tmp/bizkit-full-lock-audit
-          printf '%s\n' 'defmodule Audit.MixProject do' ' use Mix.Project' ' def project, do: [app: :audit, version: "0.0.0", deps: []]' 'end' > mix.exs
-          audit_status=0
-          mix hex.audit --format sarif --output "$GITHUB_WORKSPACE/full-lock-audit.sarif" || audit_status=$?
-          if ! cat "$GITHUB_WORKSPACE/full-lock-audit.sarif"; then
-            printf 'Full-lock audit SARIF could not be read.\n' >&2
-          fi
-          exit "$audit_status"
-      - name: Record audit outcome
-        if: always()
-        run: echo 'Full-lock audit outcome = ${{ steps.audit.outcome }}; see SARIF and docs/security/remaining-dependencies-2026-10.md' >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: full-lock-audit
-          path: full-lock-audit.sarif
-          if-no-files-found: error
+          expected-sha: ${{ github.event.pull_request.head.sha || github.sha }}

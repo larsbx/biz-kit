@@ -1,0 +1,23 @@
+name: Scheduled complete-lock audit
+on:
+  schedule:
+    - cron: '23 3,15 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  scheduled-full-lock-audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Require main
+        env:
+          REF: ${{ github.ref }}
+        run: test "$REF" = refs/heads/main
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: ./.github/actions/complete-lock-audit
+        with:
+          expected-sha: ${{ github.sha }}
