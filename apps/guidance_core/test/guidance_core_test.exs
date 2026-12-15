@@ -50,6 +50,13 @@ defmodule GuidanceCoreTest do
       assert {:error, :expired, _} = Ledger.read(l, "ada", "books", d(9))
     end
 
+    test "a grant admits nothing before the day it is given" do
+      {:ok, l} = Ledger.grant(ledger(), "acme", "ada", "books", d(3), d(5))
+      refute Ledger.admits?(l, "ada", "books", d(2))
+      assert {:error, :not_started, _} = Ledger.read(l, "ada", "books", d(2))
+      assert {:ok, _} = Ledger.read(l, "ada", "books", d(3))
+    end
+
     test "a grant whose term does not end after today is invalid and not recorded" do
       assert {:error, :invalid} = Ledger.grant(ledger(), "acme", "ada", "books", @day, @day)
       assert {:error, :invalid} = Ledger.grant(ledger(), "acme", "ada", "", @day, d(1))
