@@ -699,7 +699,7 @@
         "apps/marketing_core/lib/marketing_core/redemption.ex"
       ],
       "observed_test_path": "apps/marketing_core/test/marketing_core_test.exs",
-      "audit_finding": "Legacy Money/Decimal parity not proved; redemption is not financial settlement",
+      "audit_finding": "Commission rounds half to even and equals the legacy Money.round(m * r) for every ppm rate (BizKit.MarketingRoundingParityTest, 2026-12-15); redemption is not financial settlement",
       "first_formal_obligation": "Only authenticated timely delivery can qualify for attribution",
       "first_formal_layer": "L2",
       "priority": "P1",
@@ -710,8 +710,8 @@
       "runtime_conformance": "not_established",
       "evidence_git_blobs": {
         "apps/marketing_core/lib/marketing_core/attribution.ex": "972f63d9b8a72f07825c1385ab1627f84b08a656",
-        "apps/marketing_core/lib/marketing_core/redemption.ex": "b3763829a6fe7b26fcfaab4b397dd5e5107162de",
-        "apps/marketing_core/test/marketing_core_test.exs": "8facd330a92170fca4561a6050942dbebb57f2cf"
+        "apps/marketing_core/lib/marketing_core/redemption.ex": "641b330ebd61e0347dc4c7ca01f82a0ab3af6546",
+        "apps/marketing_core/test/marketing_core_test.exs": "461da86d0819d9fc0a8fdbe7621cf7cc66dbe2ef"
       }
     },
     {
@@ -1889,6 +1889,18 @@
       "registered": [],
       "refreshed_paths": [
         "apps/proof_bank_core/lib/proof_bank_core/portfolio.ex"
+      ],
+      "renamed": {},
+      "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"
+    },
+    {
+      "at_sha": "7493f47034bd02dbd63bd555e25317aabfd866d2",
+      "date": "2026-12-15",
+      "decision": "owner: register and refresh; re-characterize at the next milestone",
+      "registered": [],
+      "refreshed_paths": [
+        "apps/marketing_core/lib/marketing_core/redemption.ex",
+        "apps/marketing_core/test/marketing_core_test.exs"
       ],
       "renamed": {},
       "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"

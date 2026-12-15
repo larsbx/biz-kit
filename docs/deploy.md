@@ -185,15 +185,16 @@ JSON on the governance operator's machine. For the first publication:
   "currency": "USD",
   "items": [
     {"id": "margherita", "sku": "MARG", "name": "Margherita",
-     "price_minor": 1250, "discount_minor": 250}
+     "price_minor": 1250, "tags": ["top_tier"]}
   ]
 }
 ```
 
-The optional discount is funded by the restaurant and applied to each unit
-before tax. The signed order keeps the original unit price and the applied
-line discount. Michigan's treatment of seller-funded discounts is described
-in [R 205.22](https://www.michigan.gov/taxes/-/media/Project/Websites/treasury/Rules/R_205-1_to_R_205-141_700772_7.pdf).
+Restaurants do not discount their menus: a new publication carrying a
+`discount_minor` is refused (`menu_discounts_retired`). The optional `tags`
+(`top_tier`, `entree`, `dessert`) mark the items a signed-in customer may pick
+as a welcome gift on their first three visits; see the
+[welcome ladder](architecture/2026-12-09-restaurant-welcome-ladder.md).
 An empty `items` list pauses new pickup orders.
 
 ```sh
