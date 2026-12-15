@@ -25,7 +25,14 @@ against the registry on fetch).
 
 Locally (Elixir 1.19 / OTP 27, PostgreSQL 16), the umbrella compiles with
 `--warnings-as-errors`, and the apps that use these packages directly pass
-their suites (results recorded below as each finishes). A clean audit and these suites do not establish
+their suites: biz_kit_identity 44 tests, commerce_core 9 properties
+and 90 tests, dispatch 2 doctests and 133 tests, procurement_host 16,
+restaurant_host 57, scf_host 67, spruce_goose 330, storefront_core 24, and
+`scripts/test-federation-service.sh` (federation_core 17, federation_service
+107, the production listener 1), all without failures. task_host reports the
+same 43 failures (connection-pool timeouts and a Git 2.45+ requirement of
+this container, which has Git 2.43) on the affected and the corrected lock
+alike; the sets of failing tests are identical. A clean audit and these suites do not establish
 runtime compatibility beyond what they exercise.
 
 ## December 3 Ash advisory follow-up
