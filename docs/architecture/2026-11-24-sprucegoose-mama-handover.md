@@ -97,6 +97,15 @@ command. M6 retains and rechecks this evidence; it is not the first archive.
   loads the key on each pass and logs a failed pass rather than stopping.
   Still open: Mama's unconsumed permits arrive with the S2 import, and setting
   those variables on the S1 host comes with M1.
+- **Parity after the import.** `mix coop.legacy_parity` marks the todos and
+  predecessors that S2a leaves behind on an attested task `not_imported_s2a`,
+  so M2's review starts from the differences that are not decided.
+- **The post-fence replay proof (M6).** `mix coop.replay_proof spruce_goose
+  --chapter C --out FILE`, run on the target after the fence: a fresh process
+  rebuilds the projections from the store, a verified replay from genesis
+  must reproduce them at the same head, and the report names that head, the
+  fence event and both projection digests. It refuses before the fence and
+  appends nothing.
 - **M0's check.** `scripts/sprucegoose-mama-readonly.sql`, run against a
   database migrated from `apps/spruce_goose`: every section resolves, and it
   ends in `ROLLBACK`.

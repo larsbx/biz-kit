@@ -64,7 +64,7 @@ Writers to fence: the live task-row writer, the `certified_events` /
 | Project owners | Authenticated, governance-signed reads list target projects and ownerless projects. Actual backfill appends principal-kind/grant/owner events; the production inventory has not been accepted here | Every live legacy project is mapped to its retained target or explicit retirement, and every retained project has an eligible accountable owner |
 | Dual-read parity | `ledger replay-status` checks legacy certified-to-row consistency and lag. *Comparison implemented, not yet run on Mama's data:* `mix coop.legacy_parity --database-url … --chapter C --out FILE` (`CoopSubstrate.LegacyParity`) compares `workflow_tasks`, their todos and dependencies with the ledger's tasks by `legacy_row_id`, read-only on both sides | Identify both source and target heads/snapshots, compare retained identities and fields, and explain every difference; the uncertified state moves of migration `20261021090000` are one known legacy discrepancy |
 | Signed fence | *Implemented, not ordered in production:* the CLI requires the archive directory, exact manifest digest and archive event ID. It runs strict preflight before signing; installation rechecks the archive and verified governance order. The admitted prefix must contain an archive before a new fence order. Statement triggers cover the inventoried database tables in one transaction, leaving `public.identity_native_sessions` and `public.schema_migrations` writable | A covered command cannot succeed through a row write or the old writer; failed admission changes no state. Existing installed order identity must agree. Configuration rollback is not a fence |
-| Replay proof | Not started | Replay after the fence reproduces the projections |
+| Replay proof | *Implemented, not run in production:* `mix coop.replay_proof spruce_goose --chapter C --out FILE` (`CoopSubstrate.ReplayProof`). In a fresh process, so the log server has just rebuilt its projections from the store, it replays the verified ledger from genesis to the same head and compares the two. It refuses before the writer's fence order is admitted at or below that head, or without the writer's archive record. Its report names the head, the fence event and both projection digests; a mismatch is reported and exits non-zero | Replay after the fence reproduces the projections |
 
 The order at cutover is: owners backfilled; dual-read parity explained; all
 legacy writers quiesced and in-flight transactions settled; final history
@@ -96,10 +96,14 @@ source in one repeatable-read, read-only transaction and the ledger from one
 source's PostgreSQL snapshot and the ledger's global sequence and hash. It
 lists every legacy row with no ledger task, every ledger `legacy_row_id` with
 no source row (and any claimed twice), and every differing field with both
-values and an empty `disposition`. The fields are `title`,
+values and a `disposition`. The fields are `title`,
 `definition_of_done`, `description`, `state`, todos in order (title and
-state) and predecessors (as legacy row ids). Owners, grants, SOP and artifact
-fields are not compared yet, and no production comparison has been run.
+state) and predecessors (as legacy row ids). Dispositions are left empty for
+the reviewer, with one decided exception: decision S2a imports no todos or
+predecessors, so on a task with an attested legacy state an empty ledger side
+of either field is reported `not_imported_s2a`. Owners, grants, SOP and
+artifact fields are not compared yet, and no production comparison has been
+run.
 
 `mix coop.preflight_writer` is a read-only check of archived bytes and verified
 ledger records. It does not authorize cutover or establish production source
