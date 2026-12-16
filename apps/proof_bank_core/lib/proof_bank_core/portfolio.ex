@@ -96,6 +96,8 @@ defmodule ProofBankCore.Portfolio do
      "Existing orchestration commands must not create a second writer during signed-ledger migration."},
     {"storefront_core", :foundation, :lean,
      "A public storefront shows only an admitted listing of the shop's lock, entitles a capture at once and once, delivers only for the order's token, and never strands a pending charge."},
+    {"storefront_host", :hosted, :conformance,
+     "A purchase served over HTTP must yield an entitlement that verifies offline from it and the published keys alone."},
     # Registered without review by owner decision (2026-11-09).
     {"task_host", :hosted, :conformance,
      "A held command must be appended only with its owner's signature over exactly the bytes held, and only once."},

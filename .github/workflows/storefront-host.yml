@@ -1,0 +1,51 @@
+name: storefront_host
+
+# The storefront demo host: a purchase over real HTTP through StorefrontCore.Web
+# and the bought entitlement verified offline (apps/storefront_host).
+on:
+  pull_request:
+    paths:
+      - 'apps/storefront_host/**'
+      - 'apps/storefront_core/**'
+      - 'apps/payment_port/**'
+      - 'apps/entitlement_core/**'
+      - 'apps/listing_core/**'
+      - 'mix.exs'
+      - 'mix.lock'
+      - 'config/**'
+      - '.github/workflows/storefront-host.yml'
+  push:
+    branches: [main]
+
+concurrency:
+  group: storefront-host-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: erlef/setup-beam@v1
+        with:
+          otp-version: '27.3.4'
+          elixir-version: '1.19.0'
+      - name: Install locked dependencies
+        run: mix deps.get --check-locked
+      - name: Validate formatting
+        env:
+          MIX_ENV: test
+        run: mix format --check-formatted apps/storefront_host/mix.exs "apps/storefront_host/{lib,test}/**/*.{ex,exs}"
+      - name: Compile without warnings
+        working-directory: apps/storefront_host
+        run: MIX_ENV=test mix compile --warnings-as-errors
+      - name: Purchase over HTTP and offline verification
+        working-directory: apps/storefront_host
+        run: mix test

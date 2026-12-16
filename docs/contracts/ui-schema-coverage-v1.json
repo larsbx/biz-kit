@@ -6267,6 +6267,10 @@
    "status": "pending"
   },
   {
+   "app": "storefront_host",
+   "status": "pending"
+  },
+  {
    "app": "task_host",
    "status": "pending"
   }
