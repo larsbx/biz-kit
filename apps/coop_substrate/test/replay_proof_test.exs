@@ -55,9 +55,11 @@ defmodule CoopSubstrate.ReplayProofTest do
       )
 
     archive!(c)
-    fence!(c)
+    {:ok, [fenced]} = fence!(c)
 
     assert {:ok, proof} = ReplayProof.prove(@chapter, "spruce_goose")
+    # The fence is the record admitted in the verified prefix, not an index entry.
+    assert proof["fence"]["event_id"] == fenced.event_id
     {_gate, {seq, hash}} = Log.read_snapshot()
 
     assert %{

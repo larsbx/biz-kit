@@ -7,10 +7,12 @@ defmodule CoopSubstrate.ReplayProof do
   At one ledger head it takes the live admission projections the log server
   holds, replays the whole ledger from genesis with `Log.replay_verified/2`
   (signatures and both chains checked on the very records folded), and
-  compares the two. The proof only counts after the fence: the writer's
-  `LegacyWriterFenced` order must be admitted at or before the head, and a
-  writer whose history is kept must have its archive recorded in the replayed
-  state.
+  compares the two. The proof only counts after the fence. The writer's first
+  `LegacyWriterFenced` order is selected from that same verified fold
+  (`HistoryArchive.Governance`, which also checks governance authority at each
+  record's position), never from a derived stream index. A writer whose
+  history is kept must have an archive record for the same chapter before
+  that fence.
 
   Run in a fresh process (`mix coop.replay_proof`), the live side is itself a
   restart: the log server rebuilt it from the store on boot. So one report
@@ -20,8 +22,19 @@ defmodule CoopSubstrate.ReplayProof do
   reported (`"reproduced" => false`, with both digests), not hidden.
   """
 
-  alias CoopSubstrate.{HistoryArchive, Log, WriterFence}
+  alias CoopSubstrate.{HistoryArchive, Log}
+  alias CoopSubstrate.HistoryArchive.Governance
   alias CoopSubstrate.Projections.AdmissionGate, as: Gate
+
+  defmodule Fold do
+    @moduledoc false
+    # The admission projections and the archive/fence selection, in one
+    # verified pass over the same records.
+    def init, do: {Gate.init(), Governance.init()}
+
+    def handle_event(env, {gate, governance}),
+      do: {Gate.handle_event(env, gate), Governance.handle_event(env, governance)}
+  end
 
   @schema "biz-kit.replay-proof.v1"
 
@@ -29,9 +42,10 @@ defmodule CoopSubstrate.ReplayProof do
   def prove(chapter, writer, server \\ Log.server()) do
     {live, {seq, hash}} = Log.read_snapshot(server)
 
-    with {:ok, fence} <- fence(chapter, writer, seq),
-         {:ok, replayed} <- Log.replay_verified(Gate, %{global_seq: seq, global_hash: hash}),
-         :ok <- archived(replayed, chapter, writer) do
+    with {:ok, {replayed, governance}} <-
+           Log.replay_verified(Fold, %{global_seq: seq, global_hash: hash}),
+         {:ok, fence} <- fence(governance, chapter, writer),
+         :ok <- archived(governance, fence, chapter, writer) do
       {:ok,
        %{
          "schema" => @schema,
@@ -46,18 +60,22 @@ defmodule CoopSubstrate.ReplayProof do
     end
   end
 
-  defp fence(chapter, writer, seq) do
-    case WriterFence.order(chapter, writer) do
-      {:ok, %{global_seq: at} = fence} when at <= seq -> {:ok, fence}
-      {:ok, _after_head} -> {:error, :not_fenced}
-      {:error, :not_ordered} -> {:error, :not_fenced}
-      error -> error
+  defp fence(%{error: error}, _chapter, _writer) when error != nil, do: {:error, error}
+
+  defp fence(governance, chapter, writer) do
+    case governance.fences[{chapter, writer}] do
+      nil -> {:error, :not_fenced}
+      fence -> {:ok, fence}
     end
   end
 
-  defp archived(gate, chapter, writer) do
+  defp archived(governance, fence, chapter, writer) do
     if HistoryArchive.spec(writer) == nil or
-         MapSet.member?(gate.legacy_archived_writers, {chapter, writer}),
+         Enum.any?(
+           Map.values(governance.archives),
+           &(&1.chapter_id == chapter and &1.writer == writer and
+               &1.global_seq < fence.global_seq)
+         ),
        do: :ok,
        else: {:error, :history_not_archived}
   end
