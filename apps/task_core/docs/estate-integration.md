@@ -50,3 +50,11 @@ candidate-complete-unverified status cannot satisfy these rules by itself.
 A new upstream version must regenerate and verify the pin; it does not mutate
 already adopted task runs. Do not decommission adapters, propagate release
 authority or activate a service solely because the programme was adopted.
+
+## Coordinated specification reconciliation
+
+See the [four revision candidates](../../../docs/architecture/estate-reconciliation/README.md)
+and their explicit source-access and live-adoption limits. The existing Estate
+integration CI also executes the pinned upstream registry auditor and programme
+validator via `python3 tools/estate_governance_preflight.py`. Its historical
+registry screen cannot grant signed current-stage or production authorization.
