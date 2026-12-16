@@ -79,8 +79,9 @@ revision before claiming acceptance of the added cases.
 
 ## Pickup MVP boundaries
 
-Customers and staff use prebound Biz-kit identities. Discounts are
-merchant-funded, fixed amounts per item. The optional delivery pilot
+Customers and staff use prebound Biz-kit identities. Menus carry no
+discounts; a signed-in customer's first three visits each carry a picked
+welcome gift (`RestaurantCore.Welcome`). The optional delivery pilot
 automatically hands ready orders to Dispatch on a configured route. Card payments belong to
 Hawala.
 The release can be tested with an empty restaurant ledger before the

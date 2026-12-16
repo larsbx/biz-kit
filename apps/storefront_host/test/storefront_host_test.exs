@@ -13,6 +13,14 @@ defmodule StorefrontHostTest do
     %{base: "http://127.0.0.1:#{Server.port(server)}"}
   end
 
+  test "the demo signer signs only Biz-kit's own signing domain" do
+    pair = Demo.keypair()
+    sign = Demo.signer(pair)
+    payload = "biz-kit.entitlement.v1|demo"
+    assert :crypto.verify(:eddsa, :none, payload, sign.(payload), [pair.public, :ed25519])
+    assert_raise FunctionClauseError, fn -> sign.("hawala|demo") end
+  end
+
   test "the seeded shop shows exactly its one truthful listing, with the fee" do
     [page] = StorefrontCore.catalogue(Demo.store(Demo.keypair()))
     assert page.release == Demo.release()

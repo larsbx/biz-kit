@@ -15,6 +15,7 @@ defmodule StorefrontHost.Demo do
 
   @seller "https://storefront-demo.example/actor"
   @key_id "demo-1"
+  @domain "biz-kit."
   @release "school"
   @price %{amount: 10_000, currency: "USD", bearer: :buyer}
   @fee %{fixed: 30, basis_points: 290}
@@ -38,9 +39,14 @@ defmodule StorefrontHost.Demo do
     %{public: public, private: private}
   end
 
-  @doc "The signing function of `pair`; the key stays with the host."
+  @doc """
+  The signing function of `pair`. Like `LicenceCore.Canonical`, it signs
+  only payloads in Biz-kit's own signing domain, so it can never sign a
+  `hawala`-prefixed message; any other payload is refused by a
+  `FunctionClauseError`. The key stays with the host.
+  """
   def signer(%{private: private}),
-    do: fn payload -> :crypto.sign(:eddsa, :none, payload, [private, :ed25519]) end
+    do: fn @domain <> _ = payload -> :crypto.sign(:eddsa, :none, payload, [private, :ed25519]) end
 
   @doc "The demo's published store, signing with `pair`."
   def store(pair) do

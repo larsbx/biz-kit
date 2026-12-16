@@ -225,22 +225,22 @@
         {
           "id": "read_any_scope",
           "file": "apps/guidance_core/lib/guidance_core/ledger.ex",
-          "anchor": "      %{^advisor => %{scope: ^scope, until: until}} ->",
-          "replacement": "      %{^advisor => %{until: until}} ->",
+          "anchor": "      %{^advisor => %{scope: ^scope, from: from, until: until}} ->",
+          "replacement": "      %{^advisor => %{from: from, until: until}} ->",
           "meaning": "A2: a grant admits every scope"
         },
         {
           "id": "read_on_until",
           "file": "apps/guidance_core/lib/guidance_core/ledger.ex",
-          "anchor": "if Date.compare(today, until) == :lt, do: nil, else: :expired",
-          "replacement": "if Date.compare(today, until) != :gt, do: nil, else: :expired",
+          "anchor": "Date.compare(today, until) == :lt -> nil",
+          "replacement": "Date.compare(today, until) != :gt -> nil",
           "meaning": "A3: a grant still admits on its `until` day"
         },
         {
           "id": "read_expired",
           "file": "apps/guidance_core/lib/guidance_core/ledger.ex",
-          "anchor": "if Date.compare(today, until) == :lt, do: nil, else: :expired",
-          "replacement": "nil",
+          "anchor": "          true -> :expired\n",
+          "replacement": "          true -> nil\n",
           "meaning": "A3: a grant never expires"
         },
         {
