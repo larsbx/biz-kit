@@ -2291,17 +2291,18 @@ class WorkflowTest(unittest.TestCase):
 
     def test_the_pilots_formal_job_and_each_mutation_shard_have_time_for_their_checks(self):
         """proof-bank-dispatch-pilot.yml's `formal` job runs formal/lean/check.sh, every module the
-        registry's links add included (about 39 minutes on CI), then formal/quint/check.sh (about 9). A
+        registry's links add included, then formal/quint/check.sh: 65 to 68 minutes together on CI by
+        December 2026, when 75 minutes timed it out on main and on pull requests, so it has 120. A
         change to it runs this test: the path filters name it. A mutation shard builds and judges each of
         its mutants: restaurant_core.key_fence's Quint and conjunct shard took 37.3 and 42.9 minutes on CI,
         and a nightly or weekly run that times out on main holds back its head's deploy (formal/README.md)."""
         pilot = ".github/workflows/proof-bank-dispatch-pilot.yml"
         formal = workflow_jobs((ROOT / pilot).read_text(encoding="utf-8"))["formal"]
         self.assertLess(formal.index("run: bash formal/lean/check.sh"), formal.index("run: bash formal/quint/check.sh"))
-        for workflow, job in ((pilot, "formal"), (WORKFLOW, "mutation")):
+        for workflow, job, minutes in ((pilot, "formal", 120), (WORKFLOW, "mutation", 75)):
             with self.subTest(workflow=workflow, job=job):
                 text = workflow_jobs((ROOT / workflow).read_text(encoding="utf-8"))[job]
-                self.assertGreaterEqual(int(re.search(r"(?m)^    timeout-minutes: (\d+)$", text)[1]), 75)
+                self.assertGreaterEqual(int(re.search(r"(?m)^    timeout-minutes: (\d+)$", text)[1]), minutes)
         self.assertIn(pilot, trigger_paths(self.text, "pull_request"))
 
     def test_the_lean_jobs_app_fixtures_are_those_its_scripts_read(self):
