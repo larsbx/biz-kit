@@ -34,6 +34,7 @@ jobs:
           MIX_ENV=test mix format --check-formatted
           apps/biz_kit_composition/lib/biz_kit/marketing_bridge.ex
           apps/biz_kit_composition/test/marketing_bridge_test.exs
+          apps/biz_kit_composition/test/marketing_rounding_parity_test.exs
           apps/biz_kit_composition/mix.exs
       - name: Run marketing bridge negative and existing composition tests
         working-directory: apps/biz_kit_composition
