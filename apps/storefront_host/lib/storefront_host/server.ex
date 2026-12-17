@@ -1,7 +1,9 @@
 defmodule StorefrontHost.Server do
   @moduledoc """
-  The demo store in an Agent and `StorefrontCore.Web` on Bandit, supervised
-  together (`port: 0` picks a free port; `port/1` reads it back).
+  A home's store in an Agent and `StorefrontHost.Web` on Bandit, supervised
+  together (`port: 0` picks a free port; `port/1` reads it back). By default
+  it is the demo store; `:seller` and `:release` make it another home's,
+  selling that one release, and `:keypair` its signing key.
   """
   use Supervisor
 
@@ -13,13 +15,19 @@ defmodule StorefrontHost.Server do
   def init(opts) do
     store = {:global, {__MODULE__, make_ref()}}
     pair = Keyword.get_lazy(opts, :keypair, &Demo.keypair/0)
+    seller = Keyword.get(opts, :seller, Demo.seller())
+    release = Keyword.get(opts, :release, Demo.release())
 
     Supervisor.init(
       [
-        %{id: :store, start: {Agent, :start_link, [fn -> Demo.store(pair) end, [name: store]]}},
+        %{
+          id: :store,
+          start:
+            {Agent, :start_link, [fn -> Demo.published(pair, seller, release) end, [name: store]]}
+        },
         Supervisor.child_spec(
           {Bandit,
-           plug: {StorefrontCore.Web, store: store},
+           plug: {StorefrontHost.Web, store: store, actor: seller, sign: Demo.signer(pair)},
            ip: Keyword.get(opts, :ip, {127, 0, 0, 1}),
            port: Keyword.get(opts, :port, 4000)},
           id: :http
