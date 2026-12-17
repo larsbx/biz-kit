@@ -26,7 +26,7 @@
             <strong id="operations-title">Operations</strong>
           </div>
           <div class="topbar-actions">
-            <button id="refresh" type="button" class="quiet">Refresh</button>
+            <button id="refresh" type="button" class="quiet" hidden>Refresh</button>
             <a
               id="sign-in"
               class="button primary"
@@ -42,8 +42,7 @@
         <main id="main" tabindex="-1">
           <section class="page-heading">
             <div>
-              <p id="date-label" class="eyebrow"></p>
-              <h1 id="view-title">Today</h1>
+              <h1 id="date-label"></h1>
             </div>
             <div class="status-box">
               <span id="status" role="status" aria-live="polite"
@@ -96,12 +95,8 @@
               >
             </div>
             <nav id="view-tabs" class="tabs bk-choice" aria-label="Work views">
-              <button type="button" data-tab="today">
-                Today
-              </button>
               <button type="button" data-tab="upcoming">Upcoming</button>
               <button type="button" data-tab="all">All work</button>
-              <button type="button" data-tab="review">Review</button>
               <button type="button" data-tab="unscheduled">Unscheduled</button>
               <button type="button" data-tab="completed">Closed</button>
               <button type="button" data-tab="workflows">Workflows</button>

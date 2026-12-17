@@ -29,7 +29,7 @@ async function signIn(page, subject) {
   await page.goto(`${base}/operations?provider=second`);
   await page.locator('#operations-title').filter({ hasText: 'Custom desk' }).waitFor();
   assert.equal(await page.locator('#task-list').isVisible(), false);
-  await page.locator('[data-tab="today"]').click();
+  await page.locator('[data-tab="all"]').click();
 }
 
 async function waitForCards(page, count) {
@@ -107,7 +107,7 @@ async function bootstrap(browser) {
   await page.locator('#admin-enrolment').filter({ hasText: 'This browser administers this chapter.' }).waitFor();
   await page.goto(`${base}/operations?provider=bootstrap`);
   await page.locator('#workspace-list [data-workspace="bootstrap-desk"]').waitFor();
-  await page.locator('[data-tab="today"]').click();
+  await page.locator('[data-tab="all"]').click();
   await cards(page).locator('h3').filter({ hasText: 'Synthetic bootstrap record' }).waitFor();
   say({ stage: 'bootstrap_approved' });
 }
@@ -191,7 +191,7 @@ async function bootstrap(browser) {
     // The host has now revoked B's actual signed grant. A complete refresh
     // must replace all previous records and metadata, not append to a cache.
     await full.bringToFront();
-    await full.locator('#refresh').click();
+    await full.locator('#refresh').dispatchEvent('click'); // shown only after a failure
     await waitForCards(full, 1);
     await metric(full, 'metric-today', 1);
     await metric(full, 'metric-overdue', 1);
@@ -232,7 +232,7 @@ async function bootstrap(browser) {
 
     // The second principal's independent session remains authorized.
     await restricted.bringToFront();
-    await restricted.locator('#refresh').click();
+    await restricted.locator('#refresh').dispatchEvent('click');
     await waitForCards(restricted, 1);
     await assertPrivateAbsent(restricted);
     assert.deepEqual(errors, []);

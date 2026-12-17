@@ -43,7 +43,7 @@ export const operationsTiles = tiled ? mountTiles({
     // A hidden assistant collapses out of view (tiles.js visibleTree).
     return split("h", .72, page, leaf("assistant"));
   },
-}) : inPlace({ sections, toggle: $(".topbar-actions") });
+}) : inPlace({ sections });
 
 // The desktop shell's page replaces the plain layout with a tiled #main.
 function tiledHost() {

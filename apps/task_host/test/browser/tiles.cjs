@@ -73,7 +73,7 @@ const server = http.createServer((req, res) => {
     await focused.waitFor({state:'hidden'});
     await page.getByRole('button',{name:'Reset section layout'}).click();
     assert.equal(await focused.locator('.drill').count(),0);
-    await page.locator('[data-tab="today"]').click();
+    await page.locator('[data-tab="all"]').click();
     await page.locator('#task-list h3').filter({ hasText: 'Draft for review' }).waitFor();
     assert.equal(await page.locator('#task-list .task-description').count(),0);
     await page.locator('#task-list').getByRole('button',{name:'Details'}).click();
@@ -155,7 +155,7 @@ const server = http.createServer((req, res) => {
     await tile('work').waitFor();
     // A previous request is not silently repeated on reload.
     assert.equal(await page.locator('#task-list').isVisible(),false);
-    await page.locator('[data-tab="today"]').click();
+    await page.locator('[data-tab="all"]').click();
     assert.equal(await mode.getAttribute('aria-pressed'), 'true');
     assert.equal(await page.evaluate(() => localStorage.getItem('biz-kit.operations.tiles.v1')), saved);
 
@@ -166,13 +166,13 @@ const server = http.createServer((req, res) => {
     // A failed/unauthorized refresh must clear every view, including closed DOM.
     await review.press('Enter');
     signedIn = false;
-    await page.locator('#refresh').click();
+    await page.locator('#refresh').dispatchEvent('click'); // shown only after a failure
     await page.waitForFunction(() => !document.body.textContent.includes('Draft for review'));
     assert.equal(await review.isDisabled(), true);
     assert.equal(await review.getAttribute('aria-expanded'), 'false');
     assert.equal(await page.locator('.metric-list').count(), 0);
     signedIn = true;
-    await page.locator('#refresh').click();
+    await page.locator('#refresh').dispatchEvent('click'); // shown only after a failure
     await page.locator('#task-list h3').waitFor();
     await page.getByRole('button', { name: 'Reset section layout' }).click();
     await page.screenshot({ path: process.env.TILES_SCREENSHOT || '/tmp/biz-kit-operations-tiles.png', fullPage: true });
@@ -332,10 +332,10 @@ const server = http.createServer((req, res) => {
     await plain.locator('#metric-review').filter({ hasText: '1' }).waitFor();
     assert.equal(await plain.locator('.section-tile, .tiles-toolbar').count(), 0);
     assert.equal(await plain.locator('#main').isVisible(), true);
-    const plainTheme = plain.locator('.topbar-actions [data-biz-theme-toggle]');
-    await plainTheme.click();
-    assert.equal(await plainTheme.getAttribute('aria-pressed'), 'true');
-    await plainTheme.click();
+    // Only what serves a task: no theme switch (OS/shared preference), no Today/Review tabs (their readouts open them),
+    // Refresh only after a failure, and no workspace card without work in it.
+    assert.equal(await plain.locator('[data-biz-theme-toggle], [data-tab="today"], [data-tab="review"], .workspace-card').count(), 0);
+    assert.equal(await plain.locator('#refresh').isVisible(), false);
     const plainReview = plain.locator('[data-toggle="metric:review"]');
     await plainReview.click();
     await plain.locator('#metric-review-results').getByText('Draft for review').waitFor();

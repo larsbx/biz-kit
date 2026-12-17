@@ -23,7 +23,7 @@ const options = {
   workspace: params.get("workspace") || "",
   category: params.get("category") || "",
   query: params.get("q") || "",
-  tab: ["today", "upcoming", "all", "review", "unscheduled", "completed", "workflows"].includes(params.get("tab")) ? params.get("tab") : "today",
+  tab: ["today", "upcoming", "all", "review", "unscheduled", "completed", "workflows"].includes(params.get("tab")) ? params.get("tab") : "all",
 };
 // A URL naming a work view or a search is itself an explicit request.
 let workRequested = (params.has("tab") && params.get("tab") === options.tab) || Boolean(options.query);
@@ -38,35 +38,16 @@ let lastUpdated = null;
 let unavailable = "Connecting to your workspaces…";
 const knowledgeSuggestions = new KnowledgeSuggestions({ principal: () => state.value?.principal, provider });
 
+// The heading over each work list. Today and Review open from their readouts
+// (and links), so they have no tab of their own.
 const tabs = {
-  today: [
-    "Today",
-    "Today’s work",
-  ],
-  upcoming: [
-    "Upcoming",
-    "Next seven days",
-  ],
-  all: [
-    "All work",
-    "Active work",
-  ],
-  review: [
-    "Review",
-    "Awaiting evidence review",
-  ],
-  unscheduled: [
-    "Unscheduled",
-    "Work to plan",
-  ],
-  completed: [
-    "Closed work",
-    "Closed work",
-  ],
-  workflows: [
-    "Workflows",
-    "Workflow templates",
-  ],
+  today: "Today’s work",
+  upcoming: "Next seven days",
+  all: "Active work",
+  review: "Awaiting evidence review",
+  unscheduled: "Work to plan",
+  completed: "Closed work",
+  workflows: "Workflow templates",
 };
 
 function el(tag, attrs = {}, ...children) {
@@ -473,9 +454,7 @@ function render() {
   }
   $("knowledge-link").href = `/operations/knowledge?${new URLSearchParams({ provider, back: navigation.toString() })}`;
   const snapshot = state.value;
-  const [title, heading] = tabs[options.tab];
-  $("view-title").textContent = title;
-  $("list-title").textContent = heading;
+  $("list-title").textContent = tabs[options.tab];
   for (const button of $("view-tabs").querySelectorAll("button")) {
     if (workRequested && button.dataset.tab === options.tab)
       button.setAttribute("aria-current", "page");
@@ -579,7 +558,7 @@ function render() {
     const detail = options.query
       ? "Try a different search or select another workspace."
       : options.tab === "today"
-        ? "Nothing is due, scheduled, or in progress today. Open All work to see other active tasks."
+        ? "Nothing is due, scheduled, or in progress today."
         : options.tab === "workflows"
           ? "Workflows appear here after a project adopts a blueprint. Open its project to manage available workflows."
           : "There is no work matching this view. Choose another view or workspace.";
@@ -588,21 +567,23 @@ function render() {
 
   $("workspace-actions").replaceChildren(
     ...snapshot.workspaces
+      // The sidebar chooses a workspace; a card opens the chosen one, or
+      // carries work waiting in another (knowledge approvals, evidence review).
       .filter(
         (w) =>
           (!options.workspace || w.id === options.workspace) &&
-          (!options.category || w.category === options.category),
+          (!options.category || w.category === options.category) &&
+          (w.id === options.workspace || w.knowledge?.pending_count > 0 || w.has_infrastructure_review === true),
       )
       .map((w) =>
         el(
           "div",
           { className: "workspace-card" },
           el("h3", { textContent: w.label }),
-          el("a", {
-            href: projectLink(w, { provider }),
-            textContent: "Open workspace →",
-          }),
-          w.knowledge ? el("p", { className: "workspace-knowledge" },
+          w.id === options.workspace
+            ? el("a", { href: projectLink(w, { provider }), textContent: "Open workspace →" })
+            : null,
+          w.knowledge && (w.id === options.workspace || w.knowledge.pending_count > 0) ? el("p", { className: "workspace-knowledge" },
             el("a", {
               href: projectKnowledgeLink(w, { provider }),
               textContent: `Project knowledge: ${w.knowledge.pending_count} pending approval · ${w.knowledge.approved_count} approved`,
@@ -667,6 +648,7 @@ async function refresh() {
     lastUpdated = Date.now();
     $("sign-in").hidden = true;
     $("sign-out").hidden = false;
+    $("refresh").hidden = true; // the page refreshes itself; Refresh is for recovery
     setStatus(
       `Updated ${new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit", second: "2-digit" }).format(lastUpdated)}`,
     );
@@ -679,6 +661,7 @@ async function refresh() {
         ? "The refresh timed out. Your work will reload when the connection returns."
         : error.message;
     clear(message);
+    $("refresh").hidden = false;
     setStatus("Workspaces unavailable · retrying", true);
   } finally {
     clearTimeout(timeout);

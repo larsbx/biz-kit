@@ -64,8 +64,7 @@ export function columns(ids) {
 export const tiled = globalThis.bizkitShell === "desktop";
 
 /** The tiles API over a page left in place: opening a section scrolls to it. */
-export function inPlace({ sections, toggle }) {
-  toggle?.append(themeToggle());
+export function inPlace({ sections }) {
   const shown = (p) => p.node.isConnected && !p.node.hidden && !p.gate?.hidden;
   const reveal = (target) => {
     const p = sections.find((p) => p.node === target || p.node.contains(target));

@@ -15,7 +15,7 @@ export const projectTiles = tiled ? mountTiles({
   defaultLayout: () => split("h", .6,
     split("v", .65, leaf("tasks-heading"), columns(["workflow-heading", "reviews-heading"])),
     columns(["pending-heading", "device-heading", "delegations-heading", "history-heading", "connection"])),
-}) : inPlace({ sections, toggle: document.querySelector("body > header") });
+}) : inPlace({ sections });
 
 // The desktop shell's page replaces the plain layout with a tiled main.
 function tiledHost() {
