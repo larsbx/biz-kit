@@ -87,6 +87,20 @@ page's check with `scripts/verify-entitlement.mjs`:
 
 ```sh
 node scripts/verify-entitlement.mjs verify.html entitlement.json keys.json "Plain Buyer" LOCK
+```
+
+`scripts/c1-separate-homes.sh` runs the C1 gate one OS process per command
+(`mix storefront.local`): the C1 local suite gives a lapsed and a member home
+the same digest, and an advisor grant is issued, used and revoked, each step
+restoring and saving the home in its directory:
+
+```sh
+mix storefront.local demo-files /tmp/h
+mix storefront.local suite /tmp/h
+mix storefront.local install /tmp/h
+mix storefront.local grant /tmp/h "Bea Books" ledger 2026-12-31 2026-12-17
+mix storefront.local read /tmp/h "Bea Books" ledger 2026-12-18
+mix storefront.local revoke /tmp/h "Bea Books" 2026-12-19
 ``` By hand, from this directory:
 
 ```sh

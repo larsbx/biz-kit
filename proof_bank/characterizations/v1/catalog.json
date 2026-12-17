@@ -1413,6 +1413,7 @@
         "Federation between homes (phase C4): a signed feed per home, peers followed by key fingerprint, purchases installed under the pinned key"
       ],
       "observed_code_paths": [
+        "apps/storefront_host/lib/storefront_host/c1.ex",
         "apps/storefront_host/lib/storefront_host/demo.ex",
         "apps/storefront_host/lib/storefront_host/federation.ex",
         "apps/storefront_host/lib/storefront_host/feed.ex",
@@ -1437,11 +1438,12 @@
       "runtime_conformance": "not_established",
       "registered_at_sha": "80ba2484d2216461bb2006b5d1a09c25743dc934",
       "evidence_git_blobs": {
+        "apps/storefront_host/lib/storefront_host/c1.ex": "d6238648f8b82960671274071355c639de265998",
         "apps/storefront_host/lib/storefront_host/demo.ex": "c9c99ea7b5e3b96684d2ddbf767bcc159eadcf71",
         "apps/storefront_host/lib/storefront_host/federation.ex": "ca2099d705968cd1eb1be64657e4c9e7476e2183",
         "apps/storefront_host/lib/storefront_host/feed.ex": "a89481bb346a5d37a273e7488f023e316048bb10",
         "apps/storefront_host/lib/storefront_host/home.ex": "7d4e3d91da3f0ade83a2bdee46248a7579e52b06",
-        "apps/storefront_host/lib/storefront_host/install.ex": "2033e4845510a690f0dc4c34fa7760fed72066a4",
+        "apps/storefront_host/lib/storefront_host/install.ex": "ac93816f4ab12ae92fb253aadc139af27fa0ee46",
         "apps/storefront_host/lib/storefront_host/marketplace.ex": "8fb40975c38f1ebebf2667d3a3950d88e0e03b69",
         "apps/storefront_host/lib/storefront_host/member_cert.ex": "d2de3b6dcfdbcd7f8834fdd283b640c8e2de1f1b",
         "apps/storefront_host/lib/storefront_host/peers.ex": "33c9cfda989de79c71fa06d7413a34843a2fec76",
@@ -2098,6 +2100,18 @@
       "refreshed_paths": [
         "apps/storefront_host/lib/storefront_host/demo.ex",
         "apps/storefront_host/lib/storefront_host/server.ex"
+      ],
+      "renamed": {},
+      "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"
+    },
+    {
+      "at_sha": "045a8d19a79bcf11a612e61ae152de90a2d5f48f",
+      "date": "2026-12-17",
+      "decision": "owner: register and refresh; re-characterize at the next milestone",
+      "registered": [],
+      "refreshed_paths": [
+        "apps/storefront_host/lib/storefront_host/c1.ex",
+        "apps/storefront_host/lib/storefront_host/install.ex"
       ],
       "renamed": {},
       "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"
