@@ -1,6 +1,7 @@
 # Eatsbot decommission checklist
 
-Originally written November 7, 2026; reconciled November 24, 2026.
+Originally written November 7, 2026; reconciled November 24, 2026, and
+December 15, 2026 (R1 rounding parity proved; D5 superseded by D7).
 This checklist restates the
 [salvage and retirement plan](2026-10-28-eatsbot-salvage-and-retirement-plan.md)
 for the path the code has since taken: the rebuilt eatsbot
@@ -33,7 +34,8 @@ it does not silently discharge an obligation found elsewhere.
 | Area | Source evidence and remaining boundary |
 | --- | --- |
 | R0 inventory | [November 16 inventory](2026-11-16-eatsbot-r0-inventory.md): surfaces, secrets and personal data recorded; Kafka unused and no job queue on the disposable stack. |
-| Accounts, menu, discounts, staff and revocation | [#348](https://github.com/larsbx/biz-kit/pull/348): prebound Biz-kit identities, scoped history, signed menu publishing, merchant-funded fixed discounts, staff sign-in and device revocation. D4–D6 are decided and implemented. |
+| Accounts, menu, promotions, staff and revocation | [#348](https://github.com/larsbx/biz-kit/pull/348): prebound Biz-kit identities, scoped history, signed menu publishing, staff sign-in and device revocation. [#516](https://github.com/larsbx/biz-kit/pull/516): the welcome gift ladder replaces menu discounts (D7). D4, D6 and D7 are decided and implemented. |
+| Marketing commission rounding (R1) | `MarketingCore.Redemption.commission_minor/2` rounds half to even and equals the retired `Attribution.commission/2` run verbatim on the same ex_money, for every amount and every ppm-expressible rate, ties included (`BizKit.MarketingRoundingParityTest`, with a half-up negative control). |
 | Fixed-route delivery | [#349](https://github.com/larsbx/biz-kit/pull/349)/[#378](https://github.com/larsbx/biz-kit/pull/378): Dispatch owns transport; distinct pickup/drop-off codes bind order and assignment. Delivery evidence grants no payment/settlement authority. |
 | Restaurant-to-Dispatch acceptance | [#402](https://github.com/larsbx/biz-kit/pull/402) merged at `e358db60`, head `ed68dc92`: synthetic checkout/courier fixture, restart recovery and receipt replay. It is source-level acceptance, not observed deployment. The [November 16 local report](2026-11-16-eatsbot-402-local-acceptance.md) remains evidence of its own earlier revision. |
 | Stack switch and legacy removal | [#426](https://github.com/larsbx/biz-kit/pull/426), merge `bc53e414`: legacy apps/release/config/unused dependencies removed; stack scripts serve `restaurant_host`. Its local rehearsal reports no listener on `:4100`. Running-host revision and health remain distinct evidence. |
@@ -59,7 +61,7 @@ Use the
 source retirement and the owner-confirmed empty stack do not establish these
 separate host and infrastructure outcomes.
 Keep [issue #176](https://github.com/larsbx/biz-kit/issues/176) open for these
-and the separately scoped marketing rounding-parity obligation. No step here
+three; the marketing rounding-parity obligation is discharged. No step here
 claims operational execution. Production delivery acceptance, when requested,
 must separately demonstrate packaged services, outage/recovery and late pickup
 after cancellation; the fixture alone does not establish those behaviors.
@@ -95,7 +97,7 @@ decisions now in force; it does not reopen them.
 | Guest ordering and checkout | Storefront `/`: catalog menu, `Tax`/`Pricing`, cash at pickup, idempotent checkout key | Card payment only through Hawala; checkout stays financially unconfirmed until then | Slice 4 gate test passes against the deployed host; a card payment is settled by Hawala, never by an order step |
 | Kitchen order lifecycle | Board `/board`: device-signed `RestaurantOrderStepV1`, pairing by secret | Staff sign-in, device grant revocation, cancellation reasons at the board | Revoked device's next event is refused; each retained step admitted by a signed event, with a refusal test |
 | Menu, catalog, modifiers, availability | Menu from the restaurant file, static per boot; `CommerceCore.Catalog` has modifiers and availability | D6: keep editing without redeploy through signed catalog versions | Implemented in #348; preserve admission and version tests |
-| Discounts and promotions | None at this baseline | D5: keep CommerceCore discounts; merchant-funded fixed amounts in the current host | Implemented in #348; retain pricing fixtures |
+| Discounts and promotions | None at this baseline | ~~D5: keep CommerceCore discounts~~, superseded by D7: no menu discounts; a signed-in customer's first three visits each carry one picked gift (top tier free, entree at half, dessert free) | #348 then #516; new menus refuse discounts, menus signed before still replay |
 | Deliveries: `/deliveries`, `/map`, `DeliveryAuthPlug` bearer keys, public tracking | Not built (slice 5). Kitchen workflow has `dispatched`, delivery-owned | `DispatchCore` policy, `FulfillmentCore` handoff, `apps/dispatch` as the one transport writer | A delivery order reaches `completed` only on Dispatch-owned proof; no bearer key or GPS proximity counts as proof |
 | Customer accounts: AshAuthentication `/auth` (password, magic link) | None at this baseline | D4: keep accounts through `biz_kit_identity`; old auth state is not imported. Never merge principals on name/email | Implemented in #348 |
 | GraphQL `/gql` | None | D3: dropped | Any real external consumer found outside the empty test stack is repointed or told |
@@ -150,8 +152,8 @@ code; their UX may be adapted). Restaurant kitchen stages stay in
 | Package | Current source status | Remaining |
 | --- | --- | --- |
 | R0 baseline and freeze | November 16 inventory and owner-confirmed disposable test stack, landed in #426 | Live-host observation is distinct; inventory any other actual legacy copy |
-| R1 characterization | Seven fixture families pinned: orders, checkout, coupling, pricing, delivery | Marketing attribution Money rounding parity |
-| R2 pure cores | Retained rules extracted; D5 discounts included | Further consumers need their own authority and conformance acceptance |
+| R1 characterization | Seven fixture families pinned: orders, checkout, coupling, pricing, delivery; marketing commission rounding proved equal to the legacy rule | None |
+| R2 pure cores | Retained rules extracted; D5 discounts, since superseded by D7's welcome ladder | Further consumers need their own authority and conformance acceptance |
 | R3 host and admission | #348 and #349/#378 implement the selected replacement | Production acceptance is specific to the deployed host and retained workflow |
 | R4 parallel proof | D1 starts empty; no test-stack data migration; #402 adds delivery fixture acceptance | Actual production/packaged evidence is not implied by the fixture |
 | R5 switch and drain | Approved stack source switch in #426; no test-stack drain required | Observe actual host revision and complete host/CD acceptance |
@@ -160,9 +162,8 @@ code; their UX may be adapted). Restaurant kitchen stages stay in
 ## Open
 
 Keep the current table and [issue #176](https://github.com/larsbx/biz-kit/issues/176)
-aligned. Marketing rounding parity remains a generic capability obligation;
-there is no surviving Telegram channel that turns it into a legacy-runtime
-retention requirement. Record host/infrastructure observations separately from
+aligned. Marketing rounding parity is discharged (R1 row above), though no
+surviving channel exercises it. Record host/infrastructure observations separately from
 merged source and synthetic acceptance.
 
 ## Migration status as of November 14, 2026

@@ -26,6 +26,7 @@ defmodule CommerceCore.Pricing do
   @type error ::
           :no_lines
           | :negative_total
+          | :discount_exceeds_subtotal
           | {:invalid_quantity, non_neg_integer()}
           | {:currency_mismatch, atom()}
           | {:negative_amount, atom() | {non_neg_integer(), atom()}}
@@ -46,6 +47,8 @@ defmodule CommerceCore.Pricing do
          {:ok, priced_lines} <- price_lines(indexed) do
       subtotal = sum(currency, Enum.map(priced_lines, & &1.subtotal))
 
+      merchandise = Money.sub!(subtotal, adjustments.discount_total)
+
       total =
         subtotal
         |> Money.sub!(adjustments.discount_total)
@@ -53,9 +56,11 @@ defmodule CommerceCore.Pricing do
         |> Money.add!(adjustments.delivery_fee)
         |> Money.add!(adjustments.tip)
 
-      if Money.negative?(total),
-        do: {:error, :negative_total},
-        else: {:ok, %{lines: priced_lines, subtotal: subtotal, total: total}}
+      cond do
+        Money.negative?(total) -> {:error, :negative_total}
+        Money.negative?(merchandise) -> {:error, :discount_exceeds_subtotal}
+        true -> {:ok, %{lines: priced_lines, subtotal: subtotal, total: total}}
+      end
     end
   end
 

@@ -1,0 +1,6205 @@
+{
+ "generator": "formal/link/link.py",
+ "link": "guidance_core.grant",
+ "model": {
+  "file": "formal/quint/obligations/guidance_core_grant.qnt",
+  "invariant": "obligation",
+  "main": "guidance_core_grant"
+ },
+ "parameters": {
+  "actions": {
+   "grant": [
+    "p",
+    "a",
+    "s"
+   ],
+   "read": [
+    "a",
+    "s"
+   ],
+   "revoke": [
+    "a"
+   ],
+   "tick": []
+  },
+  "cover": 3,
+  "labels": [
+   "tick",
+   "grant",
+   "grant_refused_self",
+   "grant_refused_other",
+   "revoke",
+   "revoke_none",
+   "read",
+   "read_refused_none",
+   "read_refused_member",
+   "read_refused_scope",
+   "read_refused_expired"
+  ],
+  "max_steps": 20,
+  "samples": 2000,
+  "seed": "1"
+ },
+ "traces": [
+  {
+   "init": {
+    "hadRead": [],
+    "label": "init",
+    "ledger": [],
+    "now": 0,
+    "refusedAfterRead": [],
+    "scope": {
+     "ada": "",
+     "bob": ""
+    },
+    "until": {
+     "ada": 0,
+     "bob": 0
+    },
+    "violated": false
+   },
+   "steps": [
+    {
+     "action": "tick",
+     "args": {},
+     "label": "tick",
+     "state": {
+      "hadRead": [],
+      "label": "tick",
+      "ledger": [],
+      "now": 1,
+      "refusedAfterRead": [],
+      "scope": {
+       "ada": "",
+       "bob": ""
+      },
+      "until": {
+       "ada": 0,
+       "bob": 0
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "grant",
+     "args": {
+      "a": "ada",
+      "p": "ada",
+      "s": "payroll"
+     },
+     "label": "grant_refused_self",
+     "state": {
+      "hadRead": [],
+      "label": "grant_refused_self",
+      "ledger": [
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "payroll"
+       }
+      ],
+      "now": 1,
+      "refusedAfterRead": [],
+      "scope": {
+       "ada": "",
+       "bob": ""
+      },
+      "until": {
+       "ada": 0,
+       "bob": 0
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "tick",
+     "args": {},
+     "label": "tick",
+     "state": {
+      "hadRead": [],
+      "label": "tick",
+      "ledger": [
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "payroll"
+       }
+      ],
+      "now": 2,
+      "refusedAfterRead": [],
+      "scope": {
+       "ada": "",
+       "bob": ""
+      },
+      "until": {
+       "ada": 0,
+       "bob": 0
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "grant",
+     "args": {
+      "a": "bob",
+      "p": "ada",
+      "s": "books"
+     },
+     "label": "grant_refused_other",
+     "state": {
+      "hadRead": [],
+      "label": "grant_refused_other",
+      "ledger": [
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "books"
+       }
+      ],
+      "now": 2,
+      "refusedAfterRead": [],
+      "scope": {
+       "ada": "",
+       "bob": ""
+      },
+      "until": {
+       "ada": 0,
+       "bob": 0
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "read",
+     "args": {
+      "a": "bob",
+      "s": "payroll"
+     },
+     "label": "read_refused_member",
+     "state": {
+      "hadRead": [],
+      "label": "read_refused_member",
+      "ledger": [
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       }
+      ],
+      "now": 2,
+      "refusedAfterRead": [],
+      "scope": {
+       "ada": "",
+       "bob": ""
+      },
+      "until": {
+       "ada": 0,
+       "bob": 0
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "grant",
+     "args": {
+      "a": "bob",
+      "p": "acme",
+      "s": "payroll"
+     },
+     "label": "grant",
+     "state": {
+      "hadRead": [],
+      "label": "grant",
+      "ledger": [
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "payroll"
+       }
+      ],
+      "now": 2,
+      "refusedAfterRead": [],
+      "scope": {
+       "ada": "",
+       "bob": "payroll"
+      },
+      "until": {
+       "ada": 0,
+       "bob": 4
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "tick",
+     "args": {},
+     "label": "tick",
+     "state": {
+      "hadRead": [],
+      "label": "tick",
+      "ledger": [
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "payroll"
+       }
+      ],
+      "now": 3,
+      "refusedAfterRead": [],
+      "scope": {
+       "ada": "",
+       "bob": "payroll"
+      },
+      "until": {
+       "ada": 0,
+       "bob": 4
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "read",
+     "args": {
+      "a": "bob",
+      "s": "payroll"
+     },
+     "label": "read",
+     "state": {
+      "hadRead": [
+       "bob"
+      ],
+      "label": "read",
+      "ledger": [
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": true,
+        "scope": "payroll"
+       }
+      ],
+      "now": 3,
+      "refusedAfterRead": [],
+      "scope": {
+       "ada": "",
+       "bob": "payroll"
+      },
+      "until": {
+       "ada": 0,
+       "bob": 4
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "read",
+     "args": {
+      "a": "bob",
+      "s": "books"
+     },
+     "label": "read_refused_scope",
+     "state": {
+      "hadRead": [
+       "bob"
+      ],
+      "label": "read_refused_scope",
+      "ledger": [
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       }
+      ],
+      "now": 3,
+      "refusedAfterRead": [
+       "bob"
+      ],
+      "scope": {
+       "ada": "",
+       "bob": "payroll"
+      },
+      "until": {
+       "ada": 0,
+       "bob": 4
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "grant",
+     "args": {
+      "a": "ada",
+      "p": "ada",
+      "s": "payroll"
+     },
+     "label": "grant_refused_self",
+     "state": {
+      "hadRead": [
+       "bob"
+      ],
+      "label": "grant_refused_self",
+      "ledger": [
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "payroll"
+       }
+      ],
+      "now": 3,
+      "refusedAfterRead": [
+       "bob"
+      ],
+      "scope": {
+       "ada": "",
+       "bob": "payroll"
+      },
+      "until": {
+       "ada": 0,
+       "bob": 4
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "tick",
+     "args": {},
+     "label": "tick",
+     "state": {
+      "hadRead": [
+       "bob"
+      ],
+      "label": "tick",
+      "ledger": [
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "payroll"
+       }
+      ],
+      "now": 4,
+      "refusedAfterRead": [
+       "bob"
+      ],
+      "scope": {
+       "ada": "",
+       "bob": "payroll"
+      },
+      "until": {
+       "ada": 0,
+       "bob": 4
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "read",
+     "args": {
+      "a": "ada",
+      "s": "books"
+     },
+     "label": "read_refused_none",
+     "state": {
+      "hadRead": [
+       "bob"
+      ],
+      "label": "read_refused_none",
+      "ledger": [
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       }
+      ],
+      "now": 4,
+      "refusedAfterRead": [
+       "bob"
+      ],
+      "scope": {
+       "ada": "",
+       "bob": "payroll"
+      },
+      "until": {
+       "ada": 0,
+       "bob": 4
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "tick",
+     "args": {},
+     "label": "tick",
+     "state": {
+      "hadRead": [
+       "bob"
+      ],
+      "label": "tick",
+      "ledger": [
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       }
+      ],
+      "now": 5,
+      "refusedAfterRead": [
+       "bob"
+      ],
+      "scope": {
+       "ada": "",
+       "bob": "payroll"
+      },
+      "until": {
+       "ada": 0,
+       "bob": 4
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "read",
+     "args": {
+      "a": "bob",
+      "s": "books"
+     },
+     "label": "read_refused_scope",
+     "state": {
+      "hadRead": [
+       "bob"
+      ],
+      "label": "read_refused_scope",
+      "ledger": [
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       }
+      ],
+      "now": 5,
+      "refusedAfterRead": [
+       "bob"
+      ],
+      "scope": {
+       "ada": "",
+       "bob": "payroll"
+      },
+      "until": {
+       "ada": 0,
+       "bob": 4
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "revoke",
+     "args": {
+      "a": "ada"
+     },
+     "label": "revoke_none",
+     "state": {
+      "hadRead": [
+       "bob"
+      ],
+      "label": "revoke_none",
+      "ledger": [
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "ada",
+        "by": "acme",
+        "kind": "revoke",
+        "ok": false,
+        "scope": ""
+       }
+      ],
+      "now": 5,
+      "refusedAfterRead": [
+       "bob"
+      ],
+      "scope": {
+       "ada": "",
+       "bob": "payroll"
+      },
+      "until": {
+       "ada": 0,
+       "bob": 4
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "revoke",
+     "args": {
+      "a": "bob"
+     },
+     "label": "revoke",
+     "state": {
+      "hadRead": [
+       "bob"
+      ],
+      "label": "revoke",
+      "ledger": [
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "ada",
+        "by": "acme",
+        "kind": "revoke",
+        "ok": false,
+        "scope": ""
+       },
+       {
+        "advisor": "bob",
+        "by": "acme",
+        "kind": "revoke",
+        "ok": true,
+        "scope": "payroll"
+       }
+      ],
+      "now": 5,
+      "refusedAfterRead": [
+       "bob"
+      ],
+      "scope": {
+       "ada": "",
+       "bob": ""
+      },
+      "until": {
+       "ada": 0,
+       "bob": 0
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "revoke",
+     "args": {
+      "a": "ada"
+     },
+     "label": "revoke_none",
+     "state": {
+      "hadRead": [
+       "bob"
+      ],
+      "label": "revoke_none",
+      "ledger": [
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "ada",
+        "by": "acme",
+        "kind": "revoke",
+        "ok": false,
+        "scope": ""
+       },
+       {
+        "advisor": "bob",
+        "by": "acme",
+        "kind": "revoke",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "acme",
+        "kind": "revoke",
+        "ok": false,
+        "scope": ""
+       }
+      ],
+      "now": 5,
+      "refusedAfterRead": [
+       "bob"
+      ],
+      "scope": {
+       "ada": "",
+       "bob": ""
+      },
+      "until": {
+       "ada": 0,
+       "bob": 0
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "revoke",
+     "args": {
+      "a": "ada"
+     },
+     "label": "revoke_none",
+     "state": {
+      "hadRead": [
+       "bob"
+      ],
+      "label": "revoke_none",
+      "ledger": [
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "ada",
+        "by": "acme",
+        "kind": "revoke",
+        "ok": false,
+        "scope": ""
+       },
+       {
+        "advisor": "bob",
+        "by": "acme",
+        "kind": "revoke",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "acme",
+        "kind": "revoke",
+        "ok": false,
+        "scope": ""
+       },
+       {
+        "advisor": "ada",
+        "by": "acme",
+        "kind": "revoke",
+        "ok": false,
+        "scope": ""
+       }
+      ],
+      "now": 5,
+      "refusedAfterRead": [
+       "bob"
+      ],
+      "scope": {
+       "ada": "",
+       "bob": ""
+      },
+      "until": {
+       "ada": 0,
+       "bob": 0
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "read",
+     "args": {
+      "a": "ada",
+      "s": "payroll"
+     },
+     "label": "read_refused_none",
+     "state": {
+      "hadRead": [
+       "bob"
+      ],
+      "label": "read_refused_none",
+      "ledger": [
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "ada",
+        "by": "acme",
+        "kind": "revoke",
+        "ok": false,
+        "scope": ""
+       },
+       {
+        "advisor": "bob",
+        "by": "acme",
+        "kind": "revoke",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "acme",
+        "kind": "revoke",
+        "ok": false,
+        "scope": ""
+       },
+       {
+        "advisor": "ada",
+        "by": "acme",
+        "kind": "revoke",
+        "ok": false,
+        "scope": ""
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       }
+      ],
+      "now": 5,
+      "refusedAfterRead": [
+       "bob"
+      ],
+      "scope": {
+       "ada": "",
+       "bob": ""
+      },
+      "until": {
+       "ada": 0,
+       "bob": 0
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "grant",
+     "args": {
+      "a": "ada",
+      "p": "acme",
+      "s": "payroll"
+     },
+     "label": "grant",
+     "state": {
+      "hadRead": [
+       "bob"
+      ],
+      "label": "grant",
+      "ledger": [
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "ada",
+        "by": "acme",
+        "kind": "revoke",
+        "ok": false,
+        "scope": ""
+       },
+       {
+        "advisor": "bob",
+        "by": "acme",
+        "kind": "revoke",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "acme",
+        "kind": "revoke",
+        "ok": false,
+        "scope": ""
+       },
+       {
+        "advisor": "ada",
+        "by": "acme",
+        "kind": "revoke",
+        "ok": false,
+        "scope": ""
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "payroll"
+       }
+      ],
+      "now": 5,
+      "refusedAfterRead": [
+       "bob"
+      ],
+      "scope": {
+       "ada": "payroll",
+       "bob": ""
+      },
+      "until": {
+       "ada": 7,
+       "bob": 0
+      },
+      "violated": false
+     }
+    }
+   ]
+  },
+  {
+   "init": {
+    "hadRead": [],
+    "label": "init",
+    "ledger": [],
+    "now": 0,
+    "refusedAfterRead": [],
+    "scope": {
+     "ada": "",
+     "bob": ""
+    },
+    "until": {
+     "ada": 0,
+     "bob": 0
+    },
+    "violated": false
+   },
+   "steps": [
+    {
+     "action": "grant",
+     "args": {
+      "a": "ada",
+      "p": "acme",
+      "s": "payroll"
+     },
+     "label": "grant",
+     "state": {
+      "hadRead": [],
+      "label": "grant",
+      "ledger": [
+       {
+        "advisor": "ada",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "payroll"
+       }
+      ],
+      "now": 0,
+      "refusedAfterRead": [],
+      "scope": {
+       "ada": "payroll",
+       "bob": ""
+      },
+      "until": {
+       "ada": 2,
+       "bob": 0
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "grant",
+     "args": {
+      "a": "ada",
+      "p": "acme",
+      "s": "payroll"
+     },
+     "label": "grant",
+     "state": {
+      "hadRead": [],
+      "label": "grant",
+      "ledger": [
+       {
+        "advisor": "ada",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "payroll"
+       }
+      ],
+      "now": 0,
+      "refusedAfterRead": [],
+      "scope": {
+       "ada": "payroll",
+       "bob": ""
+      },
+      "until": {
+       "ada": 2,
+       "bob": 0
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "grant",
+     "args": {
+      "a": "bob",
+      "p": "bob",
+      "s": "payroll"
+     },
+     "label": "grant_refused_self",
+     "state": {
+      "hadRead": [],
+      "label": "grant_refused_self",
+      "ledger": [
+       {
+        "advisor": "ada",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "grant",
+        "ok": false,
+        "scope": "payroll"
+       }
+      ],
+      "now": 0,
+      "refusedAfterRead": [],
+      "scope": {
+       "ada": "payroll",
+       "bob": ""
+      },
+      "until": {
+       "ada": 2,
+       "bob": 0
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "read",
+     "args": {
+      "a": "bob",
+      "s": "payroll"
+     },
+     "label": "read_refused_member",
+     "state": {
+      "hadRead": [],
+      "label": "read_refused_member",
+      "ledger": [
+       {
+        "advisor": "ada",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "grant",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       }
+      ],
+      "now": 0,
+      "refusedAfterRead": [],
+      "scope": {
+       "ada": "payroll",
+       "bob": ""
+      },
+      "until": {
+       "ada": 2,
+       "bob": 0
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "tick",
+     "args": {},
+     "label": "tick",
+     "state": {
+      "hadRead": [],
+      "label": "tick",
+      "ledger": [
+       {
+        "advisor": "ada",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "grant",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       }
+      ],
+      "now": 1,
+      "refusedAfterRead": [],
+      "scope": {
+       "ada": "payroll",
+       "bob": ""
+      },
+      "until": {
+       "ada": 2,
+       "bob": 0
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "read",
+     "args": {
+      "a": "ada",
+      "s": "payroll"
+     },
+     "label": "read",
+     "state": {
+      "hadRead": [
+       "ada"
+      ],
+      "label": "read",
+      "ledger": [
+       {
+        "advisor": "ada",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "grant",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": true,
+        "scope": "payroll"
+       }
+      ],
+      "now": 1,
+      "refusedAfterRead": [],
+      "scope": {
+       "ada": "payroll",
+       "bob": ""
+      },
+      "until": {
+       "ada": 2,
+       "bob": 0
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "read",
+     "args": {
+      "a": "ada",
+      "s": "books"
+     },
+     "label": "read_refused_scope",
+     "state": {
+      "hadRead": [
+       "ada"
+      ],
+      "label": "read_refused_scope",
+      "ledger": [
+       {
+        "advisor": "ada",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "grant",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       }
+      ],
+      "now": 1,
+      "refusedAfterRead": [
+       "ada"
+      ],
+      "scope": {
+       "ada": "payroll",
+       "bob": ""
+      },
+      "until": {
+       "ada": 2,
+       "bob": 0
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "read",
+     "args": {
+      "a": "bob",
+      "s": "books"
+     },
+     "label": "read_refused_member",
+     "state": {
+      "hadRead": [
+       "ada"
+      ],
+      "label": "read_refused_member",
+      "ledger": [
+       {
+        "advisor": "ada",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "grant",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       }
+      ],
+      "now": 1,
+      "refusedAfterRead": [
+       "ada"
+      ],
+      "scope": {
+       "ada": "payroll",
+       "bob": ""
+      },
+      "until": {
+       "ada": 2,
+       "bob": 0
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "grant",
+     "args": {
+      "a": "ada",
+      "p": "bob",
+      "s": "books"
+     },
+     "label": "grant_refused_other",
+     "state": {
+      "hadRead": [
+       "ada"
+      ],
+      "label": "grant_refused_other",
+      "ledger": [
+       {
+        "advisor": "ada",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "grant",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "ada",
+        "by": "bob",
+        "kind": "grant",
+        "ok": false,
+        "scope": "books"
+       }
+      ],
+      "now": 1,
+      "refusedAfterRead": [
+       "ada"
+      ],
+      "scope": {
+       "ada": "payroll",
+       "bob": ""
+      },
+      "until": {
+       "ada": 2,
+       "bob": 0
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "revoke",
+     "args": {
+      "a": "ada"
+     },
+     "label": "revoke",
+     "state": {
+      "hadRead": [
+       "ada"
+      ],
+      "label": "revoke",
+      "ledger": [
+       {
+        "advisor": "ada",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "grant",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "ada",
+        "by": "bob",
+        "kind": "grant",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "ada",
+        "by": "acme",
+        "kind": "revoke",
+        "ok": true,
+        "scope": "payroll"
+       }
+      ],
+      "now": 1,
+      "refusedAfterRead": [
+       "ada"
+      ],
+      "scope": {
+       "ada": "",
+       "bob": ""
+      },
+      "until": {
+       "ada": 0,
+       "bob": 0
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "grant",
+     "args": {
+      "a": "bob",
+      "p": "acme",
+      "s": "books"
+     },
+     "label": "grant",
+     "state": {
+      "hadRead": [
+       "ada"
+      ],
+      "label": "grant",
+      "ledger": [
+       {
+        "advisor": "ada",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "grant",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "ada",
+        "by": "bob",
+        "kind": "grant",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "ada",
+        "by": "acme",
+        "kind": "revoke",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "books"
+       }
+      ],
+      "now": 1,
+      "refusedAfterRead": [
+       "ada"
+      ],
+      "scope": {
+       "ada": "",
+       "bob": "books"
+      },
+      "until": {
+       "ada": 0,
+       "bob": 3
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "read",
+     "args": {
+      "a": "bob",
+      "s": "payroll"
+     },
+     "label": "read_refused_scope",
+     "state": {
+      "hadRead": [
+       "ada"
+      ],
+      "label": "read_refused_scope",
+      "ledger": [
+       {
+        "advisor": "ada",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "grant",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "ada",
+        "by": "bob",
+        "kind": "grant",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "ada",
+        "by": "acme",
+        "kind": "revoke",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       }
+      ],
+      "now": 1,
+      "refusedAfterRead": [
+       "ada"
+      ],
+      "scope": {
+       "ada": "",
+       "bob": "books"
+      },
+      "until": {
+       "ada": 0,
+       "bob": 3
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "tick",
+     "args": {},
+     "label": "tick",
+     "state": {
+      "hadRead": [
+       "ada"
+      ],
+      "label": "tick",
+      "ledger": [
+       {
+        "advisor": "ada",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "grant",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "ada",
+        "by": "bob",
+        "kind": "grant",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "ada",
+        "by": "acme",
+        "kind": "revoke",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       }
+      ],
+      "now": 2,
+      "refusedAfterRead": [
+       "ada"
+      ],
+      "scope": {
+       "ada": "",
+       "bob": "books"
+      },
+      "until": {
+       "ada": 0,
+       "bob": 3
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "tick",
+     "args": {},
+     "label": "tick",
+     "state": {
+      "hadRead": [
+       "ada"
+      ],
+      "label": "tick",
+      "ledger": [
+       {
+        "advisor": "ada",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "grant",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "ada",
+        "by": "bob",
+        "kind": "grant",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "ada",
+        "by": "acme",
+        "kind": "revoke",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       }
+      ],
+      "now": 3,
+      "refusedAfterRead": [
+       "ada"
+      ],
+      "scope": {
+       "ada": "",
+       "bob": "books"
+      },
+      "until": {
+       "ada": 0,
+       "bob": 3
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "revoke",
+     "args": {
+      "a": "ada"
+     },
+     "label": "revoke_none",
+     "state": {
+      "hadRead": [
+       "ada"
+      ],
+      "label": "revoke_none",
+      "ledger": [
+       {
+        "advisor": "ada",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "grant",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "ada",
+        "by": "bob",
+        "kind": "grant",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "ada",
+        "by": "acme",
+        "kind": "revoke",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "acme",
+        "kind": "revoke",
+        "ok": false,
+        "scope": ""
+       }
+      ],
+      "now": 3,
+      "refusedAfterRead": [
+       "ada"
+      ],
+      "scope": {
+       "ada": "",
+       "bob": "books"
+      },
+      "until": {
+       "ada": 0,
+       "bob": 3
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "read",
+     "args": {
+      "a": "bob",
+      "s": "books"
+     },
+     "label": "read_refused_expired",
+     "state": {
+      "hadRead": [
+       "ada"
+      ],
+      "label": "read_refused_expired",
+      "ledger": [
+       {
+        "advisor": "ada",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "grant",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "ada",
+        "by": "bob",
+        "kind": "grant",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "ada",
+        "by": "acme",
+        "kind": "revoke",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "acme",
+        "kind": "revoke",
+        "ok": false,
+        "scope": ""
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       }
+      ],
+      "now": 3,
+      "refusedAfterRead": [
+       "ada"
+      ],
+      "scope": {
+       "ada": "",
+       "bob": "books"
+      },
+      "until": {
+       "ada": 0,
+       "bob": 3
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "tick",
+     "args": {},
+     "label": "tick",
+     "state": {
+      "hadRead": [
+       "ada"
+      ],
+      "label": "tick",
+      "ledger": [
+       {
+        "advisor": "ada",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "grant",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "ada",
+        "by": "bob",
+        "kind": "grant",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "ada",
+        "by": "acme",
+        "kind": "revoke",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "acme",
+        "kind": "revoke",
+        "ok": false,
+        "scope": ""
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       }
+      ],
+      "now": 4,
+      "refusedAfterRead": [
+       "ada"
+      ],
+      "scope": {
+       "ada": "",
+       "bob": "books"
+      },
+      "until": {
+       "ada": 0,
+       "bob": 3
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "grant",
+     "args": {
+      "a": "ada",
+      "p": "acme",
+      "s": "books"
+     },
+     "label": "grant",
+     "state": {
+      "hadRead": [
+       "ada"
+      ],
+      "label": "grant",
+      "ledger": [
+       {
+        "advisor": "ada",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "grant",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "ada",
+        "by": "bob",
+        "kind": "grant",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "ada",
+        "by": "acme",
+        "kind": "revoke",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "acme",
+        "kind": "revoke",
+        "ok": false,
+        "scope": ""
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "ada",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "books"
+       }
+      ],
+      "now": 4,
+      "refusedAfterRead": [
+       "ada"
+      ],
+      "scope": {
+       "ada": "books",
+       "bob": "books"
+      },
+      "until": {
+       "ada": 6,
+       "bob": 3
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "grant",
+     "args": {
+      "a": "bob",
+      "p": "ada",
+      "s": "payroll"
+     },
+     "label": "grant_refused_other",
+     "state": {
+      "hadRead": [
+       "ada"
+      ],
+      "label": "grant_refused_other",
+      "ledger": [
+       {
+        "advisor": "ada",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "grant",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "ada",
+        "by": "bob",
+        "kind": "grant",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "ada",
+        "by": "acme",
+        "kind": "revoke",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "acme",
+        "kind": "revoke",
+        "ok": false,
+        "scope": ""
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "ada",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "payroll"
+       }
+      ],
+      "now": 4,
+      "refusedAfterRead": [
+       "ada"
+      ],
+      "scope": {
+       "ada": "books",
+       "bob": "books"
+      },
+      "until": {
+       "ada": 6,
+       "bob": 3
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "tick",
+     "args": {},
+     "label": "tick",
+     "state": {
+      "hadRead": [
+       "ada"
+      ],
+      "label": "tick",
+      "ledger": [
+       {
+        "advisor": "ada",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "grant",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "ada",
+        "by": "bob",
+        "kind": "grant",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "ada",
+        "by": "acme",
+        "kind": "revoke",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "acme",
+        "kind": "revoke",
+        "ok": false,
+        "scope": ""
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "ada",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "payroll"
+       }
+      ],
+      "now": 5,
+      "refusedAfterRead": [
+       "ada"
+      ],
+      "scope": {
+       "ada": "books",
+       "bob": "books"
+      },
+      "until": {
+       "ada": 6,
+       "bob": 3
+      },
+      "violated": false
+     }
+    }
+   ]
+  },
+  {
+   "init": {
+    "hadRead": [],
+    "label": "init",
+    "ledger": [],
+    "now": 0,
+    "refusedAfterRead": [],
+    "scope": {
+     "ada": "",
+     "bob": ""
+    },
+    "until": {
+     "ada": 0,
+     "bob": 0
+    },
+    "violated": false
+   },
+   "steps": [
+    {
+     "action": "read",
+     "args": {
+      "a": "ada",
+      "s": "books"
+     },
+     "label": "read_refused_none",
+     "state": {
+      "hadRead": [],
+      "label": "read_refused_none",
+      "ledger": [
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       }
+      ],
+      "now": 0,
+      "refusedAfterRead": [],
+      "scope": {
+       "ada": "",
+       "bob": ""
+      },
+      "until": {
+       "ada": 0,
+       "bob": 0
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "grant",
+     "args": {
+      "a": "bob",
+      "p": "acme",
+      "s": "payroll"
+     },
+     "label": "grant",
+     "state": {
+      "hadRead": [],
+      "label": "grant",
+      "ledger": [
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "payroll"
+       }
+      ],
+      "now": 0,
+      "refusedAfterRead": [],
+      "scope": {
+       "ada": "",
+       "bob": "payroll"
+      },
+      "until": {
+       "ada": 0,
+       "bob": 2
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "tick",
+     "args": {},
+     "label": "tick",
+     "state": {
+      "hadRead": [],
+      "label": "tick",
+      "ledger": [
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "payroll"
+       }
+      ],
+      "now": 1,
+      "refusedAfterRead": [],
+      "scope": {
+       "ada": "",
+       "bob": "payroll"
+      },
+      "until": {
+       "ada": 0,
+       "bob": 2
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "tick",
+     "args": {},
+     "label": "tick",
+     "state": {
+      "hadRead": [],
+      "label": "tick",
+      "ledger": [
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "payroll"
+       }
+      ],
+      "now": 2,
+      "refusedAfterRead": [],
+      "scope": {
+       "ada": "",
+       "bob": "payroll"
+      },
+      "until": {
+       "ada": 0,
+       "bob": 2
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "tick",
+     "args": {},
+     "label": "tick",
+     "state": {
+      "hadRead": [],
+      "label": "tick",
+      "ledger": [
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "payroll"
+       }
+      ],
+      "now": 3,
+      "refusedAfterRead": [],
+      "scope": {
+       "ada": "",
+       "bob": "payroll"
+      },
+      "until": {
+       "ada": 0,
+       "bob": 2
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "read",
+     "args": {
+      "a": "bob",
+      "s": "payroll"
+     },
+     "label": "read_refused_expired",
+     "state": {
+      "hadRead": [],
+      "label": "read_refused_expired",
+      "ledger": [
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       }
+      ],
+      "now": 3,
+      "refusedAfterRead": [],
+      "scope": {
+       "ada": "",
+       "bob": "payroll"
+      },
+      "until": {
+       "ada": 0,
+       "bob": 2
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "tick",
+     "args": {},
+     "label": "tick",
+     "state": {
+      "hadRead": [],
+      "label": "tick",
+      "ledger": [
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       }
+      ],
+      "now": 4,
+      "refusedAfterRead": [],
+      "scope": {
+       "ada": "",
+       "bob": "payroll"
+      },
+      "until": {
+       "ada": 0,
+       "bob": 2
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "grant",
+     "args": {
+      "a": "ada",
+      "p": "ada",
+      "s": "books"
+     },
+     "label": "grant_refused_self",
+     "state": {
+      "hadRead": [],
+      "label": "grant_refused_self",
+      "ledger": [
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "books"
+       }
+      ],
+      "now": 4,
+      "refusedAfterRead": [],
+      "scope": {
+       "ada": "",
+       "bob": "payroll"
+      },
+      "until": {
+       "ada": 0,
+       "bob": 2
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "revoke",
+     "args": {
+      "a": "bob"
+     },
+     "label": "revoke",
+     "state": {
+      "hadRead": [],
+      "label": "revoke",
+      "ledger": [
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "acme",
+        "kind": "revoke",
+        "ok": true,
+        "scope": "payroll"
+       }
+      ],
+      "now": 4,
+      "refusedAfterRead": [],
+      "scope": {
+       "ada": "",
+       "bob": ""
+      },
+      "until": {
+       "ada": 0,
+       "bob": 0
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "read",
+     "args": {
+      "a": "ada",
+      "s": "payroll"
+     },
+     "label": "read_refused_none",
+     "state": {
+      "hadRead": [],
+      "label": "read_refused_none",
+      "ledger": [
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "acme",
+        "kind": "revoke",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       }
+      ],
+      "now": 4,
+      "refusedAfterRead": [],
+      "scope": {
+       "ada": "",
+       "bob": ""
+      },
+      "until": {
+       "ada": 0,
+       "bob": 0
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "grant",
+     "args": {
+      "a": "bob",
+      "p": "ada",
+      "s": "payroll"
+     },
+     "label": "grant_refused_other",
+     "state": {
+      "hadRead": [],
+      "label": "grant_refused_other",
+      "ledger": [
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "acme",
+        "kind": "revoke",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "payroll"
+       }
+      ],
+      "now": 4,
+      "refusedAfterRead": [],
+      "scope": {
+       "ada": "",
+       "bob": ""
+      },
+      "until": {
+       "ada": 0,
+       "bob": 0
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "tick",
+     "args": {},
+     "label": "tick",
+     "state": {
+      "hadRead": [],
+      "label": "tick",
+      "ledger": [
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "acme",
+        "kind": "revoke",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "payroll"
+       }
+      ],
+      "now": 5,
+      "refusedAfterRead": [],
+      "scope": {
+       "ada": "",
+       "bob": ""
+      },
+      "until": {
+       "ada": 0,
+       "bob": 0
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "read",
+     "args": {
+      "a": "bob",
+      "s": "payroll"
+     },
+     "label": "read_refused_member",
+     "state": {
+      "hadRead": [],
+      "label": "read_refused_member",
+      "ledger": [
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "acme",
+        "kind": "revoke",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       }
+      ],
+      "now": 5,
+      "refusedAfterRead": [],
+      "scope": {
+       "ada": "",
+       "bob": ""
+      },
+      "until": {
+       "ada": 0,
+       "bob": 0
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "tick",
+     "args": {},
+     "label": "tick",
+     "state": {
+      "hadRead": [],
+      "label": "tick",
+      "ledger": [
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "acme",
+        "kind": "revoke",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       }
+      ],
+      "now": 6,
+      "refusedAfterRead": [],
+      "scope": {
+       "ada": "",
+       "bob": ""
+      },
+      "until": {
+       "ada": 0,
+       "bob": 0
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "grant",
+     "args": {
+      "a": "bob",
+      "p": "ada",
+      "s": "books"
+     },
+     "label": "grant_refused_other",
+     "state": {
+      "hadRead": [],
+      "label": "grant_refused_other",
+      "ledger": [
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "acme",
+        "kind": "revoke",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "books"
+       }
+      ],
+      "now": 6,
+      "refusedAfterRead": [],
+      "scope": {
+       "ada": "",
+       "bob": ""
+      },
+      "until": {
+       "ada": 0,
+       "bob": 0
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "tick",
+     "args": {},
+     "label": "tick",
+     "state": {
+      "hadRead": [],
+      "label": "tick",
+      "ledger": [
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "acme",
+        "kind": "revoke",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "books"
+       }
+      ],
+      "now": 7,
+      "refusedAfterRead": [],
+      "scope": {
+       "ada": "",
+       "bob": ""
+      },
+      "until": {
+       "ada": 0,
+       "bob": 0
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "read",
+     "args": {
+      "a": "bob",
+      "s": "books"
+     },
+     "label": "read_refused_member",
+     "state": {
+      "hadRead": [],
+      "label": "read_refused_member",
+      "ledger": [
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "acme",
+        "kind": "revoke",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       }
+      ],
+      "now": 7,
+      "refusedAfterRead": [],
+      "scope": {
+       "ada": "",
+       "bob": ""
+      },
+      "until": {
+       "ada": 0,
+       "bob": 0
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "read",
+     "args": {
+      "a": "ada",
+      "s": "books"
+     },
+     "label": "read_refused_none",
+     "state": {
+      "hadRead": [],
+      "label": "read_refused_none",
+      "ledger": [
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "acme",
+        "kind": "revoke",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       }
+      ],
+      "now": 7,
+      "refusedAfterRead": [],
+      "scope": {
+       "ada": "",
+       "bob": ""
+      },
+      "until": {
+       "ada": 0,
+       "bob": 0
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "revoke",
+     "args": {
+      "a": "ada"
+     },
+     "label": "revoke_none",
+     "state": {
+      "hadRead": [],
+      "label": "revoke_none",
+      "ledger": [
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "acme",
+        "kind": "revoke",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "ada",
+        "by": "acme",
+        "kind": "revoke",
+        "ok": false,
+        "scope": ""
+       }
+      ],
+      "now": 7,
+      "refusedAfterRead": [],
+      "scope": {
+       "ada": "",
+       "bob": ""
+      },
+      "until": {
+       "ada": 0,
+       "bob": 0
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "read",
+     "args": {
+      "a": "ada",
+      "s": "books"
+     },
+     "label": "read_refused_none",
+     "state": {
+      "hadRead": [],
+      "label": "read_refused_none",
+      "ledger": [
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "acme",
+        "kind": "revoke",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "ada",
+        "by": "acme",
+        "kind": "revoke",
+        "ok": false,
+        "scope": ""
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       }
+      ],
+      "now": 7,
+      "refusedAfterRead": [],
+      "scope": {
+       "ada": "",
+       "bob": ""
+      },
+      "until": {
+       "ada": 0,
+       "bob": 0
+      },
+      "violated": false
+     }
+    }
+   ]
+  },
+  {
+   "init": {
+    "hadRead": [],
+    "label": "init",
+    "ledger": [],
+    "now": 0,
+    "refusedAfterRead": [],
+    "scope": {
+     "ada": "",
+     "bob": ""
+    },
+    "until": {
+     "ada": 0,
+     "bob": 0
+    },
+    "violated": false
+   },
+   "steps": [
+    {
+     "action": "read",
+     "args": {
+      "a": "ada",
+      "s": "books"
+     },
+     "label": "read_refused_none",
+     "state": {
+      "hadRead": [],
+      "label": "read_refused_none",
+      "ledger": [
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       }
+      ],
+      "now": 0,
+      "refusedAfterRead": [],
+      "scope": {
+       "ada": "",
+       "bob": ""
+      },
+      "until": {
+       "ada": 0,
+       "bob": 0
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "tick",
+     "args": {},
+     "label": "tick",
+     "state": {
+      "hadRead": [],
+      "label": "tick",
+      "ledger": [
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       }
+      ],
+      "now": 1,
+      "refusedAfterRead": [],
+      "scope": {
+       "ada": "",
+       "bob": ""
+      },
+      "until": {
+       "ada": 0,
+       "bob": 0
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "tick",
+     "args": {},
+     "label": "tick",
+     "state": {
+      "hadRead": [],
+      "label": "tick",
+      "ledger": [
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       }
+      ],
+      "now": 2,
+      "refusedAfterRead": [],
+      "scope": {
+       "ada": "",
+       "bob": ""
+      },
+      "until": {
+       "ada": 0,
+       "bob": 0
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "tick",
+     "args": {},
+     "label": "tick",
+     "state": {
+      "hadRead": [],
+      "label": "tick",
+      "ledger": [
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       }
+      ],
+      "now": 3,
+      "refusedAfterRead": [],
+      "scope": {
+       "ada": "",
+       "bob": ""
+      },
+      "until": {
+       "ada": 0,
+       "bob": 0
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "grant",
+     "args": {
+      "a": "ada",
+      "p": "acme",
+      "s": "books"
+     },
+     "label": "grant",
+     "state": {
+      "hadRead": [],
+      "label": "grant",
+      "ledger": [
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "ada",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "books"
+       }
+      ],
+      "now": 3,
+      "refusedAfterRead": [],
+      "scope": {
+       "ada": "books",
+       "bob": ""
+      },
+      "until": {
+       "ada": 5,
+       "bob": 0
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "read",
+     "args": {
+      "a": "bob",
+      "s": "payroll"
+     },
+     "label": "read_refused_member",
+     "state": {
+      "hadRead": [],
+      "label": "read_refused_member",
+      "ledger": [
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "ada",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       }
+      ],
+      "now": 3,
+      "refusedAfterRead": [],
+      "scope": {
+       "ada": "books",
+       "bob": ""
+      },
+      "until": {
+       "ada": 5,
+       "bob": 0
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "tick",
+     "args": {},
+     "label": "tick",
+     "state": {
+      "hadRead": [],
+      "label": "tick",
+      "ledger": [
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "ada",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       }
+      ],
+      "now": 4,
+      "refusedAfterRead": [],
+      "scope": {
+       "ada": "books",
+       "bob": ""
+      },
+      "until": {
+       "ada": 5,
+       "bob": 0
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "grant",
+     "args": {
+      "a": "bob",
+      "p": "bob",
+      "s": "books"
+     },
+     "label": "grant_refused_self",
+     "state": {
+      "hadRead": [],
+      "label": "grant_refused_self",
+      "ledger": [
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "ada",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "grant",
+        "ok": false,
+        "scope": "books"
+       }
+      ],
+      "now": 4,
+      "refusedAfterRead": [],
+      "scope": {
+       "ada": "books",
+       "bob": ""
+      },
+      "until": {
+       "ada": 5,
+       "bob": 0
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "grant",
+     "args": {
+      "a": "bob",
+      "p": "bob",
+      "s": "payroll"
+     },
+     "label": "grant_refused_self",
+     "state": {
+      "hadRead": [],
+      "label": "grant_refused_self",
+      "ledger": [
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "ada",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "grant",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "grant",
+        "ok": false,
+        "scope": "payroll"
+       }
+      ],
+      "now": 4,
+      "refusedAfterRead": [],
+      "scope": {
+       "ada": "books",
+       "bob": ""
+      },
+      "until": {
+       "ada": 5,
+       "bob": 0
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "grant",
+     "args": {
+      "a": "ada",
+      "p": "ada",
+      "s": "books"
+     },
+     "label": "grant_refused_self",
+     "state": {
+      "hadRead": [],
+      "label": "grant_refused_self",
+      "ledger": [
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "ada",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "grant",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "grant",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "books"
+       }
+      ],
+      "now": 4,
+      "refusedAfterRead": [],
+      "scope": {
+       "ada": "books",
+       "bob": ""
+      },
+      "until": {
+       "ada": 5,
+       "bob": 0
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "grant",
+     "args": {
+      "a": "bob",
+      "p": "acme",
+      "s": "books"
+     },
+     "label": "grant",
+     "state": {
+      "hadRead": [],
+      "label": "grant",
+      "ledger": [
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "ada",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "grant",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "grant",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "books"
+       }
+      ],
+      "now": 4,
+      "refusedAfterRead": [],
+      "scope": {
+       "ada": "books",
+       "bob": "books"
+      },
+      "until": {
+       "ada": 5,
+       "bob": 6
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "read",
+     "args": {
+      "a": "bob",
+      "s": "books"
+     },
+     "label": "read",
+     "state": {
+      "hadRead": [
+       "bob"
+      ],
+      "label": "read",
+      "ledger": [
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "ada",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "grant",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "grant",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": true,
+        "scope": "books"
+       }
+      ],
+      "now": 4,
+      "refusedAfterRead": [],
+      "scope": {
+       "ada": "books",
+       "bob": "books"
+      },
+      "until": {
+       "ada": 5,
+       "bob": 6
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "grant",
+     "args": {
+      "a": "bob",
+      "p": "ada",
+      "s": "payroll"
+     },
+     "label": "grant_refused_other",
+     "state": {
+      "hadRead": [
+       "bob"
+      ],
+      "label": "grant_refused_other",
+      "ledger": [
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "ada",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "grant",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "grant",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": true,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "payroll"
+       }
+      ],
+      "now": 4,
+      "refusedAfterRead": [],
+      "scope": {
+       "ada": "books",
+       "bob": "books"
+      },
+      "until": {
+       "ada": 5,
+       "bob": 6
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "grant",
+     "args": {
+      "a": "bob",
+      "p": "acme",
+      "s": "payroll"
+     },
+     "label": "grant",
+     "state": {
+      "hadRead": [
+       "bob"
+      ],
+      "label": "grant",
+      "ledger": [
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "ada",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "grant",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "grant",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": true,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "payroll"
+       }
+      ],
+      "now": 4,
+      "refusedAfterRead": [],
+      "scope": {
+       "ada": "books",
+       "bob": "payroll"
+      },
+      "until": {
+       "ada": 5,
+       "bob": 6
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "tick",
+     "args": {},
+     "label": "tick",
+     "state": {
+      "hadRead": [
+       "bob"
+      ],
+      "label": "tick",
+      "ledger": [
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "ada",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "grant",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "grant",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": true,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "payroll"
+       }
+      ],
+      "now": 5,
+      "refusedAfterRead": [],
+      "scope": {
+       "ada": "books",
+       "bob": "payroll"
+      },
+      "until": {
+       "ada": 5,
+       "bob": 6
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "read",
+     "args": {
+      "a": "ada",
+      "s": "books"
+     },
+     "label": "read_refused_expired",
+     "state": {
+      "hadRead": [
+       "bob"
+      ],
+      "label": "read_refused_expired",
+      "ledger": [
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "ada",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "grant",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "grant",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": true,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       }
+      ],
+      "now": 5,
+      "refusedAfterRead": [],
+      "scope": {
+       "ada": "books",
+       "bob": "payroll"
+      },
+      "until": {
+       "ada": 5,
+       "bob": 6
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "revoke",
+     "args": {
+      "a": "bob"
+     },
+     "label": "revoke",
+     "state": {
+      "hadRead": [
+       "bob"
+      ],
+      "label": "revoke",
+      "ledger": [
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "ada",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "grant",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "grant",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": true,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "acme",
+        "kind": "revoke",
+        "ok": true,
+        "scope": "payroll"
+       }
+      ],
+      "now": 5,
+      "refusedAfterRead": [],
+      "scope": {
+       "ada": "books",
+       "bob": ""
+      },
+      "until": {
+       "ada": 5,
+       "bob": 0
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "read",
+     "args": {
+      "a": "ada",
+      "s": "payroll"
+     },
+     "label": "read_refused_scope",
+     "state": {
+      "hadRead": [
+       "bob"
+      ],
+      "label": "read_refused_scope",
+      "ledger": [
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "ada",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "grant",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "grant",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": true,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "acme",
+        "kind": "revoke",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       }
+      ],
+      "now": 5,
+      "refusedAfterRead": [],
+      "scope": {
+       "ada": "books",
+       "bob": ""
+      },
+      "until": {
+       "ada": 5,
+       "bob": 0
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "revoke",
+     "args": {
+      "a": "bob"
+     },
+     "label": "revoke_none",
+     "state": {
+      "hadRead": [
+       "bob"
+      ],
+      "label": "revoke_none",
+      "ledger": [
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "ada",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "grant",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "grant",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": true,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "acme",
+        "kind": "revoke",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "acme",
+        "kind": "revoke",
+        "ok": false,
+        "scope": ""
+       }
+      ],
+      "now": 5,
+      "refusedAfterRead": [],
+      "scope": {
+       "ada": "books",
+       "bob": ""
+      },
+      "until": {
+       "ada": 5,
+       "bob": 0
+      },
+      "violated": false
+     }
+    },
+    {
+     "action": "tick",
+     "args": {},
+     "label": "tick",
+     "state": {
+      "hadRead": [
+       "bob"
+      ],
+      "label": "tick",
+      "ledger": [
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "ada",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "grant",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "grant",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "bob",
+        "kind": "read",
+        "ok": true,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "ada",
+        "kind": "grant",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "acme",
+        "kind": "grant",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": false,
+        "scope": "books"
+       },
+       {
+        "advisor": "bob",
+        "by": "acme",
+        "kind": "revoke",
+        "ok": true,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "ada",
+        "by": "ada",
+        "kind": "read",
+        "ok": false,
+        "scope": "payroll"
+       },
+       {
+        "advisor": "bob",
+        "by": "acme",
+        "kind": "revoke",
+        "ok": false,
+        "scope": ""
+       }
+      ],
+      "now": 6,
+      "refusedAfterRead": [],
+      "scope": {
+       "ada": "books",
+       "bob": ""
+      },
+      "until": {
+       "ada": 5,
+       "bob": 0
+      },
+      "violated": false
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -20,7 +20,7 @@ defmodule StorefrontCore.WebTest do
     page = call(conn(:get, "/"), opts)
     assert page.status == 200
     assert page.resp_body =~ "School"
-    assert page.resp_body =~ "103.20 USD"
+    assert page.resp_body =~ "103.29 USD"
 
     bought =
       call(
@@ -75,5 +75,25 @@ defmodule StorefrontCore.WebTest do
       end
 
     assert ids |> Enum.uniq() |> length() == 5
+  end
+
+  test "a price is shown in its currency's minor units, as the adapter charges it" do
+    pair = Fixture.keypair()
+
+    for {currency, shown} <- [{"JPY", "10329 JPY"}, {"KWD", "10.329 KWD"}, {"EUR", "103.29 EUR"}] do
+      {:ok, store} =
+        StorefrontCore.publish(
+          Fixture.store(pair),
+          Fixture.listing(),
+          Fixture.manifest(),
+          Fixture.host(),
+          %{Fixture.price() | currency: currency}
+        )
+
+      agent = start_supervised!({Agent, fn -> store end}, id: currency)
+      body = call(conn(:get, "/"), Web.init(store: agent)).resp_body
+      assert [%{quote: %{total: 10_329}}] = StorefrontCore.catalogue(store)
+      assert body =~ shown, "#{currency}: #{body}"
+    end
   end
 end

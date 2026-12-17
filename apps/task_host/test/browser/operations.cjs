@@ -28,6 +28,8 @@ async function signIn(page, subject) {
   assert.equal(callback.status(), 302, 'real identity callback must issue the session');
   await page.goto(`${base}/operations?provider=second`);
   await page.locator('#operations-title').filter({ hasText: 'Custom desk' }).waitFor();
+  assert.equal(await page.locator('#task-list').isVisible(), false);
+  await page.locator('[data-tab="today"]').click();
 }
 
 async function waitForCards(page, count) {
@@ -106,6 +108,7 @@ async function bootstrap(browser) {
   await page.locator('#admin-enrolment').filter({ hasText: 'This browser administers this chapter.' }).waitFor();
   await page.goto(`${base}/operations?provider=bootstrap`);
   await page.locator('#workspace-list [data-workspace="bootstrap-desk"]').waitFor();
+  await page.locator('[data-tab="today"]').click();
   await cards(page).locator('h3').filter({ hasText: 'Synthetic bootstrap record' }).waitFor();
   say({ stage: 'bootstrap_approved' });
 }

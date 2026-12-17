@@ -158,8 +158,12 @@ defmodule MarketingCoreTest do
              )
   end
 
-  test "integer commission is explicitly half-up, not a money settlement" do
-    assert Redemption.commission_minor(101, 500_000) == 51
+  test "integer commission rounds half to even, as Eatsbot did; not a money settlement" do
+    assert Redemption.commission_minor(101, 500_000) == 50
+    assert Redemption.commission_minor(103, 500_000) == 52
+    assert Redemption.commission_minor(10, 50_000) == 0
+    assert Redemption.commission_minor(30, 50_000) == 2
+    assert Redemption.commission_minor(12_345, 50_000) == 617
     assert Redemption.commission_minor(100, 500_000) == 50
     assert Redemption.commission_minor(10_001, 50_000) == 500
     assert Redemption.commission_minor(987, 0) == 0
