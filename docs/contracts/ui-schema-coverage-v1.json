@@ -1,6 +1,6 @@
 {
  "version": 1,
- "event_schema_snapshot_sha256": "cf0394da6ed6f7480caf33fd18543312b43af3230749cf56836542b98fba7eca",
+ "event_schema_snapshot_sha256": "61ebe97af0e0d4808a6eec2fff44084de37d97ac44196795b2577a16b4ced3e6",
  "event_types": [
   {
    "type": "AccrualRuleActivated",
@@ -2156,6 +2156,21 @@
     },
     {
      "name": "section",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "RestaurantCatalogProductPutV1",
+   "app": "restaurant_core",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "merchant_id",
+     "status": "pending"
+    },
+    {
+     "name": "product",
      "status": "pending"
     }
    ]

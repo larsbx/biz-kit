@@ -1,0 +1,16 @@
+<section id="tracking-map" aria-labelledby="tracking-map-heading">
+  <div class="map-heading">
+    <h2 id="tracking-map-heading">Tracking map</h2>
+    <div class="map-actions" hidden>
+      <button id="map-play" class="map-icon" type="button" aria-label="Play fictional observations" title="Play fictional observations">▶︎</button>
+      <button id="map-fit" class="map-icon" type="button" aria-label="Fit route" title="Fit route">⌖</button>
+    </div>
+  </div>
+  <p id="map-state" role="status" aria-live="polite"></p>
+  <div id="map-frame" hidden>
+    <div id="dispatch-map" role="region" aria-label="Interactive map of fictional route in Columbus, Ohio"></div>
+    <p class="map-credit">Public street map · Columbus, Ohio · © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a> · <span id="map-engine">MapLibre</span></p>
+    <p id="map-key" class="map-key"></p>
+  </div>
+  <p id="map-fallback" hidden>Map display unavailable. The textual tracking status remains available.</p>
+</section>

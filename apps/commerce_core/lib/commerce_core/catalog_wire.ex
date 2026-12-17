@@ -2,6 +2,11 @@ defmodule CommerceCore.CatalogWire do
   @moduledoc """
   V1 untrusted product/price JSON-map decoder for independent domain clients.
 
+  Besides the required fields a product may carry a display `name` (1..160
+  bytes of non-blank UTF-8) and up to 16 distinct identifier `tags`, whose
+  meaning belongs to the domain that reads them. A wire without them decodes
+  as before.
+
   A host must bind the authenticated merchant, grant publishing authority,
   serialize catalog versions and persist accepted changes. This decoder
   produces a candidate for the pure Catalog.put/4 reducer, never a write.
@@ -10,6 +15,7 @@ defmodule CommerceCore.CatalogWire do
   @schema "bizkit.catalog.product.v1"
   @max_int 9_007_199_254_740_991
   @top_fields ~w(schema merchant expected_version id sku visibility prices variants tax_context)
+  @optional_fields ~w(name tags)
   @variant_fields ~w(id sku prices)
   @price_fields ~w(currency minor_units)
   @currencies %{"USD" => :USD, "EUR" => :EUR, "CLP" => :CLP}
@@ -25,7 +31,7 @@ defmodule CommerceCore.CatalogWire do
   """
   def decode(wire, trusted) when is_map(wire) and is_map(trusted) do
     with :ok <- merchant(wire, trusted),
-         :ok <- fields(wire, @top_fields),
+         :ok <- fields(wire, @top_fields, @optional_fields),
          :ok <- schema(wire),
          {:ok, revision} <- nonnegative(wire["expected_version"]),
          :ok <- identifier(wire["id"]),
@@ -34,7 +40,9 @@ defmodule CommerceCore.CatalogWire do
          {:ok, visibility} <- lookup(@visibility, wire["visibility"]),
          :ok <- publish_grant(visibility, trusted),
          {:ok, prices} <- price_map(wire["prices"]),
-         {:ok, variants} <- variants(wire["variants"]) do
+         {:ok, variants} <- variants(wire["variants"]),
+         :ok <- name(Map.get(wire, "name")),
+         :ok <- tags(Map.get(wire, "tags", [])) do
       {:ok,
        %{
          expected_version: revision,
@@ -44,7 +52,9 @@ defmodule CommerceCore.CatalogWire do
            visibility: visibility,
            prices: prices,
            variants: variants,
-           tax_context: wire["tax_context"]
+           tax_context: wire["tax_context"],
+           name: Map.get(wire, "name"),
+           tags: Map.get(wire, "tags", [])
          }
        }}
     end
@@ -66,13 +76,33 @@ defmodule CommerceCore.CatalogWire do
   defp schema(%{"schema" => @schema}), do: :ok
   defp schema(_), do: {:error, :unsupported_catalog_schema}
 
-  defp fields(object, names) when is_map(object) do
-    if Enum.sort(Map.keys(object)) == Enum.sort(names),
+  defp fields(object, names, optional \\ [])
+
+  defp fields(object, names, optional) when is_map(object) do
+    if Enum.sort(Map.keys(object) -- optional) == Enum.sort(names),
       do: :ok,
       else: {:error, :invalid_catalog_shape}
   end
 
-  defp fields(_, _), do: {:error, :invalid_catalog_shape}
+  defp fields(_, _, _), do: {:error, :invalid_catalog_shape}
+
+  defp name(nil), do: :ok
+
+  defp name(name) when is_binary(name) and byte_size(name) in 1..160 do
+    if String.valid?(name) and String.trim(name) != "",
+      do: :ok,
+      else: {:error, :invalid_catalog_name}
+  end
+
+  defp name(_), do: {:error, :invalid_catalog_name}
+
+  defp tags(tags) when is_list(tags) and length(tags) <= 16 do
+    if Enum.all?(tags, &valid_id?/1) and Enum.uniq(tags) == tags,
+      do: :ok,
+      else: {:error, :invalid_catalog_tags}
+  end
+
+  defp tags(_), do: {:error, :invalid_catalog_tags}
 
   defp lookup(options, value) do
     case Map.fetch(options, value) do

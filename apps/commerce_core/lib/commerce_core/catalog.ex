@@ -178,6 +178,8 @@ defmodule CommerceCore.Catalog do
     variants = Map.get(item, :variants, [])
     tax_context = Map.get(item, :tax_context, "unspecified")
     modifier_groups = Map.get(item, :modifier_groups, [])
+    name = Map.get(item, :name)
+    tags = Map.get(item, :tags, [])
 
     with :ok <- identifier(id),
          :ok <- identifier(sku),
@@ -187,10 +189,14 @@ defmodule CommerceCore.Catalog do
          {:ok, normalized_variants} <- normalize_variants(variants),
          :ok <- unique_variants(normalized_variants),
          true <- is_binary(tax_context) and byte_size(tax_context) > 0,
-         {:ok, groups} <- normalize_groups(modifier_groups) do
+         {:ok, groups} <- normalize_groups(modifier_groups),
+         true <- is_nil(name) or is_binary(name),
+         true <- is_list(tags) and Enum.all?(tags, &is_binary/1) do
       {:ok,
        %{
          id: id,
+         name: name,
+         tags: tags,
          sku: sku,
          visibility: visibility,
          prices: normalized_prices,

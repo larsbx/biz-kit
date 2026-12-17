@@ -14,6 +14,13 @@ defmodule RestaurantCore.Admission do
       snapshot is recorded in integer minor units and checked for shape only.
     * `RestaurantOrderStepV1`, signed by a granted device, runs
       `RestaurantCore.Kitchen.apply/3`.
+    * `RestaurantCatalogProductPutV1`, signed by a device granted `catalog`,
+      replaces one product of the merchant's product-neutral catalog
+      (`CommerceCore.CatalogAdmission`, the `bizkit.catalog.product.v1` wire)
+      at its next revision. From a merchant's first catalog product on, the
+      catalog is its menu (`menu/3`, `RestaurantCore.Menu.from_catalog/2`) and
+      `RestaurantMenuPublishedV1` refuses for it. Menus published before still
+      replay, and orders placed against them keep their revision.
 
   The trusted context is derived from the grant, never from the payload, and
   the outcome is exactly the reducers' outcome (`admit/3` serves both check and
@@ -31,6 +38,7 @@ defmodule RestaurantCore.Admission do
   @grant "RestaurantDeviceGrantedV1"
   @revoke "RestaurantDeviceRevokedV1"
   @menu "RestaurantMenuPublishedV1"
+  @catalog "RestaurantCatalogProductPutV1"
   @placed "RestaurantOrderPlacedV1"
   @step "RestaurantOrderStepV1"
   @device "restaurant_device"
@@ -39,7 +47,10 @@ defmodule RestaurantCore.Admission do
   @delivery_step "RestaurantDeliveryStepV1"
 
   @actors Map.new(~w(admin staff system)a, &{Atom.to_string(&1), &1})
-  @actions Map.new([:checkout | Map.keys(Kitchen.workflow().actions)], &{Atom.to_string(&1), &1})
+  @actions Map.new(
+             [:checkout, :catalog | Map.keys(Kitchen.workflow().actions)],
+             &{Atom.to_string(&1), &1}
+           )
   @channels Map.new(Placement.channels(), &{Atom.to_string(&1), &1})
   @fulfillments Map.new(Kitchen.workflow().fulfillments, &{Atom.to_string(&1), &1})
   @adjustments Map.new(~w(discount_total tax_total delivery_fee tip)a, &{Atom.to_string(&1), &1})
@@ -91,6 +102,11 @@ defmodule RestaurantCore.Admission do
           "currency" => :string,
           "items" => :any
         }),
+      @catalog =>
+        spec(@device, "restaurant_menu", ["merchant_id"], %{
+          "merchant_id" => :string,
+          "product" => :any
+        }),
       @placed =>
         spec(
           @device,
@@ -137,10 +153,31 @@ defmodule RestaurantCore.Admission do
       payload: %{required: required, optional: optional}
     }
 
-  def init, do: %{grants: %{}, merchants: %{}, menus: %{}, delivery: Delivery.init()}
+  def init,
+    do: %{grants: %{}, merchants: %{}, menus: %{}, catalogs: %{}, delivery: Delivery.init()}
 
-  def menu(state, chapter, merchant),
-    do: get_in(state, [:menus, {chapter, merchant}])
+  @doc """
+  The merchant's current menu as `%{revision, currency, items}`, or nil: its
+  catalog's published products once it has one, else its last signed menu.
+  A catalog menu's revision continues the signed menu's, so a checkout
+  holding a revision from before the switch is stale, not matched.
+  """
+  def menu(state, chapter, merchant) do
+    key = {chapter, merchant}
+
+    case Map.get(state, :catalogs, %{}) do
+      %{^key => _} = catalogs ->
+        legacy = get_in(state, [:menus, key])
+
+        Menu.from_catalog(
+          if(legacy, do: legacy.revision, else: 0) + commerce(:version, [catalogs, key]),
+          commerce(:products, [catalogs, key])
+        )
+
+      _ ->
+        get_in(state, [:menus, key])
+    end
+  end
 
   @doc "The order a checkout with this channel and idempotency key placed, or nil."
   def checkout_order(state, chapter, merchant, channel, key) do
@@ -487,10 +524,11 @@ defmodule RestaurantCore.Admission do
 
   defp admit_one(%{type: @menu, chapter_id: ch, signers: [signer], payload: p}, keys, state) do
     merchant = p["merchant_id"]
-    current = menu(state, ch, merchant)
+    current = get_in(state, [:menus, {ch, merchant}])
     revision = if current, do: current.revision, else: 0
 
     with :ok <- governance(ch, signer, keys),
+         :ok <- if(catalog?(state, ch, merchant), do: {:error, :menu_moved_to_catalog}, else: :ok),
          true <- p["expected_revision"] == revision or {:error, :stale_menu},
          true <- Menu.valid?(p["currency"], p["items"]) or {:error, :invalid_restaurant_menu} do
       publication = %{revision: revision + 1, currency: p["currency"], items: p["items"]}
@@ -577,7 +615,34 @@ defmodule RestaurantCore.Admission do
     end
   end
 
+  defp admit_one(%{type: @catalog, chapter_id: ch, payload: p} = env, _keys, state) do
+    key = {ch, p["merchant_id"]}
+
+    with {:ok, _grant} <- device(env, state, :catalog),
+         {:ok, catalogs} <-
+           commerce(:put, [Map.get(state, :catalogs, %{}), key, p["merchant_id"], p["product"]]),
+         true <-
+           Menu.catalog?(commerce(:products, [catalogs, key])) or
+             {:error, :invalid_restaurant_menu} do
+      {:ok, Map.put(state, :catalogs, catalogs)}
+    end
+  end
+
   defp admit_one(_, _, _), do: {:error, :unknown_restaurant_event}
+
+  defp catalog?(state, ch, merchant),
+    do: Map.has_key?(Map.get(state, :catalogs, %{}), {ch, merchant})
+
+  # `restaurant_core` cannot depend on `commerce_core` (whose tests depend on
+  # this app). Hosts that admit catalog events include CommerceCore in their
+  # release: an absent kernel is an explicit refusal, and a historical catalog
+  # event fails replay closed, never a bypass.
+  defp commerce(fun, args) do
+    case Code.ensure_loaded(CommerceCore.CatalogAdmission) do
+      {:module, module} -> apply(module, fun, args)
+      _ -> {:error, :commerce_kernel_unavailable}
+    end
+  end
 
   defp cancellation_allowed(delivery, chapter, %{"action" => "cancel"} = p) do
     if Delivery.handoff(delivery, chapter, p["merchant_id"], p["order_id"]),

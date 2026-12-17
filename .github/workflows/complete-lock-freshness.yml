@@ -1,0 +1,25 @@
+name: Complete-lock audit freshness
+on:
+  schedule:
+    - cron: '47 5,17 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  freshness:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require main
+        env:
+          REF: ${{ github.ref }}
+        run: test "$REF" = refs/heads/main
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Check latest scheduled observation
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/complete_lock_freshness.py

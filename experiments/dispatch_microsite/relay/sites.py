@@ -104,7 +104,7 @@ def render_service(svc: Service, links: Links = SERVED, relative: bool = False) 
         intake=_intake(f"Book {svc.name.lower()}", f"Dispatch {svc.name.lower()}",
                        f"e.g. {hints[0] if hints else svc.name.lower()}…",
                        [(h.capitalize(), f"{h.capitalize()} — need help") for h in hints[:3]]),
-        track=TEMPLATES["_track"],
+        track=TEMPLATES["_track"] + TEMPLATES["_how"],
         safety=("<h2>Safety first</h2><div class='card'>" + "".join(f"<div class='banner {'halt' if r.action == 'halt' else 'advise'}'>{e(r.note)}</div>"
                 for r in SAFETY_RULES if svc.trade in r.trades) + "</div>") if notes else "",
         faq="".join(f"<details><summary>{e(qn)}</summary><p>{e(a)}</p></details>" for qn, a in faq),
@@ -132,7 +132,7 @@ def render_hub(links: Links = SERVED, relative: bool = False) -> str:
                         ("No heat", "Furnace stopped, no heat tonight"),
                         ("Dead outlets", "Breaker keeps tripping and two outlets are dead"),
                         ("Locked out", "Locked out of my apartment, lost key")]),
-        track=TEMPLATES["_track"], directory=directory,
+        track=TEMPLATES["_track"] + TEMPLATES["_how"], directory=directory,
         metros="".join(f"<div>{e(m.name)}, {m.state}</div>" for m in METROS),
     )
     return _page(title="Relay — one request, any fix, coast to coast",
