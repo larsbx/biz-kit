@@ -887,7 +887,7 @@
       "evidence_git_blobs": {
         "apps/storefront_core/lib/storefront_core.ex": "b0643cab9e0275ffffc35ac46a15aa7cc0928701",
         "apps/storefront_core/lib/storefront_core/receipt.ex": "9a680a6a12e4e118e7c7f5ea5e2879a187c00d2f",
-        "apps/storefront_core/lib/storefront_core/web.ex": "0be7084112380c6f419eee513cc626b1f314b2dc",
+        "apps/storefront_core/lib/storefront_core/web.ex": "1111988fbc1233272f70177413f191514bac34bc",
         "apps/storefront_core/test/storefront_core_test.exs": "2d0ff4eac4590f858cbf99d0d41bfe971a9a81d8"
       }
     },
@@ -2058,6 +2058,17 @@
       "refreshed_paths": [
         "apps/storefront_host/lib/storefront_host/demo.ex",
         "apps/storefront_host/lib/storefront_host/server.ex"
+      ],
+      "renamed": {},
+      "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"
+    },
+    {
+      "at_sha": "817dcfc4956f2e2cb9e906f22a2ae7062e1f3912",
+      "date": "2026-12-17",
+      "decision": "owner: register and refresh; re-characterize at the next milestone",
+      "registered": [],
+      "refreshed_paths": [
+        "apps/storefront_core/lib/storefront_core/web.ex"
       ],
       "renamed": {},
       "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"

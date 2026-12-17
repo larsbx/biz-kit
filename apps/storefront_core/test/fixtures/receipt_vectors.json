@@ -1,0 +1,355 @@
+{
+  "cases": [
+    {
+      "entitlement": {
+        "holder": "Ada Shop",
+        "id": "ent-1",
+        "issued_on": "2026-12-17",
+        "key_id": "demo-1",
+        "lock": "abababababababababababababababababababababababababababababababab",
+        "release": "school",
+        "schema": "biz-kit.entitlement.v1",
+        "seller": "https://storefront-demo.example/actor",
+        "signature": "YDH+48MBCbDMvg34sa5leQ3C9UU+sDXbIOKgh6G0L1JrS9wiYN9G6AegI5B5uq8SGqPyVibGY6WgZCtyuwimAA=="
+      },
+      "holder": "Ada Shop",
+      "keys": {
+        "demo-1": "6kpsY+KcUgq+9VB7Ey7F+ZVHdq6+vnuSQh7qaRRG0iw="
+      },
+      "lock": "abababababababababababababababababababababababababababababababab",
+      "name": "genuine",
+      "verdict": "ok"
+    },
+    {
+      "entitlement": {
+        "holder": "Café Ümit Şahin 東京",
+        "id": "ent-1",
+        "issued_on": "2026-12-17",
+        "key_id": "demo-1",
+        "lock": "abababababababababababababababababababababababababababababababab",
+        "release": "school",
+        "schema": "biz-kit.entitlement.v1",
+        "seller": "https://storefront-demo.example/actor",
+        "signature": "19GTQIryGeeKdQalwh3T01fYnl1eNBpU2Ru9Ek/r9pEb3fBMkvNdtpuy4BC8Go3Ylcbab0DsB0V8OlC08h7NBg=="
+      },
+      "holder": "Café Ümit Şahin 東京",
+      "keys": {
+        "demo-1": "6kpsY+KcUgq+9VB7Ey7F+ZVHdq6+vnuSQh7qaRRG0iw="
+      },
+      "lock": "abababababababababababababababababababababababababababababababab",
+      "name": "genuine, non-ASCII holder",
+      "verdict": "ok"
+    },
+    {
+      "entitlement": {
+        "holder": "Ada Shop",
+        "id": "ent-1",
+        "issued_on": "2026-12-17",
+        "key_id": "demo-1",
+        "lock": "abababababababababababababababababababababababababababababababab",
+        "release": "school",
+        "schema": "biz-kit.entitlement.v1",
+        "seller": "https://storefront-demo.example/actor",
+        "signature": "YDH+48MBCbDMvg34sa5leQ3C9UU+sDXbIOKgh6G0L1JrS9wiYN9G6AegI5B5uq8SGqPyVibGY6WgZCtyuwimAA=="
+      },
+      "holder": "Eve Shop",
+      "keys": {
+        "demo-1": "6kpsY+KcUgq+9VB7Ey7F+ZVHdq6+vnuSQh7qaRRG0iw="
+      },
+      "lock": "abababababababababababababababababababababababababababababababab",
+      "name": "another holder",
+      "verdict": "wrong_holder"
+    },
+    {
+      "entitlement": {
+        "holder": "Ada Shop",
+        "id": "ent-1",
+        "issued_on": "2026-12-17",
+        "key_id": "demo-1",
+        "lock": "abababababababababababababababababababababababababababababababab",
+        "release": "school",
+        "schema": "biz-kit.entitlement.v1",
+        "seller": "https://storefront-demo.example/actor",
+        "signature": "YDH+48MBCbDMvg34sa5leQ3C9UU+sDXbIOKgh6G0L1JrS9wiYN9G6AegI5B5uq8SGqPyVibGY6WgZCtyuwimAA=="
+      },
+      "holder": "Ada Shop",
+      "keys": {
+        "demo-1": "6kpsY+KcUgq+9VB7Ey7F+ZVHdq6+vnuSQh7qaRRG0iw="
+      },
+      "lock": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+      "name": "another lock",
+      "verdict": "lock_mismatch"
+    },
+    {
+      "entitlement": {
+        "holder": "Eve Shop",
+        "id": "ent-1",
+        "issued_on": "2026-12-17",
+        "key_id": "demo-1",
+        "lock": "abababababababababababababababababababababababababababababababab",
+        "release": "school",
+        "schema": "biz-kit.entitlement.v1",
+        "seller": "https://storefront-demo.example/actor",
+        "signature": "YDH+48MBCbDMvg34sa5leQ3C9UU+sDXbIOKgh6G0L1JrS9wiYN9G6AegI5B5uq8SGqPyVibGY6WgZCtyuwimAA=="
+      },
+      "holder": "Eve Shop",
+      "keys": {
+        "demo-1": "6kpsY+KcUgq+9VB7Ey7F+ZVHdq6+vnuSQh7qaRRG0iw="
+      },
+      "lock": "abababababababababababababababababababababababababababababababab",
+      "name": "holder changed after signing",
+      "verdict": "tampered"
+    },
+    {
+      "entitlement": {
+        "holder": "Ada Shop",
+        "id": "ent-1",
+        "issued_on": "2026-12-17",
+        "key_id": "demo-1",
+        "lock": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+        "release": "school",
+        "schema": "biz-kit.entitlement.v1",
+        "seller": "https://storefront-demo.example/actor",
+        "signature": "YDH+48MBCbDMvg34sa5leQ3C9UU+sDXbIOKgh6G0L1JrS9wiYN9G6AegI5B5uq8SGqPyVibGY6WgZCtyuwimAA=="
+      },
+      "holder": "Ada Shop",
+      "keys": {
+        "demo-1": "6kpsY+KcUgq+9VB7Ey7F+ZVHdq6+vnuSQh7qaRRG0iw="
+      },
+      "lock": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+      "name": "lock changed after signing",
+      "verdict": "tampered"
+    },
+    {
+      "entitlement": {
+        "holder": "Ada Shop",
+        "id": "ent-1",
+        "issued_on": "2026-12-18",
+        "key_id": "demo-1",
+        "lock": "abababababababababababababababababababababababababababababababab",
+        "release": "school",
+        "schema": "biz-kit.entitlement.v1",
+        "seller": "https://storefront-demo.example/actor",
+        "signature": "YDH+48MBCbDMvg34sa5leQ3C9UU+sDXbIOKgh6G0L1JrS9wiYN9G6AegI5B5uq8SGqPyVibGY6WgZCtyuwimAA=="
+      },
+      "holder": "Ada Shop",
+      "keys": {
+        "demo-1": "6kpsY+KcUgq+9VB7Ey7F+ZVHdq6+vnuSQh7qaRRG0iw="
+      },
+      "lock": "abababababababababababababababababababababababababababababababab",
+      "name": "date changed after signing",
+      "verdict": "tampered"
+    },
+    {
+      "entitlement": {
+        "holder": "Ada Shop",
+        "id": "ent-1",
+        "issued_on": "2026-12-17",
+        "key_id": "demo-2",
+        "lock": "abababababababababababababababababababababababababababababababab",
+        "release": "school",
+        "schema": "biz-kit.entitlement.v1",
+        "seller": "https://storefront-demo.example/actor",
+        "signature": "YDH+48MBCbDMvg34sa5leQ3C9UU+sDXbIOKgh6G0L1JrS9wiYN9G6AegI5B5uq8SGqPyVibGY6WgZCtyuwimAA=="
+      },
+      "holder": "Ada Shop",
+      "keys": {
+        "demo-1": "6kpsY+KcUgq+9VB7Ey7F+ZVHdq6+vnuSQh7qaRRG0iw=",
+        "demo-2": "6kpsY+KcUgq+9VB7Ey7F+ZVHdq6+vnuSQh7qaRRG0iw="
+      },
+      "lock": "abababababababababababababababababababababababababababababababab",
+      "name": "key id changed to another known key",
+      "verdict": "tampered"
+    },
+    {
+      "entitlement": {
+        "holder": "Ada Shop",
+        "id": "ent-1",
+        "issued_on": "2026-12-17",
+        "key_id": "demo-1",
+        "lock": "abababababababababababababababababababababababababababababababab",
+        "release": "school",
+        "schema": "biz-kit.entitlement.v1",
+        "seller": "https://storefront-demo.example/actor",
+        "signature": "YDH+48MBCbDMvg34sa5leQ3C9UU+sDXbIOKgh6G0L1JrS9wiYN9G6AegI5B5uq8SGqPyVibGY6WgZCtyuwimAA=="
+      },
+      "holder": "Ada Shop",
+      "keys": {
+        "demo-1": "/RckOFqgx1tk+3jNYC+h2ZH96/drE8WO1wLqyDXp9hg="
+      },
+      "lock": "abababababababababababababababababababababababababababababababab",
+      "name": "signed by another key",
+      "verdict": "tampered"
+    },
+    {
+      "entitlement": {
+        "holder": "Ada Shop",
+        "id": "ent-1",
+        "issued_on": "2026-12-17",
+        "key_id": "demo-1",
+        "lock": "abababababababababababababababababababababababababababababababab",
+        "release": "school",
+        "schema": "biz-kit.entitlement.v1",
+        "seller": "https://storefront-demo.example/actor",
+        "signature": "YDH+48MBCbDMvg34sa5leQ3C9UU+sDXbIOKgh6G0L1JrS9wiYN9G6AegI5B5uq8SGqPyVibGY6WgZCtyuwimAA=="
+      },
+      "holder": "Ada Shop",
+      "keys": {
+        "other": "6kpsY+KcUgq+9VB7Ey7F+ZVHdq6+vnuSQh7qaRRG0iw="
+      },
+      "lock": "abababababababababababababababababababababababababababababababab",
+      "name": "unknown key id",
+      "verdict": "forged"
+    },
+    {
+      "entitlement": {
+        "holder": "Ada Shop",
+        "id": "ent-1",
+        "issued_on": "2026-12-17",
+        "key_id": "demo-1",
+        "lock": "abababababababababababababababababababababababababababababababab",
+        "release": "school",
+        "schema": "biz-kit.entitlement.v1",
+        "seller": "https://storefront-demo.example/actor",
+        "signature": "c2hvcnQ="
+      },
+      "holder": "Ada Shop",
+      "keys": {
+        "demo-1": "6kpsY+KcUgq+9VB7Ey7F+ZVHdq6+vnuSQh7qaRRG0iw="
+      },
+      "lock": "abababababababababababababababababababababababababababababababab",
+      "name": "short signature",
+      "verdict": "tampered"
+    },
+    {
+      "entitlement": {
+        "holder": "Ada Shop",
+        "id": "ent-1",
+        "issued_on": "2026-12-17",
+        "key_id": "demo-1",
+        "lock": "abababababababababababababababababababababababababababababababab",
+        "release": "school",
+        "schema": "biz-kit.entitlement.v1",
+        "seller": "https://storefront-demo.example/actor",
+        "signature": "%%%"
+      },
+      "holder": "Ada Shop",
+      "keys": {
+        "demo-1": "6kpsY+KcUgq+9VB7Ey7F+ZVHdq6+vnuSQh7qaRRG0iw="
+      },
+      "lock": "abababababababababababababababababababababababababababababababab",
+      "name": "signature not Base64",
+      "verdict": "malformed"
+    },
+    {
+      "entitlement": {
+        "holder": "Ada Shop",
+        "id": "ent-1",
+        "issued_on": "2026-12-17",
+        "key_id": "demo-1",
+        "lock": "abababababababababababababababababababababababababababababababab",
+        "schema": "biz-kit.entitlement.v1",
+        "seller": "https://storefront-demo.example/actor",
+        "signature": "YDH+48MBCbDMvg34sa5leQ3C9UU+sDXbIOKgh6G0L1JrS9wiYN9G6AegI5B5uq8SGqPyVibGY6WgZCtyuwimAA=="
+      },
+      "holder": "Ada Shop",
+      "keys": {
+        "demo-1": "6kpsY+KcUgq+9VB7Ey7F+ZVHdq6+vnuSQh7qaRRG0iw="
+      },
+      "lock": "abababababababababababababababababababababababababababababababab",
+      "name": "missing field",
+      "verdict": "malformed"
+    },
+    {
+      "entitlement": {
+        "holder": "Ada Shop",
+        "id": "",
+        "issued_on": "2026-12-17",
+        "key_id": "demo-1",
+        "lock": "abababababababababababababababababababababababababababababababab",
+        "release": "school",
+        "schema": "biz-kit.entitlement.v1",
+        "seller": "https://storefront-demo.example/actor",
+        "signature": "YDH+48MBCbDMvg34sa5leQ3C9UU+sDXbIOKgh6G0L1JrS9wiYN9G6AegI5B5uq8SGqPyVibGY6WgZCtyuwimAA=="
+      },
+      "holder": "Ada Shop",
+      "keys": {
+        "demo-1": "6kpsY+KcUgq+9VB7Ey7F+ZVHdq6+vnuSQh7qaRRG0iw="
+      },
+      "lock": "abababababababababababababababababababababababababababababababab",
+      "name": "empty field",
+      "verdict": "malformed"
+    },
+    {
+      "entitlement": {
+        "holder": "Ada Shop",
+        "id": 1,
+        "issued_on": "2026-12-17",
+        "key_id": "demo-1",
+        "lock": "abababababababababababababababababababababababababababababababab",
+        "release": "school",
+        "schema": "biz-kit.entitlement.v1",
+        "seller": "https://storefront-demo.example/actor",
+        "signature": "YDH+48MBCbDMvg34sa5leQ3C9UU+sDXbIOKgh6G0L1JrS9wiYN9G6AegI5B5uq8SGqPyVibGY6WgZCtyuwimAA=="
+      },
+      "holder": "Ada Shop",
+      "keys": {
+        "demo-1": "6kpsY+KcUgq+9VB7Ey7F+ZVHdq6+vnuSQh7qaRRG0iw="
+      },
+      "lock": "abababababababababababababababababababababababababababababababab",
+      "name": "number for a field",
+      "verdict": "malformed"
+    },
+    {
+      "entitlement": {
+        "holder": "Ada Shop",
+        "id": "ent-1",
+        "issued_on": "2026-13-01",
+        "key_id": "demo-1",
+        "lock": "abababababababababababababababababababababababababababababababab",
+        "release": "school",
+        "schema": "biz-kit.entitlement.v1",
+        "seller": "https://storefront-demo.example/actor",
+        "signature": "YDH+48MBCbDMvg34sa5leQ3C9UU+sDXbIOKgh6G0L1JrS9wiYN9G6AegI5B5uq8SGqPyVibGY6WgZCtyuwimAA=="
+      },
+      "holder": "Ada Shop",
+      "keys": {
+        "demo-1": "6kpsY+KcUgq+9VB7Ey7F+ZVHdq6+vnuSQh7qaRRG0iw="
+      },
+      "lock": "abababababababababababababababababababababababababababababababab",
+      "name": "not a date",
+      "verdict": "malformed"
+    },
+    {
+      "entitlement": {
+        "holder": "Ada Shop",
+        "id": "ent-1",
+        "issued_on": "2026-12-17",
+        "key_id": "demo-1",
+        "lock": "abababababababababababababababababababababababababababababababab",
+        "release": "school",
+        "schema": "biz-kit.licence.v1",
+        "seller": "https://storefront-demo.example/actor",
+        "signature": "YDH+48MBCbDMvg34sa5leQ3C9UU+sDXbIOKgh6G0L1JrS9wiYN9G6AegI5B5uq8SGqPyVibGY6WgZCtyuwimAA=="
+      },
+      "holder": "Ada Shop",
+      "keys": {
+        "demo-1": "6kpsY+KcUgq+9VB7Ey7F+ZVHdq6+vnuSQh7qaRRG0iw="
+      },
+      "lock": "abababababababababababababababababababababababababababababababab",
+      "name": "another schema",
+      "verdict": "malformed"
+    },
+    {
+      "entitlement": "entitlement",
+      "holder": "Ada Shop",
+      "keys": {
+        "demo-1": "6kpsY+KcUgq+9VB7Ey7F+ZVHdq6+vnuSQh7qaRRG0iw="
+      },
+      "lock": "abababababababababababababababababababababababababababababababab",
+      "name": "not an object",
+      "verdict": "malformed"
+    }
+  ],
+  "note": "Generated by StorefrontCore.ReceiptVectors from a fixed demo seed; do not edit by hand."
+}

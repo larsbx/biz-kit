@@ -126,6 +126,58 @@ defmodule CoopSubstrate.LegacyParityTest do
     assert report["matched"] == 0
   end
 
+  defp attest!(c, task_id, legacy_id, state) do
+    {:ok, _} =
+      Log.append(
+        signed_event(
+          c.gov,
+          "TaskLegacyStateAttestedV1",
+          Map.merge(@scope, %{
+            "task_id" => task_id,
+            "legacy_row_id" => legacy_id,
+            "state" => state,
+            "source_digest" => {:bytes, :crypto.hash(:sha256, legacy_id)}
+          })
+        )
+      )
+  end
+
+  test "an attested import's todos and predecessors are known S2a differences; others stay open",
+       c do
+    row!(c, @a, "First", "in_progress")
+    row!(c, @b, "Second", "queued")
+    row!(c, @c, "Not attested", "inbox")
+
+    for id <- [@a, @c],
+        do:
+          Postgrex.query!(
+            c.legacy,
+            "INSERT INTO task_todos VALUES (gen_random_uuid(), $1::text::uuid, 't1', 'Draft', false, 1)",
+            [id]
+          )
+
+    Postgrex.query!(
+      c.legacy,
+      "INSERT INTO task_dependencies VALUES (gen_random_uuid(), $1::text::uuid, $2::text::uuid)",
+      [@a, @b]
+    )
+
+    baseline!(c, "task-a", @a, "First")
+    baseline!(c, "task-b", @b, "Second")
+    baseline!(c, "task-c", @c, "Not attested")
+    attest!(c, "task-a", @a, "in_progress")
+    attest!(c, "task-b", @b, "queued")
+
+    assert {:ok, report} = LegacyParity.report(c.opts, @chapter)
+
+    assert Enum.map(report["differences"], &{&1["legacy_row_id"], &1["field"], &1["disposition"]}) ==
+             [
+               {@a, "todos", "not_imported_s2a"},
+               {@b, "predecessors", "not_imported_s2a"},
+               {@c, "todos", nil}
+             ]
+  end
+
   test "it only reads: the legacy database and the ledger are unchanged", c do
     row!(c, @a, "Same", "inbox")
     baseline!(c, "task-a", @a, "Same")

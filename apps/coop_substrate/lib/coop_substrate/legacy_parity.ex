@@ -18,7 +18,14 @@ defmodule CoopSubstrate.LegacyParity do
   The report names both heads (the source's PostgreSQL snapshot, the ledger's
   global sequence and hash), every row missing from the ledger, every ledger
   identity with no source row, and every differing field with both values and
-  an empty `disposition` for the reviewer. Counts alone are not parity.
+  a `disposition` for the reviewer. Counts alone are not parity.
+
+  One disposition is decided, not left to the reviewer: a task imported with
+  an attested legacy state (`TaskLegacyStateAttestedV1`, owner decision S2a)
+  carries no todos or predecessors, by design. Where such a task's ledger side
+  of `todos` or `predecessors` is empty, the difference is `"not_imported_s2a"`.
+  Any other difference, including todos or predecessors added on the ledger
+  since, keeps an empty disposition.
 
   Nothing is written: the source is read in one repeatable-read, read-only
   transaction and the ledger from one `Log.read_snapshot/0`.
@@ -28,14 +35,15 @@ defmodule CoopSubstrate.LegacyParity do
 
   @schema "biz-kit.legacy-parity.v1"
   @fields ~w(definition_of_done description predecessors state title todos)
+  @not_imported ~w(predecessors todos)
 
   @doc "Compare the legacy database `conn_opts` with the ledger's `chapter`."
   def report(conn_opts, chapter, server \\ Log.server()) do
     with {:ok, _} <- Application.ensure_all_started(:postgrex),
          {:ok, source} <- source(conn_opts) do
       {gate, {seq, hash}} = Log.read_snapshot(server)
-      {target, duplicates, carried} = target(gate.orchestration, chapter)
-      diff = diff(source.tasks, target)
+      target = target(gate.orchestration, chapter)
+      diff = diff(source.tasks, target.tasks)
 
       {:ok,
        %{
@@ -49,13 +57,13 @@ defmodule CoopSubstrate.LegacyParity do
            "chapter" => chapter,
            "global_seq" => seq,
            "global_hash" => hash && Base.encode16(hash, case: :lower),
-           "tasks_with_legacy_id" => carried
+           "tasks_with_legacy_id" => target.carried
          },
          "matched" => diff.matched,
          # A row two ledger tasks claim is reported as a duplicate, not missing.
-         "missing_in_target" => diff.missing_in_target -- duplicates,
+         "missing_in_target" => diff.missing_in_target -- target.duplicates,
          "unexpected_in_target" => diff.unexpected_in_target,
-         "duplicate_in_target" => duplicates,
+         "duplicate_in_target" => target.duplicates,
          "differences" =>
            Enum.map(diff.differences, fn d ->
              %{
@@ -63,12 +71,19 @@ defmodule CoopSubstrate.LegacyParity do
                "field" => d.field,
                "source" => d.source,
                "target" => d.target,
-               "disposition" => nil
+               "disposition" => disposition(d, target.attested)
              }
            end)
        }}
     end
   end
+
+  # S2a: an attested import deliberately leaves todos and predecessors behind.
+  defp disposition(%{field: field, target: [], legacy_row_id: id}, attested)
+       when field in @not_imported,
+       do: if(MapSet.member?(attested, id), do: "not_imported_s2a")
+
+  defp disposition(_difference, _attested), do: nil
 
   @doc """
   The pure comparison of two maps `legacy_row_id => task`, each task holding
@@ -156,8 +171,9 @@ defmodule CoopSubstrate.LegacyParity do
   # -- the ledger ---------------------------------------------------------------
 
   # Ledger tasks of `chapter` that carry a legacy row id, as `legacy_row_id =>
-  # task`; the legacy ids more than one ledger task claims; and how many ledger
-  # tasks carry a legacy row id at all.
+  # task`; the legacy ids more than one ledger task claims; how many ledger
+  # tasks carry a legacy row id at all; and which of them were imported with
+  # an attested legacy state.
   defp target(orchestration, chapter) do
     carried =
       for {{^chapter, _, _, _} = key, %{legacy_row_id: id} = task} <- orchestration.tasks,
@@ -182,7 +198,17 @@ defmodule CoopSubstrate.LegacyParity do
          }}
       end
 
-    {tasks, Enum.sort(duplicates), length(carried)}
+    %{
+      tasks: tasks,
+      duplicates: Enum.sort(duplicates),
+      carried: length(carried),
+      attested:
+        for(
+          {_, %{legacy_import: %{}} = task} <- carried,
+          into: MapSet.new(),
+          do: task.legacy_row_id
+        )
+    }
   end
 
   # A ledger predecessor is named by the legacy row it stands for; one with no
