@@ -2812,6 +2812,26 @@
       ]
     },
     {
+      "type": "RestaurantCatalogProductPutV1",
+      "app": "restaurant_core",
+      "source": "RestaurantCore.Admission",
+      "required_roles": ["restaurant_device"],
+      "disclosure_class": "edges",
+      "stream": "{:payload_fields, \"restaurant_menu\", [\"merchant_id\"]}",
+      "fields": [
+        {
+          "name": "merchant_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "product",
+          "type": "any",
+          "required": true
+        }
+      ]
+    },
+    {
       "type": "RestaurantDeliveryStepV1",
       "app": "restaurant_core",
       "source": "RestaurantCore.Admission",

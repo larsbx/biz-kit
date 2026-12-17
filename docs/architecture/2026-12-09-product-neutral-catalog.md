@@ -55,13 +55,51 @@ runtime. As with procurement, the substrate load-checks
 closed. A seller with no catalog never needs the kernel. A host that admits
 catalog events must include `commerce_core` in its release.
 
+## Restaurant migration (2026-12-17)
+
+**Event.** `RestaurantCatalogProductPutV1` `{merchant_id, product}` carries
+the same `bizkit.catalog.product.v1` wire and folds through the same
+`CatalogAdmission.put/4`, kept per `{chapter, merchant}` in the restaurant
+state. The wire gains two optional fields, read by the domain: a display
+`name` (1..160 bytes of non-blank UTF-8) and up to 16 distinct identifier
+`tags`. A wire without them decodes as before, so group-buy catalogs are
+unchanged.
+
+**Signer.** A restaurant device whose grant lists the new `catalog` action
+(`RestaurantDeviceGrantedV1`, governance-signed as every device grant). This is
+an existing key holder, so the key fence is unchanged; the reviewed type
+inventory hash is re-pinned for exactly this one added type.
+
+**Restaurant shape.** After every put the merchant's catalog must be a menu
+(`RestaurantCore.Menu.catalog?/1`): each product is named, carries only
+welcome-ladder tags, has exactly one price and no variants or modifiers, and
+every price shares one currency. Discounts do not exist on the wire.
+
+**Source switch.** From a merchant's first catalog product on, its catalog is
+its menu: `Admission.menu/3` reads the published products
+(`Menu.from_catalog/2`) at the signed menu's last revision plus the catalog's,
+so a checkout holding a pre-switch revision is stale, and checkout's line binding,
+the revision fence and the welcome ladder apply unchanged, and the storefront
+reads it through the same call. A hidden or disabled product is not orderable.
+`RestaurantMenuPublishedV1` then refuses for that merchant
+(`:menu_moved_to_catalog`). Menus published before still replay, and orders
+placed against them keep their revision.
+
+**Kernel boundary.** `restaurant_core` cannot depend on `commerce_core` (whose
+tests depend on it), so it load-checks `CommerceCore.CatalogAdmission` as the
+substrate does: without it a catalog event refuses with
+`:commerce_kernel_unavailable` and a historical one fails replay closed. The
+restaurant host release includes `commerce_core`. The rules are tested in
+`commerce_core` (`CommerceCore.RestaurantCatalogTest`), where both kernels
+load, and end to end in `RestaurantHost.CatalogMenuTest`.
+
 ## Not yet
 
-- Restaurant migration, replacing `RestaurantMenuPublishedV1` for a merchant
-  once it switches source. It needs a display `name` and welcome `tags` on
-  the catalog product.
+- An operator path to sign catalog products from the restaurant host (a
+  catalog device and a `restaurant.manage`-style command). Today the event is
+  admitted from any client holding a granted `catalog` device key.
 - A standalone merchant catalog grant for merchants that are neither
   restaurants nor group-buy sellers. That is a new key holder and needs the
   key fence's model, vectors and Lean conformance extended first.
-- I2 onward: a Quint obligation for the revision fence and the offer
-  binding, linked replay and mutants.
+- I2 onward: a Quint obligation for the revision fence, the offer binding and
+  the restaurant source switch, linked replay and mutants.
