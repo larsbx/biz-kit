@@ -3,7 +3,9 @@ defmodule StorefrontHost.Server do
   A home's store in an Agent and `StorefrontHost.Web` on Bandit, supervised
   together (`port: 0` picks a free port; `port/1` reads it back). By default
   it is the demo store; `:seller` and `:release` make it another home's,
-  selling that one release, and `:keypair` its signing key.
+  selling that one release, and `:keypair` its signing key. `:member` is
+  the membership certificate it serves and carries in its feed (none by
+  default).
   """
   use Supervisor
 
@@ -27,7 +29,9 @@ defmodule StorefrontHost.Server do
         },
         Supervisor.child_spec(
           {Bandit,
-           plug: {StorefrontHost.Web, store: store, actor: seller, sign: Demo.signer(pair)},
+           plug:
+             {StorefrontHost.Web,
+              store: store, actor: seller, sign: Demo.signer(pair), member: opts[:member]},
            ip: Keyword.get(opts, :ip, {127, 0, 0, 1}),
            port: Keyword.get(opts, :port, 4000)},
           id: :http

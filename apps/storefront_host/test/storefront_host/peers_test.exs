@@ -2,7 +2,9 @@ defmodule StorefrontHost.PeersTest do
   @moduledoc """
   Contract tests for phase C4 (formal/quint/obligations/storefront_host_federation.qnt):
   a seller's signed feed (`StorefrontHost.Feed`) and a buyer home's view of
-  the peers it follows (`StorefrontHost.Peers`), rules F1-F5.
+  the peers it follows (`StorefrontHost.Peers`), rules F1-F5. Each feed
+  carries a demo membership certificate; the membership rules V1-V5 are
+  tested in member_cert_test.exs.
   """
   use ExUnit.Case, async: true
 
@@ -14,12 +16,13 @@ defmodule StorefrontHost.PeersTest do
   setup do
     pair = Demo.keypair()
     store = Demo.published(pair, @actor, "bakery")
-    feed = Feed.document(store, @actor, 5, Demo.signer(pair))
+    member = Demo.member(@actor, pair.public, ~D[2027-12-31], @today)
+    feed = Feed.document(store, @actor, 5, Demo.signer(pair), member)
     keys = %{"demo-1" => Base.encode64(pair.public)}
 
     {:ok, peers} =
       Peers.follow(
-        Peers.new("Beta Home"),
+        Peers.new("Beta Home", Demo.trust()),
         @actor,
         "http://a",
         keys,
@@ -79,7 +82,7 @@ defmodule StorefrontHost.PeersTest do
       other = Demo.keypair()
 
       assert Peers.follow(
-               Peers.new("Beta Home"),
+               Peers.new("Beta Home", Demo.trust()),
                @actor,
                "http://a",
                keys,
@@ -89,16 +92,17 @@ defmodule StorefrontHost.PeersTest do
     end
 
     test "an unfollowed actor's feed is refused", %{feed: feed} do
-      assert Peers.ingest(Peers.new("Beta Home"), @actor, feed) == {:error, :not_followed}
+      assert Peers.ingest(Peers.new("Beta Home", Demo.trust()), @actor, feed, @today) ==
+               {:error, :not_followed}
     end
   end
 
   describe "F2, F3 ingest" do
     test "shows the listings of an accepted feed", %{peers: peers, feed: feed} do
-      {:ok, peers} = Peers.ingest(peers, @actor, feed)
+      {:ok, peers} = Peers.ingest(peers, @actor, feed, @today)
 
       assert [%{actor: @actor, url: "http://a", release: "bakery", total: total}] =
-               Peers.listings(peers)
+               Peers.listings(peers, @today)
 
       assert total == hd(feed["listings"])["total"]
     end
@@ -108,13 +112,13 @@ defmodule StorefrontHost.PeersTest do
       store: store
     } do
       forged = Feed.document(store, @actor, 9, Demo.signer(Demo.keypair()))
-      assert Peers.ingest(peers, @actor, forged) == {:error, :tampered}
-      assert Peers.listings(peers) == []
+      assert Peers.ingest(peers, @actor, forged, @today) == {:error, :tampered}
+      assert Peers.listings(peers, @today) == []
     end
 
     test "a feed naming another actor is refused", %{peers: peers, pair: pair, store: store} do
       other = Feed.document(store, "https://mallory.example/actor", 9, Demo.signer(pair))
-      assert Peers.ingest(peers, @actor, other) == {:error, :wrong_actor}
+      assert Peers.ingest(peers, @actor, other, @today) == {:error, :wrong_actor}
     end
 
     test "an older or equal feed never replaces a newer one", %{
@@ -123,20 +127,30 @@ defmodule StorefrontHost.PeersTest do
       store: store,
       feed: feed
     } do
-      {:ok, peers} = Peers.ingest(peers, @actor, feed)
-      assert Peers.ingest(peers, @actor, feed) == {:error, :stale}
+      {:ok, peers} = Peers.ingest(peers, @actor, feed, @today)
+      assert Peers.ingest(peers, @actor, feed, @today) == {:error, :stale}
 
-      assert Peers.ingest(peers, @actor, Feed.document(store, @actor, 4, Demo.signer(pair))) ==
+      assert Peers.ingest(
+               peers,
+               @actor,
+               Feed.document(store, @actor, 4, Demo.signer(pair)),
+               @today
+             ) ==
                {:error, :stale}
 
       assert {:ok, _} =
-               Peers.ingest(peers, @actor, Feed.document(store, @actor, 6, Demo.signer(pair)))
+               Peers.ingest(
+                 peers,
+                 @actor,
+                 Feed.document(store, @actor, 6, Demo.signer(pair)),
+                 @today
+               )
     end
   end
 
   describe "F4 accept" do
     setup %{peers: peers, feed: feed} do
-      {:ok, peers} = Peers.ingest(peers, @actor, feed)
+      {:ok, peers} = Peers.ingest(peers, @actor, feed, @today)
       %{peers: peers}
     end
 
@@ -144,24 +158,27 @@ defmodule StorefrontHost.PeersTest do
       peers: peers,
       store: store
     } do
-      {:ok, peers} = Peers.accept(peers, @actor, "bakery", buy(store, "Beta Home"))
+      {:ok, peers} = Peers.accept(peers, @actor, "bakery", buy(store, "Beta Home"), @today)
       assert [%{actor: @actor, release: "bakery", lock: lock}] = Peers.installed(peers)
       assert lock == Demo.fingerprint("bakery")
     end
 
     test "refuses another holder's entitlement", %{peers: peers, store: store} do
-      assert Peers.accept(peers, @actor, "bakery", buy(store, "Mallory Home")) ==
+      assert Peers.accept(peers, @actor, "bakery", buy(store, "Mallory Home"), @today) ==
                {:error, :wrong_holder}
     end
 
     test "refuses an entitlement signed by another key", %{peers: peers} do
       other = Demo.published(Demo.keypair(), @actor, "bakery")
-      assert Peers.accept(peers, @actor, "bakery", buy(other, "Beta Home")) == {:error, :tampered}
+
+      assert Peers.accept(peers, @actor, "bakery", buy(other, "Beta Home"), @today) ==
+               {:error, :tampered}
+
       assert Peers.installed(peers) == []
     end
 
     test "refuses a release the accepted feed did not list", %{peers: peers, store: store} do
-      assert Peers.accept(peers, @actor, "school", buy(store, "Beta Home")) ==
+      assert Peers.accept(peers, @actor, "school", buy(store, "Beta Home"), @today) ==
                {:error, :not_listed}
     end
 
@@ -170,11 +187,17 @@ defmodule StorefrontHost.PeersTest do
       {:ok, s} = StorefrontCore.checkout(other, "school", "Beta Home", "o-2", "t")
       {s, :captured} = StorefrontCore.pay(s, "o-2", @today)
       {:ok, school} = StorefrontCore.deliver(s, "o-2", "t")
-      assert Peers.accept(peers, @actor, "bakery", school) == {:error, :lock_mismatch}
+      assert Peers.accept(peers, @actor, "bakery", school, @today) == {:error, :lock_mismatch}
     end
 
     test "refuses before following", %{store: store} do
-      assert Peers.accept(Peers.new("Beta Home"), @actor, "bakery", buy(store, "Beta Home")) ==
+      assert Peers.accept(
+               Peers.new("Beta Home", Demo.trust()),
+               @actor,
+               "bakery",
+               buy(store, "Beta Home"),
+               @today
+             ) ==
                {:error, :not_followed}
     end
   end
@@ -185,12 +208,12 @@ defmodule StorefrontHost.PeersTest do
       feed: feed,
       store: store
     } do
-      {:ok, peers} = Peers.ingest(peers, @actor, feed)
-      {:ok, peers} = Peers.accept(peers, @actor, "bakery", buy(store, "Beta Home"))
+      {:ok, peers} = Peers.ingest(peers, @actor, feed, @today)
+      {:ok, peers} = Peers.accept(peers, @actor, "bakery", buy(store, "Beta Home"), @today)
       peers = Peers.unfollow(peers, @actor)
-      assert Peers.listings(peers) == []
+      assert Peers.listings(peers, @today) == []
       assert [%{release: "bakery"}] = Peers.installed(peers)
-      assert Peers.ingest(peers, @actor, feed) == {:error, :not_followed}
+      assert Peers.ingest(peers, @actor, feed, @today) == {:error, :not_followed}
     end
 
     @tag :tmp_dir
@@ -200,8 +223,8 @@ defmodule StorefrontHost.PeersTest do
       store: store,
       tmp_dir: dir
     } do
-      {:ok, peers} = Peers.ingest(peers, @actor, feed)
-      {:ok, peers} = Peers.accept(peers, @actor, "bakery", buy(store, "Beta Home"))
+      {:ok, peers} = Peers.ingest(peers, @actor, feed, @today)
+      {:ok, peers} = Peers.accept(peers, @actor, "bakery", buy(store, "Beta Home"), @today)
       path = Path.join(dir, "peers.state")
       :ok = Peers.save!(peers, path)
       assert Peers.restore(path) == {:ok, peers}

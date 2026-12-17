@@ -1419,6 +1419,7 @@
         "apps/storefront_host/lib/storefront_host/home.ex",
         "apps/storefront_host/lib/storefront_host/install.ex",
         "apps/storefront_host/lib/storefront_host/marketplace.ex",
+        "apps/storefront_host/lib/storefront_host/member_cert.ex",
         "apps/storefront_host/lib/storefront_host/peers.ex",
         "apps/storefront_host/lib/storefront_host/server.ex",
         "apps/storefront_host/lib/storefront_host/verify.ex",
@@ -1436,16 +1437,17 @@
       "runtime_conformance": "not_established",
       "registered_at_sha": "80ba2484d2216461bb2006b5d1a09c25743dc934",
       "evidence_git_blobs": {
-        "apps/storefront_host/lib/storefront_host/demo.ex": "31844df097033db8980f7142bff707e961f73766",
-        "apps/storefront_host/lib/storefront_host/federation.ex": "9f33995de63c605c69ae223c855454b7c5e2f503",
-        "apps/storefront_host/lib/storefront_host/feed.ex": "3bd6ff44b1efc52d9362a9b21377ee16684b3bca",
+        "apps/storefront_host/lib/storefront_host/demo.ex": "acd81a437dc992d4abd6176639aa9fff33cab55c",
+        "apps/storefront_host/lib/storefront_host/federation.ex": "ca2099d705968cd1eb1be64657e4c9e7476e2183",
+        "apps/storefront_host/lib/storefront_host/feed.ex": "a89481bb346a5d37a273e7488f023e316048bb10",
         "apps/storefront_host/lib/storefront_host/home.ex": "7d4e3d91da3f0ade83a2bdee46248a7579e52b06",
         "apps/storefront_host/lib/storefront_host/install.ex": "2033e4845510a690f0dc4c34fa7760fed72066a4",
         "apps/storefront_host/lib/storefront_host/marketplace.ex": "8fb40975c38f1ebebf2667d3a3950d88e0e03b69",
-        "apps/storefront_host/lib/storefront_host/peers.ex": "50182ff8f47eab120a74770ec1d5b41f58d7262e",
-        "apps/storefront_host/lib/storefront_host/server.ex": "3298acd2da92e54559eebf5a80ffec083ec4ad56",
+        "apps/storefront_host/lib/storefront_host/member_cert.ex": "d2de3b6dcfdbcd7f8834fdd283b640c8e2de1f1b",
+        "apps/storefront_host/lib/storefront_host/peers.ex": "33c9cfda989de79c71fa06d7413a34843a2fec76",
+        "apps/storefront_host/lib/storefront_host/server.ex": "8cb0549849a71f464c8568fa7efc192382418631",
         "apps/storefront_host/lib/storefront_host/verify.ex": "e9466fd2a1dad38d563616633baa662acf513947",
-        "apps/storefront_host/lib/storefront_host/web.ex": "d58b94335d95c7d93e4fd7754d9bc795c97d3ed8",
+        "apps/storefront_host/lib/storefront_host/web.ex": "4dbe57513273b3ac36b6a4975614c23d64cbfc6d",
         "apps/storefront_host/test/storefront_host_test.exs": "b4f6aa8696395f31a58c50395cbbe3a8a5a0aacc"
       }
     }
@@ -2067,6 +2069,23 @@
       "registered": [],
       "refreshed_paths": [
         "apps/storefront_core/lib/storefront_core/web.ex"
+      ],
+      "renamed": {},
+      "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"
+    },
+    {
+      "at_sha": "2e57a7dc7c62873646136a1465efd97b2f777a43",
+      "date": "2026-12-17",
+      "decision": "owner: register and refresh; re-characterize at the next milestone",
+      "registered": [],
+      "refreshed_paths": [
+        "apps/storefront_host/lib/storefront_host/demo.ex",
+        "apps/storefront_host/lib/storefront_host/federation.ex",
+        "apps/storefront_host/lib/storefront_host/feed.ex",
+        "apps/storefront_host/lib/storefront_host/member_cert.ex",
+        "apps/storefront_host/lib/storefront_host/peers.ex",
+        "apps/storefront_host/lib/storefront_host/server.ex",
+        "apps/storefront_host/lib/storefront_host/web.ex"
       ],
       "renamed": {},
       "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"

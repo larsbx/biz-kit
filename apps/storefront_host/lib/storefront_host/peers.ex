@@ -15,18 +15,33 @@ defmodule StorefrontHost.Peers do
     F5 nothing removes an install: unfollowing drops the peer's listings
        and key, never what was bought.
 
+  Membership across homes (formal/quint/obligations/storefront_host_membership.qnt):
+  a seller is a member while the home holds a membership certificate for it
+  (`StorefrontHost.MemberCert`) signed by a vendor key the home trusts.
+
+    V1 `follow_member/6` pins the key a certificate names: no fingerprint
+       is handed over, the vendor vouches for it.
+    V2 a feed is accepted, and its listings shown, only while the held
+       certificate is active or in grace.
+    V3 in grace a feed may not add a release the home has not seen.
+    V4 a purchase is installed only while the seller is a member.
+    V5 a certificate in a feed must name the pinned key; the held one is
+       replaced only by one paid further.
+
   Every refusal leaves the state unchanged.
   """
 
+  alias MembershipCore.Membership
   alias StorefrontCore.Receipt
-  alias StorefrontHost.Feed
+  alias StorefrontHost.{Feed, MemberCert}
 
-  defstruct holder: nil, peers: %{}, installed: []
+  defstruct holder: nil, trust: %{}, peers: %{}, installed: []
 
   @type t :: %__MODULE__{}
 
-  @doc "An empty home that buys as `holder`."
-  def new(holder) when is_binary(holder), do: %__MODULE__{holder: holder}
+  @doc "An empty home that buys as `holder` and trusts the vendor keys `trust` (`trust.json`)."
+  def new(holder, trust \\ %{}) when is_binary(holder) and is_map(trust),
+    do: %__MODULE__{holder: holder, trust: trust}
 
   @doc "F1: follows `actor` at `url`, pinning the key in `keys` (`/keys.json`) with `fingerprint`."
   @spec follow(t(), String.t(), String.t(), map(), String.t()) ::
@@ -42,8 +57,23 @@ defmodule StorefrontHost.Peers do
       end)
 
     case pinned do
-      nil -> {:error, :fingerprint}
-      key -> {:ok, put_in(home.peers[actor], %{url: url, key: key, seq: 0, listings: []})}
+      nil ->
+        {:error, :fingerprint}
+
+      key ->
+        {:ok, put_in(home.peers[actor], %{url: url, key: key, seq: 0, listings: [], member: nil})}
+    end
+  end
+
+  @doc "V1: follows `actor` at `url`, pinning the key the certificate `cert` vouches for."
+  @spec follow_member(t(), String.t(), String.t(), map(), term(), Date.t()) ::
+          {:ok, t()}
+          | {:error, :malformed | :forged | :tampered | :wrong_actor | :lapsed | :fingerprint}
+  def follow_member(%__MODULE__{} = home, actor, url, keys, cert, today) do
+    with {:ok, vouched} <- vouched(home, actor, cert),
+         :ok <- if(member?(vouched.membership, today), do: :ok, else: {:error, :lapsed}),
+         {:ok, home} <- follow(home, actor, url, keys, vouched.fingerprint) do
+      {:ok, put_in(home.peers[actor].member, vouched.membership)}
     end
   end
 
@@ -53,22 +83,40 @@ defmodule StorefrontHost.Peers do
   @doc "The URL `actor` was followed at, or nil."
   def url(%__MODULE__{peers: peers}, actor), do: get_in(peers, [actor, :url])
 
-  @doc "F2, F3: accepts `actor`'s feed `doc`."
-  @spec ingest(t(), String.t(), term()) ::
-          {:ok, t()} | {:error, :not_followed | :malformed | :tampered | :wrong_actor | :stale}
-  def ingest(%__MODULE__{} = home, actor, doc) do
+  @doc "F2, F3, V2, V3, V5: accepts `actor`'s feed `doc` on `today`."
+  @spec ingest(t(), String.t(), term(), Date.t()) ::
+          {:ok, t()}
+          | {:error,
+             :not_followed
+             | :malformed
+             | :tampered
+             | :forged
+             | :wrong_actor
+             | :stale
+             | :fingerprint
+             | :not_member
+             | :grace}
+  def ingest(%__MODULE__{} = home, actor, doc, today) do
     with {:ok, peer} <- peer(home, actor),
          {id, key} = peer.key,
          :ok <- Feed.verify(doc, %{id => key}),
          :ok <- if(doc["actor"] == actor, do: :ok, else: {:error, :wrong_actor}),
-         :ok <- if(doc["seq"] > peer.seq, do: :ok, else: {:error, :stale}) do
-      {:ok, put_in(home.peers[actor], %{peer | seq: doc["seq"], listings: doc["listings"]})}
+         :ok <- if(doc["seq"] > peer.seq, do: :ok, else: {:error, :stale}),
+         {:ok, member} <- carried(home, actor, peer, doc["member"]),
+         :ok <- may_list(member, peer.listings, doc["listings"], today) do
+      {:ok,
+       put_in(home.peers[actor], %{
+         peer
+         | seq: doc["seq"],
+           listings: doc["listings"],
+           member: member
+       })}
     end
   end
 
-  @doc "Every listing of every followed peer's last accepted feed."
-  def listings(%__MODULE__{peers: peers}) do
-    for {actor, p} <- Enum.sort(peers), l <- p.listings do
+  @doc "V2: every listing of every peer that is a member on `today`, from its last accepted feed."
+  def listings(%__MODULE__{peers: peers}, today) do
+    for {actor, p} <- Enum.sort(peers), member?(p.member, today), l <- p.listings do
       %{
         actor: actor,
         url: p.url,
@@ -83,11 +131,13 @@ defmodule StorefrontHost.Peers do
     end
   end
 
-  @doc "F4: installs `release` bought from `actor` with the entitlement `doc`."
-  @spec accept(t(), String.t(), String.t(), term()) ::
-          {:ok, t()} | {:error, :not_followed | :not_listed | :lock_mismatch | atom()}
-  def accept(%__MODULE__{} = home, actor, release, doc) do
+  @doc "F4, V4: installs `release` bought from `actor` with the entitlement `doc` on `today`."
+  @spec accept(t(), String.t(), String.t(), term(), Date.t()) ::
+          {:ok, t()}
+          | {:error, :not_followed | :not_member | :not_listed | :lock_mismatch | atom()}
+  def accept(%__MODULE__{} = home, actor, release, doc, today) do
     with {:ok, peer} <- peer(home, actor),
+         :ok <- if(member?(peer.member, today), do: :ok, else: {:error, :not_member}),
          {:ok, lock} <- listed_lock(peer, release),
          {id, key} = peer.key,
          :ok <- verify(doc, home.holder, lock, %{id => key}) do
@@ -108,6 +158,10 @@ defmodule StorefrontHost.Peers do
   @doc "Reads a home saved by `save!/2`."
   @spec restore(Path.t()) :: {:ok, t()} | {:error, :none | :malformed}
   def restore(path) do
+    # Safe decoding refuses atoms the VM does not know yet; a fresh process
+    # learns a held membership's field names only once its module is loaded.
+    Code.ensure_loaded!(Membership)
+
     with {:ok, bytes} <- File.read(path),
          %__MODULE__{} = home <- :erlang.binary_to_term(bytes, [:safe]) do
       {:ok, home}
@@ -123,6 +177,43 @@ defmodule StorefrontHost.Peers do
     case home.peers do
       %{^actor => peer} -> {:ok, peer}
       _ -> {:error, :not_followed}
+    end
+  end
+
+  defp vouched(home, actor, cert) do
+    with {:ok, vouched} <- MemberCert.verify(cert, home.trust) do
+      if vouched.actor == actor, do: {:ok, vouched}, else: {:error, :wrong_actor}
+    end
+  end
+
+  # V5: the membership held after a feed carrying `cert`, which must vouch for the pinned key.
+  defp carried(_home, _actor, peer, nil), do: {:ok, peer.member}
+
+  defp carried(home, actor, peer, cert) do
+    {_id, key} = peer.key
+
+    with {:ok, vouched} <- vouched(home, actor, cert),
+         :ok <-
+           if(vouched.fingerprint == Feed.fingerprint(key), do: :ok, else: {:error, :fingerprint}) do
+      {:ok, later(peer.member, vouched.membership)}
+    end
+  end
+
+  defp later(nil, m), do: m
+  defp later(held, m), do: if(Date.after?(m.paid_through, held.paid_through), do: m, else: held)
+
+  defp member?(nil, _today), do: false
+  defp member?(m, today), do: Membership.status(m, today) != :lapsed
+
+  # V2, V3: listing at all needs membership; adding a release needs it active.
+  defp may_list(member, shown, listings, today) do
+    seen = MapSet.new(shown, & &1["release"])
+
+    cond do
+      not member?(member, today) -> {:error, :not_member}
+      Membership.status(member, today) == :active -> :ok
+      Enum.all?(listings, &(&1["release"] in seen)) -> :ok
+      true -> {:error, :grace}
     end
   end
 

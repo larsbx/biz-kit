@@ -4,16 +4,18 @@ defmodule Mix.Tasks.Storefront.Peer do
   A buyer home kept in `DIR` (`StorefrontHost.Federation`); each command is
   its own process and reads and writes only `DIR` and the followed URLs.
 
-      mix storefront.peer init DIR HOLDER
-      mix storefront.peer follow DIR ACTOR URL FINGERPRINT
+      mix storefront.peer init DIR HOLDER [TRUST_FILE]
+      mix storefront.peer follow DIR ACTOR URL [FINGERPRINT]
       mix storefront.peer sync DIR
       mix storefront.peer list DIR
       mix storefront.peer buy DIR ACTOR RELEASE
       mix storefront.peer installed DIR
       mix storefront.peer unfollow DIR ACTOR
 
-  Prints one line per result; exits non-zero, naming the reason, on a
-  refusal.
+  `init` trusts the vendor keys in `TRUST_FILE` (`trust.json`), or the demo
+  vendor's when none is given. `follow` without a fingerprint follows by the
+  peer's membership certificate. Prints one line per result; exits
+  non-zero, naming the reason, on a refusal.
   """
   use Mix.Task
 
@@ -25,7 +27,13 @@ defmodule Mix.Tasks.Storefront.Peer do
     args |> command() |> report()
   end
 
-  defp command(["init", dir, holder]), do: Federation.init(dir, holder)
+  defp command(["init", dir, holder]),
+    do: Federation.init(dir, holder, StorefrontHost.Demo.trust())
+
+  defp command(["init", dir, holder, trust]),
+    do: Federation.init(dir, holder, trust |> File.read!() |> Jason.decode!() |> decode_keys())
+
+  defp command(["follow", dir, actor, url]), do: Federation.follow(dir, actor, url)
   defp command(["follow", dir, actor, url, fp]), do: Federation.follow(dir, actor, url, fp)
   defp command(["unfollow", dir, actor]), do: Federation.unfollow(dir, actor)
   defp command(["buy", dir, actor, release]), do: Federation.buy(dir, actor, release)
@@ -49,6 +57,8 @@ defmodule Mix.Tasks.Storefront.Peer do
   defp command(_),
     do:
       Mix.raise("usage: mix storefront.peer init|follow|sync|list|buy|installed|unfollow DIR ...")
+
+  defp decode_keys(keys), do: Map.new(keys, fn {id, key} -> {id, Base.decode64!(key)} end)
 
   defp lines(items, f), do: Enum.each(items, &Mix.shell().info(f.(&1)))
 
