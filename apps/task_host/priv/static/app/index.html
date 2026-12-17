@@ -32,7 +32,8 @@
       .muted { color: var(--muted); }
       .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--bk-radius); padding: 12px 14px; margin-bottom: 8px; }
       .row { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; justify-content: space-between; }
-      .actions { display: flex; gap: 8px; margin-top: 8px; }
+      .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+      .actions select, .actions input { max-width: 100%; }
       button { font: inherit; padding: 6px 12px; border-radius: var(--bk-radius); border: 1px solid var(--line); background: var(--card); color: var(--fg); cursor: pointer; }
       button.primary { background: var(--accent); border-color: var(--accent); color: var(--bk-accent-ink); }
       button:disabled { opacity: 0.5; cursor: default; }
