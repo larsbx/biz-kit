@@ -75,6 +75,17 @@ defmodule BizKit.MixProject do
           runtime_config_path: "config/scf_runtime.exs",
           include_erts: true,
           strip_beams: false
+        ],
+        # The owned-software home (ADR 2026-12-09, phase C0): the licence,
+        # entitlement, membership and guidance components behind
+        # StorefrontHost.Home and its installer, with no web server, database
+        # or network service, so it installs and runs with networking off
+        # (scripts/home-release-offline.sh).
+        home: [
+          applications: [storefront_host: :permanent],
+          runtime_config_path: "config/home_runtime.exs",
+          include_erts: true,
+          steps: [:assemble, :tar]
         ]
       ] ++ acceptance_releases(Mix.env())
     ]

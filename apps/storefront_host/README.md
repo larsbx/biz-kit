@@ -21,6 +21,7 @@ mix storefront.verify entitlement.json keys.json --holder NAME --lock LOCK
 | --- | --- |
 | `StorefrontHost.Demo` | A fresh Ed25519 key, a shop selling its releases, and their honest listings, published through `StorefrontCore.publish/5` |
 | `StorefrontHost.Home` | One business's home: licence trust, held and installed releases (`EntitlementCore.Owner`) and its guidance ledger (`GuidanceCore.Ledger`), every command through `MembershipCore.admit/3`; local commands never read the membership (obligation `storefront_host.home`, H4-H6) |
+| `StorefrontHost.Install` | The `home` release's installer: verifies the licence and the entitlement from an install directory, installs, saves the home and restores it on the next run (obligation `storefront_host.install`, I1-I4) |
 | `StorefrontHost.Marketplace` | A selling home: membership (`MembershipCore.Seller`) composed with the storefront and standalone packaging (obligation `storefront_host.marketplace`, H1-H3) |
 | `StorefrontHost.Server` | The store in an Agent and `StorefrontCore.Web` on Bandit, supervised together |
 | `StorefrontHost.Verify` | Offline verification of an entitlement against the published keys |
@@ -48,3 +49,15 @@ standalone product installed by a buyer with no Biz-kit, which runs only that
 product; both entitlements verified offline from JSON files; a lock mismatch
 refused by the buyer's host and by the standalone installer. The homes run in
 one process, not as separately running installations.
+
+`scripts/home-release-offline.sh` runs the C0 gate on the packaged `home`
+release: unpacked from its tarball, it verifies its licence, installs and
+runs twice inside a network namespace with no interface up, and refuses a
+tampered licence and a wrong package lock. It needs root or sudo for
+`unshare --net`. To try it by hand:
+
+```sh
+MIX_ENV=prod mix release home
+_build/prod/rel/home/bin/home eval 'StorefrontHost.Demo.install_files("/tmp/h")'
+sudo unshare --net -- _build/prod/rel/home/bin/home eval 'StorefrontHost.Install.main(["install", "/tmp/h"])'
+```

@@ -114,6 +114,56 @@ defmodule StorefrontHost.Demo do
   def pins, do: @pins
   def available, do: %{"licence_core" => {"0.1.0", "licence_core beam bytes (demo)"}}
 
+  @doc """
+  Writes a sample install directory for `StorefrontHost.Install` (phase C0):
+  a licence for the home "Demo Home" signed by a fresh vendor key and that
+  key as `trust.json`; an entitlement to the demo release bought from the
+  demo store and the store's keys as `keys.json`; and `install.json`, which
+  names the home, the release line, the package's lock and a membership
+  that has already lapsed. Every key is fresh, so nothing here is a real
+  licence.
+  """
+  def install_files(dir) do
+    home = "Demo Home"
+    {vendor, seller} = {keypair(), keypair()}
+    vendor_key = "biz-kit-demo-vendor"
+
+    certificate = %LicenceCore.Certificate{
+      id: "demo-licence-1",
+      licensee: home,
+      line: 1,
+      issued_on: ~D[2026-12-17],
+      key_id: vendor_key,
+      signature: <<>>
+    }
+
+    certificate = %{
+      certificate
+      | signature: signer(vendor).(LicenceCore.Certificate.payload(certificate))
+    }
+
+    {:ok, store} = StorefrontCore.checkout(store(seller), @release, home, "demo-order-1", "tok")
+    {store, :captured} = StorefrontCore.pay(store, "demo-order-1", ~D[2026-12-17])
+    {:ok, entitlement} = StorefrontCore.deliver(store, "demo-order-1", "tok")
+
+    files = %{
+      "licence.json" => StorefrontHost.Install.licence_document(certificate),
+      "trust.json" => %{vendor_key => Base.encode64(vendor.public)},
+      "entitlement.json" => entitlement,
+      "keys.json" => %{@key_id => Base.encode64(seller.public)},
+      "install.json" => %{
+        "home" => home,
+        "line" => 1,
+        "seller" => @seller,
+        "lock" => fingerprint(@release),
+        "paid_through" => "2026-01-01",
+        "grace_days" => 14
+      }
+    }
+
+    Enum.each(files, fn {name, doc} -> File.write!(Path.join(dir, name), Jason.encode!(doc)) end)
+  end
+
   @doc "`seller`'s listing of `release` in `forms`; a standalone form bundles its pins."
   def listing(seller, release, forms) do
     host = URI.parse(seller).host

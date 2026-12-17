@@ -300,7 +300,7 @@
       "proof_status": "not_proven",
       "runtime_conformance": "not_established",
       "evidence_git_blobs": {
-        "mix.exs": "f542232d8b4a29652c9676a7011a308b5e7fa0c7",
+        "mix.exs": "e11cdd15c5011983fabfb915f06534d2fca1eaff",
         "docs/architecture/2026-10-24-modular-business-platform.md": "2c6be683a48cbd269ace68383b6b9e5883466c6c"
       }
     },
@@ -1414,6 +1414,7 @@
       "observed_code_paths": [
         "apps/storefront_host/lib/storefront_host/demo.ex",
         "apps/storefront_host/lib/storefront_host/home.ex",
+        "apps/storefront_host/lib/storefront_host/install.ex",
         "apps/storefront_host/lib/storefront_host/marketplace.ex",
         "apps/storefront_host/lib/storefront_host/server.ex",
         "apps/storefront_host/lib/storefront_host/verify.ex"
@@ -1430,8 +1431,9 @@
       "runtime_conformance": "not_established",
       "registered_at_sha": "80ba2484d2216461bb2006b5d1a09c25743dc934",
       "evidence_git_blobs": {
-        "apps/storefront_host/lib/storefront_host/demo.ex": "c3d4f57af43decb9529efd6806f0924e95a00260",
+        "apps/storefront_host/lib/storefront_host/demo.ex": "04807e6b3a33368d912f97ee7c6a7044fe06c507",
         "apps/storefront_host/lib/storefront_host/home.ex": "7d4e3d91da3f0ade83a2bdee46248a7579e52b06",
+        "apps/storefront_host/lib/storefront_host/install.ex": "2033e4845510a690f0dc4c34fa7760fed72066a4",
         "apps/storefront_host/lib/storefront_host/marketplace.ex": "8fb40975c38f1ebebf2667d3a3950d88e0e03b69",
         "apps/storefront_host/lib/storefront_host/server.ex": "3e43c264cbac3d3d0437f1cd74384a9654c90761",
         "apps/storefront_host/lib/storefront_host/verify.ex": "e9466fd2a1dad38d563616633baa662acf513947",
@@ -2021,6 +2023,18 @@
       "registered": [],
       "refreshed_paths": [
         "apps/storefront_host/lib/storefront_host/demo.ex"
+      ],
+      "renamed": {},
+      "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"
+    },
+    {
+      "at_sha": "a5d177697c242949effece98b2d4609d73ade8bf",
+      "date": "2026-12-17",
+      "decision": "owner: register and refresh; re-characterize at the next milestone",
+      "registered": [],
+      "refreshed_paths": [
+        "apps/storefront_host/lib/storefront_host/demo.ex",
+        "mix.exs"
       ],
       "renamed": {},
       "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"

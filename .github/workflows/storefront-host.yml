@@ -17,6 +17,7 @@ on:
       - 'mix.exs'
       - 'mix.lock'
       - 'config/**'
+      - 'scripts/home-release-offline.sh'
       - '.github/workflows/storefront-host.yml'
   push:
     branches: [main]
@@ -53,3 +54,23 @@ jobs:
       - name: Purchase over HTTP and offline verification
         working-directory: apps/storefront_host
         run: mix test
+
+  # Phase C0 of ADR 2026-12-09: the home release, unpacked from its tarball,
+  # verifies its licence, installs and runs inside a network namespace with
+  # no interface up (scripts/home-release-offline.sh).
+  c0-offline-release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: erlef/setup-beam@v1
+        with:
+          otp-version: '27.3.4'
+          elixir-version: '1.19.0'
+      - name: Install locked dependencies
+        run: mix deps.get --check-locked
+      - name: Build, install and run the home release with networking disabled
+        run: scripts/home-release-offline.sh
