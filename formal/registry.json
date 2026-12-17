@@ -1041,6 +1041,31 @@
         "the model has one release and two orders, abstracts a listing to ListingCore's verdict and whether its lock is the shop's, and the provider to captured, pending or declined (payment_port.checkout covers the checkout); persistence, rate limits, a live payment adapter and how a buyer first trusts the published key are not decided"
       ]
     },
+    "storefront_host.offline": {
+      "app": "storefront_host",
+      "catalog_role": "first_formal_obligation",
+      "catalog_obligation_sha256": "9b335019a4af62ab296d196faa8aad8e265c5f7a5e3ad06d1c4e5e24dc6b5f50",
+      "statement": "A buyer's offline check (StorefrontHost.Verify.verify/4) passes an entitlement only if the seller issued exactly that holder that release lock, whether or not the storefront is still running; a tampered or misattributed document fails.",
+      "level": "modeled",
+      "model_fit": "abstracted",
+      "quint": {
+        "file": "formal/quint/obligations/storefront_host_offline.qnt",
+        "spec": "storefront_host_offline_spec",
+        "main": "storefront_host_offline",
+        "control": "storefront_host_offline_control",
+        "invariant": "obligation",
+        "witnesses": [
+          "obligationWitness"
+        ],
+        "max_steps": 6
+      },
+      "vacuous_conjuncts": [],
+      "not_established": [
+        "refinement: the model states and checks the obligation; no artifact links the Elixir host to the model, which the host's tests over real HTTP stand in for",
+        "a signature is abstracted to the (holder, lock) pair it was made over; Ed25519 is assumed unforgeable",
+        "the host is an in-memory demo with test payments only; persistence, deployment and a live payment adapter are out of scope"
+      ]
+    },
     "membership_core.gate": {
       "app": "membership_core",
       "catalog_role": "first_formal_obligation",
@@ -1632,6 +1657,57 @@
       "not_established": [
         "refinement: the model states and checks the obligation; no artifact links the Elixir implementation to the model",
         "a bad signature spends the hold in code (take precedes the append), while the model keeps a refused hold live; eviction and the sweep; the session owner stands for the signer key"
+      ]
+    },
+    "guidance_core.grant": {
+      "app": "guidance_core",
+      "catalog_role": "first_formal_obligation",
+      "catalog_obligation_sha256": "94b10707f615b48506cf14026dc3b155e7fb0653180ae0c0bfb54c2449906e77",
+      "statement": "GuidanceCore.Ledger admits an advisor's read only under the member's live grant of that scope (A1-A3), grants only when the member grants (A6), revokes at once (A4), records every grant, refusal, revocation and read attempt (A5), and takes no membership input (A7).",
+      "level": "dual",
+      "model_fit": "abstracted",
+      "quint": {
+        "file": "formal/quint/obligations/guidance_core_grant.qnt",
+        "spec": "guidance_core_grant_spec",
+        "main": "guidance_core_grant",
+        "control": "guidance_core_grant_control",
+        "invariant": "obligation",
+        "witnesses": [
+          "obligationWitness"
+        ],
+        "max_steps": 8,
+        "witness_max_steps": 8,
+        "run": {
+          "samples": 10000,
+          "steps": 25
+        }
+      },
+      "lean": {
+        "modules": [
+          "BizKitGuidanceCoreGrant"
+        ],
+        "model_theorem": {
+          "name": "BizKitGuidanceCoreGrant.reachable_obligation",
+          "statement": "∀ {s : BizKitGuidanceCoreGrant.State}, BizKitGuidanceCoreGrant.Reachable true s → BizKitGuidanceCoreGrant.Obligation s"
+        },
+        "also": [
+          "BizKitGuidanceCoreGrant.step_preserves",
+          "BizKitGuidanceCoreGrant.read_iff_live",
+          "BizKitGuidanceCoreGrant.non_member_grants_nothing",
+          "BizKitGuidanceCoreGrant.revoke_kills",
+          "BizKitGuidanceCoreGrant.ledger_appends",
+          "BizKitGuidanceCoreGrant.tick_keeps_ledger"
+        ],
+        "witnesses": {
+          "obligationWitness": "BizKitGuidanceCoreGrant.Instances.witness_reachable"
+        },
+        "control": "BizKitGuidanceCoreGrant.Instances.control_violates"
+      },
+      "vacuous_conjuncts": [],
+      "not_established": [
+        "refinement for all histories: the Lean twin proves the obligation for every reachable state of the model, for any number of days; formal/link/lean/GuidanceCoreGrantAgreement.lean shows Lean and Quint take the same steps on the committed traces; and apps/guidance_core/test/guidance_core/formal/grant_replay_test.exs drives the real GuidanceCore.Ledger through those traces with ten mutants, one per rule, each failing it (formal/link: guidance_core.grant at I6). The link is those traces, not every history",
+        "the model has one member, two advisors, two scopes and a two-day term; the code takes the term as a date, and the contract tests check other days",
+        "that the host calls read/4 before releasing a record, releases only that scope, authenticates the principal and persists the ledger in the member's event ledger is not modelled"
       ]
     }
   },

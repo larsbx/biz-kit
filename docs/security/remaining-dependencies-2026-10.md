@@ -1,5 +1,40 @@
 # Remaining dependency security correction (issue #157)
 
+## December 14 shared-lock advisory follow-up
+
+The complete shared-lock audit on main `7493f47` reports eleven advisories in
+four packages, all published after the federation workflow last ran on main
+(December 9). They surfaced on #536, whose `coop_substrate` change triggered
+the workflow: `two-node-security` fails on `hpax` in the federation graph,
+and `full-lock-audit` on all four. Release requirements are unchanged:
+
+| Package | Affected lock | Corrected lock | Advisories |
+| --- | --- | --- | --- |
+| hpax | 1.1.0 | 1.1.1 | [EEF-CVE-2026-129527](https://osv.dev/vulnerability/EEF-CVE-2026-129527), [EEF-CVE-2026-139970](https://osv.dev/vulnerability/EEF-CVE-2026-139970), [EEF-CVE-2026-144493](https://osv.dev/vulnerability/EEF-CVE-2026-144493) |
+| mint | 1.11.0 | 1.12.1 | [EEF-CVE-2026-134902](https://osv.dev/vulnerability/EEF-CVE-2026-134902), [EEF-CVE-2026-140329](https://osv.dev/vulnerability/EEF-CVE-2026-140329), [EEF-CVE-2026-142018](https://osv.dev/vulnerability/EEF-CVE-2026-142018), [EEF-CVE-2026-143856](https://osv.dev/vulnerability/EEF-CVE-2026-143856), [EEF-CVE-2026-144881](https://osv.dev/vulnerability/EEF-CVE-2026-144881), [EEF-CVE-2026-144982](https://osv.dev/vulnerability/EEF-CVE-2026-144982) |
+| decimal | 3.2.0 | 3.2.1 | [EEF-CVE-2026-137152](https://osv.dev/vulnerability/EEF-CVE-2026-137152) |
+| phoenix | 1.8.17 | 1.8.19 | [EEF-CVE-2026-121807](https://osv.dev/vulnerability/EEF-CVE-2026-121807) |
+| plug | 1.20.4 | 1.20.6 (pulled by Phoenix 1.8.19) | none |
+| websock | 0.5.3 | 0.5.4 (pulled by Phoenix 1.8.19) | none |
+
+`mix hex.audit` reports no retired or advisory packages on the corrected
+lock, both for the complete lock and for the staged federation graph. Each
+archive's inner checksum, recomputed from `VERSION`, `metadata.config` and
+`contents.tar.gz`, equals its lock record (Hex checks the outer checksum
+against the registry on fetch).
+
+Locally (Elixir 1.19 / OTP 27, PostgreSQL 16), the umbrella compiles with
+`--warnings-as-errors`, and the apps that use these packages directly pass
+their suites: biz_kit_identity 44 tests, commerce_core 9 properties
+and 90 tests, dispatch 2 doctests and 133 tests, procurement_host 16,
+restaurant_host 57, scf_host 67, spruce_goose 330, storefront_core 24, and
+`scripts/test-federation-service.sh` (federation_core 17, federation_service
+107, the production listener 1), all without failures. task_host reports the
+same 43 failures (connection-pool timeouts and a Git 2.45+ requirement of
+this container, which has Git 2.43) on the affected and the corrected lock
+alike; the sets of failing tests are identical. A clean audit and these suites do not establish
+runtime compatibility beyond what they exercise.
+
 ## December 3 Ash advisory follow-up
 
 The hosted full-lock audit on main (Ash 3.38.1) reports three Ash advisories:

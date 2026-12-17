@@ -58,6 +58,8 @@ defmodule ProofBankCore.Portfolio do
      "A home installs only on a certificate a pinned key signed for it and its line, and nothing remote stops an installed home."},
     {"listing_core", :foundation, :lean,
      "A software listing is admitted exactly when truthful: its lock names the manifest it ships, and it claims no more evidence than the host verified."},
+    {"guidance_core", :foundation, :lean,
+     "An advisor reads a member's records only under the member's live, scoped, revocable grant, every attempt is recorded, and membership admits nothing."},
     {"marketing_core", :capability, :conformance,
      "Marketing attribution and promotions must not circumvent current consent or independently commit money."},
     {"entitlement_core", :foundation, :lean,
@@ -94,6 +96,8 @@ defmodule ProofBankCore.Portfolio do
      "Existing orchestration commands must not create a second writer during signed-ledger migration."},
     {"storefront_core", :foundation, :lean,
      "A public storefront shows only an admitted listing of the shop's lock, entitles a capture at once and once, delivers only for the order's token, and never strands a pending charge."},
+    {"storefront_host", :hosted, :conformance,
+     "A purchase served over HTTP must yield an entitlement that verifies offline from it and the published keys alone."},
     # Registered without review by owner decision (2026-11-09).
     {"task_host", :hosted, :conformance,
      "A held command must be appended only with its owner's signature over exactly the bytes held, and only once."},
@@ -117,6 +121,7 @@ defmodule ProofBankCore.Portfolio do
     "package_core" => "formal/lean/BizKitPackageCoreStandalone.lean",
     "payment_port" => "formal/lean/BizKitPaymentPortCheckout.lean",
     "storefront_core" => "formal/lean/BizKitStorefrontCorePurchase.lean",
+    "guidance_core" => "formal/lean/BizKitGuidanceCoreGrant.lean",
     "spruce_goose" => "formal/quint/event_cursor.qnt"
   }
 

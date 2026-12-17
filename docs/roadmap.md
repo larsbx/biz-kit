@@ -538,3 +538,7 @@ milestones are complete. The original issues remain open for their explicit
 end-to-end obligations; new usage must not bypass identity, signed admission,
 or existing payment/transport authority. HR and actual financial accounting
 remain future capabilities.
+
+## Master estate integration programme
+
+Estate Governance DR-0007 owns the dependency graph, evidence protocol and formal roadmap. TaskCore retains a pinned [native consumer blueprint](../apps/task_core/docs/estate-integration.md), including integration milestones and all dependency/readiness bindings. This is a planning candidate, not signed project adoption or authority cutover. Existing domain admission and required CI remain authoritative.

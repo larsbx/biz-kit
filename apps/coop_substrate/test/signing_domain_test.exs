@@ -72,7 +72,12 @@ defmodule CoopSubstrate.SigningDomainTest do
     # `@domain <> _` with @domain "biz-kit.", so a Hawala-prefixed payload is
     # refused before :crypto is reached (LicenceCore.CanonicalTest).
     "licence_core/lib/licence_core/canonical.ex" =>
-      ~r/@domain "biz-kit\.".*def signed_by\?\(@domain <> _ = payload/s
+      ~r/@domain "biz-kit\.".*def signed_by\?\(@domain <> _ = payload/s,
+    # The demo host's signer only matches payloads `@domain <> _` with
+    # @domain "biz-kit.", so a Hawala-prefixed payload never reaches :crypto
+    # (StorefrontHostTest, "the demo signer signs only ...").
+    "storefront_host/lib/storefront_host/demo.ex" =>
+      ~r/@domain "biz-kit\.".*fn @domain <> _ = payload -> :crypto\.sign\(/s
   }
 
   test "direct Ed25519 call sites are exactly the reviewed, non-Hawala-prefixed ones" do

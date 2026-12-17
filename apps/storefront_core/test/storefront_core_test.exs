@@ -30,7 +30,7 @@ defmodule StorefrontCoreTest do
     } do
       assert [page] = StorefrontCore.catalogue(Fixture.published(pair))
       assert %{release: "school", name: "School", stage: 6, unreviewed: false} = page
-      assert %{total: 10_320, fee: 320, currency: "USD"} = page.quote
+      assert %{total: 10_329, fee: 329, currency: "USD"} = page.quote
     end
 
     test "a listing ListingCore refuses is not shown", %{pair: pair} do

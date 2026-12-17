@@ -1,0 +1,411 @@
+{
+  "schema_version": 2,
+  "project": {
+    "key": "estate-integration",
+    "name": "Estate integration"
+  },
+  "roadmaps": [
+    {
+      "key": "master",
+      "name": "Master integration programme",
+      "workflows": [
+        {
+          "id": "integration-v1",
+          "name": "Integration through independent acceptance",
+          "readiness_contract": {
+            "schema_version": 1,
+            "sop_digest": "a6ee4630dd5d0e9158424b1daba4044044798ee9daedc1d8707f86be758ae83a",
+            "sop_version": "1.0.0",
+            "input_digests": {
+              "programme": "85cb09229b0ff71e9c2642448d2db10ca460b85b153fc521e169f20939bb6c40",
+              "evidence_protocol": "3780bb8fff851128722b78f4c985301755d7ec0548a4df84d57375648bd7b3ad"
+            },
+            "manifest_input": "workflow_manifest"
+          },
+          "tasks": [
+            {
+              "id": "inventory",
+              "title": "Estate boundary and dependency inventory",
+              "description": "Reconcile exact source manifests, scoped authority, external dependencies and deployed inventory. Preserve unknown as HOLD.",
+              "definition_of_done": [
+                {
+                  "id": "lean",
+                  "description": "Prove typed graph rejects unknown identities/cycles and cannot confer authority."
+                },
+                {
+                  "id": "quint",
+                  "description": "Model explicit reviewed adoption and drift invalidation."
+                },
+                {
+                  "id": "correspondence",
+                  "description": "Replay graph mutations, source pins and inaccessible members; record reviewed inventory, no automatic repins."
+                },
+                {
+                  "id": "review",
+                  "description": "Independent scoped review of all exact-source evidence, explicitly recording unresolved assumptions, refusals and domain admission boundary."
+                }
+              ],
+              "depends_on": [],
+              "artifact_requirements": [
+                "evidence_protocol",
+                "programme",
+                "workflow_manifest"
+              ]
+            },
+            {
+              "id": "evidence",
+              "title": "Evidence protocol and independent receipt binding",
+              "description": "Bind exact programme, task run, definition, checkout, dependency receipts, policy, environment, attempt, checker and artifact identities.",
+              "definition_of_done": [
+                {
+                  "id": "lean",
+                  "description": "Prove promotion requires every current passing required receipt, not merely a signature; no authority escalation."
+                },
+                {
+                  "id": "quint",
+                  "description": "Model stale, missing, duplicate, contradictory, revoked and interrupted observations."
+                },
+                {
+                  "id": "correspondence",
+                  "description": "Verify authenticated producer and custody correspondence; demonstrate bad signatures, stale revision and missing artifact HOLD without domain writes."
+                },
+                {
+                  "id": "review",
+                  "description": "Independent scoped review of all exact-source evidence, explicitly recording unresolved assumptions, refusals and domain admission boundary."
+                }
+              ],
+              "depends_on": [
+                "inventory"
+              ],
+              "artifact_requirements": [
+                "evidence_protocol",
+                "programme",
+                "workflow_manifest"
+              ]
+            },
+            {
+              "id": "induction",
+              "title": "Reusable I0–I6 module induction",
+              "description": "Generalize BizKit formal/link pipeline while preserving scoped model semantics and exact-source receipt gates.",
+              "definition_of_done": [
+                {
+                  "id": "lean",
+                  "description": "Prove induction-stage evidence prerequisites and invalidation, not semantic equivalence by declaration."
+                },
+                {
+                  "id": "quint",
+                  "description": "Model adoption, proof/check failure, stale evidence and explicit higher-stage promotion."
+                },
+                {
+                  "id": "correspondence",
+                  "description": "Pilot one extracted module against native Lean/Quint replay and killed mutants, preserve old CI until reviewed migration."
+                },
+                {
+                  "id": "review",
+                  "description": "Independent scoped review of all exact-source evidence, explicitly recording unresolved assumptions, refusals and domain admission boundary."
+                }
+              ],
+              "depends_on": [
+                "inventory",
+                "evidence"
+              ],
+              "artifact_requirements": [
+                "evidence_protocol",
+                "programme",
+                "workflow_manifest"
+              ]
+            },
+            {
+              "id": "source",
+              "title": "Independent source custody and publication",
+              "description": "Reconcile Graft working refs and published Git refs; exact object binding, independent source review and authorized one-way publication.",
+              "definition_of_done": [
+                {
+                  "id": "lean",
+                  "description": "Prove authorized ref update binds prior ref and exact reviewed candidate."
+                },
+                {
+                  "id": "quint",
+                  "description": "Model conflict, concurrent publication, stale source and restore."
+                },
+                {
+                  "id": "correspondence",
+                  "description": "Two isolated workspaces and publication refusal controls; no unreviewed source promotion."
+                },
+                {
+                  "id": "review",
+                  "description": "Independent scoped review of all exact-source evidence, explicitly recording unresolved assumptions, refusals and domain admission boundary."
+                }
+              ],
+              "depends_on": [
+                "inventory",
+                "evidence"
+              ],
+              "artifact_requirements": [
+                "evidence_protocol",
+                "programme",
+                "workflow_manifest"
+              ]
+            },
+            {
+              "id": "worker",
+              "title": "Supervised worker integration",
+              "description": "Bind supervisor job identities to durable attempt epochs; separate worker outcomes from accepted results.",
+              "definition_of_done": [
+                {
+                  "id": "lean",
+                  "description": "Prove job conservation, unique current attempt and no stale outcome admission under declared assumptions."
+                },
+                {
+                  "id": "quint",
+                  "description": "Model crash budgets, cancellation fences, fairness and lost reply reconciliation."
+                },
+                {
+                  "id": "correspondence",
+                  "description": "Replay real bounded jobs, crash between effect and reply, duplicate events and termination observation; record isolation and recovery limits."
+                },
+                {
+                  "id": "review",
+                  "description": "Independent scoped review of all exact-source evidence, explicitly recording unresolved assumptions, refusals and domain admission boundary."
+                }
+              ],
+              "depends_on": [
+                "evidence",
+                "source"
+              ],
+              "artifact_requirements": [
+                "evidence_protocol",
+                "programme",
+                "workflow_manifest"
+              ]
+            },
+            {
+              "id": "agent",
+              "title": "Signed agent lifecycle",
+              "description": "Complete approved profiles, scoped intake, read/execute grants, bounded capabilities and durable backend reconciliation.",
+              "definition_of_done": [
+                {
+                  "id": "lean",
+                  "description": "Prove launch/refusal guard and no candidate-to-completion or business-effect shortcut."
+                },
+                {
+                  "id": "quint",
+                  "description": "Model revocation, late results, replay, crash recovery and request deduplication."
+                },
+                {
+                  "id": "correspondence",
+                  "description": "Recheck authority around durable claims and actual launch; exercise offline and synthetic messaging with no live credentials."
+                },
+                {
+                  "id": "review",
+                  "description": "Independent scoped review of all exact-source evidence, explicitly recording unresolved assumptions, refusals and domain admission boundary."
+                }
+              ],
+              "depends_on": [
+                "worker",
+                "induction"
+              ],
+              "artifact_requirements": [
+                "evidence_protocol",
+                "programme",
+                "workflow_manifest"
+              ]
+            },
+            {
+              "id": "ci",
+              "title": "Independent CI and impact planning",
+              "description": "Connect policy-selected obligations to independent exact-revision execution; compare focused and full suites before context migration.",
+              "definition_of_done": [
+                {
+                  "id": "lean",
+                  "description": "Prove sound selected dependency closure under stated inventory; missing evidence cannot certify."
+                },
+                {
+                  "id": "quint",
+                  "description": "Model queue/timeout/error and required-suite completeness, stale runs and policy drift."
+                },
+                {
+                  "id": "correspondence",
+                  "description": "Execute pinned Lean, Quint and runtime checks; authenticated observations, exhaustive comparison, fail-closed unknowns and no false skips."
+                },
+                {
+                  "id": "review",
+                  "description": "Independent scoped review of all exact-source evidence, explicitly recording unresolved assumptions, refusals and domain admission boundary."
+                }
+              ],
+              "depends_on": [
+                "source",
+                "worker",
+                "induction"
+              ],
+              "artifact_requirements": [
+                "evidence_protocol",
+                "programme",
+                "workflow_manifest"
+              ]
+            },
+            {
+              "id": "cutover",
+              "title": "Legacy orchestration retirement",
+              "description": "Explain source-to-target parity including ownership, grants, SOPs, custody and hierarchy; preserve archive, outbox and replay.",
+              "definition_of_done": [
+                {
+                  "id": "lean",
+                  "description": "Prove parity projection and writer fence prerequisites for the retained field scope."
+                },
+                {
+                  "id": "quint",
+                  "description": "Model quiescence, archive, disposition, fence and rollback refusal."
+                },
+                {
+                  "id": "correspondence",
+                  "description": "Isolated dual-read comparison and restore, negative omissions, reviewed production receipts required before decommission."
+                },
+                {
+                  "id": "review",
+                  "description": "Independent scoped review of all exact-source evidence, explicitly recording unresolved assumptions, refusals and domain admission boundary."
+                }
+              ],
+              "depends_on": [
+                "inventory",
+                "evidence",
+                "agent"
+              ],
+              "artifact_requirements": [
+                "evidence_protocol",
+                "programme",
+                "workflow_manifest"
+              ]
+            },
+            {
+              "id": "release",
+              "title": "Keel–BizKit–Graft–Ship release admission",
+              "description": "Discharge BKS1–BKS6; derive governance inputs from signed state and deliver exactly bound decisions to Ship.",
+              "definition_of_done": [
+                {
+                  "id": "lean",
+                  "description": "Prove admitted release authorization binds exact artifact, policy, current authority and target generation."
+                },
+                {
+                  "id": "quint",
+                  "description": "Model stale ballots, revocation, approval consumption, retries and changed target."
+                },
+                {
+                  "id": "correspondence",
+                  "description": "Run synthetic admitted ballot through signed release and independent executor; scope/browser controls and stale evidence refusal."
+                },
+                {
+                  "id": "review",
+                  "description": "Independent scoped review of all exact-source evidence, explicitly recording unresolved assumptions, refusals and domain admission boundary."
+                }
+              ],
+              "depends_on": [
+                "ci",
+                "agent"
+              ],
+              "artifact_requirements": [
+                "evidence_protocol",
+                "programme",
+                "workflow_manifest"
+              ]
+            },
+            {
+              "id": "deployment",
+              "title": "Native infrastructure and rollback acceptance",
+              "description": "Reconcile Ship ownership with Nix/Podman topology, backup and recovery; no legacy authority assumptions.",
+              "definition_of_done": [
+                {
+                  "id": "lean",
+                  "description": "Prove single-use target reservation and rollback identity invariants."
+                },
+                {
+                  "id": "quint",
+                  "description": "Model interruption, lost replies, rollback failure and fenced recovery."
+                },
+                {
+                  "id": "correspondence",
+                  "description": "Isolated host build/activate/observe/rollback/restore with digest and health checks; production remains separately authorized."
+                },
+                {
+                  "id": "review",
+                  "description": "Independent scoped review of all exact-source evidence, explicitly recording unresolved assumptions, refusals and domain admission boundary."
+                }
+              ],
+              "depends_on": [
+                "release"
+              ],
+              "artifact_requirements": [
+                "evidence_protocol",
+                "programme",
+                "workflow_manifest"
+              ]
+            },
+            {
+              "id": "vertical",
+              "title": "End-to-end acceptance pilot",
+              "description": "Exercise one bounded real task from signed definition through independently verified construction to reviewed fixture deployment and recovery.",
+              "definition_of_done": [
+                {
+                  "id": "lean",
+                  "description": "Compose named admission, evidence-currentness and effect-fence lemmas at explicit trust boundaries."
+                },
+                {
+                  "id": "quint",
+                  "description": "Model whole lifecycle, withholding review, failure, restart and stale upstream evidence."
+                },
+                {
+                  "id": "correspondence",
+                  "description": "Retain source-bound logs and all cross-repo receipts, adversarial controls and distinct human/domain decisions; no production activation."
+                },
+                {
+                  "id": "review",
+                  "description": "Independent scoped review of all exact-source evidence, explicitly recording unresolved assumptions, refusals and domain admission boundary."
+                }
+              ],
+              "depends_on": [
+                "cutover",
+                "deployment"
+              ],
+              "artifact_requirements": [
+                "evidence_protocol",
+                "programme",
+                "workflow_manifest"
+              ]
+            },
+            {
+              "id": "rollout",
+              "title": "Reviewed estate adoption and retirements",
+              "description": "Approve adoption per consumer and compare replacement operational functions before retiring Hermes, Woodpecker or other adapters.",
+              "definition_of_done": [
+                {
+                  "id": "lean",
+                  "description": "Prove retired-writer authority exclusion in the stated model; no availability claim from evidence alone."
+                },
+                {
+                  "id": "quint",
+                  "description": "Model adoption/rollback, revocation and failed restore without regrant."
+                },
+                {
+                  "id": "correspondence",
+                  "description": "Document per-service parity, monitored live cutover authorization, backup restore and rollback; no automatic removal."
+                },
+                {
+                  "id": "review",
+                  "description": "Independent scoped review of all exact-source evidence, explicitly recording unresolved assumptions, refusals and domain admission boundary."
+                }
+              ],
+              "depends_on": [
+                "vertical"
+              ],
+              "artifact_requirements": [
+                "evidence_protocol",
+                "programme",
+                "workflow_manifest"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
