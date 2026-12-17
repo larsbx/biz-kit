@@ -1033,6 +1033,7 @@
         "apps/storefront_host/lib/mix/tasks/storefront.verify.ex",
         "apps/storefront_host/lib/storefront_host.ex",
         "apps/storefront_host/lib/storefront_host/demo.ex",
+        "apps/storefront_host/lib/storefront_host/home.ex",
         "apps/storefront_host/lib/storefront_host/marketplace.ex",
         "apps/storefront_host/lib/storefront_host/server.ex",
         "apps/storefront_host/lib/storefront_host/verify.ex",

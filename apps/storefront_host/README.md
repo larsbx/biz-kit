@@ -20,6 +20,7 @@ mix storefront.verify entitlement.json keys.json --holder NAME --lock LOCK
 | Module | Role |
 | --- | --- |
 | `StorefrontHost.Demo` | A fresh Ed25519 key, a shop selling its releases, and their honest listings, published through `StorefrontCore.publish/5` |
+| `StorefrontHost.Home` | One business's home: licence trust, held and installed releases (`EntitlementCore.Owner`) and its guidance ledger (`GuidanceCore.Ledger`), every command through `MembershipCore.admit/3`; local commands never read the membership (obligation `storefront_host.home`, H4-H6) |
 | `StorefrontHost.Marketplace` | A selling home: membership (`MembershipCore.Seller`) composed with the storefront and standalone packaging (obligation `storefront_host.marketplace`, H1-H3) |
 | `StorefrontHost.Server` | The store in an Agent and `StorefrontCore.Web` on Bandit, supervised together |
 | `StorefrontHost.Verify` | Offline verification of an entitlement against the published keys |
@@ -31,6 +32,14 @@ itself: a generated release whose host verified nothing (stage I0) and did
 not review it, so it is labelled unreviewed.
 
 ## Phase gates
+
+`test/phases/c1_test.exs` runs the C1 gate through `StorefrontHost.Home`:
+one script of local commands (licence check, accepting, installing and
+running a bought release, granting, revoking, on-site reads, export) gives
+equal results and equal homes, membership aside, on a member home and a
+lapsed one, and over 200 random memberships; only the relay read, the one
+network command, tells them apart. An advisor grant is issued, read on site
+and over the relay, and revoked, and the ledger records each step.
 
 `test/phases/c2_c3_test.exs` runs the ADR's C2 and C3 gates through
 `StorefrontHost.Marketplace`: Biz-kit's own extension sold and installed by a

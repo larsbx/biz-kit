@@ -1041,6 +1041,30 @@
         "the model has one release and two orders, abstracts a listing to ListingCore's verdict and whether its lock is the shop's, and the provider to captured, pending or declined (payment_port.checkout covers the checkout); persistence, rate limits, a live payment adapter and how a buyer first trusts the published key are not decided"
       ]
     },
+    "storefront_host.home": {
+      "app": "storefront_host",
+      "catalog_role": "additional",
+      "statement": "StorefrontHost.Home admits every local command (licence check, accepting, installing and running a bought release, granting, revoking, on-site reads, export) whatever the home's membership, with the member's result; the relay read, its one network command, reaches the guidance ledger only while the membership is active, and a refused relay read records nothing.",
+      "level": "modeled",
+      "model_fit": "abstracted",
+      "quint": {
+        "file": "formal/quint/obligations/storefront_host_home.qnt",
+        "spec": "storefront_host_home_spec",
+        "main": "storefront_host_home",
+        "control": "storefront_host_home_control",
+        "invariant": "obligation",
+        "witnesses": [
+          "obligationWitness"
+        ],
+        "max_steps": 6
+      },
+      "vacuous_conjuncts": [],
+      "not_established": [
+        "refinement: no replay links StorefrontHost.Home to the model; the C1 gate tests (the same local suite on a member and a lapsed home, the suite over 200 random memberships and days) and six hand mutants stand in",
+        "the model abstracts a local command to whether it is admitted; that its result is the member's is checked by the tests only",
+        "days are abstracted to the status they give, and a grant to the advisor it names; scope and term are covered by guidance_core.grant"
+      ]
+    },
     "storefront_host.marketplace": {
       "app": "storefront_host",
       "catalog_role": "additional",

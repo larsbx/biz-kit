@@ -159,10 +159,15 @@ Each enters through module induction, contract first, and starts inert.
 | C3 | Member listings | A member sells a generated extension to another member, and a standalone product to a buyer with no Biz-kit; both entitlements verify offline; the buyer's host refuses a lock mismatch |
 | C4 | Federation | Two independently run homes discover and buy each other's listings without a central service |
 
-C2 and C3 have in-process gate tests
-(`apps/storefront_host/test/phases/c2_c3_test.exs`), with the homes as
-separate states in one process. Running them across separately running
-installations and a packaged release is still open, as are C0, C1 and C4.
+C1, C2 and C3 have in-process gate tests
+(`apps/storefront_host/test/phases/c1_test.exs` and `c2_c3_test.exs`), with
+the homes as separate states in one process. C1 runs one script of local
+commands through `StorefrontHost.Home` on a member home and a lapsed one and
+requires equal results and equal homes, membership aside; the same script
+runs over 200 random memberships, and an advisor grant is issued, read on
+site and over the relay, and revoked. Running the gates across separately
+running installations and a packaged release is still open, as are C0
+and C4.
 
 ## Consequences
 
