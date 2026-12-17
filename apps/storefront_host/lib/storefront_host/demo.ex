@@ -49,13 +49,16 @@ defmodule StorefrontHost.Demo do
     do: fn @domain <> _ = payload -> :crypto.sign(:eddsa, :none, payload, [private, :ed25519]) end
 
   @doc "The demo's published store, signing with `pair`."
-  def store(pair) do
+  def store(pair), do: published(pair, @seller, @release)
+
+  @doc "`seller`'s store with `release` published as a truthful I0 extension, signing with `pair`."
+  def published(pair, seller, release) do
     {:ok, store} =
       StorefrontCore.publish(
-        store(pair, @seller, [@release]),
-        listing(@seller, @release, ["extension"]),
-        manifest(@release),
-        host(@seller),
+        store(pair, seller, [release]),
+        listing(seller, release, ["extension"]),
+        manifest(release),
+        host(seller),
         @price
       )
 
