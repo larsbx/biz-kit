@@ -1,0 +1,2542 @@
+{
+ "generator": "formal/link/link.py",
+ "link": "commerce_core.catalog",
+ "model": {
+  "file": "formal/quint/obligations/commerce_core_catalog.qnt",
+  "invariant": "obligation",
+  "main": "commerce_core_catalog"
+ },
+ "parameters": {
+  "actions": {
+   "menu": [
+    "e"
+   ],
+   "offer": [
+    "p"
+   ],
+   "sellerPut": [
+    "e",
+    "p",
+    "v"
+   ],
+   "shopPut": [
+    "e",
+    "p",
+    "v"
+   ]
+  },
+  "cover": 3,
+  "labels": [
+   "seller_put",
+   "seller_put_stale",
+   "offer_open",
+   "offer_bound",
+   "offer_refused_price",
+   "offer_refused_unpublished",
+   "shop_put",
+   "shop_put_stale",
+   "menu",
+   "menu_stale",
+   "menu_moved"
+  ],
+  "max_steps": 20,
+  "samples": 2000,
+  "seed": "1"
+ },
+ "traces": [
+  {
+   "init": {
+    "label": "init",
+    "legacy": 0,
+    "menuRevision": 0,
+    "menuSkus": [],
+    "movedRefused": false,
+    "offerRefused": false,
+    "offers": [],
+    "sellerPrice": 0,
+    "sellerVersion": 0,
+    "sellerVisibility": "",
+    "shopPrice": 0,
+    "shopVersion": 0,
+    "shopVisibility": "",
+    "violated": false
+   },
+   "steps": [
+    {
+     "action": "sellerPut",
+     "args": {
+      "e": 3,
+      "p": 1000,
+      "v": "disabled"
+     },
+     "label": "seller_put_stale",
+     "state": {
+      "label": "seller_put_stale",
+      "legacy": 0,
+      "menuRevision": 0,
+      "menuSkus": [],
+      "movedRefused": false,
+      "offerRefused": false,
+      "offers": [],
+      "sellerPrice": 0,
+      "sellerVersion": 0,
+      "sellerVisibility": "",
+      "shopPrice": 0,
+      "shopVersion": 0,
+      "shopVisibility": "",
+      "violated": false
+     }
+    },
+    {
+     "action": "offer",
+     "args": {
+      "p": 1000
+     },
+     "label": "offer_open",
+     "state": {
+      "label": "offer_open",
+      "legacy": 0,
+      "menuRevision": 0,
+      "menuSkus": [],
+      "movedRefused": false,
+      "offerRefused": false,
+      "offers": [
+       {
+        "bound": false,
+        "price": 1000
+       }
+      ],
+      "sellerPrice": 0,
+      "sellerVersion": 0,
+      "sellerVisibility": "",
+      "shopPrice": 0,
+      "shopVersion": 0,
+      "shopVisibility": "",
+      "violated": false
+     }
+    },
+    {
+     "action": "sellerPut",
+     "args": {
+      "e": 0,
+      "p": 1000,
+      "v": "published"
+     },
+     "label": "seller_put",
+     "state": {
+      "label": "seller_put",
+      "legacy": 0,
+      "menuRevision": 0,
+      "menuSkus": [],
+      "movedRefused": false,
+      "offerRefused": false,
+      "offers": [
+       {
+        "bound": false,
+        "price": 1000
+       }
+      ],
+      "sellerPrice": 1000,
+      "sellerVersion": 1,
+      "sellerVisibility": "published",
+      "shopPrice": 0,
+      "shopVersion": 0,
+      "shopVisibility": "",
+      "violated": false
+     }
+    },
+    {
+     "action": "menu",
+     "args": {
+      "e": 2
+     },
+     "label": "menu_stale",
+     "state": {
+      "label": "menu_stale",
+      "legacy": 0,
+      "menuRevision": 0,
+      "menuSkus": [],
+      "movedRefused": false,
+      "offerRefused": false,
+      "offers": [
+       {
+        "bound": false,
+        "price": 1000
+       }
+      ],
+      "sellerPrice": 1000,
+      "sellerVersion": 1,
+      "sellerVisibility": "published",
+      "shopPrice": 0,
+      "shopVersion": 0,
+      "shopVisibility": "",
+      "violated": false
+     }
+    },
+    {
+     "action": "sellerPut",
+     "args": {
+      "e": 3,
+      "p": 1250,
+      "v": "hidden"
+     },
+     "label": "seller_put_stale",
+     "state": {
+      "label": "seller_put_stale",
+      "legacy": 0,
+      "menuRevision": 0,
+      "menuSkus": [],
+      "movedRefused": false,
+      "offerRefused": false,
+      "offers": [
+       {
+        "bound": false,
+        "price": 1000
+       }
+      ],
+      "sellerPrice": 1000,
+      "sellerVersion": 1,
+      "sellerVisibility": "published",
+      "shopPrice": 0,
+      "shopVersion": 0,
+      "shopVisibility": "",
+      "violated": false
+     }
+    },
+    {
+     "action": "sellerPut",
+     "args": {
+      "e": 2,
+      "p": 1000,
+      "v": "hidden"
+     },
+     "label": "seller_put_stale",
+     "state": {
+      "label": "seller_put_stale",
+      "legacy": 0,
+      "menuRevision": 0,
+      "menuSkus": [],
+      "movedRefused": false,
+      "offerRefused": false,
+      "offers": [
+       {
+        "bound": false,
+        "price": 1000
+       }
+      ],
+      "sellerPrice": 1000,
+      "sellerVersion": 1,
+      "sellerVisibility": "published",
+      "shopPrice": 0,
+      "shopVersion": 0,
+      "shopVisibility": "",
+      "violated": false
+     }
+    },
+    {
+     "action": "shopPut",
+     "args": {
+      "e": 1,
+      "p": 1250,
+      "v": "hidden"
+     },
+     "label": "shop_put_stale",
+     "state": {
+      "label": "shop_put_stale",
+      "legacy": 0,
+      "menuRevision": 0,
+      "menuSkus": [],
+      "movedRefused": false,
+      "offerRefused": false,
+      "offers": [
+       {
+        "bound": false,
+        "price": 1000
+       }
+      ],
+      "sellerPrice": 1000,
+      "sellerVersion": 1,
+      "sellerVisibility": "published",
+      "shopPrice": 0,
+      "shopVersion": 0,
+      "shopVisibility": "",
+      "violated": false
+     }
+    },
+    {
+     "action": "sellerPut",
+     "args": {
+      "e": 2,
+      "p": 1250,
+      "v": "disabled"
+     },
+     "label": "seller_put_stale",
+     "state": {
+      "label": "seller_put_stale",
+      "legacy": 0,
+      "menuRevision": 0,
+      "menuSkus": [],
+      "movedRefused": false,
+      "offerRefused": false,
+      "offers": [
+       {
+        "bound": false,
+        "price": 1000
+       }
+      ],
+      "sellerPrice": 1000,
+      "sellerVersion": 1,
+      "sellerVisibility": "published",
+      "shopPrice": 0,
+      "shopVersion": 0,
+      "shopVisibility": "",
+      "violated": false
+     }
+    },
+    {
+     "action": "shopPut",
+     "args": {
+      "e": 1,
+      "p": 1250,
+      "v": "published"
+     },
+     "label": "shop_put_stale",
+     "state": {
+      "label": "shop_put_stale",
+      "legacy": 0,
+      "menuRevision": 0,
+      "menuSkus": [],
+      "movedRefused": false,
+      "offerRefused": false,
+      "offers": [
+       {
+        "bound": false,
+        "price": 1000
+       }
+      ],
+      "sellerPrice": 1000,
+      "sellerVersion": 1,
+      "sellerVisibility": "published",
+      "shopPrice": 0,
+      "shopVersion": 0,
+      "shopVisibility": "",
+      "violated": false
+     }
+    },
+    {
+     "action": "menu",
+     "args": {
+      "e": 0
+     },
+     "label": "menu",
+     "state": {
+      "label": "menu",
+      "legacy": 1,
+      "menuRevision": 1,
+      "menuSkus": [
+       "TEA"
+      ],
+      "movedRefused": false,
+      "offerRefused": false,
+      "offers": [
+       {
+        "bound": false,
+        "price": 1000
+       }
+      ],
+      "sellerPrice": 1000,
+      "sellerVersion": 1,
+      "sellerVisibility": "published",
+      "shopPrice": 0,
+      "shopVersion": 0,
+      "shopVisibility": "",
+      "violated": false
+     }
+    },
+    {
+     "action": "offer",
+     "args": {
+      "p": 1250
+     },
+     "label": "offer_refused_price",
+     "state": {
+      "label": "offer_refused_price",
+      "legacy": 1,
+      "menuRevision": 1,
+      "menuSkus": [
+       "TEA"
+      ],
+      "movedRefused": false,
+      "offerRefused": true,
+      "offers": [
+       {
+        "bound": false,
+        "price": 1000
+       }
+      ],
+      "sellerPrice": 1000,
+      "sellerVersion": 1,
+      "sellerVisibility": "published",
+      "shopPrice": 0,
+      "shopVersion": 0,
+      "shopVisibility": "",
+      "violated": false
+     }
+    },
+    {
+     "action": "sellerPut",
+     "args": {
+      "e": 3,
+      "p": 1250,
+      "v": "hidden"
+     },
+     "label": "seller_put_stale",
+     "state": {
+      "label": "seller_put_stale",
+      "legacy": 1,
+      "menuRevision": 1,
+      "menuSkus": [
+       "TEA"
+      ],
+      "movedRefused": false,
+      "offerRefused": true,
+      "offers": [
+       {
+        "bound": false,
+        "price": 1000
+       }
+      ],
+      "sellerPrice": 1000,
+      "sellerVersion": 1,
+      "sellerVisibility": "published",
+      "shopPrice": 0,
+      "shopVersion": 0,
+      "shopVisibility": "",
+      "violated": false
+     }
+    },
+    {
+     "action": "sellerPut",
+     "args": {
+      "e": 1,
+      "p": 1000,
+      "v": "hidden"
+     },
+     "label": "seller_put",
+     "state": {
+      "label": "seller_put",
+      "legacy": 1,
+      "menuRevision": 1,
+      "menuSkus": [
+       "TEA"
+      ],
+      "movedRefused": false,
+      "offerRefused": true,
+      "offers": [
+       {
+        "bound": false,
+        "price": 1000
+       }
+      ],
+      "sellerPrice": 1000,
+      "sellerVersion": 2,
+      "sellerVisibility": "hidden",
+      "shopPrice": 0,
+      "shopVersion": 0,
+      "shopVisibility": "",
+      "violated": false
+     }
+    },
+    {
+     "action": "sellerPut",
+     "args": {
+      "e": 0,
+      "p": 1000,
+      "v": "hidden"
+     },
+     "label": "seller_put_stale",
+     "state": {
+      "label": "seller_put_stale",
+      "legacy": 1,
+      "menuRevision": 1,
+      "menuSkus": [
+       "TEA"
+      ],
+      "movedRefused": false,
+      "offerRefused": true,
+      "offers": [
+       {
+        "bound": false,
+        "price": 1000
+       }
+      ],
+      "sellerPrice": 1000,
+      "sellerVersion": 2,
+      "sellerVisibility": "hidden",
+      "shopPrice": 0,
+      "shopVersion": 0,
+      "shopVisibility": "",
+      "violated": false
+     }
+    },
+    {
+     "action": "shopPut",
+     "args": {
+      "e": 3,
+      "p": 1250,
+      "v": "hidden"
+     },
+     "label": "shop_put_stale",
+     "state": {
+      "label": "shop_put_stale",
+      "legacy": 1,
+      "menuRevision": 1,
+      "menuSkus": [
+       "TEA"
+      ],
+      "movedRefused": false,
+      "offerRefused": true,
+      "offers": [
+       {
+        "bound": false,
+        "price": 1000
+       }
+      ],
+      "sellerPrice": 1000,
+      "sellerVersion": 2,
+      "sellerVisibility": "hidden",
+      "shopPrice": 0,
+      "shopVersion": 0,
+      "shopVisibility": "",
+      "violated": false
+     }
+    },
+    {
+     "action": "shopPut",
+     "args": {
+      "e": 3,
+      "p": 1000,
+      "v": "disabled"
+     },
+     "label": "shop_put_stale",
+     "state": {
+      "label": "shop_put_stale",
+      "legacy": 1,
+      "menuRevision": 1,
+      "menuSkus": [
+       "TEA"
+      ],
+      "movedRefused": false,
+      "offerRefused": true,
+      "offers": [
+       {
+        "bound": false,
+        "price": 1000
+       }
+      ],
+      "sellerPrice": 1000,
+      "sellerVersion": 2,
+      "sellerVisibility": "hidden",
+      "shopPrice": 0,
+      "shopVersion": 0,
+      "shopVisibility": "",
+      "violated": false
+     }
+    },
+    {
+     "action": "menu",
+     "args": {
+      "e": 0
+     },
+     "label": "menu_stale",
+     "state": {
+      "label": "menu_stale",
+      "legacy": 1,
+      "menuRevision": 1,
+      "menuSkus": [
+       "TEA"
+      ],
+      "movedRefused": false,
+      "offerRefused": true,
+      "offers": [
+       {
+        "bound": false,
+        "price": 1000
+       }
+      ],
+      "sellerPrice": 1000,
+      "sellerVersion": 2,
+      "sellerVisibility": "hidden",
+      "shopPrice": 0,
+      "shopVersion": 0,
+      "shopVisibility": "",
+      "violated": false
+     }
+    },
+    {
+     "action": "menu",
+     "args": {
+      "e": 3
+     },
+     "label": "menu_stale",
+     "state": {
+      "label": "menu_stale",
+      "legacy": 1,
+      "menuRevision": 1,
+      "menuSkus": [
+       "TEA"
+      ],
+      "movedRefused": false,
+      "offerRefused": true,
+      "offers": [
+       {
+        "bound": false,
+        "price": 1000
+       }
+      ],
+      "sellerPrice": 1000,
+      "sellerVersion": 2,
+      "sellerVisibility": "hidden",
+      "shopPrice": 0,
+      "shopVersion": 0,
+      "shopVisibility": "",
+      "violated": false
+     }
+    },
+    {
+     "action": "menu",
+     "args": {
+      "e": 0
+     },
+     "label": "menu_stale",
+     "state": {
+      "label": "menu_stale",
+      "legacy": 1,
+      "menuRevision": 1,
+      "menuSkus": [
+       "TEA"
+      ],
+      "movedRefused": false,
+      "offerRefused": true,
+      "offers": [
+       {
+        "bound": false,
+        "price": 1000
+       }
+      ],
+      "sellerPrice": 1000,
+      "sellerVersion": 2,
+      "sellerVisibility": "hidden",
+      "shopPrice": 0,
+      "shopVersion": 0,
+      "shopVisibility": "",
+      "violated": false
+     }
+    },
+    {
+     "action": "menu",
+     "args": {
+      "e": 3
+     },
+     "label": "menu_stale",
+     "state": {
+      "label": "menu_stale",
+      "legacy": 1,
+      "menuRevision": 1,
+      "menuSkus": [
+       "TEA"
+      ],
+      "movedRefused": false,
+      "offerRefused": true,
+      "offers": [
+       {
+        "bound": false,
+        "price": 1000
+       }
+      ],
+      "sellerPrice": 1000,
+      "sellerVersion": 2,
+      "sellerVisibility": "hidden",
+      "shopPrice": 0,
+      "shopVersion": 0,
+      "shopVisibility": "",
+      "violated": false
+     }
+    }
+   ]
+  },
+  {
+   "init": {
+    "label": "init",
+    "legacy": 0,
+    "menuRevision": 0,
+    "menuSkus": [],
+    "movedRefused": false,
+    "offerRefused": false,
+    "offers": [],
+    "sellerPrice": 0,
+    "sellerVersion": 0,
+    "sellerVisibility": "",
+    "shopPrice": 0,
+    "shopVersion": 0,
+    "shopVisibility": "",
+    "violated": false
+   },
+   "steps": [
+    {
+     "action": "sellerPut",
+     "args": {
+      "e": 0,
+      "p": 1250,
+      "v": "disabled"
+     },
+     "label": "seller_put",
+     "state": {
+      "label": "seller_put",
+      "legacy": 0,
+      "menuRevision": 0,
+      "menuSkus": [],
+      "movedRefused": false,
+      "offerRefused": false,
+      "offers": [],
+      "sellerPrice": 1250,
+      "sellerVersion": 1,
+      "sellerVisibility": "disabled",
+      "shopPrice": 0,
+      "shopVersion": 0,
+      "shopVisibility": "",
+      "violated": false
+     }
+    },
+    {
+     "action": "menu",
+     "args": {
+      "e": 1
+     },
+     "label": "menu_stale",
+     "state": {
+      "label": "menu_stale",
+      "legacy": 0,
+      "menuRevision": 0,
+      "menuSkus": [],
+      "movedRefused": false,
+      "offerRefused": false,
+      "offers": [],
+      "sellerPrice": 1250,
+      "sellerVersion": 1,
+      "sellerVisibility": "disabled",
+      "shopPrice": 0,
+      "shopVersion": 0,
+      "shopVisibility": "",
+      "violated": false
+     }
+    },
+    {
+     "action": "sellerPut",
+     "args": {
+      "e": 3,
+      "p": 1250,
+      "v": "published"
+     },
+     "label": "seller_put_stale",
+     "state": {
+      "label": "seller_put_stale",
+      "legacy": 0,
+      "menuRevision": 0,
+      "menuSkus": [],
+      "movedRefused": false,
+      "offerRefused": false,
+      "offers": [],
+      "sellerPrice": 1250,
+      "sellerVersion": 1,
+      "sellerVisibility": "disabled",
+      "shopPrice": 0,
+      "shopVersion": 0,
+      "shopVisibility": "",
+      "violated": false
+     }
+    },
+    {
+     "action": "menu",
+     "args": {
+      "e": 0
+     },
+     "label": "menu",
+     "state": {
+      "label": "menu",
+      "legacy": 1,
+      "menuRevision": 1,
+      "menuSkus": [
+       "TEA"
+      ],
+      "movedRefused": false,
+      "offerRefused": false,
+      "offers": [],
+      "sellerPrice": 1250,
+      "sellerVersion": 1,
+      "sellerVisibility": "disabled",
+      "shopPrice": 0,
+      "shopVersion": 0,
+      "shopVisibility": "",
+      "violated": false
+     }
+    },
+    {
+     "action": "offer",
+     "args": {
+      "p": 1000
+     },
+     "label": "offer_refused_unpublished",
+     "state": {
+      "label": "offer_refused_unpublished",
+      "legacy": 1,
+      "menuRevision": 1,
+      "menuSkus": [
+       "TEA"
+      ],
+      "movedRefused": false,
+      "offerRefused": false,
+      "offers": [],
+      "sellerPrice": 1250,
+      "sellerVersion": 1,
+      "sellerVisibility": "disabled",
+      "shopPrice": 0,
+      "shopVersion": 0,
+      "shopVisibility": "",
+      "violated": false
+     }
+    },
+    {
+     "action": "shopPut",
+     "args": {
+      "e": 0,
+      "p": 1250,
+      "v": "published"
+     },
+     "label": "shop_put",
+     "state": {
+      "label": "shop_put",
+      "legacy": 1,
+      "menuRevision": 2,
+      "menuSkus": [
+       "DISH"
+      ],
+      "movedRefused": false,
+      "offerRefused": false,
+      "offers": [],
+      "sellerPrice": 1250,
+      "sellerVersion": 1,
+      "sellerVisibility": "disabled",
+      "shopPrice": 1250,
+      "shopVersion": 1,
+      "shopVisibility": "published",
+      "violated": false
+     }
+    },
+    {
+     "action": "menu",
+     "args": {
+      "e": 2
+     },
+     "label": "menu_moved",
+     "state": {
+      "label": "menu_moved",
+      "legacy": 1,
+      "menuRevision": 2,
+      "menuSkus": [
+       "DISH"
+      ],
+      "movedRefused": true,
+      "offerRefused": false,
+      "offers": [],
+      "sellerPrice": 1250,
+      "sellerVersion": 1,
+      "sellerVisibility": "disabled",
+      "shopPrice": 1250,
+      "shopVersion": 1,
+      "shopVisibility": "published",
+      "violated": false
+     }
+    },
+    {
+     "action": "sellerPut",
+     "args": {
+      "e": 0,
+      "p": 1250,
+      "v": "disabled"
+     },
+     "label": "seller_put_stale",
+     "state": {
+      "label": "seller_put_stale",
+      "legacy": 1,
+      "menuRevision": 2,
+      "menuSkus": [
+       "DISH"
+      ],
+      "movedRefused": true,
+      "offerRefused": false,
+      "offers": [],
+      "sellerPrice": 1250,
+      "sellerVersion": 1,
+      "sellerVisibility": "disabled",
+      "shopPrice": 1250,
+      "shopVersion": 1,
+      "shopVisibility": "published",
+      "violated": false
+     }
+    },
+    {
+     "action": "menu",
+     "args": {
+      "e": 2
+     },
+     "label": "menu_moved",
+     "state": {
+      "label": "menu_moved",
+      "legacy": 1,
+      "menuRevision": 2,
+      "menuSkus": [
+       "DISH"
+      ],
+      "movedRefused": true,
+      "offerRefused": false,
+      "offers": [],
+      "sellerPrice": 1250,
+      "sellerVersion": 1,
+      "sellerVisibility": "disabled",
+      "shopPrice": 1250,
+      "shopVersion": 1,
+      "shopVisibility": "published",
+      "violated": false
+     }
+    },
+    {
+     "action": "sellerPut",
+     "args": {
+      "e": 1,
+      "p": 1000,
+      "v": "published"
+     },
+     "label": "seller_put",
+     "state": {
+      "label": "seller_put",
+      "legacy": 1,
+      "menuRevision": 2,
+      "menuSkus": [
+       "DISH"
+      ],
+      "movedRefused": true,
+      "offerRefused": false,
+      "offers": [],
+      "sellerPrice": 1000,
+      "sellerVersion": 2,
+      "sellerVisibility": "published",
+      "shopPrice": 1250,
+      "shopVersion": 1,
+      "shopVisibility": "published",
+      "violated": false
+     }
+    },
+    {
+     "action": "offer",
+     "args": {
+      "p": 1250
+     },
+     "label": "offer_refused_price",
+     "state": {
+      "label": "offer_refused_price",
+      "legacy": 1,
+      "menuRevision": 2,
+      "menuSkus": [
+       "DISH"
+      ],
+      "movedRefused": true,
+      "offerRefused": true,
+      "offers": [],
+      "sellerPrice": 1000,
+      "sellerVersion": 2,
+      "sellerVisibility": "published",
+      "shopPrice": 1250,
+      "shopVersion": 1,
+      "shopVisibility": "published",
+      "violated": false
+     }
+    },
+    {
+     "action": "sellerPut",
+     "args": {
+      "e": 0,
+      "p": 1250,
+      "v": "disabled"
+     },
+     "label": "seller_put_stale",
+     "state": {
+      "label": "seller_put_stale",
+      "legacy": 1,
+      "menuRevision": 2,
+      "menuSkus": [
+       "DISH"
+      ],
+      "movedRefused": true,
+      "offerRefused": true,
+      "offers": [],
+      "sellerPrice": 1000,
+      "sellerVersion": 2,
+      "sellerVisibility": "published",
+      "shopPrice": 1250,
+      "shopVersion": 1,
+      "shopVisibility": "published",
+      "violated": false
+     }
+    },
+    {
+     "action": "offer",
+     "args": {
+      "p": 1000
+     },
+     "label": "offer_bound",
+     "state": {
+      "label": "offer_bound",
+      "legacy": 1,
+      "menuRevision": 2,
+      "menuSkus": [
+       "DISH"
+      ],
+      "movedRefused": true,
+      "offerRefused": true,
+      "offers": [
+       {
+        "bound": true,
+        "price": 1000
+       }
+      ],
+      "sellerPrice": 1000,
+      "sellerVersion": 2,
+      "sellerVisibility": "published",
+      "shopPrice": 1250,
+      "shopVersion": 1,
+      "shopVisibility": "published",
+      "violated": false
+     }
+    },
+    {
+     "action": "shopPut",
+     "args": {
+      "e": 3,
+      "p": 1000,
+      "v": "disabled"
+     },
+     "label": "shop_put_stale",
+     "state": {
+      "label": "shop_put_stale",
+      "legacy": 1,
+      "menuRevision": 2,
+      "menuSkus": [
+       "DISH"
+      ],
+      "movedRefused": true,
+      "offerRefused": true,
+      "offers": [
+       {
+        "bound": true,
+        "price": 1000
+       }
+      ],
+      "sellerPrice": 1000,
+      "sellerVersion": 2,
+      "sellerVisibility": "published",
+      "shopPrice": 1250,
+      "shopVersion": 1,
+      "shopVisibility": "published",
+      "violated": false
+     }
+    },
+    {
+     "action": "shopPut",
+     "args": {
+      "e": 2,
+      "p": 1250,
+      "v": "published"
+     },
+     "label": "shop_put_stale",
+     "state": {
+      "label": "shop_put_stale",
+      "legacy": 1,
+      "menuRevision": 2,
+      "menuSkus": [
+       "DISH"
+      ],
+      "movedRefused": true,
+      "offerRefused": true,
+      "offers": [
+       {
+        "bound": true,
+        "price": 1000
+       }
+      ],
+      "sellerPrice": 1000,
+      "sellerVersion": 2,
+      "sellerVisibility": "published",
+      "shopPrice": 1250,
+      "shopVersion": 1,
+      "shopVisibility": "published",
+      "violated": false
+     }
+    },
+    {
+     "action": "offer",
+     "args": {
+      "p": 1000
+     },
+     "label": "offer_bound",
+     "state": {
+      "label": "offer_bound",
+      "legacy": 1,
+      "menuRevision": 2,
+      "menuSkus": [
+       "DISH"
+      ],
+      "movedRefused": true,
+      "offerRefused": true,
+      "offers": [
+       {
+        "bound": true,
+        "price": 1000
+       },
+       {
+        "bound": true,
+        "price": 1000
+       }
+      ],
+      "sellerPrice": 1000,
+      "sellerVersion": 2,
+      "sellerVisibility": "published",
+      "shopPrice": 1250,
+      "shopVersion": 1,
+      "shopVisibility": "published",
+      "violated": false
+     }
+    },
+    {
+     "action": "sellerPut",
+     "args": {
+      "e": 3,
+      "p": 1000,
+      "v": "disabled"
+     },
+     "label": "seller_put_stale",
+     "state": {
+      "label": "seller_put_stale",
+      "legacy": 1,
+      "menuRevision": 2,
+      "menuSkus": [
+       "DISH"
+      ],
+      "movedRefused": true,
+      "offerRefused": true,
+      "offers": [
+       {
+        "bound": true,
+        "price": 1000
+       },
+       {
+        "bound": true,
+        "price": 1000
+       }
+      ],
+      "sellerPrice": 1000,
+      "sellerVersion": 2,
+      "sellerVisibility": "published",
+      "shopPrice": 1250,
+      "shopVersion": 1,
+      "shopVisibility": "published",
+      "violated": false
+     }
+    },
+    {
+     "action": "menu",
+     "args": {
+      "e": 2
+     },
+     "label": "menu_moved",
+     "state": {
+      "label": "menu_moved",
+      "legacy": 1,
+      "menuRevision": 2,
+      "menuSkus": [
+       "DISH"
+      ],
+      "movedRefused": true,
+      "offerRefused": true,
+      "offers": [
+       {
+        "bound": true,
+        "price": 1000
+       },
+       {
+        "bound": true,
+        "price": 1000
+       }
+      ],
+      "sellerPrice": 1000,
+      "sellerVersion": 2,
+      "sellerVisibility": "published",
+      "shopPrice": 1250,
+      "shopVersion": 1,
+      "shopVisibility": "published",
+      "violated": false
+     }
+    },
+    {
+     "action": "menu",
+     "args": {
+      "e": 3
+     },
+     "label": "menu_moved",
+     "state": {
+      "label": "menu_moved",
+      "legacy": 1,
+      "menuRevision": 2,
+      "menuSkus": [
+       "DISH"
+      ],
+      "movedRefused": true,
+      "offerRefused": true,
+      "offers": [
+       {
+        "bound": true,
+        "price": 1000
+       },
+       {
+        "bound": true,
+        "price": 1000
+       }
+      ],
+      "sellerPrice": 1000,
+      "sellerVersion": 2,
+      "sellerVisibility": "published",
+      "shopPrice": 1250,
+      "shopVersion": 1,
+      "shopVisibility": "published",
+      "violated": false
+     }
+    },
+    {
+     "action": "menu",
+     "args": {
+      "e": 3
+     },
+     "label": "menu_moved",
+     "state": {
+      "label": "menu_moved",
+      "legacy": 1,
+      "menuRevision": 2,
+      "menuSkus": [
+       "DISH"
+      ],
+      "movedRefused": true,
+      "offerRefused": true,
+      "offers": [
+       {
+        "bound": true,
+        "price": 1000
+       },
+       {
+        "bound": true,
+        "price": 1000
+       }
+      ],
+      "sellerPrice": 1000,
+      "sellerVersion": 2,
+      "sellerVisibility": "published",
+      "shopPrice": 1250,
+      "shopVersion": 1,
+      "shopVisibility": "published",
+      "violated": false
+     }
+    }
+   ]
+  },
+  {
+   "init": {
+    "label": "init",
+    "legacy": 0,
+    "menuRevision": 0,
+    "menuSkus": [],
+    "movedRefused": false,
+    "offerRefused": false,
+    "offers": [],
+    "sellerPrice": 0,
+    "sellerVersion": 0,
+    "sellerVisibility": "",
+    "shopPrice": 0,
+    "shopVersion": 0,
+    "shopVisibility": "",
+    "violated": false
+   },
+   "steps": [
+    {
+     "action": "sellerPut",
+     "args": {
+      "e": 2,
+      "p": 1000,
+      "v": "published"
+     },
+     "label": "seller_put_stale",
+     "state": {
+      "label": "seller_put_stale",
+      "legacy": 0,
+      "menuRevision": 0,
+      "menuSkus": [],
+      "movedRefused": false,
+      "offerRefused": false,
+      "offers": [],
+      "sellerPrice": 0,
+      "sellerVersion": 0,
+      "sellerVisibility": "",
+      "shopPrice": 0,
+      "shopVersion": 0,
+      "shopVisibility": "",
+      "violated": false
+     }
+    },
+    {
+     "action": "menu",
+     "args": {
+      "e": 1
+     },
+     "label": "menu_stale",
+     "state": {
+      "label": "menu_stale",
+      "legacy": 0,
+      "menuRevision": 0,
+      "menuSkus": [],
+      "movedRefused": false,
+      "offerRefused": false,
+      "offers": [],
+      "sellerPrice": 0,
+      "sellerVersion": 0,
+      "sellerVisibility": "",
+      "shopPrice": 0,
+      "shopVersion": 0,
+      "shopVisibility": "",
+      "violated": false
+     }
+    },
+    {
+     "action": "offer",
+     "args": {
+      "p": 1250
+     },
+     "label": "offer_open",
+     "state": {
+      "label": "offer_open",
+      "legacy": 0,
+      "menuRevision": 0,
+      "menuSkus": [],
+      "movedRefused": false,
+      "offerRefused": false,
+      "offers": [
+       {
+        "bound": false,
+        "price": 1250
+       }
+      ],
+      "sellerPrice": 0,
+      "sellerVersion": 0,
+      "sellerVisibility": "",
+      "shopPrice": 0,
+      "shopVersion": 0,
+      "shopVisibility": "",
+      "violated": false
+     }
+    },
+    {
+     "action": "menu",
+     "args": {
+      "e": 0
+     },
+     "label": "menu",
+     "state": {
+      "label": "menu",
+      "legacy": 1,
+      "menuRevision": 1,
+      "menuSkus": [
+       "TEA"
+      ],
+      "movedRefused": false,
+      "offerRefused": false,
+      "offers": [
+       {
+        "bound": false,
+        "price": 1250
+       }
+      ],
+      "sellerPrice": 0,
+      "sellerVersion": 0,
+      "sellerVisibility": "",
+      "shopPrice": 0,
+      "shopVersion": 0,
+      "shopVisibility": "",
+      "violated": false
+     }
+    },
+    {
+     "action": "menu",
+     "args": {
+      "e": 0
+     },
+     "label": "menu_stale",
+     "state": {
+      "label": "menu_stale",
+      "legacy": 1,
+      "menuRevision": 1,
+      "menuSkus": [
+       "TEA"
+      ],
+      "movedRefused": false,
+      "offerRefused": false,
+      "offers": [
+       {
+        "bound": false,
+        "price": 1250
+       }
+      ],
+      "sellerPrice": 0,
+      "sellerVersion": 0,
+      "sellerVisibility": "",
+      "shopPrice": 0,
+      "shopVersion": 0,
+      "shopVisibility": "",
+      "violated": false
+     }
+    },
+    {
+     "action": "sellerPut",
+     "args": {
+      "e": 3,
+      "p": 1250,
+      "v": "published"
+     },
+     "label": "seller_put_stale",
+     "state": {
+      "label": "seller_put_stale",
+      "legacy": 1,
+      "menuRevision": 1,
+      "menuSkus": [
+       "TEA"
+      ],
+      "movedRefused": false,
+      "offerRefused": false,
+      "offers": [
+       {
+        "bound": false,
+        "price": 1250
+       }
+      ],
+      "sellerPrice": 0,
+      "sellerVersion": 0,
+      "sellerVisibility": "",
+      "shopPrice": 0,
+      "shopVersion": 0,
+      "shopVisibility": "",
+      "violated": false
+     }
+    },
+    {
+     "action": "shopPut",
+     "args": {
+      "e": 3,
+      "p": 1250,
+      "v": "hidden"
+     },
+     "label": "shop_put_stale",
+     "state": {
+      "label": "shop_put_stale",
+      "legacy": 1,
+      "menuRevision": 1,
+      "menuSkus": [
+       "TEA"
+      ],
+      "movedRefused": false,
+      "offerRefused": false,
+      "offers": [
+       {
+        "bound": false,
+        "price": 1250
+       }
+      ],
+      "sellerPrice": 0,
+      "sellerVersion": 0,
+      "sellerVisibility": "",
+      "shopPrice": 0,
+      "shopVersion": 0,
+      "shopVisibility": "",
+      "violated": false
+     }
+    },
+    {
+     "action": "sellerPut",
+     "args": {
+      "e": 0,
+      "p": 1250,
+      "v": "hidden"
+     },
+     "label": "seller_put",
+     "state": {
+      "label": "seller_put",
+      "legacy": 1,
+      "menuRevision": 1,
+      "menuSkus": [
+       "TEA"
+      ],
+      "movedRefused": false,
+      "offerRefused": false,
+      "offers": [
+       {
+        "bound": false,
+        "price": 1250
+       }
+      ],
+      "sellerPrice": 1250,
+      "sellerVersion": 1,
+      "sellerVisibility": "hidden",
+      "shopPrice": 0,
+      "shopVersion": 0,
+      "shopVisibility": "",
+      "violated": false
+     }
+    },
+    {
+     "action": "offer",
+     "args": {
+      "p": 1250
+     },
+     "label": "offer_refused_unpublished",
+     "state": {
+      "label": "offer_refused_unpublished",
+      "legacy": 1,
+      "menuRevision": 1,
+      "menuSkus": [
+       "TEA"
+      ],
+      "movedRefused": false,
+      "offerRefused": false,
+      "offers": [
+       {
+        "bound": false,
+        "price": 1250
+       }
+      ],
+      "sellerPrice": 1250,
+      "sellerVersion": 1,
+      "sellerVisibility": "hidden",
+      "shopPrice": 0,
+      "shopVersion": 0,
+      "shopVisibility": "",
+      "violated": false
+     }
+    },
+    {
+     "action": "shopPut",
+     "args": {
+      "e": 2,
+      "p": 1250,
+      "v": "disabled"
+     },
+     "label": "shop_put_stale",
+     "state": {
+      "label": "shop_put_stale",
+      "legacy": 1,
+      "menuRevision": 1,
+      "menuSkus": [
+       "TEA"
+      ],
+      "movedRefused": false,
+      "offerRefused": false,
+      "offers": [
+       {
+        "bound": false,
+        "price": 1250
+       }
+      ],
+      "sellerPrice": 1250,
+      "sellerVersion": 1,
+      "sellerVisibility": "hidden",
+      "shopPrice": 0,
+      "shopVersion": 0,
+      "shopVisibility": "",
+      "violated": false
+     }
+    },
+    {
+     "action": "sellerPut",
+     "args": {
+      "e": 1,
+      "p": 1000,
+      "v": "published"
+     },
+     "label": "seller_put",
+     "state": {
+      "label": "seller_put",
+      "legacy": 1,
+      "menuRevision": 1,
+      "menuSkus": [
+       "TEA"
+      ],
+      "movedRefused": false,
+      "offerRefused": false,
+      "offers": [
+       {
+        "bound": false,
+        "price": 1250
+       }
+      ],
+      "sellerPrice": 1000,
+      "sellerVersion": 2,
+      "sellerVisibility": "published",
+      "shopPrice": 0,
+      "shopVersion": 0,
+      "shopVisibility": "",
+      "violated": false
+     }
+    },
+    {
+     "action": "sellerPut",
+     "args": {
+      "e": 0,
+      "p": 1250,
+      "v": "hidden"
+     },
+     "label": "seller_put_stale",
+     "state": {
+      "label": "seller_put_stale",
+      "legacy": 1,
+      "menuRevision": 1,
+      "menuSkus": [
+       "TEA"
+      ],
+      "movedRefused": false,
+      "offerRefused": false,
+      "offers": [
+       {
+        "bound": false,
+        "price": 1250
+       }
+      ],
+      "sellerPrice": 1000,
+      "sellerVersion": 2,
+      "sellerVisibility": "published",
+      "shopPrice": 0,
+      "shopVersion": 0,
+      "shopVisibility": "",
+      "violated": false
+     }
+    },
+    {
+     "action": "shopPut",
+     "args": {
+      "e": 0,
+      "p": 1250,
+      "v": "published"
+     },
+     "label": "shop_put",
+     "state": {
+      "label": "shop_put",
+      "legacy": 1,
+      "menuRevision": 2,
+      "menuSkus": [
+       "DISH"
+      ],
+      "movedRefused": false,
+      "offerRefused": false,
+      "offers": [
+       {
+        "bound": false,
+        "price": 1250
+       }
+      ],
+      "sellerPrice": 1000,
+      "sellerVersion": 2,
+      "sellerVisibility": "published",
+      "shopPrice": 1250,
+      "shopVersion": 1,
+      "shopVisibility": "published",
+      "violated": false
+     }
+    },
+    {
+     "action": "offer",
+     "args": {
+      "p": 1000
+     },
+     "label": "offer_bound",
+     "state": {
+      "label": "offer_bound",
+      "legacy": 1,
+      "menuRevision": 2,
+      "menuSkus": [
+       "DISH"
+      ],
+      "movedRefused": false,
+      "offerRefused": false,
+      "offers": [
+       {
+        "bound": false,
+        "price": 1250
+       },
+       {
+        "bound": true,
+        "price": 1000
+       }
+      ],
+      "sellerPrice": 1000,
+      "sellerVersion": 2,
+      "sellerVisibility": "published",
+      "shopPrice": 1250,
+      "shopVersion": 1,
+      "shopVisibility": "published",
+      "violated": false
+     }
+    },
+    {
+     "action": "sellerPut",
+     "args": {
+      "e": 0,
+      "p": 1000,
+      "v": "hidden"
+     },
+     "label": "seller_put_stale",
+     "state": {
+      "label": "seller_put_stale",
+      "legacy": 1,
+      "menuRevision": 2,
+      "menuSkus": [
+       "DISH"
+      ],
+      "movedRefused": false,
+      "offerRefused": false,
+      "offers": [
+       {
+        "bound": false,
+        "price": 1250
+       },
+       {
+        "bound": true,
+        "price": 1000
+       }
+      ],
+      "sellerPrice": 1000,
+      "sellerVersion": 2,
+      "sellerVisibility": "published",
+      "shopPrice": 1250,
+      "shopVersion": 1,
+      "shopVisibility": "published",
+      "violated": false
+     }
+    },
+    {
+     "action": "menu",
+     "args": {
+      "e": 3
+     },
+     "label": "menu_moved",
+     "state": {
+      "label": "menu_moved",
+      "legacy": 1,
+      "menuRevision": 2,
+      "menuSkus": [
+       "DISH"
+      ],
+      "movedRefused": true,
+      "offerRefused": false,
+      "offers": [
+       {
+        "bound": false,
+        "price": 1250
+       },
+       {
+        "bound": true,
+        "price": 1000
+       }
+      ],
+      "sellerPrice": 1000,
+      "sellerVersion": 2,
+      "sellerVisibility": "published",
+      "shopPrice": 1250,
+      "shopVersion": 1,
+      "shopVisibility": "published",
+      "violated": false
+     }
+    },
+    {
+     "action": "sellerPut",
+     "args": {
+      "e": 0,
+      "p": 1000,
+      "v": "disabled"
+     },
+     "label": "seller_put_stale",
+     "state": {
+      "label": "seller_put_stale",
+      "legacy": 1,
+      "menuRevision": 2,
+      "menuSkus": [
+       "DISH"
+      ],
+      "movedRefused": true,
+      "offerRefused": false,
+      "offers": [
+       {
+        "bound": false,
+        "price": 1250
+       },
+       {
+        "bound": true,
+        "price": 1000
+       }
+      ],
+      "sellerPrice": 1000,
+      "sellerVersion": 2,
+      "sellerVisibility": "published",
+      "shopPrice": 1250,
+      "shopVersion": 1,
+      "shopVisibility": "published",
+      "violated": false
+     }
+    },
+    {
+     "action": "shopPut",
+     "args": {
+      "e": 2,
+      "p": 1000,
+      "v": "published"
+     },
+     "label": "shop_put_stale",
+     "state": {
+      "label": "shop_put_stale",
+      "legacy": 1,
+      "menuRevision": 2,
+      "menuSkus": [
+       "DISH"
+      ],
+      "movedRefused": true,
+      "offerRefused": false,
+      "offers": [
+       {
+        "bound": false,
+        "price": 1250
+       },
+       {
+        "bound": true,
+        "price": 1000
+       }
+      ],
+      "sellerPrice": 1000,
+      "sellerVersion": 2,
+      "sellerVisibility": "published",
+      "shopPrice": 1250,
+      "shopVersion": 1,
+      "shopVisibility": "published",
+      "violated": false
+     }
+    },
+    {
+     "action": "offer",
+     "args": {
+      "p": 1000
+     },
+     "label": "offer_bound",
+     "state": {
+      "label": "offer_bound",
+      "legacy": 1,
+      "menuRevision": 2,
+      "menuSkus": [
+       "DISH"
+      ],
+      "movedRefused": true,
+      "offerRefused": false,
+      "offers": [
+       {
+        "bound": false,
+        "price": 1250
+       },
+       {
+        "bound": true,
+        "price": 1000
+       },
+       {
+        "bound": true,
+        "price": 1000
+       }
+      ],
+      "sellerPrice": 1000,
+      "sellerVersion": 2,
+      "sellerVisibility": "published",
+      "shopPrice": 1250,
+      "shopVersion": 1,
+      "shopVisibility": "published",
+      "violated": false
+     }
+    },
+    {
+     "action": "offer",
+     "args": {
+      "p": 1250
+     },
+     "label": "offer_refused_price",
+     "state": {
+      "label": "offer_refused_price",
+      "legacy": 1,
+      "menuRevision": 2,
+      "menuSkus": [
+       "DISH"
+      ],
+      "movedRefused": true,
+      "offerRefused": true,
+      "offers": [
+       {
+        "bound": false,
+        "price": 1250
+       },
+       {
+        "bound": true,
+        "price": 1000
+       },
+       {
+        "bound": true,
+        "price": 1000
+       }
+      ],
+      "sellerPrice": 1000,
+      "sellerVersion": 2,
+      "sellerVisibility": "published",
+      "shopPrice": 1250,
+      "shopVersion": 1,
+      "shopVisibility": "published",
+      "violated": false
+     }
+    }
+   ]
+  },
+  {
+   "init": {
+    "label": "init",
+    "legacy": 0,
+    "menuRevision": 0,
+    "menuSkus": [],
+    "movedRefused": false,
+    "offerRefused": false,
+    "offers": [],
+    "sellerPrice": 0,
+    "sellerVersion": 0,
+    "sellerVisibility": "",
+    "shopPrice": 0,
+    "shopVersion": 0,
+    "shopVisibility": "",
+    "violated": false
+   },
+   "steps": [
+    {
+     "action": "sellerPut",
+     "args": {
+      "e": 2,
+      "p": 1000,
+      "v": "disabled"
+     },
+     "label": "seller_put_stale",
+     "state": {
+      "label": "seller_put_stale",
+      "legacy": 0,
+      "menuRevision": 0,
+      "menuSkus": [],
+      "movedRefused": false,
+      "offerRefused": false,
+      "offers": [],
+      "sellerPrice": 0,
+      "sellerVersion": 0,
+      "sellerVisibility": "",
+      "shopPrice": 0,
+      "shopVersion": 0,
+      "shopVisibility": "",
+      "violated": false
+     }
+    },
+    {
+     "action": "offer",
+     "args": {
+      "p": 1250
+     },
+     "label": "offer_open",
+     "state": {
+      "label": "offer_open",
+      "legacy": 0,
+      "menuRevision": 0,
+      "menuSkus": [],
+      "movedRefused": false,
+      "offerRefused": false,
+      "offers": [
+       {
+        "bound": false,
+        "price": 1250
+       }
+      ],
+      "sellerPrice": 0,
+      "sellerVersion": 0,
+      "sellerVisibility": "",
+      "shopPrice": 0,
+      "shopVersion": 0,
+      "shopVisibility": "",
+      "violated": false
+     }
+    },
+    {
+     "action": "shopPut",
+     "args": {
+      "e": 3,
+      "p": 1250,
+      "v": "published"
+     },
+     "label": "shop_put_stale",
+     "state": {
+      "label": "shop_put_stale",
+      "legacy": 0,
+      "menuRevision": 0,
+      "menuSkus": [],
+      "movedRefused": false,
+      "offerRefused": false,
+      "offers": [
+       {
+        "bound": false,
+        "price": 1250
+       }
+      ],
+      "sellerPrice": 0,
+      "sellerVersion": 0,
+      "sellerVisibility": "",
+      "shopPrice": 0,
+      "shopVersion": 0,
+      "shopVisibility": "",
+      "violated": false
+     }
+    },
+    {
+     "action": "menu",
+     "args": {
+      "e": 0
+     },
+     "label": "menu",
+     "state": {
+      "label": "menu",
+      "legacy": 1,
+      "menuRevision": 1,
+      "menuSkus": [
+       "TEA"
+      ],
+      "movedRefused": false,
+      "offerRefused": false,
+      "offers": [
+       {
+        "bound": false,
+        "price": 1250
+       }
+      ],
+      "sellerPrice": 0,
+      "sellerVersion": 0,
+      "sellerVisibility": "",
+      "shopPrice": 0,
+      "shopVersion": 0,
+      "shopVisibility": "",
+      "violated": false
+     }
+    },
+    {
+     "action": "menu",
+     "args": {
+      "e": 2
+     },
+     "label": "menu_stale",
+     "state": {
+      "label": "menu_stale",
+      "legacy": 1,
+      "menuRevision": 1,
+      "menuSkus": [
+       "TEA"
+      ],
+      "movedRefused": false,
+      "offerRefused": false,
+      "offers": [
+       {
+        "bound": false,
+        "price": 1250
+       }
+      ],
+      "sellerPrice": 0,
+      "sellerVersion": 0,
+      "sellerVisibility": "",
+      "shopPrice": 0,
+      "shopVersion": 0,
+      "shopVisibility": "",
+      "violated": false
+     }
+    },
+    {
+     "action": "shopPut",
+     "args": {
+      "e": 0,
+      "p": 1250,
+      "v": "disabled"
+     },
+     "label": "shop_put",
+     "state": {
+      "label": "shop_put",
+      "legacy": 1,
+      "menuRevision": 2,
+      "menuSkus": [],
+      "movedRefused": false,
+      "offerRefused": false,
+      "offers": [
+       {
+        "bound": false,
+        "price": 1250
+       }
+      ],
+      "sellerPrice": 0,
+      "sellerVersion": 0,
+      "sellerVisibility": "",
+      "shopPrice": 1250,
+      "shopVersion": 1,
+      "shopVisibility": "disabled",
+      "violated": false
+     }
+    },
+    {
+     "action": "sellerPut",
+     "args": {
+      "e": 0,
+      "p": 1000,
+      "v": "published"
+     },
+     "label": "seller_put",
+     "state": {
+      "label": "seller_put",
+      "legacy": 1,
+      "menuRevision": 2,
+      "menuSkus": [],
+      "movedRefused": false,
+      "offerRefused": false,
+      "offers": [
+       {
+        "bound": false,
+        "price": 1250
+       }
+      ],
+      "sellerPrice": 1000,
+      "sellerVersion": 1,
+      "sellerVisibility": "published",
+      "shopPrice": 1250,
+      "shopVersion": 1,
+      "shopVisibility": "disabled",
+      "violated": false
+     }
+    },
+    {
+     "action": "shopPut",
+     "args": {
+      "e": 1,
+      "p": 1000,
+      "v": "disabled"
+     },
+     "label": "shop_put",
+     "state": {
+      "label": "shop_put",
+      "legacy": 1,
+      "menuRevision": 3,
+      "menuSkus": [],
+      "movedRefused": false,
+      "offerRefused": false,
+      "offers": [
+       {
+        "bound": false,
+        "price": 1250
+       }
+      ],
+      "sellerPrice": 1000,
+      "sellerVersion": 1,
+      "sellerVisibility": "published",
+      "shopPrice": 1000,
+      "shopVersion": 2,
+      "shopVisibility": "disabled",
+      "violated": false
+     }
+    },
+    {
+     "action": "menu",
+     "args": {
+      "e": 0
+     },
+     "label": "menu_moved",
+     "state": {
+      "label": "menu_moved",
+      "legacy": 1,
+      "menuRevision": 3,
+      "menuSkus": [],
+      "movedRefused": true,
+      "offerRefused": false,
+      "offers": [
+       {
+        "bound": false,
+        "price": 1250
+       }
+      ],
+      "sellerPrice": 1000,
+      "sellerVersion": 1,
+      "sellerVisibility": "published",
+      "shopPrice": 1000,
+      "shopVersion": 2,
+      "shopVisibility": "disabled",
+      "violated": false
+     }
+    },
+    {
+     "action": "shopPut",
+     "args": {
+      "e": 3,
+      "p": 1250,
+      "v": "hidden"
+     },
+     "label": "shop_put_stale",
+     "state": {
+      "label": "shop_put_stale",
+      "legacy": 1,
+      "menuRevision": 3,
+      "menuSkus": [],
+      "movedRefused": true,
+      "offerRefused": false,
+      "offers": [
+       {
+        "bound": false,
+        "price": 1250
+       }
+      ],
+      "sellerPrice": 1000,
+      "sellerVersion": 1,
+      "sellerVisibility": "published",
+      "shopPrice": 1000,
+      "shopVersion": 2,
+      "shopVisibility": "disabled",
+      "violated": false
+     }
+    },
+    {
+     "action": "menu",
+     "args": {
+      "e": 1
+     },
+     "label": "menu_moved",
+     "state": {
+      "label": "menu_moved",
+      "legacy": 1,
+      "menuRevision": 3,
+      "menuSkus": [],
+      "movedRefused": true,
+      "offerRefused": false,
+      "offers": [
+       {
+        "bound": false,
+        "price": 1250
+       }
+      ],
+      "sellerPrice": 1000,
+      "sellerVersion": 1,
+      "sellerVisibility": "published",
+      "shopPrice": 1000,
+      "shopVersion": 2,
+      "shopVisibility": "disabled",
+      "violated": false
+     }
+    },
+    {
+     "action": "menu",
+     "args": {
+      "e": 1
+     },
+     "label": "menu_moved",
+     "state": {
+      "label": "menu_moved",
+      "legacy": 1,
+      "menuRevision": 3,
+      "menuSkus": [],
+      "movedRefused": true,
+      "offerRefused": false,
+      "offers": [
+       {
+        "bound": false,
+        "price": 1250
+       }
+      ],
+      "sellerPrice": 1000,
+      "sellerVersion": 1,
+      "sellerVisibility": "published",
+      "shopPrice": 1000,
+      "shopVersion": 2,
+      "shopVisibility": "disabled",
+      "violated": false
+     }
+    },
+    {
+     "action": "menu",
+     "args": {
+      "e": 2
+     },
+     "label": "menu_moved",
+     "state": {
+      "label": "menu_moved",
+      "legacy": 1,
+      "menuRevision": 3,
+      "menuSkus": [],
+      "movedRefused": true,
+      "offerRefused": false,
+      "offers": [
+       {
+        "bound": false,
+        "price": 1250
+       }
+      ],
+      "sellerPrice": 1000,
+      "sellerVersion": 1,
+      "sellerVisibility": "published",
+      "shopPrice": 1000,
+      "shopVersion": 2,
+      "shopVisibility": "disabled",
+      "violated": false
+     }
+    },
+    {
+     "action": "offer",
+     "args": {
+      "p": 1250
+     },
+     "label": "offer_refused_price",
+     "state": {
+      "label": "offer_refused_price",
+      "legacy": 1,
+      "menuRevision": 3,
+      "menuSkus": [],
+      "movedRefused": true,
+      "offerRefused": true,
+      "offers": [
+       {
+        "bound": false,
+        "price": 1250
+       }
+      ],
+      "sellerPrice": 1000,
+      "sellerVersion": 1,
+      "sellerVisibility": "published",
+      "shopPrice": 1000,
+      "shopVersion": 2,
+      "shopVisibility": "disabled",
+      "violated": false
+     }
+    },
+    {
+     "action": "offer",
+     "args": {
+      "p": 1000
+     },
+     "label": "offer_bound",
+     "state": {
+      "label": "offer_bound",
+      "legacy": 1,
+      "menuRevision": 3,
+      "menuSkus": [],
+      "movedRefused": true,
+      "offerRefused": true,
+      "offers": [
+       {
+        "bound": false,
+        "price": 1250
+       },
+       {
+        "bound": true,
+        "price": 1000
+       }
+      ],
+      "sellerPrice": 1000,
+      "sellerVersion": 1,
+      "sellerVisibility": "published",
+      "shopPrice": 1000,
+      "shopVersion": 2,
+      "shopVisibility": "disabled",
+      "violated": false
+     }
+    },
+    {
+     "action": "sellerPut",
+     "args": {
+      "e": 1,
+      "p": 1000,
+      "v": "hidden"
+     },
+     "label": "seller_put",
+     "state": {
+      "label": "seller_put",
+      "legacy": 1,
+      "menuRevision": 3,
+      "menuSkus": [],
+      "movedRefused": true,
+      "offerRefused": true,
+      "offers": [
+       {
+        "bound": false,
+        "price": 1250
+       },
+       {
+        "bound": true,
+        "price": 1000
+       }
+      ],
+      "sellerPrice": 1000,
+      "sellerVersion": 2,
+      "sellerVisibility": "hidden",
+      "shopPrice": 1000,
+      "shopVersion": 2,
+      "shopVisibility": "disabled",
+      "violated": false
+     }
+    },
+    {
+     "action": "offer",
+     "args": {
+      "p": 1000
+     },
+     "label": "offer_refused_unpublished",
+     "state": {
+      "label": "offer_refused_unpublished",
+      "legacy": 1,
+      "menuRevision": 3,
+      "menuSkus": [],
+      "movedRefused": true,
+      "offerRefused": true,
+      "offers": [
+       {
+        "bound": false,
+        "price": 1250
+       },
+       {
+        "bound": true,
+        "price": 1000
+       }
+      ],
+      "sellerPrice": 1000,
+      "sellerVersion": 2,
+      "sellerVisibility": "hidden",
+      "shopPrice": 1000,
+      "shopVersion": 2,
+      "shopVisibility": "disabled",
+      "violated": false
+     }
+    },
+    {
+     "action": "menu",
+     "args": {
+      "e": 3
+     },
+     "label": "menu_moved",
+     "state": {
+      "label": "menu_moved",
+      "legacy": 1,
+      "menuRevision": 3,
+      "menuSkus": [],
+      "movedRefused": true,
+      "offerRefused": true,
+      "offers": [
+       {
+        "bound": false,
+        "price": 1250
+       },
+       {
+        "bound": true,
+        "price": 1000
+       }
+      ],
+      "sellerPrice": 1000,
+      "sellerVersion": 2,
+      "sellerVisibility": "hidden",
+      "shopPrice": 1000,
+      "shopVersion": 2,
+      "shopVisibility": "disabled",
+      "violated": false
+     }
+    },
+    {
+     "action": "offer",
+     "args": {
+      "p": 1250
+     },
+     "label": "offer_refused_unpublished",
+     "state": {
+      "label": "offer_refused_unpublished",
+      "legacy": 1,
+      "menuRevision": 3,
+      "menuSkus": [],
+      "movedRefused": true,
+      "offerRefused": true,
+      "offers": [
+       {
+        "bound": false,
+        "price": 1250
+       },
+       {
+        "bound": true,
+        "price": 1000
+       }
+      ],
+      "sellerPrice": 1000,
+      "sellerVersion": 2,
+      "sellerVisibility": "hidden",
+      "shopPrice": 1000,
+      "shopVersion": 2,
+      "shopVisibility": "disabled",
+      "violated": false
+     }
+    },
+    {
+     "action": "shopPut",
+     "args": {
+      "e": 3,
+      "p": 1000,
+      "v": "disabled"
+     },
+     "label": "shop_put_stale",
+     "state": {
+      "label": "shop_put_stale",
+      "legacy": 1,
+      "menuRevision": 3,
+      "menuSkus": [],
+      "movedRefused": true,
+      "offerRefused": true,
+      "offers": [
+       {
+        "bound": false,
+        "price": 1250
+       },
+       {
+        "bound": true,
+        "price": 1000
+       }
+      ],
+      "sellerPrice": 1000,
+      "sellerVersion": 2,
+      "sellerVisibility": "hidden",
+      "shopPrice": 1000,
+      "shopVersion": 2,
+      "shopVisibility": "disabled",
+      "violated": false
+     }
+    }
+   ]
+  }
+ ]
+}

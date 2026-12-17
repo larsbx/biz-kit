@@ -1,7 +1,10 @@
 # Product-neutral signed catalog (#81)
 
 Date: 2026-12-09. Stage: I0 decision with I1 contract tests
-([module induction](2026-12-02-module-induction.md)). No Quint model yet.
+([module induction](2026-12-02-module-induction.md)); since 2026-12-17 at
+**I6**: induction `commerce_core.catalog` in
+[formal/link/links.json](../../formal/link/links.json), see
+[Formal model, link and twin](#formal-model-link-and-twin-2026-12-17).
 
 ## Owner decisions (2026-12-09)
 
@@ -104,10 +107,86 @@ product it read, and the host's appender admits it
 (`RestaurantHost.CatalogCommands`). No other key can prepare for the device,
 and a revoked device can no longer prepare.
 
+## Formal model, link and twin (2026-12-17)
+
+Induction stages I2 to I6 for the revision fence, the offer binding and the
+restaurant source switch. The registry obligation `commerce_core.catalog`
+(catalog role `additional`; `commerce_core.tax_shares` stays the app's first)
+is at level **dual**; the link `commerce_core.catalog` is at **I6**.
+
+**Model (I2).** `formal/quint/obligations/commerce_core_catalog.qnt` has one
+group-buy seller with one product (`BEANS`), one restaurant with one catalog
+product (`DISH`) and a one-item signed menu (`TEA`), one currency, two prices,
+and expected versions and revisions 0..3. Its rules are F1 (a put is admitted
+exactly at the catalog's current version), F2 (it moves the version to
+exactly one more), O1 (once the seller has a catalog, an offer is admitted
+exactly for a published product at its current price), O2 (before it, any
+offer is admitted, and nothing rewrites an admitted one), R1 (a signed menu is
+refused once the restaurant's catalog exists, and before it admitted exactly at
+its revision), R2 (the storefront's revision is the signed menu's plus the
+catalog's version, so every admitted change raises it) and R3 (the storefront
+offers the catalog's published products once it exists, else the signed
+menu's items). The obligation is that no step breaks F1, F2, O1, O2, R1 or R2;
+R3 and the admitted offers are state the replay compares every step. The
+control admits a stale put, any offer and a signed menu after the switch, and
+violates the obligation. The witness is a restaurant refused a signed menu
+after switching from one, with a seller's catalog refusing an offer at a
+price it does not hold.
+
+| Check | Tool | Result |
+| --- | --- | --- |
+| Sampled safety, 10000 runs of 25 steps | Quint | holds |
+| Bounded safety to depth 8 | Apalache, through `quint verify` | holds |
+| Control | Quint simulation | violates |
+| Witness within 8 steps | Quint and Apalache | reached |
+| Every reachable state | Lean, `formal/lean/BizKitCommerceCoreCatalog.lean` | proved |
+| Lean and Quint take the same steps | `formal/link/lean/CommerceCoreCatalogAgreement.lean` | 4 traces, 80 steps |
+| The code takes the model's steps | replay through `CatalogAdmission` and `RestaurantCore.Admission` | 4 traces, 80 steps |
+| Each rule is checked by that replay | `link.py mutants` | 10 of 10 mutants fail it |
+
+**Lean twin (I6).** The twin takes any natural number as an expected version
+or price. `reachable_obligation` follows from the strengthened invariant
+`Inv`: the storefront's revision is `revisionOf legacy shopVersion`, so an
+admitted catalog put shows `legacy + version + 1` and an admitted signed menu
+(only before the switch) `legacy + 1`, both above what was shown.
+`put_fence` (F1, F2), `offer_bound` (O1, O2), `menu_moved` (R1) and
+`revision_continues` (R2: after the switch the revision is the signed menu's
+plus the catalog's, above every signed revision) state the rules. `Instances`
+proves the witness reachable and the control broken three ways, one per rule:
+a stale put, an offer at another price, a signed menu after the switch.
+
+**Linking the code (I3-I5).**
+`apps/commerce_core/test/commerce_core/formal/catalog_replay_test.exs` drives
+`CommerceCore.CatalogAdmission.put/4` and `offer_price/5` for the seller,
+under the `{chapter, seller}` scope the substrate keys catalogs by, and
+`RestaurantCore.Admission.check/2` and `fold/2` for the restaurant's catalog
+puts and signed menus, from a device granted `catalog` and the governance
+key. `alpha/1` reads versions, prices and visibilities through
+`CatalogAdmission.version/2` and `products/2`, the signed menu's revision from
+the restaurant state, and the storefront's revision and SKUs through
+`Admission.menu/3`; the ghosts are computed from the code's outcomes. At the
+end of each trace the seller's admitted history is folded again, in ledger
+order, and must admit every offer again and reach the same catalog (the
+replay rule). Ten mutants each fail the replay: a stale put admitted and a put
+that leaves the version (F1, F2); an offer at any price, an offer for a hidden
+product, and an offer before the first catalog refused (O1, O2); a signed menu
+admitted after the switch (R1); the catalog menu's revision restarting at the
+catalog's version and repeating the last signed revision (R2); and the
+storefront still reading the signed menu, or listing a hidden product, after
+the switch (R3). `.github/workflows/commerce-core-catalog-formal.yml` runs the
+replay, the mutants, the sequences' freshness and the Lean agreement.
+
+What it does not establish: refinement for histories outside the committed
+traces; `CoopSubstrate.GroupBuys`' own wiring (it calls `offer_price/5` only
+once the seller has a catalog and folds puts with `put/4`; the replay calls
+the kernel, and signer, credential and campaign checks stay with the
+coop_substrate contract tests); variants, modifiers, other currencies and the
+wire's other refusals; and checkout's binding to the menu revision (an order
+naming an earlier revision is `:stale_menu`), which
+`CommerceCore.RestaurantCatalogTest` checks.
+
 ## Not yet
 
 - A standalone merchant catalog grant for merchants that are neither
   restaurants nor group-buy sellers. That is a new key holder and needs the
   key fence's model, vectors and Lean conformance extended first.
-- I2 onward: a Quint obligation for the revision fence, the offer binding and
-  the restaurant source switch, linked replay and mutants.

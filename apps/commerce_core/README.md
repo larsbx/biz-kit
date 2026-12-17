@@ -64,6 +64,23 @@ deltas; unknown, repeated or out-of-bounds choices are refused. `quote/5` is a
 quote with no modifiers. Properties check the sum, order independence, every
 bound and merchant scoping.
 
+**Signed catalog.** `CatalogAdmission` folds the product-neutral catalog
+events (`CommerceCatalogProductPutV1` for group-buy sellers,
+`RestaurantCatalogProductPutV1` for restaurants) at the merchant's next
+revision and binds a group-buy offer to the published price
+([decision](../../docs/architecture/2026-12-09-product-neutral-catalog.md)).
+The revision fence, the offer binding and the restaurant's switch from its
+signed menu to its catalog are modelled in
+`formal/quint/obligations/commerce_core_catalog.qnt` and
+`formal/lean/BizKitCommerceCoreCatalog.lean`;
+`test/commerce_core/formal/catalog_replay_test.exs` drives `CatalogAdmission`
+and `RestaurantCore.Admission` through the model's committed traces:
+
+```sh
+mix test test/commerce_core/formal/catalog_replay_test.exs
+python3 -I ../../formal/link/link.py mutants commerce_core.catalog
+```
+
 **Characterization.** `test/eatsbot_characterization_test.exs` checks this core
 against the old eatsbot's recorded behaviour, pinned by sha256 to
 `larsbx/eatsbot@15a201e` (rebuild slice 1): all 314 recorded baskets price to the same totals or are refused with the same error term.

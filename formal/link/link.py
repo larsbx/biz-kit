@@ -193,6 +193,8 @@ def itf(v):
         if "tag" in v:
             return itf(v["value"]) if v["tag"] == "Some" else None
         return {k: itf(x) for k, x in v.items()}
+    if isinstance(v, list):
+        return [itf(x) for x in v]
     return v
 
 

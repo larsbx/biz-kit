@@ -257,6 +257,56 @@
         "the theorem holds for every mask, so the largest-remainder choice rests on the property test alone"
       ]
     },
+    "commerce_core.catalog": {
+      "app": "commerce_core",
+      "catalog_role": "additional",
+      "statement": "CommerceCore.CatalogAdmission admits a product put only at the catalog's current version and moves it forward by exactly one (:stale_catalog_revision otherwise); once a group-buy seller has published, offer_price/5 admits a new offer only for a published product at its current price, and before the first publication admits any, so earlier offers replay unchanged; and once a restaurant's first catalog product exists, RestaurantCore.Admission refuses RestaurantMenuPublishedV1 (:menu_moved_to_catalog) and menu/3 reads the catalog's published products at the last signed menu's revision plus the catalog's version, so every admitted change raises the revision the storefront reads (#81).",
+      "level": "dual",
+      "model_fit": "abstracted",
+      "quint": {
+        "file": "formal/quint/obligations/commerce_core_catalog.qnt",
+        "spec": "commerce_core_catalog_spec",
+        "main": "commerce_core_catalog",
+        "control": "commerce_core_catalog_control",
+        "invariant": "obligation",
+        "witnesses": [
+          "obligationWitness"
+        ],
+        "max_steps": 8,
+        "witness_max_steps": 8,
+        "run": {
+          "samples": 10000,
+          "steps": 25
+        }
+      },
+      "lean": {
+        "modules": [
+          "BizKitCommerceCoreCatalog"
+        ],
+        "model_theorem": {
+          "name": "BizKitCommerceCoreCatalog.reachable_obligation",
+          "statement": "∀ {s : BizKitCommerceCoreCatalog.State}, BizKitCommerceCoreCatalog.Reachable true s → BizKitCommerceCoreCatalog.Obligation s"
+        },
+        "also": [
+          "BizKitCommerceCoreCatalog.step_preserves",
+          "BizKitCommerceCoreCatalog.reachable_inv",
+          "BizKitCommerceCoreCatalog.put_fence",
+          "BizKitCommerceCoreCatalog.offer_bound",
+          "BizKitCommerceCoreCatalog.menu_moved",
+          "BizKitCommerceCoreCatalog.revision_continues"
+        ],
+        "witnesses": {
+          "obligationWitness": "BizKitCommerceCoreCatalog.Instances.witness_reachable"
+        },
+        "control": "BizKitCommerceCoreCatalog.Instances.control_stale_put"
+      },
+      "vacuous_conjuncts": [],
+      "not_established": [
+        "refinement for all histories: the Lean twin proves the obligation for every reachable state of the model, for any expected version and price; formal/link/lean/CommerceCoreCatalogAgreement.lean shows Lean and Quint take the same steps on the committed traces; and apps/commerce_core/test/commerce_core/formal/catalog_replay_test.exs drives the real CommerceCore.CatalogAdmission and RestaurantCore.Admission through those traces with ten mutants, one per rule, each failing it (formal/link: commerce_core.catalog at I6). The link is those traces, not every history",
+        "the substrate's own wiring: CoopSubstrate.GroupBuys judges a GroupBuyOfferPostedV1 with offer_price/5 only once the seller has a catalog, and folds CommerceCatalogProductPutV1 with put/4; the replay calls the kernel those transitions call, not GroupBuys, and signer, credential and campaign checks are covered by the coop_substrate contract tests only",
+        "the model has one seller with one product and one restaurant with one catalog product and a one-item signed menu, one currency, no variants or modifiers; the wire's other refusals (merchant, schema, duplicate SKU, the restaurant's menu shape) and checkout's binding of a pre-switch revision as stale are checked by the contract tests only"
+      ]
+    },
     "coop_substrate.key_fence": {
       "app": "coop_substrate",
       "catalog_role": "additional",

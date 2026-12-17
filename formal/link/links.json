@@ -1,6 +1,148 @@
 {
   "schema": "biz-kit.formal-links.v1",
   "links": {
+    "commerce_core.catalog": {
+      "app": "commerce_core",
+      "stage": "I6",
+      "kind": "quint",
+      "decision": "docs/architecture/2026-12-09-product-neutral-catalog.md",
+      "contract_tests": [
+        "apps/commerce_core/test/catalog_admission_test.exs",
+        "apps/commerce_core/test/restaurant_catalog_test.exs"
+      ],
+      "model": {
+        "file": "formal/quint/obligations/commerce_core_catalog.qnt",
+        "main": "commerce_core_catalog",
+        "invariant": "obligation"
+      },
+      "sequences": {
+        "file": "apps/commerce_core/test/fixtures/formal/catalog.sequences.json",
+        "seed": "1",
+        "samples": 2000,
+        "max_steps": 20,
+        "cover": 3,
+        "labels": [
+          "seller_put",
+          "seller_put_stale",
+          "offer_open",
+          "offer_bound",
+          "offer_refused_price",
+          "offer_refused_unpublished",
+          "shop_put",
+          "shop_put_stale",
+          "menu",
+          "menu_stale",
+          "menu_moved"
+        ],
+        "actions": {
+          "sellerPut": [
+            "e",
+            "p",
+            "v"
+          ],
+          "offer": [
+            "p"
+          ],
+          "shopPut": [
+            "e",
+            "p",
+            "v"
+          ],
+          "menu": [
+            "e"
+          ]
+        }
+      },
+      "replay": {
+        "test": "apps/commerce_core/test/commerce_core/formal/catalog_replay_test.exs",
+        "browser": false
+      },
+      "mutants": [
+        {
+          "id": "stale_put_admitted",
+          "file": "apps/commerce_core/lib/commerce_core/catalog.ex",
+          "anchor": "  defp revision(_, _), do: {:error, :stale_catalog_revision}",
+          "replacement": "  defp revision(_, _), do: :ok",
+          "meaning": "F1: a put naming a stale (or future) version is admitted"
+        },
+        {
+          "id": "version_stands_still",
+          "file": "apps/commerce_core/lib/commerce_core/catalog.ex",
+          "anchor": "{:ok, %{state | version: expected + 1,",
+          "replacement": "{:ok, %{state | version: expected,",
+          "meaning": "F2: an admitted put leaves the version where it was"
+        },
+        {
+          "id": "offer_any_price",
+          "file": "apps/commerce_core/lib/commerce_core/catalog_admission.ex",
+          "anchor": "      if Money.equal?(quote.unit_price, Money.from_integer(unit_minor, currency)),",
+          "replacement": "      if Money.equal?(quote.unit_price, quote.unit_price),",
+          "meaning": "O1: an offer at any price backs a published product"
+        },
+        {
+          "id": "offer_unpublished",
+          "file": "apps/commerce_core/lib/commerce_core/catalog.ex",
+          "anchor": "  defp published(_), do: {:error, :not_published}",
+          "replacement": "  defp published(_), do: :ok",
+          "meaning": "O1: a hidden or disabled product backs a new offer"
+        },
+        {
+          "id": "offer_before_catalog_bound",
+          "file": "apps/commerce_core/lib/commerce_core/catalog_admission.ex",
+          "anchor": "      _ -> :ok\n    end\n  end\n\n  defp current",
+          "replacement": "      _ -> {:error, :unknown_catalog_sku}\n    end\n  end\n\n  defp current",
+          "meaning": "O2: an offer posted before the seller's first catalog is refused, so earlier history no longer replays"
+        },
+        {
+          "id": "menu_after_switch",
+          "file": "apps/restaurant_core/lib/restaurant_core/admission.ex",
+          "anchor": "         :ok <- if(catalog?(state, ch, merchant), do: {:error, :menu_moved_to_catalog}, else: :ok),\n",
+          "replacement": "",
+          "meaning": "R1: a signed menu is still admitted once the merchant's catalog exists"
+        },
+        {
+          "id": "menu_revision_restarts",
+          "file": "apps/restaurant_core/lib/restaurant_core/admission.ex",
+          "anchor": "          if(legacy, do: legacy.revision, else: 0) + commerce(:version, [catalogs, key]),",
+          "replacement": "          if(legacy, do: 0, else: 0) + commerce(:version, [catalogs, key]),",
+          "meaning": "R2: the catalog menu's revision restarts at the catalog's version, colliding with signed menu revisions"
+        },
+        {
+          "id": "menu_revision_overlaps",
+          "file": "apps/restaurant_core/lib/restaurant_core/admission.ex",
+          "anchor": "          if(legacy, do: legacy.revision, else: 0) + commerce(:version, [catalogs, key]),",
+          "replacement": "          if(legacy, do: legacy.revision - 1, else: 0) + commerce(:version, [catalogs, key]),",
+          "meaning": "R2: the first catalog menu repeats the last signed menu's revision"
+        },
+        {
+          "id": "menu_stays_legacy",
+          "file": "apps/restaurant_core/lib/restaurant_core/admission.ex",
+          "anchor": "      %{^key => _} = catalogs ->\n        legacy = get_in(state, [:menus, key])",
+          "replacement": "      %{^key => _} = catalogs when false ->\n        legacy = get_in(state, [:menus, key])",
+          "meaning": "R3: the storefront keeps reading the signed menu after the switch"
+        },
+        {
+          "id": "hidden_orderable",
+          "file": "apps/restaurant_core/lib/restaurant_core/menu.ex",
+          "anchor": "        for %{visibility: :published} = p <- products do",
+          "replacement": "        for p <- products do",
+          "meaning": "R3: a hidden or disabled catalog product is on the storefront's menu"
+        }
+      ],
+      "lean": {
+        "module": "BizKitCommerceCoreCatalog",
+        "theorem": "BizKitCommerceCoreCatalog.reachable_obligation",
+        "witnesses": [
+          "BizKitCommerceCoreCatalog.Instances.witness_reachable"
+        ],
+        "controls": [
+          "BizKitCommerceCoreCatalog.Instances.control_stale_put",
+          "BizKitCommerceCoreCatalog.Instances.control_unbound_offer",
+          "BizKitCommerceCoreCatalog.Instances.control_menu_after_switch"
+        ],
+        "agreement": "formal/link/lean/CommerceCoreCatalogAgreement.lean"
+      }
+    },
     "entitlement_core.delivery": {
       "app": "entitlement_core",
       "stage": "I6",
