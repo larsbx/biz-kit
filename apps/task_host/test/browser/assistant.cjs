@@ -34,6 +34,16 @@ const say = obj => process.stdout.write(JSON.stringify(obj) + '\n');
     const table = tile.locator('.bk-table');
     await table.waitFor({ timeout: 20_000 });
     assert.match(await table.innerText(), /Task release/);
+    // Appearance is independent of the assistant conversation and chosen scope.
+    const mode = page.locator('[data-biz-theme-toggle]');
+    const reply = await table.innerText();
+    const originalAccent = await table.evaluate(el => getComputedStyle(el).getPropertyValue('--openui-text-brand').trim());
+    await mode.click();
+    assert.equal(await page.locator('html').getAttribute('data-ui-theme'), 'evangelion');
+    assert.notEqual(await table.evaluate(el => getComputedStyle(el).getPropertyValue('--openui-text-brand').trim()), originalAccent);
+    assert.equal(await table.innerText(), reply);
+    await mode.click();
+    assert.equal(await table.innerText(), reply);
     assert.equal(await tile.locator('script, iframe, a[href^="http"]').count(), 0);
     if (screenshot) await page.screenshot({ path: screenshot });
 
@@ -41,17 +51,20 @@ const say = obj => process.stdout.write(JSON.stringify(obj) + '\n');
     await tile.locator('.bk-metric-toggle').click();
     await tile.locator('.bk-expandable .bk-table', { hasText: 'Chase late invoice' }).waitFor();
 
-    // A task row expands; "Show on page" opens All work with that card's details.
+    // A task row expands; "Show on page" opens the specific task without a work list.
     await tile.locator('.bk-row-toggle', { hasText: 'Task release' }).click();
     await tile.getByRole('button', { name: 'Show on page' }).click();
-    const all = page.locator('[data-section="view-all"]');
-    await all.waitFor({ state: 'visible' });
-    await all.locator('.task-card .drill .drill-actions').first().waitFor();
+    const focused = page.locator('[data-section="task-detail"]');
+    await focused.waitFor({ state: 'visible' });
+    await focused.locator('.drill .drill-actions').waitFor();
+    assert.equal(await focused.locator('h3').textContent(), 'Task release');
+    assert.equal(await page.locator('[data-section="view-all"]').isVisible(), false);
+    await focused.getByRole('button',{name:'Close task'}).click();
 
     // A number on the page expands into its tasks, a task into details and
     // next steps, and "Ask the assistant" asks the chat as the person.
-    const overdue = page.locator('#metric-overdue').locator('..');
-    await overdue.locator('.drill-toggle').click();
+    const overdue = page.locator('[data-section="overdue"] .metric');
+    await overdue.locator('#metric-overdue').click();
     await overdue.locator('.drill-row', { hasText: 'Chase late invoice' }).click();
     const detail = overdue.locator('.drill');
     await detail.locator('dt', { hasText: 'Due' }).waitFor();

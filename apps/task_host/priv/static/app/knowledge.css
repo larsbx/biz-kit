@@ -3,10 +3,10 @@
 #area-list { display: flex; flex-direction: column; gap: 4px; }
 #area-list .workspace-button { line-height: 1.4; font-size: 13px; }
 .library-toolbar { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; }
-.library-toolbar input, .library-toolbar select { width: 100%; padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); color: var(--ink); }
+.library-toolbar input, .library-toolbar select { width: 100%; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); color: var(--ink); }
 .library-search { flex: 1; min-width: 160px; }
 .library-toolbar label:has(select) { max-width: 280px; min-width: 140px; }
-.library-toolbar button { padding: 12px 20px; border: 1px solid var(--accent); color: white; background: var(--accent); border-radius: 8px; }
+.library-toolbar button { padding: 12px 20px; border: 1px solid var(--accent); color: var(--bk-accent-ink); background: var(--accent); border-radius: var(--radius); }
 .library-browser { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; align-items: start; }
 .library-browser.reading { grid-template-columns: minmax(230px, 0.8fr) minmax(0, 1.6fr); }
 .library-results, .document-panel { min-width: 0; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); }
@@ -29,10 +29,10 @@
 .markdown-body p { white-space: pre-line; }
 .markdown-body ul, .markdown-body ol { padding-left: 25px; }
 .markdown-body li { margin: 5px 0; }
-.markdown-body pre { overflow: auto; white-space: pre; background: #f3f5f3; border: 1px solid var(--line); padding: 14px; border-radius: 7px; font-size: 12px; }
-.markdown-body code { font-size: 0.9em; background: #f0f3f0; padding: 2px 4px; border-radius: 3px; }
+.markdown-body pre { overflow: auto; white-space: pre; background: var(--soft); border: 1px solid var(--line); padding: 14px; border-radius: var(--radius); font-size: 12px; }
+.markdown-body code { font-size: 0.9em; background: var(--soft); padding: 2px 4px; border-radius: var(--radius); }
 .markdown-body pre code { padding: 0; }
-.markdown-body blockquote { margin-left: 0; padding: 10px 16px; border-left: 3px solid #86b7a3; background: var(--soft); white-space: pre-line; }
+.markdown-body blockquote { margin-left: 0; padding: 10px 16px; border-left: 3px solid var(--line); background: var(--soft); white-space: pre-line; }
 .markdown-body hr { border: 0; border-top: 1px solid var(--line); margin: 25px 0; }
 .table-scroll { max-width: 100%; overflow-x: auto; }
 .markdown-body table { border-collapse: collapse; font-size: 12px; width: 100%; }
@@ -49,9 +49,9 @@
 .workflow-preview-card span { font-size: 12px; color: var(--muted); }
 .related-workflows { margin-bottom: 20px; }
 .related-workflows:empty { display: none; }
-.related-workflows .workflow-preview-card { border: 1px solid var(--line); border-radius: 8px; }
+.related-workflows .workflow-preview-card { border: 1px solid var(--line); border-radius: var(--radius); }
 #workflow-title { font-size: clamp(22px, 3vw, 32px); line-height: 1.25; }
-.workflow-notice { padding: 14px 16px; background: var(--soft); border-radius: 8px; font-size: 14px; }
+.workflow-notice { padding: 14px 16px; background: var(--soft); border-radius: var(--radius); font-size: 14px; }
 .workflow-downloads { display: flex; flex-wrap: wrap; gap: 10px; margin: 20px 0; }
 .workflow-steps { padding: 0; list-style: none; counter-reset: workflow-step; }
 .workflow-step { counter-increment: workflow-step; border-top: 1px solid var(--line); padding: 18px 0; }

@@ -21,7 +21,9 @@ verifiable entitlement.
   payment adapter, published keys, pages and orders as pure transitions;
   order ids, tokens and the date are arguments. `StorefrontCore.Web` is a
   Plug router a host mounts, holding the store in an Agent: it draws the
-  random id and token and renders escaped HTML and JSON.
+  random id and token and renders escaped HTML and JSON. Prices are shown in
+  the currency's ISO 4217 minor units (0, 2 or 3 decimals), so a buyer reads
+  the amount the adapter charges.
 - **A page is evidence (W1).** `publish/5` runs `ListingCore.admit/3` itself,
   so a listing that over-claims or misstates its release is never shown, and
   shows it only if the listing's lock is the lock the shop sells, so a buyer

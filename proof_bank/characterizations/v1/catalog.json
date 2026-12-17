@@ -331,7 +331,7 @@
       "proof_status": "not_proven",
       "runtime_conformance": "not_established",
       "evidence_git_blobs": {
-        "apps/commerce_core/lib/commerce_core/pricing.ex": "7dfb9a672008075e16a46104ca306fb5e68a08f9",
+        "apps/commerce_core/lib/commerce_core/pricing.ex": "32add535591fa6077675cf6b1228841c4cf86d15",
         "apps/commerce_core/lib/commerce_core/tax.ex": "9d1a2b861fb416c97f3e8944b7f85a5eccb625d8",
         "apps/commerce_core/test/kitchen_checkout_safety_test.exs": "b974b920f1b5d07efe3b9acf943643858a0c713c"
       }
@@ -699,7 +699,7 @@
         "apps/marketing_core/lib/marketing_core/redemption.ex"
       ],
       "observed_test_path": "apps/marketing_core/test/marketing_core_test.exs",
-      "audit_finding": "Legacy Money/Decimal parity not proved; redemption is not financial settlement",
+      "audit_finding": "Commission rounds half to even and equals the legacy Money.round(m * r) for every ppm rate (BizKit.MarketingRoundingParityTest, 2026-12-15); redemption is not financial settlement",
       "first_formal_obligation": "Only authenticated timely delivery can qualify for attribution",
       "first_formal_layer": "L2",
       "priority": "P1",
@@ -710,8 +710,8 @@
       "runtime_conformance": "not_established",
       "evidence_git_blobs": {
         "apps/marketing_core/lib/marketing_core/attribution.ex": "972f63d9b8a72f07825c1385ab1627f84b08a656",
-        "apps/marketing_core/lib/marketing_core/redemption.ex": "b3763829a6fe7b26fcfaab4b397dd5e5107162de",
-        "apps/marketing_core/test/marketing_core_test.exs": "8facd330a92170fca4561a6050942dbebb57f2cf"
+        "apps/marketing_core/lib/marketing_core/redemption.ex": "641b330ebd61e0347dc4c7ca01f82a0ab3af6546",
+        "apps/marketing_core/test/marketing_core_test.exs": "461da86d0819d9fc0a8fdbe7621cf7cc66dbe2ef"
       }
     },
     {
@@ -848,9 +848,9 @@
       "runtime_conformance": "not_established",
       "registered_at_sha": "914fcfec41416e4f88286cf53ca2405c2ce39c7f",
       "evidence_git_blobs": {
-        "apps/payment_port/lib/payment_port.ex": "3ce3df28ec57aa8605fd99ed338bb258fc0acd54",
+        "apps/payment_port/lib/payment_port.ex": "da591230dd53994d57dec0707d4b42c4f8ff965b",
         "apps/payment_port/lib/payment_port/checkout.ex": "3afa6fb39ac04fda1641f4287195fb0d5635b17a",
-        "apps/payment_port/test/payment_port_test.exs": "4db73e1fd6deb0eeb288e287685d695a8190ff5d"
+        "apps/payment_port/test/payment_port_test.exs": "ba9cc2f764681c51d3cb35702e38f2ca6485b34f"
       }
     },
     {
@@ -887,8 +887,8 @@
       "evidence_git_blobs": {
         "apps/storefront_core/lib/storefront_core.ex": "b0643cab9e0275ffffc35ac46a15aa7cc0928701",
         "apps/storefront_core/lib/storefront_core/receipt.ex": "9a680a6a12e4e118e7c7f5ea5e2879a187c00d2f",
-        "apps/storefront_core/lib/storefront_core/web.ex": "883402d361e3556c951606fe065248db30eaedce",
-        "apps/storefront_core/test/storefront_core_test.exs": "d6a4b60b5e17fe392b39b33065d16f3b7985a9d0"
+        "apps/storefront_core/lib/storefront_core/web.ex": "0be7084112380c6f419eee513cc626b1f314b2dc",
+        "apps/storefront_core/test/storefront_core_test.exs": "2d0ff4eac4590f858cbf99d0d41bfe971a9a81d8"
       }
     },
     {
@@ -982,7 +982,7 @@
       "runtime_conformance": "not_established",
       "evidence_git_blobs": {
         "apps/proof_bank_core/lib/proof_bank_core.ex": "6e61648ee1ea23ae2f938b1af64d6e45725db4aa",
-        "apps/proof_bank_core/lib/proof_bank_core/portfolio.ex": "2d2dd8fe3893f246e232f85c361be5b786caa4f4",
+        "apps/proof_bank_core/lib/proof_bank_core/portfolio.ex": "8b1027f04ee5af4a162f1438d02cc75b67735de5",
         "apps/proof_bank_core/test/proof_bank_core_test.exs": "ac75b4c1dbba56e74800528fc756462a9f20c3a1"
       }
     },
@@ -1361,6 +1361,77 @@
         "apps/scf_host/lib/scf_host/mcp.ex": "9a12a4a82b08e1b87eb82679ef989f0bba7d1e80",
         "apps/scf_host/lib/scf_host/web.ex": "72c61cda75d564656ce9309d590b5aab0d5499cd",
         "apps/scf_host/test/mcp_test.exs": "1c1f52abc229e448e3b888695fbe6e06480eb072"
+      }
+    },
+    {
+      "schema": "biz-kit.proof-bank.characterization.v1",
+      "id": "guidance_core",
+      "source_repo": "larsbx/biz-kit",
+      "source_sha": "07ae05ca55befe2b4ff7bbf22db2d5b54c8ff03c",
+      "category": "foundation",
+      "intended_purpose": "Professional guidance as a scoped grant: an advisor sees a member's records only through the member's explicit, time-bounded, revocable grant, recorded in the member's ledger",
+      "intended_features": [
+        "Grants only by the member, to one advisor for one scope and a term",
+        "Reads admitted only under a live grant of their scope",
+        "Revocation that takes effect at once",
+        "An append-only ledger of every grant, refusal, revocation and read attempt",
+        "No membership input: an advisor's membership admits nothing"
+      ],
+      "observed_code_paths": [
+        "apps/guidance_core/lib/guidance_core.ex",
+        "apps/guidance_core/lib/guidance_core/ledger.ex"
+      ],
+      "observed_test_path": "apps/guidance_core/test/guidance_core_test.exs",
+      "audit_finding": "Built model-first (guidance_core.grant: Quint, Apalache, Lean twin) and test-first, replayed through the model with ten mutants; persistence, principal authentication and what a scope contains are the host's",
+      "first_formal_obligation": "An advisor reads a member's records only under the member's live grant of that scope; only the member grants, revocation takes effect at once, every grant, refusal, revocation and read attempt is recorded, and an advisor's membership admits nothing",
+      "first_formal_layer": "L2",
+      "priority": "P0",
+      "review_status": "needs_owner_review",
+      "test_result": "not_executed",
+      "implementation_conformance": "not_established",
+      "proof_status": "not_proven",
+      "runtime_conformance": "not_established",
+      "registered_at_sha": "d4db0c7066a9c8ff83c980bdb461422d559f4ced",
+      "evidence_git_blobs": {
+        "apps/guidance_core/lib/guidance_core.ex": "db60484dc41f7a9b1a189a580f99b3a45e2b03ac",
+        "apps/guidance_core/lib/guidance_core/ledger.ex": "eee4460feddcf1c5ceb993a80f34a0a820eff702",
+        "apps/guidance_core/test/guidance_core_test.exs": "731627e8eae0a9c2debf43ffdf8a202f39064004"
+      }
+    },
+    {
+      "schema": "biz-kit.proof-bank.characterization.v1",
+      "id": "storefront_host",
+      "source_repo": "larsbx/biz-kit",
+      "source_sha": "07ae05ca55befe2b4ff7bbf22db2d5b54c8ff03c",
+      "category": "hosted",
+      "intended_purpose": "A local, in-memory demo host for the public storefront: one honest listing served over HTTP, a purchase with test payments, and the bought entitlement verified offline",
+      "intended_features": [
+        "One seeded listing published through StorefrontCore.publish/5",
+        "StorefrontCore.Web served by Bandit on localhost",
+        "Test payments only; nothing is charged",
+        "Offline verification of a bought entitlement from two files"
+      ],
+      "observed_code_paths": [
+        "apps/storefront_host/lib/storefront_host/demo.ex",
+        "apps/storefront_host/lib/storefront_host/server.ex",
+        "apps/storefront_host/lib/storefront_host/verify.ex"
+      ],
+      "observed_test_path": "apps/storefront_host/test/storefront_host_test.exs",
+      "audit_finding": "Demo host over storefront_core, test-first with a purchase over real HTTP and offline verification; in-memory, test payment adapter only, not for deployment",
+      "first_formal_obligation": "A purchase served over HTTP yields an entitlement that verifies offline from the entitlement and the published keys alone, and a tampered or misattributed one does not",
+      "first_formal_layer": "L4",
+      "priority": "P1",
+      "review_status": "needs_owner_review",
+      "test_result": "not_executed",
+      "implementation_conformance": "not_established",
+      "proof_status": "not_proven",
+      "runtime_conformance": "not_established",
+      "registered_at_sha": "80ba2484d2216461bb2006b5d1a09c25743dc934",
+      "evidence_git_blobs": {
+        "apps/storefront_host/lib/storefront_host/demo.ex": "dbfe688764aa7ff403d2eb3e054965e4abb39322",
+        "apps/storefront_host/lib/storefront_host/server.ex": "3e43c264cbac3d3d0437f1cd74384a9654c90761",
+        "apps/storefront_host/lib/storefront_host/verify.ex": "e9466fd2a1dad38d563616633baa662acf513947",
+        "apps/storefront_host/test/storefront_host_test.exs": "b4f6aa8696395f31a58c50395cbbe3a8a5a0aacc"
       }
     }
   ],
@@ -1816,6 +1887,102 @@
       "registered": [],
       "refreshed_paths": [
         "apps/proof_bank_core/lib/proof_bank_core/portfolio.ex"
+      ],
+      "renamed": {},
+      "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"
+    },
+    {
+      "at_sha": "d31ad26859398a0458dc0a127ad1511454a848bf",
+      "date": "2026-12-13",
+      "decision": "owner: register and refresh; re-characterize at the next milestone",
+      "registered": [],
+      "refreshed_paths": [
+        "apps/commerce_core/lib/commerce_core/pricing.ex",
+        "apps/payment_port/lib/payment_port.ex",
+        "apps/payment_port/test/payment_port_test.exs",
+        "apps/storefront_core/lib/storefront_core/web.ex",
+        "apps/storefront_core/test/storefront_core_test.exs"
+      ],
+      "renamed": {},
+      "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"
+    },
+    {
+      "at_sha": "0a5cf95bec104aa62fefea2394d150df0cf1d25e",
+      "date": "2026-12-13",
+      "decision": "owner: register and refresh; re-characterize at the next milestone",
+      "registered": [],
+      "refreshed_paths": [
+        "apps/payment_port/lib/payment_port.ex",
+        "apps/payment_port/test/payment_port_test.exs"
+      ],
+      "renamed": {},
+      "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"
+    },
+    {
+      "at_sha": "d4db0c7066a9c8ff83c980bdb461422d559f4ced",
+      "date": "2026-12-14",
+      "decision": "owner: register and refresh; re-characterize at the next milestone",
+      "registered": [],
+      "refreshed_paths": [
+        "apps/proof_bank_core/lib/proof_bank_core/portfolio.ex"
+      ],
+      "renamed": {},
+      "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"
+    },
+    {
+      "at_sha": "5483716f4ef814155d5fe66d50679ff6c7592d5b",
+      "date": "2026-12-14",
+      "decision": "owner: register and refresh; re-characterize at the next milestone",
+      "registered": [],
+      "refreshed_paths": [
+        "apps/guidance_core/lib/guidance_core/ledger.ex",
+        "apps/guidance_core/test/guidance_core_test.exs"
+      ],
+      "renamed": {},
+      "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"
+    },
+    {
+      "at_sha": "65788a2eaa582d9c85ed3b01ef38b8a0f3f4e878",
+      "date": "2026-12-15",
+      "decision": "owner: register and refresh; re-characterize at the next milestone",
+      "registered": [],
+      "refreshed_paths": [
+        "apps/marketing_core/lib/marketing_core/redemption.ex",
+        "apps/marketing_core/test/marketing_core_test.exs"
+      ],
+      "renamed": {},
+      "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"
+    },
+    {
+      "at_sha": "80ba2484d2216461bb2006b5d1a09c25743dc934",
+      "date": "2026-12-14",
+      "decision": "owner: register and refresh; re-characterize at the next milestone",
+      "registered": [],
+      "refreshed_paths": [
+        "apps/proof_bank_core/lib/proof_bank_core/portfolio.ex"
+      ],
+      "renamed": {},
+      "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"
+    },
+    {
+      "at_sha": "80ba2484d2216461bb2006b5d1a09c25743dc934",
+      "date": "2026-12-14",
+      "decision": "owner: register and refresh; re-characterize at the next milestone",
+      "registered": [],
+      "refreshed_paths": [
+        "apps/proof_bank_core/lib/proof_bank_core/portfolio.ex"
+      ],
+      "renamed": {},
+      "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"
+    },
+    {
+      "at_sha": "0dad155257823731158376d878d5b866800c9c5d",
+      "date": "2026-12-14",
+      "decision": "owner: register and refresh; re-characterize at the next milestone",
+      "registered": [],
+      "refreshed_paths": [
+        "apps/storefront_host/lib/storefront_host/demo.ex",
+        "apps/storefront_host/test/storefront_host_test.exs"
       ],
       "renamed": {},
       "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"

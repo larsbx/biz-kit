@@ -151,6 +151,7 @@
         "apps/commerce_core/lib/commerce_core/merchant_pilot/validation.ex",
         "apps/commerce_core/lib/commerce_core/merchant_pilot/workflow.ex",
         "apps/commerce_core/lib/commerce_core/pricing.ex",
+        "apps/commerce_core/lib/commerce_core/promotions.ex",
         "apps/commerce_core/lib/commerce_core/tax.ex",
         "apps/commerce_core/lib/commerce_core/tax/jurisdictions.ex",
         "apps/commerce_core/lib/mix/tasks/commerce.pilot.ex",
@@ -603,6 +604,18 @@
       ]
     },
     {
+      "app": "guidance_core",
+      "disposition": "domain",
+      "target": "Advisor access to a member's records through the member's scoped, time-bounded, revocable grant, with every attempt recorded in the member's ledger",
+      "mapping_status": "pending",
+      "source_files": [
+        "apps/guidance_core/README.md",
+        "apps/guidance_core/lib/guidance_core.ex",
+        "apps/guidance_core/lib/guidance_core/ledger.ex",
+        "apps/guidance_core/mix.exs"
+      ]
+    },
+    {
       "app": "hawala_capability",
       "disposition": "external",
       "target": "Integration contract review; no enabled UI",
@@ -1007,6 +1020,22 @@
         "apps/storefront_core/lib/storefront_core/receipt.ex",
         "apps/storefront_core/lib/storefront_core/web.ex",
         "apps/storefront_core/mix.exs"
+      ]
+    },
+    {
+      "app": "storefront_host",
+      "disposition": "domain",
+      "target": "A local storefront demo: one listing with its quote and evidence, checkout under any holder name, a one-time token and the signed entitlement download",
+      "mapping_status": "pending",
+      "source_files": [
+        "apps/storefront_host/README.md",
+        "apps/storefront_host/lib/mix/tasks/storefront.demo.ex",
+        "apps/storefront_host/lib/mix/tasks/storefront.verify.ex",
+        "apps/storefront_host/lib/storefront_host.ex",
+        "apps/storefront_host/lib/storefront_host/demo.ex",
+        "apps/storefront_host/lib/storefront_host/server.ex",
+        "apps/storefront_host/lib/storefront_host/verify.ex",
+        "apps/storefront_host/mix.exs"
       ]
     },
     {

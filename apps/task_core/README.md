@@ -132,3 +132,7 @@ status. These modules select no agent framework or backend and cannot write
 business state. Database, credential, approved-profile and backend proof
 integration remain host responsibilities. See
 [execution recovery](../../docs/architecture/2026-10-24-execution-recovery.md).
+
+## Estate integration programme
+
+See the [source-bound consumer](docs/estate-integration.md). The reviewed programme is an imported schema-2 blueprint, not a new task or authority ledger.
