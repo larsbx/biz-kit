@@ -6197,6 +6197,15 @@
    "status": "pending"
   },
   {
+   "module": "StorefrontHost.Peers",
+   "app": "storefront_host",
+   "path": "apps/storefront_host/lib/storefront_host/peers.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
    "module": "TaskCore.Event",
    "app": "task_core",
    "path": "apps/task_core/lib/task_core/event.ex",
