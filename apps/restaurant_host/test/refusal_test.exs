@@ -19,7 +19,7 @@ defmodule RestaurantHost.RefusalTest do
   @tenant "11111111-1111-1111-1111-111111111111"
 
   @ledger ~w(key_not_separate restaurant_key_already_granted restaurant_device_not_active
-             stale_menu invalid_restaurant_menu invalid_restaurant_grant invalid_dispatch_tenant
+             stale_menu invalid_restaurant_menu menu_moved_to_catalog invalid_restaurant_grant invalid_dispatch_tenant
              invalid_dispatch_grant restaurant_governance_not_declared role_key_not_declared
              invalid_signature)a
   @host ~w(forbidden unknown_device bad_request unknown_command signature_count

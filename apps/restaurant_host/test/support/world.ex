@@ -82,6 +82,30 @@ defmodule RestaurantHost.World do
     })
   end
 
+  @doc "Grant a fresh `catalog` device for the restaurant, by its governance key; returns it."
+  def catalog_device!(%{chapter: chapter, governance: gov}) do
+    device = key("restaurant_device")
+
+    append!(chapter, gov, "RestaurantDeviceGrantedV1", %{
+      "merchant_id" => "shop",
+      "device_id" => "catalog",
+      "key_id" => device.signer.key_id,
+      "pubkey" => {:bytes, device.signer.pubkey},
+      "actor" => "admin",
+      "actions" => ["catalog"]
+    })
+
+    device
+  end
+
+  @doc "Replace one catalog product (`bizkit.catalog.product.v1`), signed by `device`."
+  def put_product!(%{chapter: chapter}, device, product) do
+    append!(chapter, device, "RestaurantCatalogProductPutV1", %{
+      "merchant_id" => "shop",
+      "product" => product
+    })
+  end
+
   defp key(role) do
     {pubkey, seed} = Crypto.generate_keypair()
     key_id = "k-" <> Base.encode16(binary_part(pubkey, 0, 6), case: :lower)

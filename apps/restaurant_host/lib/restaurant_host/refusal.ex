@@ -29,6 +29,9 @@ defmodule RestaurantHost.Refusal do
     restaurant_device_not_active: "No active grant has that key ID at this merchant",
     stale_menu: "The menu revision moved. Read GET /api/restaurant-menu and prepare again",
     invalid_restaurant_menu: "The menu items or prices are malformed",
+    menu_moved_to_catalog:
+      "This merchant keeps its menu in its product catalog now. Change a product " <>
+        "with a catalog device (RestaurantCatalogProductPutV1)",
     invalid_restaurant_grant: "The device grant fields are malformed",
     invalid_dispatch_tenant: "tenant_id must be the Dispatch tenant UUID",
     invalid_dispatch_grant: "The Dispatch grant fields or public key are malformed",

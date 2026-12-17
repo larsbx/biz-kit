@@ -1,6 +1,7 @@
 defmodule CommerceCore.CatalogAdmission do
   @moduledoc """
-  Pure rules for a signed, product-neutral catalog (`CommerceCatalogProductPutV1`).
+  Pure rules for a signed, product-neutral catalog (`CommerceCatalogProductPutV1`
+  for group-buy sellers, `RestaurantCatalogProductPutV1` for restaurants).
 
   A host keeps `catalogs`, a map from its own scope key (for example
   `{chapter, merchant}`) to a `CommerceCore.Catalog`, and folds each admitted
@@ -36,6 +37,40 @@ defmodule CommerceCore.CatalogAdmission do
       %{^key => %{version: version}} -> version
       _ -> 0
     end
+  end
+
+  @doc """
+  The products under `key` as plain data for hosts that do not link this
+  kernel's types, sorted by id, or `nil` before the first publication. Each
+  price is an integer count of the currency's minor units, keyed by its code.
+  """
+  def products(catalogs, key) do
+    case catalogs do
+      %{^key => catalog} ->
+        catalog.products |> Map.values() |> Enum.sort_by(& &1.id) |> Enum.map(&plain/1)
+
+      _ ->
+        nil
+    end
+  end
+
+  defp plain(product) do
+    %{
+      id: product.id,
+      sku: product.sku,
+      name: Map.get(product, :name),
+      tags: Map.get(product, :tags, []),
+      visibility: product.visibility,
+      variants: length(product.variants),
+      modifier_groups: length(product.modifier_groups),
+      prices:
+        Map.new(product.prices, fn {code, money} -> {Atom.to_string(code), minor(money)} end)
+    }
+  end
+
+  defp minor(money) do
+    {_code, units, _exponent, _remainder} = Money.to_integer_exp(money)
+    units
   end
 
   @doc "`:ok` when an offer at `unit_minor` agrees with the catalog under `key`."
