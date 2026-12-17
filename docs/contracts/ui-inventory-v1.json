@@ -1032,14 +1032,20 @@
       "source_files": [
         "apps/storefront_host/README.md",
         "apps/storefront_host/lib/mix/tasks/storefront.demo.ex",
+        "apps/storefront_host/lib/mix/tasks/storefront.home.ex",
+        "apps/storefront_host/lib/mix/tasks/storefront.peer.ex",
         "apps/storefront_host/lib/mix/tasks/storefront.verify.ex",
         "apps/storefront_host/lib/storefront_host.ex",
         "apps/storefront_host/lib/storefront_host/demo.ex",
+        "apps/storefront_host/lib/storefront_host/federation.ex",
+        "apps/storefront_host/lib/storefront_host/feed.ex",
         "apps/storefront_host/lib/storefront_host/home.ex",
         "apps/storefront_host/lib/storefront_host/install.ex",
         "apps/storefront_host/lib/storefront_host/marketplace.ex",
+        "apps/storefront_host/lib/storefront_host/peers.ex",
         "apps/storefront_host/lib/storefront_host/server.ex",
         "apps/storefront_host/lib/storefront_host/verify.ex",
+        "apps/storefront_host/lib/storefront_host/web.ex",
         "apps/storefront_host/mix.exs"
       ]
     },

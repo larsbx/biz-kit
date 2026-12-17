@@ -61,3 +61,21 @@ MIX_ENV=prod mix release home
 _build/prod/rel/home/bin/home eval 'StorefrontHost.Demo.install_files("/tmp/h")'
 sudo unshare --net -- _build/prod/rel/home/bin/home eval 'StorefrontHost.Install.main(["install", "/tmp/h"])'
 ```
+
+`scripts/federation-two-homes.sh` runs the C4 gate across separate OS
+processes: two homes, each serving its own store and a signed feed at
+`/feed.json`, follow each other by URL and key fingerprint alone, sync each
+other's feed, buy each other's listing and install it. A home serving the
+same actor under another key is refused, and a buyer keeps its install
+after the seller stops and is unfollowed. `test/phases/c4_test.exs` runs the
+same flow over HTTP in one test process. By hand, from this directory:
+
+```sh
+mix storefront.home https://alpha.example/actor bakery --port 4101 --info alpha.json
+# in another shell, with alpha.json's url and fingerprint:
+mix storefront.peer init /tmp/b "Beta Home"
+mix storefront.peer follow /tmp/b https://alpha.example/actor http://127.0.0.1:4101 FINGERPRINT
+mix storefront.peer sync /tmp/b
+mix storefront.peer buy /tmp/b https://alpha.example/actor bakery
+mix storefront.peer installed /tmp/b
+```
