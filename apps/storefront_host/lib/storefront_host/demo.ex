@@ -33,6 +33,36 @@ defmodule StorefrontHost.Demo do
   def key_id, do: @key_id
   def price, do: @price
 
+  @doc """
+  The demo vendor's key pair, from a fixed seed so that separately started
+  homes agree on it: it signs the demo membership certificates
+  (`StorefrontHost.MemberCert`) and is what `trust/0` trusts. A public demo
+  key, never a real vendor's.
+  """
+  def vendor do
+    {public, private} = :crypto.generate_key(:eddsa, :ed25519, :binary.copy(<<9>>, 32))
+    %{public: public, private: private}
+  end
+
+  @doc "The vendor keys a demo home trusts: the demo vendor's alone."
+  def trust, do: %{"biz-kit-demo-vendor" => vendor().public}
+
+  @doc """
+  A demo membership certificate for `seller`'s key `public`, paid through
+  `paid_through` with 14 days of grace, signed by the demo vendor.
+  """
+  def member(seller, public, paid_through, today \\ Date.utc_today()),
+    do:
+      StorefrontHost.MemberCert.issue(
+        seller,
+        StorefrontHost.Feed.fingerprint(public),
+        paid_through,
+        14,
+        today,
+        "biz-kit-demo-vendor",
+        signer(vendor())
+      )
+
   @doc "A fresh signing key pair."
   def keypair do
     {public, private} = :crypto.generate_key(:eddsa, :ed25519)

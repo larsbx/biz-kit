@@ -191,8 +191,34 @@ involved. The rules (F1-F5, `StorefrontHost.Peers`) are modelled in
 `formal/quint/obligations/storefront_host_federation.qnt`; CI runs the gate
 in the `storefront_host` workflow.
 
-Running C1-C3 across separately running installations is still open, as is
-how a buyer first learns a seller's fingerprint beyond being told it.
+Membership across homes (rules V1-V5, `StorefrontHost.MemberCert` and
+`StorefrontHost.Peers`; `formal/quint/obligations/storefront_host_membership.qnt`)
+carries S1 and M2 past a single installation. **Decision, which the owner
+may overturn:** Biz-kit, as vendor, signs a membership certificate for each
+seller (tag `biz-kit.member.v1`: actor, key fingerprint, paid-through day,
+grace days, issue day, vendor key id). A buyer home checks it offline
+against the same vendor keys it trusts for its licence (`trust.json`); no
+Biz-kit service is consulted, so membership remains a network service in
+M1's sense and gates no buyer's local command. A seller serves its
+certificate at `/member.json` and carries it in its feed. Then a buyer:
+
+- **V1** may follow a seller by its certificate alone, pinning the key the
+  vendor vouches for. This answers how a buyer first learns a seller's
+  fingerprint: from the vendor, not out of band. Following by fingerprint
+  still works.
+- **V2** shows and buys a seller's listings only while the certificate is
+  active or in grace, and withdraws them after grace.
+- **V3** refuses in grace a feed that adds a release (M2).
+- **V4** installs a purchase only while the seller is a member; an install
+  already made is never removed (S4).
+- **V5** accepts a certificate only for the pinned key, and replaces the held
+  one only with one paid further.
+
+The C4 gate now follows by certificate and refuses a home with no
+certificate and one whose membership has lapsed. A certificate cannot be
+withdrawn before its paid-through day, and the buyer's clock is trusted.
+
+Running C1-C3 across separately running installations is still open.
 
 ## Consequences
 
@@ -234,3 +260,8 @@ how a buyer first learns a seller's fingerprint beyond being told it.
    business moves a licence between machines.
 6. **Source access.** Does "own it" include the source of the purchased line,
    and under what licence may members modify and run it?
+7. **Membership certificates.** Should Biz-kit, as vendor, sign members'
+   certificates (V1-V5 above), or should membership across homes rest on
+   something else, such as a member directory or the peers' own word? And
+   must a certificate be revocable before its paid-through day, for fraud or
+   a chargeback?

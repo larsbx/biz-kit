@@ -6,9 +6,11 @@ defmodule Mix.Tasks.Storefront.Home do
 
       mix storefront.home ACTOR RELEASE --port 4101 --info home.json
 
-  `--info` writes the home's actor, URL and key fingerprint as JSON: what its
-  owner hands another home out of band so it can follow this one with
-  `mix storefront.peer follow`. Payments use the test adapter only.
+  `--info` writes the home's actor, URL and key fingerprint as JSON. The
+  home serves a demo membership certificate (`/member.json`) paid through a
+  year from today, so other homes can follow it by certificate; `--lapsed`
+  makes it one that ran out, grace included, and `--no-member` serves none.
+  Payments use the test adapter only.
   """
   use Mix.Task
 
@@ -16,17 +18,23 @@ defmodule Mix.Tasks.Storefront.Home do
 
   @impl true
   def run(args) do
-    case OptionParser.parse(args, strict: [port: :integer, info: :string]) do
+    case OptionParser.parse(args,
+           strict: [port: :integer, info: :string, lapsed: :boolean, member: :boolean]
+         ) do
       {opts, [actor, release], []} ->
         Mix.Task.run("app.start")
         pair = Demo.keypair()
+        today = Date.utc_today()
+        paid = if opts[:lapsed], do: Date.add(today, -30), else: Date.add(today, 365)
+        member = if Keyword.get(opts, :member, true), do: Demo.member(actor, pair.public, paid)
 
         {:ok, server} =
           Server.start_link(
             port: Keyword.get(opts, :port, 0),
             keypair: pair,
             seller: actor,
-            release: release
+            release: release,
+            member: member
           )
 
         info = %{
@@ -40,7 +48,9 @@ defmodule Mix.Tasks.Storefront.Home do
         Process.sleep(:infinity)
 
       _ ->
-        Mix.raise("usage: mix storefront.home ACTOR RELEASE [--port PORT] [--info FILE]")
+        Mix.raise(
+          "usage: mix storefront.home ACTOR RELEASE [--port PORT] [--info FILE] [--lapsed | --no-member]"
+        )
     end
   end
 end
