@@ -17,6 +17,7 @@ defmodule RestaurantHost.Management do
   @operations %{
     "publish-menu" => "RestaurantMenuPublishedV1",
     "grant-dispatch" => "RestaurantDispatchGrantedV1",
+    "grant-catalog" => "RestaurantDeviceGrantedV1",
     "revoke-device" => "RestaurantDeviceRevokedV1"
   }
 
@@ -59,6 +60,22 @@ defmodule RestaurantHost.Management do
     with true <- DeviceGrants.identifier?(key) and Delivery.uuid?(tenant),
          {:ok, <<_::256>> = pubkey} <- Base.url_decode64(encoded, padding: false) do
       {:ok, %{p | "pubkey" => {:bytes, pubkey}}}
+    else
+      _ -> {:error, :bad_request}
+    end
+  end
+
+  # The operator's catalog device (`mix restaurant.catalog`): its own key,
+  # granted only `catalog`, so it can change products and nothing else.
+  defp normalize(
+         "grant-catalog",
+         %{"device_id" => device, "key_id" => key, "pubkey" => encoded} = p
+       )
+       when map_size(p) == 4 and is_binary(encoded) do
+    with true <- DeviceGrants.identifier?(device) and DeviceGrants.identifier?(key),
+         {:ok, <<_::256>> = pubkey} <- Base.url_decode64(encoded, padding: false) do
+      {:ok,
+       Map.merge(p, %{"pubkey" => {:bytes, pubkey}, "actor" => "admin", "actions" => ["catalog"]})}
     else
       _ -> {:error, :bad_request}
     end
@@ -121,7 +138,8 @@ defmodule RestaurantHost.Management do
     end
   end
 
-  defp server(base) when is_binary(base) do
+  @doc "The host's base URL: HTTPS, or HTTP on loopback only."
+  def server(base) when is_binary(base) do
     case URI.new(base) do
       {:ok,
        %URI{host: host, scheme: scheme, path: path, userinfo: nil, query: nil, fragment: nil}}
@@ -135,5 +153,5 @@ defmodule RestaurantHost.Management do
     end
   end
 
-  defp server(_), do: {:error, :invalid_server}
+  def server(_), do: {:error, :invalid_server}
 end

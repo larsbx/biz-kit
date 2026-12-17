@@ -215,6 +215,28 @@ The operator's copy uses `HARNESS_KEYS_DIR` as for enrollment. It verifies the
 held envelope against the local command before signing, and the running host
 submits the signature to the Log.
 
+#### The menu as a product catalog
+
+A merchant can keep its menu in the signed product catalog instead
+([product-neutral catalog](architecture/2026-12-09-product-neutral-catalog.md)).
+Changes are signed by a catalog device whose seed stays on the operator's
+machine (a file with the 32-byte seed as hex):
+
+```sh
+mix restaurant.catalog key --key catalog.seed   # prints key_id and pubkey
+mix restaurant.manage grant-catalog catalog-key.json --chapter chapter-genesis --server https://order.example
+mix restaurant.catalog product.json --chapter chapter-genesis --server https://order.example --key catalog.seed
+```
+
+`catalog-key.json` holds `merchant_id`, `device_id`, and the printed `key_id`
+and `pubkey`; governance grants that key the `catalog` action only.
+`product.json` is `{"merchant_id": "shop", "product": {...}}` with one
+`bizkit.catalog.product.v1` product: `expected_version` is its current
+version (0 for a new product), and a moved version is refused
+(`stale_catalog_revision`). After the first product, `publish-menu` is
+refused (`menu_moved_to_catalog`). Revoke the device with `revoke-device`.
+From a release copy: `RestaurantHost.ReleaseTasks.catalog([...])`.
+
 ### Automated restaurant delivery with Dispatch
 
 Set `"delivery_enabled": true` and `"delivery_site": "North building desk"`

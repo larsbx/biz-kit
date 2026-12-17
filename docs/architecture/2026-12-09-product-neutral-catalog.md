@@ -93,11 +93,19 @@ restaurant host release includes `commerce_core`. The rules are tested in
 `commerce_core` (`CommerceCore.RestaurantCatalogTest`), where both kernels
 load, and end to end in `RestaurantHost.CatalogMenuTest`.
 
+## Operator path (2026-12-17)
+
+Governance grants an operator's catalog device the `catalog` action only
+(`mix restaurant.manage grant-catalog`). The device's seed stays on the
+operator's machine: `mix restaurant.catalog` asks the host to hold one
+`RestaurantCatalogProductPutV1` for that key with a request signed by the same
+key (`CoopSubstrate.Governance.Read.authorize_key/3`), signs only the exact
+product it read, and the host's appender admits it
+(`RestaurantHost.CatalogCommands`). No other key can prepare for the device,
+and a revoked device can no longer prepare.
+
 ## Not yet
 
-- An operator path to sign catalog products from the restaurant host (a
-  catalog device and a `restaurant.manage`-style command). Today the event is
-  admitted from any client holding a granted `catalog` device key.
 - A standalone merchant catalog grant for merchants that are neither
   restaurants nor group-buy sellers. That is a new key holder and needs the
   key fence's model, vectors and Lean conformance extended first.
