@@ -2,43 +2,46 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; form-action 'none'; object-src 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; worker-src 'self'; img-src 'self' data:; form-action 'none'; object-src 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Relay Dispatch · isolated preview</title>
-<meta name="description" content="Fictional preview">
-<link rel="canonical" href="./">
+<title>Dispatch · Pre-Papa test</title>
+<meta name="description" content="Fictional dispatch tracking test">
 <link rel="stylesheet" href="./presentation.css">
 <link rel="stylesheet" href="./components.css">
 <link rel="stylesheet" href="./site.css">
+<link rel="stylesheet" href="./preview.css">
+<link rel="stylesheet" href="./vendor/maplibre/maplibre-gl.css">
+<link rel="stylesheet" href="./vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="./tracking-map.css">
 <script src="./presentation.js"></script>
-
+<script src="./vendor/maplibre/maplibre-gl-csp.js"></script>
+<script src="./vendor/leaflet/leaflet.js"></script>
 </head>
 <body data-page="preview" data-api="" data-service="">
-<header>
-  <a class="logo" href="./" style="text-decoration:none;color:inherit">Relay<span>.</span></a>
-  <nav><a href="./">All services</a><a href="#how">How it works</a></nav>
-</header>
-<main><p class="muted">ISOLATED PREVIEW · FICTIONAL DATA · READ ONLY</p><h1>Track your service</h1><p class="lede">Switch presentation or inspect a fictional outcome. Nothing is dispatched.</p><div class="bk-toolbar" aria-label="Fictional scenarios"><button class="bk-button" id="normal" type="button">En route</button><button class="bk-button" id="hold" type="button">Safety hold</button><button class="bk-button" id="escalated" type="button">Escalated</button><button class="bk-button" id="complete" type="button">Completed</button></div><section id="track" class="card" aria-live="polite" aria-label="Dispatch tracking">
-  <div class="track-head"><div><span class="pill" id="t-id"></span> <span class="status" id="t-status"></span></div><span id="t-next" class="muted"></span></div>
-  <div class="stepper" id="t-steps" aria-hidden="true"></div>
-  <div id="t-banners"></div>
-  <div class="kv">
-    <div><span>Service</span><b id="t-trade">–</b></div>
-    <div><span>Estimate</span><b id="t-quote">–</b></div>
-    <div><span>Pro</span><b id="t-pro">–</b></div>
-    <div><span>ETA</span><b id="t-eta">–</b></div>
+<header><h1>Dispatch tracking</h1></header>
+<main>
+  <p class="test-boundary">Fictional test · no real requests sent.</p>
+  <div class="scenario-control">
+    <span id="scenario-label" class="scenario-label">Test outcome</span>
+    <div class="roller-frame">
+      <div id="scenario" class="scenario-roller" role="listbox" tabindex="0" aria-labelledby="scenario-label" aria-describedby="roller-help" aria-activedescendant="scenario-normal">
+        <div class="roller-spacer" aria-hidden="true"></div>
+        <div role="option" id="scenario-pending" data-value="pending" aria-selected="false">Awaiting assignment</div>
+        <div role="option" id="scenario-normal" data-value="normal" aria-selected="true">En route</div>
+        <div role="option" id="scenario-complete" data-value="complete" aria-selected="false">Completed</div>
+        <div role="option" id="scenario-hold" data-value="hold" aria-selected="false">Safety hold</div>
+        <div role="option" id="scenario-escalated" data-value="escalated" aria-selected="false">Escalated</div>
+        <div role="option" id="scenario-coverage" data-value="coverage" aria-selected="false">Outside coverage</div>
+        <div role="option" id="scenario-empty" data-value="empty" aria-selected="false">No record</div>
+        <div role="option" id="scenario-unavailable" data-value="unavailable" aria-selected="false">Unavailable</div>
+        <div role="option" id="scenario-stale" data-value="stale" aria-selected="false">Last known</div>
+        <div class="roller-spacer" aria-hidden="true"></div>
+      </div>
+      <span id="roller-help" class="visually-hidden">Swipe or scroll to select. Arrow keys change the selected outcome; Home and End reach the first and last outcomes.</span>
+    </div>
   </div>
-  <details open><summary><b>Agent trace</b> <span class="muted">— every decision, in order</span></summary><div class="trace" id="t-trace"></div></details>
-</section>
-<h2 id="how">How it works</h2>
-<div class="steps">
-  <div class="card"><b>1 · Triage agent</b>Reads your words and sets the urgency. A fixed safety screen runs on top and can stop dispatch and send you to 911.</div>
-  <div class="card"><b>2 · Quote agent</b>Prices from a published rate card, with any emergency uplift shown, before anyone rolls.</div>
-  <div class="card"><b>3 · Match agent</b>Ranks partners by distance, rating and reliability, and drops anyone not licensed in your state.</div>
-  <div class="card"><b>4 · Dispatch agent</b>Offers the job down the ranked list until a pro accepts, escalating to a human dispatcher if nobody does.</div>
-</div>
+  <!-- TRACKER -->
 </main>
-<footer>Proof of concept. Partner network, prices and coverage are synthetic; no request is sent to a real provider.</footer>
 <script type="module" src="./app.js"></script>
 <script type="module" src="./fixture.js"></script>
 </body>

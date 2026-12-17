@@ -105,3 +105,61 @@ The browser test verifies native theme switching, DOM identity, focus, unchanged
 projection refresh, operational status text and contrast, responsive widths and
 absence of API requests. This is targeted accessibility validation, not a full
 accessibility certification.
+
+## Motivated tracker presentation
+
+The hub, service pages and isolated preview now share the same tracker fragment.
+The request status is primary, readouts are passive, and decision evidence is
+available in a native disclosure. Missing values have explicit labels; an
+unverified last-known snapshot is distinguished from an available current
+projection. A failed tracking refresh retries only the existing read-only GET
+for the current job; definite refusal or missing record stops reads and hides the previous projection. Intake and operational authorities are unchanged.
+
+The preview has a nine-outcome fictional scenario roller with native vertical
+touch scrolling/momentum, 46px detents, keyboard, click and mouse-wheel
+selection, and optional click/haptic feedback on trusted user interaction.
+It retains its no-connection, no-form-submission CSP. The roller is a preview
+fixture selector, never a real dispatch command. The shared tracker puts
+status and arrival first in both themes. The canonical component resources remain byte-identical
+across all consumers.
+
+### Papa test deployment boundary
+
+For pre-operational testing, deploy only the built static preview to a dedicated
+loopback-only location under the existing authenticated host administration.
+This is not the separately installed `truck-dispatch.service` and does not
+start Relay, activate a provider, access a database, change a proxy, or publish
+a network port. Build from the exact approved revision using
+`python preview/build.py /path/to/isolated-output`; record the source SHA and
+file hashes, and verify the served bytes and read-only health. An actual
+production Dispatch integration requires its separate authority and release gates.
+
+### Isolated street-map tracker
+
+The phone-test preview shows real public OSM street geography with a
+fictional connected-road example and eight discrete recorded-point demo
+samples. MapLibre GL JS (5.10.0, CSP worker) and Leaflet (1.9.4, no-WebGL
+fallback) load locally under the preview's no-connection/no-form CSP.
+Everything needed for the build is checked in under `preview/map-assets`;
+the manifest pins decompressed bytes and the vendor licenses are retained.
+`preview/map-provenance.json` pins the public data source, ODbL attribution,
+and package integrity. `python preview/build-map-data.py INPUT.osm OUTPUT.js`
+reproduces the geography derivation when supplied the recorded source bytes.
+The source XML includes contributor metadata and is **not** shipped.
+The derived sample dataset is available under ODbL 1.0.
+
+```sh
+python preview/build.py /tmp/dispatch-preview
+python -m unittest discover -s tests
+python tests/browser_tracking.py
+MAP_ENGINE=MapLibre python tests/map-browser.py
+MAP_ENGINE=Leaflet python tests/map-browser.py
+```
+
+Use the pinned Playwright installation from the presentation workflow.
+The map and replay remain fixture-only. The actual microsite has the same
+compact appearance toggle and history disclosure, but no synthetic
+provider coordinates, map or demo-derived ETA. Production customer
+tracking must be integrated through the existing scoped location
+projection and authorized provider configuration; this change does not
+activate or deploy any production service.

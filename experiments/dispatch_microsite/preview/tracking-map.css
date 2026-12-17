@@ -1,0 +1,34 @@
+#tracking-map { margin: .75rem 0 .3rem; }
+.map-heading { display:flex; align-items:center; justify-content:space-between; gap:.5rem; }
+.map-heading h2 { margin:0; font:650 1rem/1.35 var(--bk-heading); }
+.map-actions { display:flex; gap:.25rem; }
+.map-icon { width:44px; min-width:44px; height:44px; display:grid; place-items:center; padding:0; background:transparent; border:0; color:var(--bk-ink); border-radius:var(--bk-radius); cursor:pointer; font:600 1.15rem/1 system-ui,sans-serif; }
+.map-icon:hover { background:var(--bk-raised); }
+.map-icon:focus-visible, #dispatch-map :focus-visible { outline:2px solid var(--bk-accent); outline-offset:2px; }
+#map-state { color:var(--bk-muted); font-size:.79rem; margin:.25rem 0 .55rem; }
+#map-frame { min-width:0; }
+#dispatch-map { position:relative; overflow:hidden; height:clamp(215px,54vw,340px); width:100%; background:var(--bk-raised); border:1px solid var(--bk-line); border-radius:var(--bk-radius); }
+.map-credit, .map-key, #map-fallback { font-size:.72rem; line-height:1.4; margin:.35rem 0 0; color:var(--bk-muted); overflow-wrap:anywhere; }
+.map-credit a { color:var(--bk-muted); text-decoration:underline; }
+.map-key { font-size:.76rem; }
+.maplibregl-ctrl-group { background:var(--bk-panel); border-radius:var(--bk-radius); border:1px solid var(--bk-line); box-shadow:none!important; }
+.maplibregl-ctrl-group button { width:44px; height:44px; }
+.maplibregl-ctrl-group button+button { border-color:var(--bk-line); }
+.maplibregl-ctrl-group button .maplibregl-ctrl-icon { background-image:none; display:grid; place-items:center; color:var(--bk-ink); font:500 1.35rem system-ui,sans-serif; }
+.maplibregl-ctrl-zoom-in .maplibregl-ctrl-icon::before { content:"+"; }
+.maplibregl-ctrl-zoom-out .maplibregl-ctrl-icon::before { content:"−"; }
+.track-marker { display:grid; place-items:center; width:30px; height:30px; border-radius:50%; font:700 1.1rem/1 system-ui,sans-serif; box-shadow:0 1px 4px #0005; border:2px solid var(--bk-panel); background:var(--bk-accent); color:var(--bk-accent-ink); pointer-events:none; }
+.track-marker.destination { width:21px; height:21px; font-size:.72rem; color:var(--bk-ink); background:var(--bk-panel); border:2px solid var(--bk-ink); }
+.track-marker.stale { background:#87919a; color:#17232c; }
+.map-road-label { font:600 10px/1.2 system-ui,sans-serif; background:var(--bk-panel); color:var(--bk-muted); padding:1px 3px; white-space:nowrap; border-radius:2px; pointer-events:none; opacity:.85; }
+@media(max-width:420px) { .map-road-label { font-size:9px; } }
+#dispatch-map.leaflet-container { font:inherit; }
+#dispatch-map .leaflet-control-zoom { border:1px solid var(--bk-line); box-shadow:none; border-radius:var(--bk-radius); overflow:hidden; }
+#dispatch-map .leaflet-control-zoom a { width:44px; height:44px; line-height:44px; color:var(--bk-ink); background:var(--bk-panel); border-color:var(--bk-line); text-decoration:none; }
+#dispatch-map .leaflet-control-zoom a:hover { background:var(--bk-raised); }
+#dispatch-map .leaflet-control-zoom a.leaflet-disabled { color:var(--bk-muted); opacity:.7; }
+.leaflet-track-icon { background:transparent; border:0; }
+.leaflet-road-label { text-align:center; pointer-events:none; }
+
+.maplibregl-marker.track-marker { z-index:3; }
+.maplibregl-marker.map-road-label { z-index:1; }
