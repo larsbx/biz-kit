@@ -1837,6 +1837,31 @@
         "the model has one member, two advisors, two scopes and a two-day term; the code takes the term as a date, and the contract tests check other days",
         "that the host calls read/4 before releasing a record, releases only that scope, authenticates the principal and persists the ledger in the member's event ledger is not modelled"
       ]
+    },
+    "storefront_host.federation": {
+      "app": "storefront_host",
+      "catalog_role": "additional",
+      "statement": "StorefrontHost.Peers shows a remote listing only from the latest feed of a followed peer, signed under the key pinned by fingerprint when it was followed and naming that peer; never lets an older feed replace a newer one; installs a peer's release only from an entitlement made out to the home, signed under the pinned key, whose lock is the lock that feed listed; and never removes an install, including when the peer goes offline or is unfollowed. A home learns of a peer only by following it.",
+      "level": "modeled",
+      "model_fit": "abstracted",
+      "quint": {
+        "file": "formal/quint/obligations/storefront_host_federation.qnt",
+        "spec": "storefront_host_federation_spec",
+        "main": "storefront_host_federation",
+        "control": "storefront_host_federation_control",
+        "invariant": "obligation",
+        "witnesses": [
+          "obligationWitness"
+        ],
+        "max_steps": 6
+      },
+      "vacuous_conjuncts": [],
+      "not_established": [
+        "refinement: no replay links StorefrontHost.Peers to the model; its contract tests, seven hand mutants, the in-process two-home test and scripts/federation-two-homes.sh across separate OS processes stand in",
+        "no central service is shown by the gate's construction (each home is told only the other's URL and fingerprint), not by the model",
+        "the model has one buyer home and one peer, signatures as verdicts and two lock values; Ed25519 is assumed unforgeable",
+        "trust in the first fingerprint is out of band: a fingerprint handed over wrongly pins the wrong key"
+      ]
     }
   },
   "uncovered": []

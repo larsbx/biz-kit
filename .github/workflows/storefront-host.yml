@@ -18,6 +18,7 @@ on:
       - 'mix.lock'
       - 'config/**'
       - 'scripts/home-release-offline.sh'
+      - 'scripts/federation-two-homes.sh'
       - '.github/workflows/storefront-host.yml'
   push:
     branches: [main]
@@ -74,3 +75,20 @@ jobs:
         run: mix deps.get --check-locked
       - name: Build, install and run the home release with networking disabled
         run: scripts/home-release-offline.sh
+
+  c4-federation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: erlef/setup-beam@v1
+        with:
+          otp-version: '27.3.4'
+          elixir-version: '1.19.0'
+      - name: Install locked dependencies
+        run: mix deps.get --check-locked
+      - name: Two separately running homes discover and buy from each other
+        run: scripts/federation-two-homes.sh

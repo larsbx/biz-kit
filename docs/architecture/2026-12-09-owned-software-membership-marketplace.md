@@ -177,8 +177,22 @@ files alone, installs, and runs twice from the saved home with a lapsed
 membership. A tampered licence and a wrong package lock are refused and
 install nothing. CI runs it in the `storefront_host` workflow.
 
-Running C1-C3 across separately running installations is still open, as
-is C4.
+C4 runs across separately running installations:
+`scripts/federation-two-homes.sh` starts each home as its own OS process
+(`mix storefront.home`), with its own store, signing key and port, serving a
+signed feed of its listings at `/feed.json`. Each home's owner hands the
+other only its URL and key fingerprint. With each command a separate process
+(`mix storefront.peer`), each home follows the other, pinning the key by its
+fingerprint, syncs the other's feed, buys its listing and installs it from
+the entitlement. A third home serving the same actor under another key is
+refused; when a seller stops, the buyer unfollows it and keeps its install,
+and the kept entitlement still verifies offline. No directory or relay is
+involved. The rules (F1-F5, `StorefrontHost.Peers`) are modelled in
+`formal/quint/obligations/storefront_host_federation.qnt`; CI runs the gate
+in the `storefront_host` workflow.
+
+Running C1-C3 across separately running installations is still open, as is
+how a buyer first learns a seller's fingerprint beyond being told it.
 
 ## Consequences
 

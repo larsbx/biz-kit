@@ -1409,15 +1409,20 @@
         "One seeded listing published through StorefrontCore.publish/5",
         "StorefrontCore.Web served by Bandit on localhost",
         "Test payments only; nothing is charged",
-        "Offline verification of a bought entitlement from two files"
+        "Offline verification of a bought entitlement from two files",
+        "Federation between homes (phase C4): a signed feed per home, peers followed by key fingerprint, purchases installed under the pinned key"
       ],
       "observed_code_paths": [
         "apps/storefront_host/lib/storefront_host/demo.ex",
+        "apps/storefront_host/lib/storefront_host/federation.ex",
+        "apps/storefront_host/lib/storefront_host/feed.ex",
         "apps/storefront_host/lib/storefront_host/home.ex",
         "apps/storefront_host/lib/storefront_host/install.ex",
         "apps/storefront_host/lib/storefront_host/marketplace.ex",
+        "apps/storefront_host/lib/storefront_host/peers.ex",
         "apps/storefront_host/lib/storefront_host/server.ex",
-        "apps/storefront_host/lib/storefront_host/verify.ex"
+        "apps/storefront_host/lib/storefront_host/verify.ex",
+        "apps/storefront_host/lib/storefront_host/web.ex"
       ],
       "observed_test_path": "apps/storefront_host/test/storefront_host_test.exs",
       "audit_finding": "Demo host over storefront_core, test-first with a purchase over real HTTP and offline verification; in-memory, test payment adapter only, not for deployment",
@@ -1431,12 +1436,16 @@
       "runtime_conformance": "not_established",
       "registered_at_sha": "80ba2484d2216461bb2006b5d1a09c25743dc934",
       "evidence_git_blobs": {
-        "apps/storefront_host/lib/storefront_host/demo.ex": "04807e6b3a33368d912f97ee7c6a7044fe06c507",
+        "apps/storefront_host/lib/storefront_host/demo.ex": "31844df097033db8980f7142bff707e961f73766",
+        "apps/storefront_host/lib/storefront_host/federation.ex": "9f33995de63c605c69ae223c855454b7c5e2f503",
+        "apps/storefront_host/lib/storefront_host/feed.ex": "3bd6ff44b1efc52d9362a9b21377ee16684b3bca",
         "apps/storefront_host/lib/storefront_host/home.ex": "7d4e3d91da3f0ade83a2bdee46248a7579e52b06",
         "apps/storefront_host/lib/storefront_host/install.ex": "2033e4845510a690f0dc4c34fa7760fed72066a4",
         "apps/storefront_host/lib/storefront_host/marketplace.ex": "8fb40975c38f1ebebf2667d3a3950d88e0e03b69",
-        "apps/storefront_host/lib/storefront_host/server.ex": "3e43c264cbac3d3d0437f1cd74384a9654c90761",
+        "apps/storefront_host/lib/storefront_host/peers.ex": "50182ff8f47eab120a74770ec1d5b41f58d7262e",
+        "apps/storefront_host/lib/storefront_host/server.ex": "3298acd2da92e54559eebf5a80ffec083ec4ad56",
         "apps/storefront_host/lib/storefront_host/verify.ex": "e9466fd2a1dad38d563616633baa662acf513947",
+        "apps/storefront_host/lib/storefront_host/web.ex": "d58b94335d95c7d93e4fd7754d9bc795c97d3ed8",
         "apps/storefront_host/test/storefront_host_test.exs": "b4f6aa8696395f31a58c50395cbbe3a8a5a0aacc"
       }
     }
@@ -2040,7 +2049,19 @@
       "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"
     },
     {
-      "at_sha": "d30e18d070e925c46adc63359c3cb23663cc5ffb",
+      "at_sha": "f8ccfebd41795b4e7d2b15df692a9ae6338866c9",
+      "date": "2026-12-17",
+      "decision": "owner: register and refresh; re-characterize at the next milestone",
+      "registered": [],
+      "refreshed_paths": [
+        "apps/storefront_host/lib/storefront_host/demo.ex",
+        "apps/storefront_host/lib/storefront_host/server.ex"
+      ],
+      "renamed": {},
+      "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"
+    },
+    {
+      "at_sha": "5db3bd14584fbe3dd6cb4f5902ad3512b309a976",
       "date": "2026-12-17",
       "decision": "owner: register and refresh; re-characterize at the next milestone",
       "registered": [],
