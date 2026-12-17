@@ -15,9 +15,12 @@ defmodule StorefrontHost.MixProject do
         {:storefront_core, in_umbrella: true},
         {:membership_core, in_umbrella: true},
         {:package_core, in_umbrella: true},
+        {:guidance_core, in_umbrella: true},
+        {:licence_core, in_umbrella: true},
         {:plug, "~> 1.18"},
         {:bandit, "~> 1.14"},
-        {:jason, "~> 1.4"}
+        {:jason, "~> 1.4"},
+        {:stream_data, "~> 1.1", only: :test}
       ]
     ] ++ umbrella_paths()
   end

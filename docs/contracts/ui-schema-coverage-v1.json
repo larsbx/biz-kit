@@ -6179,6 +6179,15 @@
    "status": "pending"
   },
   {
+   "module": "StorefrontHost.Home",
+   "app": "storefront_host",
+   "path": "apps/storefront_host/lib/storefront_host/home.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
    "module": "StorefrontHost.Marketplace",
    "app": "storefront_host",
    "path": "apps/storefront_host/lib/storefront_host/marketplace.ex",

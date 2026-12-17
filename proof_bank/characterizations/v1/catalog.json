@@ -1413,6 +1413,7 @@
       ],
       "observed_code_paths": [
         "apps/storefront_host/lib/storefront_host/demo.ex",
+        "apps/storefront_host/lib/storefront_host/home.ex",
         "apps/storefront_host/lib/storefront_host/marketplace.ex",
         "apps/storefront_host/lib/storefront_host/server.ex",
         "apps/storefront_host/lib/storefront_host/verify.ex"
@@ -1430,6 +1431,7 @@
       "registered_at_sha": "80ba2484d2216461bb2006b5d1a09c25743dc934",
       "evidence_git_blobs": {
         "apps/storefront_host/lib/storefront_host/demo.ex": "c3d4f57af43decb9529efd6806f0924e95a00260",
+        "apps/storefront_host/lib/storefront_host/home.ex": "7d4e3d91da3f0ade83a2bdee46248a7579e52b06",
         "apps/storefront_host/lib/storefront_host/marketplace.ex": "8fb40975c38f1ebebf2667d3a3950d88e0e03b69",
         "apps/storefront_host/lib/storefront_host/server.ex": "3e43c264cbac3d3d0437f1cd74384a9654c90761",
         "apps/storefront_host/lib/storefront_host/verify.ex": "e9466fd2a1dad38d563616633baa662acf513947",
