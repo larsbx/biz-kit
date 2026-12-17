@@ -7,6 +7,8 @@ defmodule StorefrontCore.Web do
       GET  /keys.json                the seller's verification keys (W6)
       POST /checkout                 release, holder: start and charge an order
       POST /orders/:id/entitlement   token: the entitlement document (W4, W6)
+      GET  /verify                   a one-file page that checks an entitlement in
+                                     the browser (W6), with no network access
 
   The order id and token are fresh random values; the token is shown once,
   on the checkout's response, and travels only in request bodies, never in
@@ -17,6 +19,12 @@ defmodule StorefrontCore.Web do
   use Plug.Router, copy_opts_to_assign: :storefront
 
   alias Plug.HTML
+
+  @verify Path.expand("../../priv/static/verify.html", __DIR__)
+  @external_resource @verify
+  @verify_html File.read!(@verify)
+  @verify_csp "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; " <>
+                "connect-src 'none'; form-action 'none'; base-uri 'none'"
 
   plug(Plug.Parsers, parsers: [:urlencoded], pass: ["*/*"])
   plug(:match)
@@ -30,7 +38,22 @@ defmodule StorefrontCore.Web do
 
   get "/" do
     pages = Agent.get(conn.assigns.storefront[:store], &StorefrontCore.catalogue/1)
-    html(conn, 200, "Storefront", Enum.map_join(pages, &page/1))
+
+    html(
+      conn,
+      200,
+      "Storefront",
+      Enum.map_join(pages, &page/1) <>
+        ~s(<p><a href="/verify">Check an entitlement in your browser</a></p>)
+    )
+  end
+
+  get "/verify" do
+    conn
+    |> put_resp_content_type("text/html")
+    |> put_resp_header("content-security-policy", @verify_csp)
+    |> put_resp_header("referrer-policy", "no-referrer")
+    |> send_resp(200, @verify_html)
   end
 
   get "/keys.json" do

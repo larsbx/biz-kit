@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Check a Biz-kit entitlement</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f2ee,#161513);--ink:light-dark(#141414,#efece6);--mut:light-dark(#5b5852,#a7a29a);--line:light-dark(#141414,#4b4640);--panel:light-dark(#fff,#211f1c);--ok:light-dark(#17613a,#74d39a);--no:light-dark(#b3311b,#ff8a73)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif}
+main{max-width:860px;margin:0 auto;padding:28px max(16px,4vw) 48px}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.1;margin:0 0 10px}
+p{max-width:68ch;margin:0 0 12px}.mut{color:var(--mut);font-size:14px}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));margin:20px 0}
+fieldset{border:2px solid var(--line);background:var(--panel);padding:14px;margin:0}
+legend{font-weight:700;padding:0 6px}
+label{display:block;font-weight:600;margin:10px 0 4px}
+textarea,input[type=text]{font:14px/1.4 ui-monospace,monospace;width:100%;padding:8px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+input[type=text]{font-size:16px;min-height:44px}
+textarea{min-height:120px}
+button{font:inherit;font-weight:700;min-height:44px;padding:8px 18px;border:2px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer}
+:focus-visible{outline:3px solid var(--no);outline-offset:2px}
+#result{border:2px solid var(--line);background:var(--panel);padding:14px;margin-top:18px}
+#result b.ok{color:var(--ok)}#result b.no{color:var(--no)}
+dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 12px;margin:10px 0 0;font-size:14px}
+dd{margin:0;font-family:ui-monospace,monospace;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<main>
+<h1>Check a Biz-kit entitlement</h1>
+<p>An entitlement is a seller's signed record of what you bought. This page checks it here, in your browser: it reads the two files you give it, checks the signature with your browser's own cryptography and sends nothing anywhere. It works with the network off, and it is one file, so you can save it and read every line before you trust it.</p>
+<p class="mut">The check is the same as <code>mix storefront.verify</code>; both give the same verdict on a shared set of test cases.</p>
+
+<form id="form">
+<div class="grid">
+<fieldset><legend>Entitlement</legend>
+<label for="ent-file">Choose <code>entitlement.json</code></label><input type="file" id="ent-file" accept=".json,application/json">
+<label for="ent">or paste it</label><textarea id="ent" spellcheck="false"></textarea>
+</fieldset>
+<fieldset><legend>Seller's keys</legend>
+<label for="keys-file">Choose <code>keys.json</code></label><input type="file" id="keys-file" accept=".json,application/json">
+<label for="keys">or paste it</label><textarea id="keys" spellcheck="false"></textarea>
+</fieldset>
+</div>
+<fieldset><legend>What you expect</legend>
+<p class="mut">Fill these from what you were sold, not from the file. Left empty, they are not compared and the result says so.</p>
+<label for="holder">Holder: the name you bought as</label><input type="text" id="holder" autocomplete="off">
+<label for="lock">Lock: the release fingerprint on the listing</label><input type="text" id="lock" autocomplete="off" spellcheck="false">
+</fieldset>
+<p style="margin-top:16px"><button type="submit">Check</button></p>
+</form>
+<div id="result" role="status" aria-live="polite" hidden></div>
+</main>
+
+<script id="verify-core">
+// The check, kept apart from the page so it can be tested on its own. It is
+// StorefrontCore.Receipt.verify/4: decode, then EntitlementCore.verify/4.
+// Verdicts: ok, malformed, forged, tampered, wrong_holder, lock_mismatch.
+(function (root) {
+  "use strict";
+  const TAG = "biz-kit.entitlement.v1";
+  const FIELDS = ["id", "holder", "seller", "release", "lock", "issued_on", "key_id", "signature"];
+  const SIGNED = ["id", "holder", "seller", "release", "lock", "issued_on", "key_id"];
+  const B64 = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/;
+  const utf8 = (s) => new TextEncoder().encode(s);
+
+  function base64(s) {
+    if (typeof s !== "string" || !B64.test(s)) return null;
+    return Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+  }
+
+  function isoDate(s) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+    if (!m) return false;
+    const [y, mo, d] = m.slice(1).map(Number);
+    const t = new Date(Date.UTC(y, mo - 1, d));
+    return t.getUTCFullYear() === y && t.getUTCMonth() === mo - 1 && t.getUTCDate() === d;
+  }
+
+  // LicenceCore.Canonical.encode/2: the tag, then each field as a 4-byte
+  // big-endian byte length and its UTF-8 bytes.
+  function payload(doc) {
+    const parts = [utf8(TAG)];
+    for (const f of SIGNED) {
+      const bytes = utf8(doc[f]);
+      const len = new Uint8Array(4);
+      new DataView(len.buffer).setUint32(0, bytes.length);
+      parts.push(len, bytes);
+    }
+    const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+    let at = 0;
+    for (const p of parts) { out.set(p, at); at += p.length; }
+    return out;
+  }
+
+  async function signed(doc, signature, key) {
+    if (signature.length !== 64 || key.length !== 32) return false;
+    const k = await crypto.subtle.importKey("raw", key, { name: "Ed25519" }, false, ["verify"]);
+    return crypto.subtle.verify({ name: "Ed25519" }, k, signature, payload(doc));
+  }
+
+  // keys: { key id: Base64 public key }, as the seller's /keys.json.
+  async function verify(doc, keys, holder, lock) {
+    if (doc === null || typeof doc !== "object" || Array.isArray(doc) || doc.schema !== TAG) return "malformed";
+    if (!FIELDS.every((f) => typeof doc[f] === "string")) return "malformed";
+    if (!isoDate(doc.issued_on)) return "malformed";
+    const signature = base64(doc.signature);
+    if (signature === null) return "malformed";
+    if (!SIGNED.filter((f) => f !== "issued_on").every((f) => doc[f] !== "")) return "malformed";
+    if (keys === null || typeof keys !== "object" || !Object.prototype.hasOwnProperty.call(keys, doc.key_id)) return "forged";
+    const key = base64(keys[doc.key_id]);
+    if (key === null) return "malformed";
+    if (!(await signed(doc, signature, key))) return "tampered";
+    if (doc.holder !== holder) return "wrong_holder";
+    if (doc.lock !== lock) return "lock_mismatch";
+    return "ok";
+  }
+
+  root.BizKitReceipt = { verify, payload };
+})(globalThis);
+</script>
+
+<script>
+{
+  const $ = (id) => document.getElementById(id);
+  const say = {
+    ok: "Genuine: signed by the seller's key, and made out as you expect.",
+    malformed: "Not a readable entitlement, or the keys file is not readable.",
+    forged: "The seller's keys do not include the key this entitlement names.",
+    tampered: "The signature does not match: the file was changed, or a different key signed it.",
+    wrong_holder: "Genuine, but made out to someone else.",
+    lock_mismatch: "Genuine, but for a different release than the lock you gave."
+  };
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  for (const [file, area] of [["ent-file", "ent"], ["keys-file", "keys"]])
+    $(file).addEventListener("change", async (e) => { const f = e.target.files[0]; if (f) $(area).value = await f.text(); });
+
+  $("form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const out = $("result");
+    out.hidden = false;
+    if (!globalThis.crypto?.subtle) { out.innerHTML = "<b class=no>This browser cannot check signatures here.</b> Use <code>mix storefront.verify</code> instead."; return; }
+    let doc, keys;
+    try { doc = JSON.parse($("ent").value); keys = JSON.parse($("keys").value); }
+    catch { out.innerHTML = `<b class=no>${say.malformed}</b>`; return; }
+    const holder = $("holder").value, lock = $("lock").value.trim();
+    const unset = [!holder && "holder", !lock && "lock"].filter(Boolean);
+    let verdict;
+    try {
+      verdict = await BizKitReceipt.verify(doc, keys, holder || doc?.holder, lock || doc?.lock);
+    } catch {
+      out.innerHTML = "<b class=no>This browser cannot check Ed25519 signatures.</b> Use <code>mix storefront.verify</code> instead.";
+      return;
+    }
+    const note = verdict === "ok" && unset.length ? `<p class=mut>Not compared: ${unset.join(" and ")}. Only the signature and the file's own values were checked.</p>` : "";
+    const fields = doc && typeof doc === "object" ? ["holder", "seller", "release", "lock", "issued_on", "key_id", "id"].filter((f) => typeof doc[f] === "string") : [];
+    const headline = verdict === "ok" && unset.length ? "Genuine: signed by the seller's key." : say[verdict];
+    out.innerHTML = `<b class=${verdict === "ok" ? "ok" : "no"}>${headline}</b> <span class=mut>(${verdict})</span>${note}` +
+      (fields.length ? `<dl>${fields.map((f) => `<dt>${f.replace("_", " ")}</dt><dd>${esc(doc[f])}</dd>`).join("")}</dl>` : "");
+  });
+}
+</script>
+</body>
+</html>

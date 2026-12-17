@@ -17,7 +17,10 @@ defmodule StorefrontCore.MixProject do
       # otherwise put BizKit.FormalLink on the code path of every app compiled
       # after it, and each other copy would be a redefinition.
       elixirc_paths:
-        if(Mix.env() == :test, do: ["lib", "test/support/fixture.ex"], else: ["lib"]),
+        if(Mix.env() == :test,
+          do: ["lib", "test/support/fixture.ex", "test/support/receipt_vectors.ex"],
+          else: ["lib"]
+        ),
       test_ignore_filters: [&String.starts_with?(&1, "test/support/")],
       deps: [
         {:listing_core, in_umbrella: true},
