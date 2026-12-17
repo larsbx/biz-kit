@@ -1413,6 +1413,7 @@
       ],
       "observed_code_paths": [
         "apps/storefront_host/lib/storefront_host/demo.ex",
+        "apps/storefront_host/lib/storefront_host/marketplace.ex",
         "apps/storefront_host/lib/storefront_host/server.ex",
         "apps/storefront_host/lib/storefront_host/verify.ex"
       ],
@@ -1428,7 +1429,8 @@
       "runtime_conformance": "not_established",
       "registered_at_sha": "80ba2484d2216461bb2006b5d1a09c25743dc934",
       "evidence_git_blobs": {
-        "apps/storefront_host/lib/storefront_host/demo.ex": "dbfe688764aa7ff403d2eb3e054965e4abb39322",
+        "apps/storefront_host/lib/storefront_host/demo.ex": "c3d4f57af43decb9529efd6806f0924e95a00260",
+        "apps/storefront_host/lib/storefront_host/marketplace.ex": "8fb40975c38f1ebebf2667d3a3950d88e0e03b69",
         "apps/storefront_host/lib/storefront_host/server.ex": "3e43c264cbac3d3d0437f1cd74384a9654c90761",
         "apps/storefront_host/lib/storefront_host/verify.ex": "e9466fd2a1dad38d563616633baa662acf513947",
         "apps/storefront_host/test/storefront_host_test.exs": "b4f6aa8696395f31a58c50395cbbe3a8a5a0aacc"
@@ -2006,6 +2008,17 @@
       "registered": [],
       "refreshed_paths": [
         "apps/restaurant_core/lib/restaurant_core/admission.ex"
+      ],
+      "renamed": {},
+      "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"
+    },
+    {
+      "at_sha": "0dad155257823731158376d878d5b866800c9c5d",
+      "date": "2026-12-14",
+      "decision": "owner: register and refresh; re-characterize at the next milestone",
+      "registered": [],
+      "refreshed_paths": [
+        "apps/storefront_host/lib/storefront_host/demo.ex"
       ],
       "renamed": {},
       "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"

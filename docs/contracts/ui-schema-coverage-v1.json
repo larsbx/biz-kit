@@ -6179,6 +6179,15 @@
    "status": "pending"
   },
   {
+   "module": "StorefrontHost.Marketplace",
+   "app": "storefront_host",
+   "path": "apps/storefront_host/lib/storefront_host/marketplace.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
    "module": "TaskCore.Event",
    "app": "task_core",
    "path": "apps/task_core/lib/task_core/event.ex",
@@ -6279,10 +6288,6 @@
   },
   {
    "app": "school_ops",
-   "status": "pending"
-  },
-  {
-   "app": "storefront_host",
    "status": "pending"
   },
   {

@@ -159,6 +159,11 @@ Each enters through module induction, contract first, and starts inert.
 | C3 | Member listings | A member sells a generated extension to another member, and a standalone product to a buyer with no Biz-kit; both entitlements verify offline; the buyer's host refuses a lock mismatch |
 | C4 | Federation | Two independently run homes discover and buy each other's listings without a central service |
 
+C2 and C3 have in-process gate tests
+(`apps/storefront_host/test/phases/c2_c3_test.exs`), with the homes as
+separate states in one process. Running them across separately running
+installations and a packaged release is still open, as are C0, C1 and C4.
+
 ## Consequences
 
 - The business model has two revenue lines (licences, memberships) and no
