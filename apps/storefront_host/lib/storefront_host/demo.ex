@@ -82,11 +82,11 @@ defmodule StorefrontHost.Demo do
   def store(pair), do: published(pair, @seller, @release)
 
   @doc "`seller`'s store with `release` published as a truthful I0 extension, signing with `pair`."
-  def published(pair, seller, release) do
+  def published(pair, seller, release, forms \\ ["extension"]) do
     {:ok, store} =
       StorefrontCore.publish(
         store(pair, seller, [release]),
-        listing(seller, release, ["extension"]),
+        listing(seller, release, forms),
         manifest(release),
         host(seller),
         @price

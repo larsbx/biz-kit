@@ -218,7 +218,23 @@ The C4 gate now follows by certificate and refuses a home with no
 certificate and one whose membership has lapsed. A certificate cannot be
 withdrawn before its paid-through day, and the buyer's clock is trusted.
 
-Running C1-C3 across separately running installations is still open.
+C2 and C3 also run across separately running installations:
+`scripts/marketplace-separate-homes.sh` starts Biz-kit's own home, selling
+its extension, and a member's home, selling its generated release as an
+extension and as a standalone product, each as its own OS process. A member
+home, each command its own process, follows both by certificate, buys and
+installs both releases, and checks both kept entitlements offline; its host
+refuses the member's entitlement against another lock. A buyer with no
+Biz-kit uses only curl and Node: it buys the standalone product over plain
+HTTP, downloads the entitlement, the seller's keys and the verifier page,
+and after the seller has stopped checks the entitlement with that page's
+own code (`scripts/verify-entitlement.mjs`), which refuses another holder
+and another lock. CI runs it in the `storefront_host` workflow.
+
+Running C1 across separately running installations is still open; C0 runs
+the packaged release with a lapsed membership, but not C1's full script. The
+plain buyer gets only the entitlement: serving and installing the
+standalone package itself over HTTP is not built.
 
 ## Consequences
 

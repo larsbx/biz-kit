@@ -48,7 +48,8 @@ second home; a member's generated extension sold to another member; a
 standalone product installed by a buyer with no Biz-kit, which runs only that
 product; both entitlements verified offline from JSON files; a lock mismatch
 refused by the buyer's host and by the standalone installer. The homes run in
-one process, not as separately running installations.
+one process; `scripts/marketplace-separate-homes.sh` (below) runs them as
+separately running installations.
 
 `scripts/home-release-offline.sh` runs the C0 gate on the packaged `home`
 release: unpacked from its tarball, it verifies its licence, installs and
@@ -73,7 +74,20 @@ seller stops and is unfollowed. Listings are shown and bought only while
 the seller's certificate is active or in grace (rules V1-V5,
 `StorefrontHost.MemberCert`). Demo certificates are signed by a public demo
 vendor key from a fixed seed, so they prove nothing. `test/phases/c4_test.exs` runs the
-same flow over HTTP in one test process. By hand, from this directory:
+same flow over HTTP in one test process.
+
+`scripts/marketplace-separate-homes.sh` runs the C2 and C3 gates across
+separate OS processes: Biz-kit's own home sells its extension, a member's
+home sells its release as an extension and, with `--standalone`, as a
+standalone product. A member home buys and installs both and checks both
+entitlements offline, refusing one against another lock. A buyer with no
+Biz-kit uses only curl and Node: it buys over plain HTTP, downloads the
+entitlement, keys and `/verify` page, and after the seller stops runs that
+page's check with `scripts/verify-entitlement.mjs`:
+
+```sh
+node scripts/verify-entitlement.mjs verify.html entitlement.json keys.json "Plain Buyer" LOCK
+``` By hand, from this directory:
 
 ```sh
 mix storefront.home https://alpha.example/actor bakery --port 4101 --info alpha.json
