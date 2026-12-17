@@ -32,8 +32,12 @@ The Operations tile shows the task host's own page in a child webview laid over 
 
 The Orders tile shows the restaurant host's kitchen board the same way, in a webview of its own: its own origin, cookie session and board pairing, never the task host's or Dispatch's. Its address is `ordersUrl` in `config.json` (for example `https://orders.example.org/board`); there is no default, because the restaurant host is a different service. To pair the tile as a board, set `ordersUrl` once to the board's pairing link (`/board/pair/<board>/<secret>`): it keeps the pairing in the page's session and redirects to `/board`. Then set it back to `/board`, so the secret does not stay in `config.json`. The address rules are Operations': plain `http` only on loopback, navigation stays on that origin, new windows are refused, and the page reaches none of the app's commands (`src-tauri/src/orders.rs`).
 
-**Composable Operations and TaskHost:** the page inside the Operations tile now
-has its own tiling surface, using the desktop's layout model and divider controls.
+**Composable Operations and TaskHost:** inside the Operations tile, and only
+there, the page has its own tiling surface, using the desktop's layout model and
+divider controls. The app's webviews run `window.bizkitShell = "desktop"` before
+the page's scripts (`SHELL_SCRIPT` in `src-tauri/src/operations.rs`); `tiles.js`
+tiles only when it is set. In a browser the same pages keep their plain,
+summary-first layout.
 Workspaces, session controls, the overview, each summary metric, search/category,
 work, connection status, and project links can be split, resized, swapped, zoomed,
 closed, and reopened. Today, Upcoming, All work, Review, Unscheduled, Closed, and

@@ -3,6 +3,7 @@
 // One real API response is delayed to exercise a workspace change in flight.
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
+const { desktopShell } = require('./shell.cjs');
 const [base, screenshot] = process.argv.slice(2);
 const say = obj => process.stdout.write(JSON.stringify(obj) + '\n');
 
@@ -10,6 +11,7 @@ const say = obj => process.stdout.write(JSON.stringify(obj) + '\n');
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: screenshot ? 2 : 1 });
+    await page.addInitScript(desktopShell); // the chat's tile, zoom and dock
     const foreign = [];
     page.on('request', r => { if (!r.url().startsWith(base) && !r.url().startsWith('data:')) foreign.push(r.url()); });
     const errors = [];

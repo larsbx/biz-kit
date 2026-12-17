@@ -56,6 +56,27 @@ export function columns(ids) {
   return build(ids);
 }
 
+/**
+ * Sections tile only inside the desktop shell, whose webviews set
+ * `window.bizkitShell = "desktop"` before a page's scripts run.
+ * Elsewhere a page keeps its own order and layout.
+ */
+export const tiled = globalThis.bizkitShell === "desktop";
+
+/** The tiles API over a page left in place: opening a section scrolls to it. */
+export function inPlace({ sections, toggle }) {
+  toggle?.append(themeToggle());
+  const shown = (p) => p.node.isConnected && !p.node.hidden && !p.gate?.hidden;
+  const reveal = (target) => {
+    const p = sections.find((p) => p.node === target || p.node.contains(target));
+    if (!p || !shown(p)) return false;
+    target.scrollIntoView({ block: "nearest" });
+    return true;
+  };
+  const open = (id) => { const p = sections.find((p) => p.id === id); if (p) reveal(p.node); };
+  return { open, reveal, zoom() {}, refresh() {} };
+}
+
 export function mountTiles({ host, sections, key, defaultLayout }) {
   const byId = new Map(sections.map((p) => [p.id, p]));
   let root = restoreSections(read(key), byId.keys()) ?? defaultLayout();

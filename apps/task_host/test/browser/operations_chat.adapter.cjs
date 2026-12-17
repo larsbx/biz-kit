@@ -16,7 +16,10 @@ const detail = (page, p) => p === 'overdue'
   ? toggle(page, p).locator('xpath=..').locator('.drill')
   : page.locator(place.work.panel).locator('.task-card', { hasText: 'Task release' }).locator('.drill');
 
+const { desktopShell } = require('./shell.cjs');
+
 exports.signIn = async (page, base) => {
+  await page.addInitScript(desktopShell); // the model's places are tiles
   const login = await page.request.get(`${base}/auth/second/login`, { maxRedirects: 0 });
   const state = new URL(login.headers().location).searchParams.get('state');
   await page.request.get(`${base}/auth/second/callback?${new URLSearchParams({ code: 'sub-chat-model', state })}`, { maxRedirects: 0 });

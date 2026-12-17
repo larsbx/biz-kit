@@ -18,8 +18,10 @@ are imported. This is not a claim of OpenBridge conformance.
 ## Where a person switches
 
 - Desktop: the title bar's **OpenBridge-inspired / Evangelion-inspired** button.
-- TaskHost Operations and project tasks: the always-visible section-layout
-  toolbar, outside the individual tiles.
+- TaskHost Operations and project tasks: in the desktop app, the always-visible
+  section-layout toolbar, outside the individual tiles. In a browser, where the
+  pages are not tiled (2026-12-17), the Operations top bar and the project
+  page's header.
 - Reference library: the top bar.
 
 The pressed state of the native button means Evangelion-inspired; OpenBridge-inspired is unpressed.

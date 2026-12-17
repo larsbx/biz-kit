@@ -7,6 +7,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 const { execFileSync } = require('node:child_process');
+const { desktopShell } = require('./shell.cjs');
 const preview = fs.mkdtempSync(path.join(os.tmpdir(), 'biz-kit-preview-'));
 execFileSync(process.execPath, [path.resolve(__dirname, '../../../../desktop/tools/build-presentation-preview.mjs'), preview]);
 
@@ -48,6 +49,7 @@ const server = http.createServer((req, res) => {
   const errors = [];
   try {
     const context = await browser.newContext({ viewport: { width: 1800, height: 1100 } });
+    await context.addInitScript(desktopShell);
     const page = await context.newPage();
     page.on('pageerror', e => errors.push(e.stack || e.message));
     page.setDefaultTimeout(10000);
@@ -323,8 +325,24 @@ const server = http.createServer((req, res) => {
     assert.equal(await detailPanel.isVisible(),false);
     assert.equal(await previewPage.locator('.detail-info').count(),0);
     await previewPage.close();
+    // Outside the desktop shell the page keeps its own layout: no section tiles.
+    const plain = await (await browser.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
+    plain.on('pageerror', e => errors.push(e.stack || e.message));
+    await plain.goto(base + '/operations');
+    await plain.locator('#metric-review').filter({ hasText: '1' }).waitFor();
+    assert.equal(await plain.locator('.section-tile, .tiles-toolbar').count(), 0);
+    assert.equal(await plain.locator('#main').isVisible(), true);
+    const plainTheme = plain.locator('.topbar-actions [data-biz-theme-toggle]');
+    await plainTheme.click();
+    assert.equal(await plainTheme.getAttribute('aria-pressed'), 'true');
+    await plainTheme.click();
+    const plainReview = plain.locator('[data-toggle="metric:review"]');
+    await plainReview.click();
+    await plain.locator('#metric-review-results').getByText('Draft for review').waitFor();
+    assert.equal(await plainReview.getAttribute('aria-expanded'), 'true');
+    await plain.close();
     assert.deepEqual(errors, []);
-    console.log('PASS: Summary-first Operations, on-demand work lists and task details; theme-independent full-card metric navigation, exact preview drilldowns, keyboard and mobile touch, empty/unavailable records, local preference and DOM/writes isolation; Operations and TaskHost split, swap, close/reopen, DOM drafts, keyboard/pointer resize, zoom, restore, parallel views, auth clearing, mobile bounds, deep links and permission visibility');
+    console.log('PASS: Untiled pages outside the desktop shell; summary-first Operations, on-demand work lists and task details; theme-independent full-card metric navigation, exact preview drilldowns, keyboard and mobile touch, empty/unavailable records, local preference and DOM/writes isolation; Operations and TaskHost split, swap, close/reopen, DOM drafts, keyboard/pointer resize, zoom, restore, parallel views, auth clearing, mobile bounds, deep links and permission visibility');
   } catch (error) {
     console.error("Browser errors:", errors);
     for (const context of browser.contexts()) for (const page of context.pages()) {

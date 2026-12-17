@@ -24,6 +24,10 @@ use tauri::{AppHandle, Url};
 
 pub const LABEL: &str = "operations";
 
+/// Run in each page before its own scripts: TaskHost pages tile their
+/// sections only inside this shell (`tiles.js` reads the flag).
+pub const SHELL_SCRIPT: &str = r#"window.bizkitShell = "desktop";"#;
+
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Status {
@@ -149,6 +153,7 @@ mod platform {
         let window = app.get_window("main").ok_or("the main window is gone")?;
         let origin = url.clone();
         let builder = WebviewBuilder::new(label, WebviewUrl::External(url))
+            .initialization_script(SHELL_SCRIPT)
             .on_navigation(move |target| same_origin(&origin, target))
             .on_new_window(|_, _| NewWindowResponse::Deny);
         window.add_child(builder, position, size).map_err(|e| e.to_string())?;
@@ -246,6 +251,7 @@ mod platform {
             let origin = url.clone();
             let webview = wry::WebViewBuilder::new()
                 .with_url(url.as_str())
+                .with_initialization_script(SHELL_SCRIPT)
                 .with_navigation_handler(move |target| {
                     Url::parse(&target).is_ok_and(|t| same_origin(&origin, &t))
                 })
