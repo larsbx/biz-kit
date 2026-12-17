@@ -1065,6 +1065,31 @@
         "days are abstracted to the status they give, and a grant to the advisor it names; scope and term are covered by guidance_core.grant"
       ]
     },
+    "storefront_host.install": {
+      "app": "storefront_host",
+      "catalog_role": "additional",
+      "statement": "StorefrontHost.Install, run by the packaged home release, saves a home only after the licence, the entitlement and the package's lock all verify from the install directory, saves nothing on a refusal, and runs only a saved home, restoring what earlier runs wrote; no outcome depends on the membership.",
+      "level": "modeled",
+      "model_fit": "abstracted",
+      "quint": {
+        "file": "formal/quint/obligations/storefront_host_install.qnt",
+        "spec": "storefront_host_install_spec",
+        "main": "storefront_host_install",
+        "control": "storefront_host_install_control",
+        "invariant": "obligation",
+        "witnesses": [
+          "obligationWitness"
+        ],
+        "max_steps": 6
+      },
+      "vacuous_conjuncts": [],
+      "not_established": [
+        "refinement: no replay links StorefrontHost.Install to the model; its contract tests, five hand mutants, and scripts/home-release-offline.sh on the packaged release stand in",
+        "networking disabled is shown by the release gate (a network namespace with only a down loopback, and TCP to an outside address and to localhost refused), not by the model",
+        "I3 holds by construction in the model; the tests and the release gate check that a restored home keeps its entries",
+        "the install directory is abstracted to three verdicts; the licence and entitlement checks are licence_core's and entitlement_core's"
+      ]
+    },
     "storefront_host.marketplace": {
       "app": "storefront_host",
       "catalog_role": "additional",

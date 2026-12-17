@@ -165,9 +165,20 @@ the homes as separate states in one process. C1 runs one script of local
 commands through `StorefrontHost.Home` on a member home and a lapsed one and
 requires equal results and equal homes, membership aside; the same script
 runs over 200 random memberships, and an advisor grant is issued, read on
-site and over the relay, and revoked. Running the gates across separately
-running installations and a packaged release is still open, as are C0
-and C4.
+site and over the relay, and revoked.
+
+C0 runs on a packaged release: `scripts/home-release-offline.sh` builds the
+`home` release (the licence, entitlement, membership and guidance components
+behind `StorefrontHost.Home`, with no web server, database or network
+service), installs it by unpacking its tarball, and inside a network
+namespace with only a down loopback, where TCP to an outside address and to
+localhost is refused, verifies the licence and the bought entitlement from
+files alone, installs, and runs twice from the saved home with a lapsed
+membership. A tampered licence and a wrong package lock are refused and
+install nothing. CI runs it in the `storefront_host` workflow.
+
+Running C1-C3 across separately running installations is still open, as
+is C4.
 
 ## Consequences
 
