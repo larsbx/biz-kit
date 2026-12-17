@@ -41,37 +41,30 @@ const knowledgeSuggestions = new KnowledgeSuggestions({ principal: () => state.v
 const tabs = {
   today: [
     "Today",
-    "Overdue, due today, scheduled today, or in progress.",
     "Today’s work",
   ],
   upcoming: [
     "Upcoming",
-    "Scheduled work and deadlines in the next seven days.",
     "Next seven days",
   ],
   all: [
     "All work",
-    "Everything still open across your selected workspaces.",
     "Active work",
   ],
   review: [
     "Review",
-    "Submitted evidence waiting for a review. Open the task to see your available actions.",
     "Awaiting evidence review",
   ],
   unscheduled: [
     "Unscheduled",
-    "Active work without a schedule or due date.",
     "Work to plan",
   ],
   completed: [
     "Closed work",
-    "Completed and cancelled tasks, with their recorded lifecycle states.",
     "Closed work",
   ],
   workflows: [
     "Workflows",
-    "Reusable workflows available in your projects. Open a project to start a run.",
     "Workflow templates",
   ],
 };
@@ -304,8 +297,6 @@ function clear(message) {
   state.clear();
   lastUpdated = null;
   unavailable = message;
-  $("settings-content").replaceChildren();
-  if ($("settings-dialog").open) $("settings-dialog").close();
   render();
 }
 
@@ -482,9 +473,8 @@ function render() {
   }
   $("knowledge-link").href = `/operations/knowledge?${new URLSearchParams({ provider, back: navigation.toString() })}`;
   const snapshot = state.value;
-  const [title, description, heading] = tabs[options.tab];
+  const [title, heading] = tabs[options.tab];
   $("view-title").textContent = title;
-  $("view-description").textContent = description;
   $("list-title").textContent = heading;
   for (const button of $("view-tabs").querySelectorAll("button")) {
     if (workRequested && button.dataset.tab === options.tab)
@@ -495,7 +485,6 @@ function render() {
   }
   $("task-list").hidden = !workRequested;
   $("work-list-heading").hidden = !workRequested;
-  $("work-overview-hint").hidden = workRequested;
   $("task-list").setAttribute("aria-busy", "false");
   if (!snapshot) {
     share(chatRoot(), [], "");
@@ -538,6 +527,7 @@ function render() {
     ),
   );
   $("category-filter").value = options.category;
+  $("category-filter").closest("label").hidden = categories.length < 2;
   $("operations-title").textContent = snapshot.title;
   document.title = `${snapshot.title} · Biz-kit`;
   $("date-label").textContent = new Intl.DateTimeFormat(undefined, {
@@ -546,7 +536,8 @@ function render() {
     month: "long",
     day: "numeric",
   }).format(Date.now());
-  $("time-zone").textContent = snapshot.time_zone;
+  // Deadlines read in the desk's zone; name it only when it is not this device's.
+  $("time-zone").textContent = snapshot.time_zone === Intl.DateTimeFormat().resolvedOptions().timeZone ? "" : snapshot.time_zone;
   renderWorkViews(snapshot);
   const rows = taskRows(snapshot);
   $("workspace-list").replaceChildren(
@@ -658,7 +649,6 @@ async function refresh() {
       clear("Sign in to see the projects you can access.");
       $("sign-in").hidden = false;
       $("sign-out").hidden = true;
-      $("session-label").textContent = "";
       setStatus("Sign in to continue");
       return;
     }
@@ -677,13 +667,11 @@ async function refresh() {
     lastUpdated = Date.now();
     $("sign-in").hidden = true;
     $("sign-out").hidden = false;
-    $("session-label").textContent = "Signed in";
     setStatus(
       `Updated ${new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit", second: "2-digit" }).format(lastUpdated)}`,
     );
     render();
     knowledgeSuggestions.refreshOpen();
-    if ($("settings-dialog").open) renderSettings();
   } catch (error) {
     if (!state.current(generation)) return;
     const message =
@@ -699,33 +687,6 @@ async function refresh() {
       $("refresh").disabled = logoutPending;
     }
   }
-}
-
-function renderSettings() {
-  const snapshot = state.value;
-  $("settings-content").replaceChildren(
-    ...(snapshot
-      ? [
-          el("p", { textContent: `Display timezone: ${snapshot.time_zone}` }),
-          ...snapshot.workspaces.map((w) =>
-            el(
-              "div",
-              { className: "setting-row" },
-              el("strong", { textContent: w.label }),
-              el("p", { textContent: w.category }),
-              el("code", {
-                textContent: `${w.chapter_id} / ${w.tenant_id} / ${w.project_id}`,
-              }),
-            ),
-          ),
-        ]
-      : [
-          el("p", {
-            textContent:
-              "Sign in and refresh to see your available workspace settings.",
-          }),
-        ]),
-  );
 }
 
 $("sign-in").href = `/auth/${encodeURIComponent(provider)}/login`;
@@ -762,12 +723,6 @@ $("hide-work").onclick = () => {
   render();
   $("view-tabs").querySelector(`button[data-tab="${options.tab}"]`)?.focus();
 };
-$("settings").onclick = () => {
-  renderSettings();
-  $("settings-dialog").showModal();
-};
-$("settings-top").onclick = $("settings").onclick;
-$("close-settings").onclick = () => $("settings-dialog").close();
 $("sign-out").onclick = async () => {
   if (logoutPending) return;
   logoutPending = true;
@@ -779,7 +734,6 @@ $("sign-out").onclick = async () => {
   previousPrincipal = null;
   $("sign-out").hidden = true;
   $("sign-in").hidden = false;
-  $("session-label").textContent = "";
   setStatus("Signing out…");
   try {
     const result = await fetch("/auth/logout", {
