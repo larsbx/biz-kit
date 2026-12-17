@@ -298,6 +298,7 @@ defmodule ScfHost.MCPTest do
     end
 
     Enum.each(tasks, &send(&1.pid, :go))
+
     [ra, rb] =
       Enum.map(tasks, fn task ->
         {:ok, r} = Task.await(task, 10_000)
@@ -397,7 +398,10 @@ defmodule ScfHost.MCPTest do
     # Exact retries are not bearer receipts: current grant remains necessary.
     ProcurementTestClock.set(@now + 7_200_000)
 
-    assert %{"isError" => true, "content" => [%{"text" => "scf_authority_expired_or_replaced" <> _}]} =
+    assert %{
+             "isError" => true,
+             "content" => [%{"text" => "scf_authority_expired_or_replaced" <> _}]
+           } =
              tool("scf_close_year", close)
 
     assert Log.head() == head
