@@ -73,7 +73,7 @@ migration. This is **not** a production database or active-obligation inventory.
 
 ## First implementation slices (proposed, not production admission)
 
-- [MarketingCore extraction PR #177](https://github.com/larsbx/biz-kit/pull/177): no-dependency portable attribution/engagement-code and one-use redemption candidates. Strengthens attribution to confirmed message delivery; historical Money rounding parity remains unproven.
+- [MarketingCore extraction PR #177](https://github.com/larsbx/biz-kit/pull/177): no-dependency portable attribution/engagement-code and one-use redemption candidates. Strengthens attribution to confirmed message delivery; historical Money rounding parity proved on 2026-12-15 (half to even; see the decommission checklist).
 - [DispatchCore extraction PR #178](https://github.com/larsbx/biz-kit/pull/178): 13 legacy transition edges characterized plus portable proof/cancellation/uncertainty candidate policy. This is **not** a substitute for the operational Dispatch writer or FulfillmentCore's existing handoff.
 
 Both represent early R1/R2 development; the legacy authoritative writers, migrations and R3–R6 cutover remain unchanged.

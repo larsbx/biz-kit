@@ -10,8 +10,10 @@ authority is created.
 - \`Touchpoint.code/1\` preserves Eatsbot's non-ambiguous public QR/NFC code
   generation, not Hawala participant identity or transaction QR consent.
 - \`Redemption\` preserves checked-in rate snapshots and one-use idempotency.
-  Commission rounding uses explicit integer ppm half-up: **not yet a proof of
-  legacy Money/Decimal arithmetic parity** or owed/settled financial state.
+  Commission rounding is integer ppm, half to even, and equals Eatsbot's
+  `Money.round(m · r)` for every ppm-expressible rate (proved by
+  `BizKit.MarketingRoundingParityTest` in `biz_kit_composition`). It is still
+  no owed or settled financial state.
 
 A production host must validate SalesCore consent, sender receipts, merchant
 scope, promotion validity, cashier grants, touchpoint/code uniqueness and

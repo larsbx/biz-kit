@@ -699,7 +699,7 @@
         "apps/marketing_core/lib/marketing_core/redemption.ex"
       ],
       "observed_test_path": "apps/marketing_core/test/marketing_core_test.exs",
-      "audit_finding": "Legacy Money/Decimal parity not proved; redemption is not financial settlement",
+      "audit_finding": "Commission rounds half to even and equals the legacy Money.round(m * r) for every ppm rate (BizKit.MarketingRoundingParityTest, 2026-12-15); redemption is not financial settlement",
       "first_formal_obligation": "Only authenticated timely delivery can qualify for attribution",
       "first_formal_layer": "L2",
       "priority": "P1",
@@ -710,8 +710,8 @@
       "runtime_conformance": "not_established",
       "evidence_git_blobs": {
         "apps/marketing_core/lib/marketing_core/attribution.ex": "972f63d9b8a72f07825c1385ab1627f84b08a656",
-        "apps/marketing_core/lib/marketing_core/redemption.ex": "b3763829a6fe7b26fcfaab4b397dd5e5107162de",
-        "apps/marketing_core/test/marketing_core_test.exs": "8facd330a92170fca4561a6050942dbebb57f2cf"
+        "apps/marketing_core/lib/marketing_core/redemption.ex": "641b330ebd61e0347dc4c7ca01f82a0ab3af6546",
+        "apps/marketing_core/test/marketing_core_test.exs": "461da86d0819d9fc0a8fdbe7621cf7cc66dbe2ef"
       }
     },
     {
@@ -982,7 +982,7 @@
       "runtime_conformance": "not_established",
       "evidence_git_blobs": {
         "apps/proof_bank_core/lib/proof_bank_core.ex": "6e61648ee1ea23ae2f938b1af64d6e45725db4aa",
-        "apps/proof_bank_core/lib/proof_bank_core/portfolio.ex": "acccb9015e0a301ae3c38ffde8c8e5c557e0c072",
+        "apps/proof_bank_core/lib/proof_bank_core/portfolio.ex": "8b1027f04ee5af4a162f1438d02cc75b67735de5",
         "apps/proof_bank_core/test/proof_bank_core_test.exs": "ac75b4c1dbba56e74800528fc756462a9f20c3a1"
       }
     },
@@ -1396,6 +1396,42 @@
         "apps/guidance_core/lib/guidance_core.ex": "db60484dc41f7a9b1a189a580f99b3a45e2b03ac",
         "apps/guidance_core/lib/guidance_core/ledger.ex": "eee4460feddcf1c5ceb993a80f34a0a820eff702",
         "apps/guidance_core/test/guidance_core_test.exs": "731627e8eae0a9c2debf43ffdf8a202f39064004"
+      }
+    },
+    {
+      "schema": "biz-kit.proof-bank.characterization.v1",
+      "id": "storefront_host",
+      "source_repo": "larsbx/biz-kit",
+      "source_sha": "07ae05ca55befe2b4ff7bbf22db2d5b54c8ff03c",
+      "category": "hosted",
+      "intended_purpose": "A local, in-memory demo host for the public storefront: one honest listing served over HTTP, a purchase with test payments, and the bought entitlement verified offline",
+      "intended_features": [
+        "One seeded listing published through StorefrontCore.publish/5",
+        "StorefrontCore.Web served by Bandit on localhost",
+        "Test payments only; nothing is charged",
+        "Offline verification of a bought entitlement from two files"
+      ],
+      "observed_code_paths": [
+        "apps/storefront_host/lib/storefront_host/demo.ex",
+        "apps/storefront_host/lib/storefront_host/server.ex",
+        "apps/storefront_host/lib/storefront_host/verify.ex"
+      ],
+      "observed_test_path": "apps/storefront_host/test/storefront_host_test.exs",
+      "audit_finding": "Demo host over storefront_core, test-first with a purchase over real HTTP and offline verification; in-memory, test payment adapter only, not for deployment",
+      "first_formal_obligation": "A purchase served over HTTP yields an entitlement that verifies offline from the entitlement and the published keys alone, and a tampered or misattributed one does not",
+      "first_formal_layer": "L4",
+      "priority": "P1",
+      "review_status": "needs_owner_review",
+      "test_result": "not_executed",
+      "implementation_conformance": "not_established",
+      "proof_status": "not_proven",
+      "runtime_conformance": "not_established",
+      "registered_at_sha": "80ba2484d2216461bb2006b5d1a09c25743dc934",
+      "evidence_git_blobs": {
+        "apps/storefront_host/lib/storefront_host/demo.ex": "dbfe688764aa7ff403d2eb3e054965e4abb39322",
+        "apps/storefront_host/lib/storefront_host/server.ex": "3e43c264cbac3d3d0437f1cd74384a9654c90761",
+        "apps/storefront_host/lib/storefront_host/verify.ex": "e9466fd2a1dad38d563616633baa662acf513947",
+        "apps/storefront_host/test/storefront_host_test.exs": "b4f6aa8696395f31a58c50395cbbe3a8a5a0aacc"
       }
     }
   ],
@@ -1901,6 +1937,52 @@
       "refreshed_paths": [
         "apps/guidance_core/lib/guidance_core/ledger.ex",
         "apps/guidance_core/test/guidance_core_test.exs"
+      ],
+      "renamed": {},
+      "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"
+    },
+    {
+      "at_sha": "65788a2eaa582d9c85ed3b01ef38b8a0f3f4e878",
+      "date": "2026-12-15",
+      "decision": "owner: register and refresh; re-characterize at the next milestone",
+      "registered": [],
+      "refreshed_paths": [
+        "apps/marketing_core/lib/marketing_core/redemption.ex",
+        "apps/marketing_core/test/marketing_core_test.exs"
+      ],
+      "renamed": {},
+      "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"
+    },
+    {
+      "at_sha": "80ba2484d2216461bb2006b5d1a09c25743dc934",
+      "date": "2026-12-14",
+      "decision": "owner: register and refresh; re-characterize at the next milestone",
+      "registered": [],
+      "refreshed_paths": [
+        "apps/proof_bank_core/lib/proof_bank_core/portfolio.ex"
+      ],
+      "renamed": {},
+      "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"
+    },
+    {
+      "at_sha": "80ba2484d2216461bb2006b5d1a09c25743dc934",
+      "date": "2026-12-14",
+      "decision": "owner: register and refresh; re-characterize at the next milestone",
+      "registered": [],
+      "refreshed_paths": [
+        "apps/proof_bank_core/lib/proof_bank_core/portfolio.ex"
+      ],
+      "renamed": {},
+      "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"
+    },
+    {
+      "at_sha": "0dad155257823731158376d878d5b866800c9c5d",
+      "date": "2026-12-14",
+      "decision": "owner: register and refresh; re-characterize at the next milestone",
+      "registered": [],
+      "refreshed_paths": [
+        "apps/storefront_host/lib/storefront_host/demo.ex",
+        "apps/storefront_host/test/storefront_host_test.exs"
       ],
       "renamed": {},
       "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"

@@ -4,7 +4,9 @@ defmodule MarketingCore.Redemption do
 
   Salvages Eatsbot's check-in rate snapshot and guarded redemption but uses
   integer minor units and an explicit parts-per-million commission rate.
-  Rounding is half up, **not proved equivalent** to legacy Money/Decimal.
+  Rounding is half to even, Eatsbot's `Money.round/1` default, so the
+  commission equals the legacy `round(m · r)` for every rate a ppm integer
+  can express (`BizKit.MarketingRoundingParityTest`).
   Host-side authorization, persisted source evidence, consent and any actual
   financial obligations/settlement are separate.
   """
@@ -81,11 +83,18 @@ defmodule MarketingCore.Redemption do
 
   def replay(_, _, _, _), do: {:error, :invalid_events}
 
-  @doc "Compute a proposed commission with explicit integer half-up rounding."
+  @doc """
+  The proposed commission `round(m · r / 10⁶)` in minor units, rounded half to
+  even: exact integer quotient `q` and remainder `ρ` of `m · r` by 10⁶, then
+  `q + 1` when `2ρ > 10⁶`, or when `2ρ = 10⁶` and `q` is odd; else `q`.
+  """
   def commission_minor(amount_minor, rate_ppm)
       when is_integer(amount_minor) and amount_minor >= 0 and
-             is_integer(rate_ppm) and rate_ppm in 0..@scale,
-      do: div(amount_minor * rate_ppm + div(@scale, 2), @scale)
+             is_integer(rate_ppm) and rate_ppm in 0..@scale do
+    product = amount_minor * rate_ppm
+    {q, twice} = {div(product, @scale), 2 * rem(product, @scale)}
+    if twice > @scale or (twice == @scale and rem(q, 2) == 1), do: q + 1, else: q
+  end
 
   def commission_minor(_, _), do: {:error, :invalid_amount_or_rate}
 

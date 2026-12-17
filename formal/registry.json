@@ -1041,6 +1041,31 @@
         "the model has one release and two orders, abstracts a listing to ListingCore's verdict and whether its lock is the shop's, and the provider to captured, pending or declined (payment_port.checkout covers the checkout); persistence, rate limits, a live payment adapter and how a buyer first trusts the published key are not decided"
       ]
     },
+    "storefront_host.offline": {
+      "app": "storefront_host",
+      "catalog_role": "first_formal_obligation",
+      "catalog_obligation_sha256": "9b335019a4af62ab296d196faa8aad8e265c5f7a5e3ad06d1c4e5e24dc6b5f50",
+      "statement": "A buyer's offline check (StorefrontHost.Verify.verify/4) passes an entitlement only if the seller issued exactly that holder that release lock, whether or not the storefront is still running; a tampered or misattributed document fails.",
+      "level": "modeled",
+      "model_fit": "abstracted",
+      "quint": {
+        "file": "formal/quint/obligations/storefront_host_offline.qnt",
+        "spec": "storefront_host_offline_spec",
+        "main": "storefront_host_offline",
+        "control": "storefront_host_offline_control",
+        "invariant": "obligation",
+        "witnesses": [
+          "obligationWitness"
+        ],
+        "max_steps": 6
+      },
+      "vacuous_conjuncts": [],
+      "not_established": [
+        "refinement: the model states and checks the obligation; no artifact links the Elixir host to the model, which the host's tests over real HTTP stand in for",
+        "a signature is abstracted to the (holder, lock) pair it was made over; Ed25519 is assumed unforgeable",
+        "the host is an in-memory demo with test payments only; persistence, deployment and a live payment adapter are out of scope"
+      ]
+    },
     "membership_core.gate": {
       "app": "membership_core",
       "catalog_role": "first_formal_obligation",

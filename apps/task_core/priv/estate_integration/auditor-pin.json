@@ -1,0 +1,15 @@
+{
+  "schema": "biz-kit.estate-auditor-pin.v1",
+  "files": {
+    "kernel/audit_estate_registry.py": "5fceb3faea8cbd1cf120767837b9069f9b0aa86541d3187b93ba2c156984939b",
+    "kernel/integration_programme.py": "4abf0b74e90d984a9ce2d57a0e793c968d1c069c2de7484daa2ec7ea766caac8",
+    "policy/estate-registry.toml": "e555d1abfd27423797fe3f1a813e53e8fe313e6a1fc1a751ceb595201f7d5054",
+    "docs/decisions/DR-0001-adopt-estate-positions.md": "e20f7d4f63fe59cbf4f07908da0cf6cf3de2273ca45c3c854632c1d1ade84a45",
+    "docs/decisions/DR-0002-acceptance-authority.md": "e396a619943592ff61591ce05f59b7dbec07e64799ae8677f8e50b2a52efda79",
+    "docs/decisions/DR-0003-archive-finite-dynamics.md": "4658969bba30b6b769da8a5849e30e35bd675e4bdeaadfb6c7ca64a9469d2c25",
+    "docs/decisions/DR-0004-periodic-contract-conformance-audits.md": "4f346889bf9590407d6f592acc03566f1d28c49ac9ed32bc32b17637c61801ad",
+    "docs/decisions/DR-0005-ci-impact-policy-ownership.md": "f19c462eb9cd980b331f8e2ea87ec75d21a05a051ce95fe2ffb29ae5d99b2fe0",
+    "docs/decisions/DR-0006-language-independent-formalization.md": "4a4854010fd2d3c0bb3ab4930fef5bd37e90cf7546b4567f6c918ac68c8d3d5e",
+    "docs/decisions/DR-0007-master-integration-programme.md": "a1b17ae073167b68bd5b8f12c00e8add1edde9a37845ccffe2bfe9a8c0c13bda"
+  }
+}
