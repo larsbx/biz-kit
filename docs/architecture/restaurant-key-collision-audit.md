@@ -13,7 +13,8 @@ which rules that event breaks against the gate its prefix left. A finding
 therefore exists at exactly the events the current fence refuses, whatever
 appender admitted them. It covers restaurant device and Dispatch grants,
 declared role keys, dispatcher grants, procurement route and operator keys,
-and SCF accountant grants. The module keeps its original name,
+SCF accountant grants and merchant catalog grants (`CommerceCatalogGrantedV1`).
+The module keeps its original name,
 `CoopSubstrate.RestaurantKeyAudit`.
 
 ## Run the audit
@@ -128,7 +129,8 @@ occurred. `active_at_head` tells whether the binding still holds at the head:
 - a procurement route or operator slot while its current version is active on
   that key;
 - an SCF accountant grant while its current version is active on that key,
-  expiry aside.
+  expiry aside;
+- a merchant's catalog grant while its current version is active on that key.
 
 A finding is `open` while any of its bindings is active at the head. The seed
 sat with two holders, so the finding closes only once that seed is retired
@@ -146,7 +148,7 @@ has a remediation on the ledger, so any other ID refuses the run with
 | `dispatch_role_key_reuse` | The same, for a restaurant Dispatch grant. | `key_not_separate` |
 | `dispatch_cross_tenant_key_reuse` | Restaurant Dispatch grants use the same key for different tenants in one chapter. Same-tenant reuse across merchants is allowed. | `key_not_separate` |
 | `merchant_key_reuse` | Restaurant device or Dispatch grants repeat the same key at one merchant within a chapter. Earlier grants count even after revocation. | `restaurant_key_already_granted` |
-| `holder_key_reuse` | Two holders bind the same key in the chapter: the restaurant (grants and role keys), a dispatcher grant, a cooperative's procurement route, the procurement operators, or an SCF accountant id. Grants and dispatchers count forever, role keys while declared, and every active procurement or accountant version even once rotated away, deactivated or expired. One operator key serving several cooperatives is one holder, and so is one accountant id across the chapter's entities; two accountant ids on one key are two. | `key_not_separate` |
+| `holder_key_reuse` | Two holders bind the same key in the chapter: the restaurant (grants and role keys), a dispatcher grant, a cooperative's procurement route, the procurement operators, an SCF accountant id, or a merchant's catalog grants. Grants and dispatchers count forever, role keys while declared, and every active procurement, accountant or catalog version even once rotated away, deactivated or expired. One operator key serving several cooperatives is one holder, and so is one accountant id across the chapter's entities and one merchant across its own catalog versions; two accountant ids, or two merchants, on one key are two. | `key_not_separate` |
 
 Normal admission checks take precedence over the fence. The report records
 matched conditions on committed events.
@@ -163,6 +165,7 @@ the head:
 | `dispatcher` | No ledger revocation exists, so the finding stays open. Retire the seed off the ledger, record that in the key custody records, then, once no other binding of the finding is active, pass the finding's `id` in `accept:`. |
 | `procurement_route`, `procurement_operator` | Enroll the slot with `ProcurementHost.ReleaseTasks.enroll` at its next `expected_version`, inactive or on a fresh key ([procurement host](2026-11-08-procurement-mvp-host.md)). The fence never refuses a deactivation, and a fresh key has no other holder. |
 | `scf_accountant` | Rotate the accountant to a fresh key: remove `SCF_DATA_DIR/keys/scf_accountant.seed` and rerun `ScfHost.ReleaseTasks.setup()` with the same `SCF_ACCOUNTANT`, which grants the new key at the next `expected_version`; the fence admits a fresh key. No shipped command re-grants an accountant inactive. A data directory holds one accountant seed: serve each accountant id from its own, with a copy of `keys/governance.seed` ([SCF host](2026-11-16-scf-host.md)). |
+| `commerce_catalog` | Governance signs the merchant's `CommerceCatalogGrantedV1` at its next `expected_version`, inactive or on a fresh key; the fence refuses neither. No shipped command signs it ([product-neutral catalog](2026-12-09-product-neutral-catalog.md)). |
 
 ## Evidence limits
 

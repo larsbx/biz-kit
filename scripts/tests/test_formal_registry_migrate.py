@@ -135,7 +135,8 @@ class FixtureTest(unittest.TestCase):
         # v1's subject, every key the gate binds, was always wider than the fence's holders: no
         # KeyFence holder claims member keys, task grants, group-buy keys or interview consents. The
         # migration's statement keeps v1's rule for the holders holder/1 named then; the committed
-        # registry's adds the SCF accountant grants it has held since (#471), and nothing else.
+        # registry's adds the SCF accountant grants (#471) and the merchant catalog grants (#81) it
+        # has held since, and nothing else.
         stale, rule = V1["covered"]["coop_substrate"][1]["note"].split(": ", 1)
         subject, narrowed = fence["statement"].split(": ", 1)
         self.assertEqual(("A key the append gate binds is bound by no other holder in its chapter", rule),
@@ -148,11 +149,12 @@ class FixtureTest(unittest.TestCase):
         self.assertEqual(
             migrate.STATEMENTS["coop_substrate.key_fence"]
             .replace("an active procurement route or an active procurement operator grant",
-                     "an active procurement route, an active procurement operator grant or an active SCF "
-                     "accountant grant")
+                     "an active procurement route, an active procurement operator grant, an active SCF "
+                     "accountant grant or an active merchant catalog grant")
             .replace("and the procurement operators, who may share one key across cooperatives",
-                     "the procurement operators, who may share one key across cooperatives, and each SCF "
-                     "accountant, who may hold one key across the chapter's entities"),
+                     "the procurement operators, who may share one key across cooperatives, each SCF "
+                     "accountant, who may hold one key across the chapter's entities, and each merchant's "
+                     "catalog grants"),
             committed["coop_substrate.key_fence"]["statement"])
         self.assertEqual(("additional", None), (fence["catalog_role"], fence.get("catalog_obligation_sha256")))
         self.assertEqual(("first_formal_obligation", lib.digest(RECORDS["coop_substrate"])),

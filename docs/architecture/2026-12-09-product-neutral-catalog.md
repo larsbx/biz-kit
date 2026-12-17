@@ -33,7 +33,8 @@ duplicate SKU and malformed wire all refuse. Catalogs are kept per
 
 **Signer.** The seller's governance-pinned group-buy key
 (`GroupBuySellerAuthorizedV1`) signs its own catalog, and the catalog's
-merchant is that `seller_id`. This reuses an existing key holder, so the
+merchant is that `seller_id` (a standalone merchant's catalog key signs too:
+see the standalone catalog grant below). This reuses an existing key holder, so the
 coop key fence (`coop_substrate.key_fence`) is unchanged: the new type has no
 `:pubkey` field, and its reviewed type inventory hash is re-pinned in
 `formal/registry.json` for exactly this one added type.
@@ -185,8 +186,42 @@ wire's other refusals; and checkout's binding to the menu revision (an order
 naming an earlier revision is `:stale_menu`), which
 `CommerceCore.RestaurantCatalogTest` checks.
 
-## Not yet
+## Standalone catalog grant (2026-12-17)
 
-- A standalone merchant catalog grant for merchants that are neither
-  restaurants nor group-buy sellers. That is a new key holder and needs the
-  key fence's model, vectors and Lean conformance extended first.
+**Event.** `CommerceCatalogGrantedV1` `{merchant_id, key_id, pubkey, active,
+expected_version}`, governance-signed, versioned per `{chapter, merchant}` as
+the procurement operator and SCF accountant grants are: each version names the
+next `expected_version`, a stale one refuses (`:stale_credential_version`), and
+a blank id refuses (`:invalid_catalog_grant`). It has no expiry; deactivating
+is the revocation. `CoopSubstrate.GroupBuys` folds it beside the catalogs, in
+its own private stream per merchant (`private-commerce-catalog`).
+
+**Signer.** `CommerceCatalogProductPutV1` is admitted when signed by the
+seller's group-buy key (unchanged) or by the key of the current, active
+`CommerceCatalogGrantedV1` of the product's merchant (`seller_id`), so a
+merchant that is neither a restaurant nor a group-buy seller keeps its own
+catalog. The event type keeps its one role, so the granted key signs in the
+`group_seller` role. Without either key the put refuses as before
+(`:invalid_or_expired_group_buy_credential`). Deactivating or rotating a grant
+stops its old key from signing new puts; puts admitted earlier replay
+unchanged, each judged against the grant as it stood in ledger order. Offer
+binding is unchanged: only a group-buy seller posts offers.
+
+**Key fence.** A new holder `{:commerce_catalog, merchant_id}`
+(`CoopSubstrate.KeyFence`): an active version claims its key, which then
+stays held forever, even once rotated away or deactivated, as an SCF
+accountant's does (`GroupBuys.catalog_key_events/3` indexes every active
+version). One merchant may re-grant its own key across its own versions;
+another merchant, or any other holder, on that key is `:holder_key_reuse`
+(`key_not_separate`). An inactive version claims nothing, so deactivating is
+never refused. The key audit names such a binding `commerce_catalog`.
+
+**Formal.** The coop key fence's code-shaped Lean model `P` gains the atom type
+`N` (catalog merchants), the event `catalog c n k on|off`, the holder and slot
+`catalog n`; `K`, `R` and the Quint obligation are unchanged, and
+`K.reachable_obligation` covers the new holder as any holder type (Quint's
+`PLACES` name none). The coop vectors (`key_fence.vec`, regenerated: 1,326
+vectors) replay catalog grants through the append gate, ι₁'s twins add two
+merchants on one key, and new code, adapter and Lean mutants
+(`E-CAT-*`, `A-CAT-*`, `L-CAT-*`) are killed by them. The restaurant link's
+vectors are byte-identical; both bridge statements are restated.

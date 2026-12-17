@@ -1,6 +1,6 @@
 {
  "version": 1,
- "event_schema_snapshot_sha256": "61ebe97af0e0d4808a6eec2fff44084de37d97ac44196795b2577a16b4ced3e6",
+ "event_schema_snapshot_sha256": "208acf472d5adc098c78a62ad4b1e569db0c9ca5e9faa7b270aa816411c3848f",
  "event_types": [
   {
    "type": "AccrualRuleActivated",
@@ -124,6 +124,33 @@
     },
     {
      "name": "member_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "CommerceCatalogGrantedV1",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "active",
+     "status": "pending"
+    },
+    {
+     "name": "expected_version",
+     "status": "pending"
+    },
+    {
+     "name": "key_id",
+     "status": "pending"
+    },
+    {
+     "name": "merchant_id",
+     "status": "pending"
+    },
+    {
+     "name": "pubkey",
      "status": "pending"
     }
    ]

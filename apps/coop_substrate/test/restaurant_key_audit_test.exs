@@ -1085,6 +1085,76 @@ defmodule CoopSubstrate.RestaurantKeyAuditTest do
     assert finding.remediation == %{}
   end
 
+  test "a merchant's catalog key on a steward key stays open until both bindings are retired" do
+    gov = new_member("governance")
+    key = new_member()
+
+    events =
+      load_synthetic_history!(
+        genesis: role(gov, "governance", gov.signer.key_id, gov),
+        steward: role(gov, "steward", "steward", key),
+        catalog: catalog_grant(gov, "shop", key, 0)
+      )
+
+    id = finding_id(events.catalog, :holder_key_reuse)
+
+    assert {:ok, %{open_count: 1, historical_violations: [finding]} = report} =
+             RestaurantKeyAudit.scan()
+
+    assert %{id: ^id, rule: :holder_key_reuse, refusal: :key_not_separate} = finding
+    assert_evidence(finding.event, events.catalog, nil)
+
+    assert %{class: :commerce_catalog, merchant_id: "shop", key_id: "catalog-shop"} =
+             finding.event
+
+    assert [earlier] = finding.earlier_events
+    assert_evidence(earlier, events.steward, nil)
+    assert_remediation(finding, [events.catalog, events.steward])
+
+    assert finding.remediation.commerce_catalog ==
+             "Governance signs the merchant's CommerceCatalogGrantedV1 at its next " <>
+               "expected_version, inactive or on a fresh key; the fence refuses neither. " <>
+               "No shipped command signs it."
+
+    assert RestaurantKeyAudit.accept(report, [id]) == {:error, {:not_acceptable, id}}
+
+    # An inactive re-grant re-sends the key, and the fence never refuses it.
+    assert {:ok, _} = Log.append(catalog_grant(gov, "shop", key, 1, false))
+    assert {:ok, %{open_count: 1, historical_violations: [finding]}} = RestaurantKeyAudit.scan()
+    refute finding.event.active_at_head
+    assert [%{active_at_head: true}] = finding.earlier_events
+    assert_remediation(finding, [events.steward])
+
+    assert {:ok, [retired]} = Log.append(revoke_role(gov, "steward", "steward"))
+    assert {:ok, %{open_count: 0, historical_violations: [finding]}} = RestaurantKeyAudit.scan()
+    assert_evidence(hd(finding.earlier_events), events.steward, retired)
+    assert finding.remediation == %{}
+  end
+
+  test "two merchants' catalog grants on one key: a rotation closes the later one" do
+    gov = new_member("governance")
+    {key, fresh} = {new_member(), new_member()}
+
+    events =
+      load_synthetic_history!(
+        genesis: role(gov, "governance", gov.signer.key_id, gov),
+        first: catalog_grant(gov, "shop", key, 0),
+        second: catalog_grant(gov, "deli", key, 0)
+      )
+
+    assert {:ok, %{open_count: 1, historical_violations: [finding]}} = RestaurantKeyAudit.scan()
+    assert_evidence(finding.event, events.second, nil)
+    assert [earlier] = finding.earlier_events
+    assert_evidence(earlier, events.first, nil)
+    assert_remediation(finding, [events.second, events.first])
+
+    # deli rotates to a fresh key: its binding of the shared key is no longer live.
+    assert {:ok, _} = Log.append(catalog_grant(gov, "deli", fresh, 1))
+    assert {:ok, %{open_count: 1, historical_violations: [finding]}} = RestaurantKeyAudit.scan()
+    refute finding.event.active_at_head
+    assert_remediation(finding, [events.first])
+  end
+
   defp assert_evidence(ref, event, revoked) do
     assert_ref(ref, event)
 
@@ -1137,6 +1207,7 @@ defmodule CoopSubstrate.RestaurantKeyAuditTest do
   defp class("ProcurementDispatchRouteV1", _), do: :procurement_route
   defp class("ProcurementOperatorGrantedV1", _), do: :procurement_operator
   defp class("ScfAccountantGrantedV1", _), do: :scf_accountant
+  defp class("CommerceCatalogGrantedV1", _), do: :commerce_catalog
 
   # Restore a signed fixture into the fresh test database so the same historical
   # records can be replayed with either the old or the fenced appender.
@@ -1271,6 +1342,16 @@ defmodule CoopSubstrate.RestaurantKeyAuditTest do
       chapter_id: chapter,
       timestamp_ms: @now
     )
+  end
+
+  defp catalog_grant(gov, merchant, key, version, active \\ true) do
+    signed_event(gov, "CommerceCatalogGrantedV1", %{
+      "merchant_id" => merchant,
+      "key_id" => "catalog-" <> merchant,
+      "pubkey" => {:bytes, key.signer.pubkey},
+      "active" => active,
+      "expected_version" => version
+    })
   end
 
   defp revoke_role(gov, role, id),

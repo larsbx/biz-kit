@@ -310,7 +310,7 @@
     "coop_substrate.key_fence": {
       "app": "coop_substrate",
       "catalog_role": "additional",
-      "statement": "A key bound by a role declaration, a restaurant grant, a dispatcher grant, an active procurement route, an active procurement operator grant or an active SCF accountant grant is bound by no other of these holders in its chapter: role keys and restaurant grants, each dispatcher grant, each cooperative's procurement route, the procurement operators, who may share one key across cooperatives, and each SCF accountant, who may hold one key across the chapter's entities (CoopSubstrate.KeyFence.check/2).",
+      "statement": "A key bound by a role declaration, a restaurant grant, a dispatcher grant, an active procurement route, an active procurement operator grant, an active SCF accountant grant or an active merchant catalog grant is bound by no other of these holders in its chapter: role keys and restaurant grants, each dispatcher grant, each cooperative's procurement route, the procurement operators, who may share one key across cooperatives, each SCF accountant, who may hold one key across the chapter's entities, and each merchant's catalog grants (CoopSubstrate.KeyFence.check/2).",
       "level": "boundary",
       "model_fit": "abstracted",
       "quint": {
@@ -341,7 +341,7 @@
         },
         "bridge_theorem": {
           "name": "BizKitKeyFence.P.reachable_key_fence",
-          "statement": "∀ {C Key M I T Sl X Pc O E A : Type} [inst : DecidableEq C] [inst_1 : DecidableEq Key] [inst_2 : DecidableEq M] [inst_3 : DecidableEq I] [inst_4 : DecidableEq T] [inst_5 : DecidableEq Sl] [inst_6 : DecidableEq X] [inst_7 : DecidableEq Pc] [DecidableEq O] [inst_9 : DecidableEq E] [inst_10 : DecidableEq A] [inst_11 : Inhabited T] {σ : BizKitKeyFence.P.State C Key M I T Sl X Pc O E A}, BizKitKeyFence.P.Reachable true σ → BizKitKeyFence.K.Obligation σ.k"
+          "statement": "∀ {C Key M I T Sl X Pc O E A N : Type} [inst : DecidableEq C] [inst_1 : DecidableEq Key] [inst_2 : DecidableEq M] [inst_3 : DecidableEq I] [inst_4 : DecidableEq T] [inst_5 : DecidableEq Sl] [inst_6 : DecidableEq X] [inst_7 : DecidableEq Pc] [DecidableEq O] [inst_9 : DecidableEq E] [inst_10 : DecidableEq A] [inst_11 : DecidableEq N] [inst_12 : Inhabited T] {σ : BizKitKeyFence.P.State C Key M I T Sl X Pc O E A N}, BizKitKeyFence.P.Reachable true σ → BizKitKeyFence.K.Obligation σ.k"
         },
         "also": [
           "BizKitKeyFence.P.reachable_proj",
@@ -442,6 +442,7 @@
         "surface": [
           "CoopSubstrate.Procurement.live_check/2",
           "CoopSubstrate.Scf.live_check/2",
+          "CoopSubstrate.GroupBuys.live_check/2",
           "CoopSubstrate.Protocol.Validity.check/2",
           "CoopSubstrate.Projections.AdmissionGate.handle_event/2",
           "CoopSubstrate.KeyFence.conflicts/2"
@@ -471,10 +472,10 @@
           "RestaurantMenuPublishedV1",
           "ProcurementBusinessEnrolledV1"
         ],
-        "types_reviewed_sha256": "ffe2d6d6c7a41afd614715d25501ed1e2373e7c8d6b51ba89de22a7953512439",
+        "types_reviewed_sha256": "095331dedd814739969a00a786eb290d22a89b3a1945f002c06e57f971ede384",
         "min": {
-          "vectors": 1200,
-          "steps": 8400,
+          "vectors": 1300,
+          "steps": 8500,
           "probe_states": 64,
           "verdict_classes": [
             "ok",
@@ -493,7 +494,7 @@
         },
         "budget_override": {
           "reason": "pilot: two instances and the full verdict-class inventory; measures the default budget",
-          "max_vectors": 1300,
+          "max_vectors": 1400,
           "max_kernel_seconds": 150
         },
         "mutants": "formal/mutants/coop_substrate.key_fence.json"
@@ -507,19 +508,23 @@
         "SCF atoms: entities e1 and e2, one accountant id at I0 and two at I1; every active grant expires an hour after the injected clock, so an expired grant's key, which the fence still counts, is not exercised by the vectors (key_fence_test covers it)",
         "Lean ≡ Quint beyond Quint's instance ι₀: `local` is exhaustive there relative to the shape classifier (formal/sameness/shape.py); the ghost `revoked`, which no guard and not the invariant reads, is compared only on sampled walks and traces (S1 to S3), and the witnesses only on those of S2 and S3",
         "SCF accountants in Quint: key_fence_spec's PLACES name no accountant, so Quint's runs, witnesses and local families never bind an accountant key; K.reachable_obligation covers the accountant holder as any holder type, and S1 runs the committed vectors' accountant edges in Quint",
+        "merchant catalog grants in Quint: PLACES name no catalog merchant, so Quint's runs, witnesses and local families never bind a catalog key; K.reachable_obligation covers the catalog holder as any holder type, and S1 runs the committed vectors' catalog edges in Quint",
+        "catalog atoms: one catalog merchant at I0 and two at I1",
+        "catalog domain refusals of GroupBuys.live_check/2 (no governance signer, invalid ids, stale expected_version): γ never produces them; versions come from the gate",
+        "CommerceCatalogProductPutV1's signer check (a group-buy seller key or an active catalog grant of the product's merchant): P has no catalog put, and the vectors hold none (commerce_catalog_grant_test covers it)",
         "envelope types outside γ's image and frame_types (only the production type inventory is pinned)",
         "keys bound by event types the fence does not hold, whose KeyFence.holder/1 is nil: member keys (MemberRegistered, KeyRotated, KeyRecoveryRotated), task grants (TaskOperatorGrantedV1, TaskReviewerGrantedV1, TaskSuggesterGrantedV1, TaskDelegationGrantedV1), group-buy keys (GroupBuyMemberAuthorizedV1, GroupBuySellerAuthorizedV1, GroupBuyEscrowProviderAuthorizedV1, GroupBuyEscrowProviderPinnedV1, GroupBuyPrivateReadV1's encryption key) and InterviewConsentGranted; holdings/3 lists none of their bindings, so the fence neither refuses them nor counts their keys against its holders",
         "procurement domain refusals (stale expected_version, expiry, unknown cooperative): γ never produces them",
         "SCF domain refusals of Scf.live_check/2 (no governance signer, invalid ids, book not open, stale expected_version, a malformed or already expired active grant, the 30 s admission window): γ never produces them; genesis opens books e1 and e2 in both chapters and versions come from the gate",
         "the Log append path beyond Validity.check: signatures, duplicates, global and stream chains, batches, EventStore",
-        "the Log's GroupBuys.live_check/2, which the adapter's judge runs where the Log does and which returns :ok on every type of γ's image",
+        "the Log's GroupBuys.live_check/2 on types other than CommerceCatalogGrantedV1: the adapter's judge runs it where the Log does, and it returns :ok on every other type of γ's image",
         "concurrency and serialization by the single appender; Postgres",
         "ghost freshness against code: `fresh` is fixed by provenance (judged versus unfenced), never read from the gate",
         "cryptography: keys are fixed keypairs; signature bytes are not varied"
       ],
       "restated": {
-        "from_sha256": "48c295c89a6bbf65e44926f520b6c02f9a4207f303c4a4ab839acea562b56fb0",
-        "reason": "P gains SCF accountant grants (#471): the atom types E (entities) and A (accountant ids) join P.State; the conclusion K.Obligation σ.k is unchanged"
+        "from_sha256": "6eff6c5f81581ea89df36d018067972d003b6ea2bf781ca34cc4aea424a146be",
+        "reason": "P gains merchant catalog grants (#81): the atom type N (catalog merchants) joins P.State; the conclusion K.Obligation σ.k is unchanged"
       }
     },
     "coop_substrate.log": {
@@ -1389,7 +1394,7 @@
         },
         "bridge_theorem": {
           "name": "BizKitKeyFence.P.reachable_restaurant_key_fence",
-          "statement": "∀ {C Key M I T Sl X Pc O E A : Type} [inst : DecidableEq C] [inst_1 : DecidableEq Key] [inst_2 : DecidableEq M] [inst_3 : DecidableEq I] [inst_4 : DecidableEq T] [inst_5 : DecidableEq Sl] [inst_6 : DecidableEq X] [inst_7 : DecidableEq Pc] [DecidableEq O] [inst_9 : DecidableEq E] [inst_10 : DecidableEq A] [inst_11 : Inhabited T] {σ : BizKitKeyFence.P.State C Key M I T Sl X Pc O E A}, BizKitKeyFence.P.Reachable true σ → BizKitKeyFence.R.Obligation σ.r"
+          "statement": "∀ {C Key M I T Sl X Pc O E A N : Type} [inst : DecidableEq C] [inst_1 : DecidableEq Key] [inst_2 : DecidableEq M] [inst_3 : DecidableEq I] [inst_4 : DecidableEq T] [inst_5 : DecidableEq Sl] [inst_6 : DecidableEq X] [inst_7 : DecidableEq Pc] [DecidableEq O] [inst_9 : DecidableEq E] [inst_10 : DecidableEq A] [inst_11 : DecidableEq N] [inst_12 : Inhabited T] {σ : BizKitKeyFence.P.State C Key M I T Sl X Pc O E A N}, BizKitKeyFence.P.Reachable true σ → BizKitKeyFence.R.Obligation σ.r"
         },
         "also": [
           "BizKitKeyFence.P.reachable_proj",
@@ -1517,8 +1522,8 @@
         "Lean ≡ Quint beyond Quint's instance ι₀: `local` is exhaustive there relative to the shape classifier (formal/sameness/shape.py); the ghost `revoked`, which no guard and not the invariant reads, is compared only on sampled walks and traces (S1 to S3), and the witnesses only on those of S2 and S3"
       ],
       "restated": {
-        "from_sha256": "8bcab44197dcf5986a7e9f11819bfa6cd1112347a7261a6293ab4686f9d4532f",
-        "reason": "P.State gains the SCF atom types E and A (coop_substrate.key_fence's accountant grants); R, the restaurant link and its vectors are unchanged"
+        "from_sha256": "6fab991ca3728cb160cb373aeb3fe3674fa8be68e18cc35aebf9e5bbd265136a",
+        "reason": "P.State gains the catalog atom type N (coop_substrate.key_fence's merchant catalog grants); R, the restaurant link and its vectors are unchanged"
       }
     },
     "restaurant_host.signs_shown": {
