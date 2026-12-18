@@ -8,6 +8,7 @@ defmodule RestaurantCore.MixProject do
       elixir: "~> 1.18",
       deps: [
         {:order_core, in_umbrella: true},
+        {:inventory_core, in_umbrella: true},
         {:fulfillment_core, in_umbrella: true},
         {:stream_data, "~> 1.1", only: :test}
       ],

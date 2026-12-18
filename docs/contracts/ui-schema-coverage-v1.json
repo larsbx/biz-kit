@@ -1,6 +1,6 @@
 {
  "version": 1,
- "event_schema_snapshot_sha256": "208acf472d5adc098c78a62ad4b1e569db0c9ca5e9faa7b270aa816411c3848f",
+ "event_schema_snapshot_sha256": "34f25f82381781ab224c4a9f5ed0afe8f81ffefca184ac464ee0a69fa3fedfbf",
  "event_types": [
   {
    "type": "AccrualRuleActivated",
@@ -2443,6 +2443,48 @@
     },
     {
      "name": "staff_principal",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "RestaurantStockCommandV1",
+   "app": "restaurant_core",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "command",
+     "status": "pending"
+    },
+    {
+     "name": "merchant_id",
+     "status": "pending"
+    },
+    {
+     "name": "source_ref",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "RestaurantStockRecipePutV1",
+   "app": "restaurant_core",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "item_id",
+     "status": "pending"
+    },
+    {
+     "name": "location",
+     "status": "pending"
+    },
+    {
+     "name": "merchant_id",
+     "status": "pending"
+    },
+    {
+     "name": "requirements",
      "status": "pending"
     }
    ]

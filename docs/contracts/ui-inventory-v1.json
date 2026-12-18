@@ -278,6 +278,7 @@
         "apps/coop_substrate/lib/coop_substrate/replay_proof.ex",
         "apps/coop_substrate/lib/coop_substrate/restaurant_delivery_work.ex",
         "apps/coop_substrate/lib/coop_substrate/restaurant_key_audit.ex",
+        "apps/coop_substrate/lib/coop_substrate/restaurant_stock.ex",
         "apps/coop_substrate/lib/coop_substrate/run_readiness.ex",
         "apps/coop_substrate/lib/coop_substrate/scf.ex",
         "apps/coop_substrate/lib/coop_substrate/scf_replay_source.ex",
@@ -824,6 +825,7 @@
         "apps/restaurant_core/lib/restaurant_core/delivery.ex",
         "apps/restaurant_core/lib/restaurant_core/kitchen.ex",
         "apps/restaurant_core/lib/restaurant_core/menu.ex",
+        "apps/restaurant_core/lib/restaurant_core/stock.ex",
         "apps/restaurant_core/lib/restaurant_core/welcome.ex",
         "apps/restaurant_core/mix.exs"
       ]
@@ -838,6 +840,7 @@
         "apps/restaurant_host/lib/mix/tasks/restaurant.catalog.ex",
         "apps/restaurant_host/lib/mix/tasks/restaurant.grant.ex",
         "apps/restaurant_host/lib/mix/tasks/restaurant.manage.ex",
+        "apps/restaurant_host/lib/mix/tasks/restaurant.stock.ex",
         "apps/restaurant_host/lib/restaurant_host/application.ex",
         "apps/restaurant_host/lib/restaurant_host/catalog_commands.ex",
         "apps/restaurant_host/lib/restaurant_host/config.ex",

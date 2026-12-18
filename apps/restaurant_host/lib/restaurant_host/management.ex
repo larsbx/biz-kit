@@ -18,6 +18,7 @@ defmodule RestaurantHost.Management do
     "publish-menu" => "RestaurantMenuPublishedV1",
     "grant-dispatch" => "RestaurantDispatchGrantedV1",
     "grant-catalog" => "RestaurantDeviceGrantedV1",
+    "grant-stock" => "RestaurantDeviceGrantedV1",
     "revoke-device" => "RestaurantDeviceRevokedV1"
   }
 
@@ -65,17 +66,21 @@ defmodule RestaurantHost.Management do
     end
   end
 
-  # The operator's catalog device (`mix restaurant.catalog`): its own key,
-  # granted only `catalog`, so it can change products and nothing else.
+  # The operator's catalog or stock device (`mix restaurant.catalog`,
+  # `mix restaurant.stock`): its own key, granted only that one action, so it
+  # can change products (or stock and recipes) and nothing else.
   defp normalize(
-         "grant-catalog",
+         operation,
          %{"device_id" => device, "key_id" => key, "pubkey" => encoded} = p
        )
-       when map_size(p) == 4 and is_binary(encoded) do
+       when operation in ["grant-catalog", "grant-stock"] and map_size(p) == 4 and
+              is_binary(encoded) do
+    action = String.replace_prefix(operation, "grant-", "")
+
     with true <- DeviceGrants.identifier?(device) and DeviceGrants.identifier?(key),
          {:ok, <<_::256>> = pubkey} <- Base.url_decode64(encoded, padding: false) do
       {:ok,
-       Map.merge(p, %{"pubkey" => {:bytes, pubkey}, "actor" => "admin", "actions" => ["catalog"]})}
+       Map.merge(p, %{"pubkey" => {:bytes, pubkey}, "actor" => "admin", "actions" => [action]})}
     else
       _ -> {:error, :bad_request}
     end

@@ -37,6 +37,23 @@ defmodule RestaurantHost.Refusal do
     stale_catalog_revision:
       "The product's version moved. Read the product's current version and prepare again",
     commerce_kernel_unavailable: "This host cannot check catalog products",
+    out_of_stock:
+      "Not enough stock for every item in this order. Nothing was held; " <>
+        "remove a sold-out item and place it again",
+    stock_hold_expired:
+      "This order's stock hold expired before preparation started. Cancel it " <>
+        "and place a new order",
+    mixed_stock_locations: "This order's items are stocked at different locations",
+    stock_unit_mismatch: "The stock item is kept in another unit",
+    stale_admission_time:
+      "The event's signed time is too far from the server's clock. Check the device clock",
+    stock_command_not_allowed: "Stock devices may only receive or transfer stock",
+    duplicate_stock_command: "That stock command ID was already used",
+    stale_stock_version:
+      "The stock item's version moved. Read it again and prepare the command again",
+    invalid_stock_recipe:
+      "A recipe needs an item, a location and distinct stock items with positive quantities",
+    missing_stock_evidence: "A stock command needs a source reference (e.g. a delivery note)",
     invalid_restaurant_grant: "The device grant fields are malformed",
     invalid_dispatch_tenant: "tenant_id must be the Dispatch tenant UUID",
     invalid_dispatch_grant: "The Dispatch grant fields or public key are malformed",
