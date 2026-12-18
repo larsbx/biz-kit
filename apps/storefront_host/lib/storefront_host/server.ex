@@ -3,7 +3,8 @@ defmodule StorefrontHost.Server do
   A home's store in an Agent and `StorefrontHost.Web` on Bandit, supervised
   together (`port: 0` picks a free port; `port/1` reads it back). By default
   it is the demo store; `:seller` and `:release` make it another home's,
-  selling that one release, and `:keypair` its signing key. `:member` is
+  selling that one release in `:forms` (`["extension"]` by default), and
+  `:keypair` its signing key. `:member` is
   the membership certificate it serves and carries in its feed (none by
   default).
   """
@@ -19,13 +20,15 @@ defmodule StorefrontHost.Server do
     pair = Keyword.get_lazy(opts, :keypair, &Demo.keypair/0)
     seller = Keyword.get(opts, :seller, Demo.seller())
     release = Keyword.get(opts, :release, Demo.release())
+    forms = Keyword.get(opts, :forms, ["extension"])
 
     Supervisor.init(
       [
         %{
           id: :store,
           start:
-            {Agent, :start_link, [fn -> Demo.published(pair, seller, release) end, [name: store]]}
+            {Agent, :start_link,
+             [fn -> Demo.published(pair, seller, release, forms) end, [name: store]]}
         },
         Supervisor.child_spec(
           {Bandit,

@@ -10,6 +10,8 @@ defmodule Mix.Tasks.Storefront.Home do
   home serves a demo membership certificate (`/member.json`) paid through a
   year from today, so other homes can follow it by certificate; `--lapsed`
   makes it one that ran out, grace included, and `--no-member` serves none.
+  `--standalone` lists the release as a standalone product as well as an
+  extension, bundling the Biz-kit components it uses.
   Payments use the test adapter only.
   """
   use Mix.Task
@@ -19,7 +21,13 @@ defmodule Mix.Tasks.Storefront.Home do
   @impl true
   def run(args) do
     case OptionParser.parse(args,
-           strict: [port: :integer, info: :string, lapsed: :boolean, member: :boolean]
+           strict: [
+             port: :integer,
+             info: :string,
+             lapsed: :boolean,
+             member: :boolean,
+             standalone: :boolean
+           ]
          ) do
       {opts, [actor, release], []} ->
         Mix.Task.run("app.start")
@@ -34,7 +42,8 @@ defmodule Mix.Tasks.Storefront.Home do
             keypair: pair,
             seller: actor,
             release: release,
-            member: member
+            member: member,
+            forms: if(opts[:standalone], do: ["extension", "standalone"], else: ["extension"])
           )
 
         info = %{
@@ -49,7 +58,8 @@ defmodule Mix.Tasks.Storefront.Home do
 
       _ ->
         Mix.raise(
-          "usage: mix storefront.home ACTOR RELEASE [--port PORT] [--info FILE] [--lapsed | --no-member]"
+          "usage: mix storefront.home ACTOR RELEASE [--port PORT] [--info FILE] " <>
+            "[--lapsed | --no-member] [--standalone]"
         )
     end
   end

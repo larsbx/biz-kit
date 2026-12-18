@@ -19,6 +19,8 @@ on:
       - 'config/**'
       - 'scripts/home-release-offline.sh'
       - 'scripts/federation-two-homes.sh'
+      - 'scripts/marketplace-separate-homes.sh'
+      - 'scripts/verify-entitlement.mjs'
       - '.github/workflows/storefront-host.yml'
   push:
     branches: [main]
@@ -92,3 +94,23 @@ jobs:
         run: mix deps.get --check-locked
       - name: Two separately running homes discover and buy from each other
         run: scripts/federation-two-homes.sh
+
+  c2-c3-separate-homes:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: erlef/setup-beam@v1
+        with:
+          otp-version: '27.3.4'
+          elixir-version: '1.19.0'
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - name: Install locked dependencies
+        run: mix deps.get --check-locked
+      - name: Separate homes sell first-party and member listings, and a plain buyer verifies
+        run: scripts/marketplace-separate-homes.sh
