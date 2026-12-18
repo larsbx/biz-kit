@@ -472,7 +472,7 @@
           "RestaurantMenuPublishedV1",
           "ProcurementBusinessEnrolledV1"
         ],
-        "types_reviewed_sha256": "13230e2cc88cde6190f94b6418e975629223a7894e895cdf2207969b588e8a39",
+        "types_reviewed_sha256": "b7853e1c1abc3f1c76a1ab9b4a37a4a5aabf4ac2843524e4a53114ae81737de0",
         "min": {
           "vectors": 1300,
           "steps": 8500,
@@ -1949,7 +1949,8 @@
         "refinement for all histories: the Lean twin proves the obligation for every reachable state of the model and sell_sound for every state, for any quantities, line counts and timestamps; formal/link/lean/RestaurantCoreStockAgreement.lean shows Lean and Quint take the same steps on the committed traces; and apps/restaurant_core/test/formal/stock_replay_test.exs drives the real RestaurantCore.Stock, and RestaurantCore.Admission with signed envelopes, through those traces (checking sellable/5's soundness of the code after every step) with twenty-three mutants, each failing it (formal/link: restaurant_core.stock at I6). The link is those traces, not every history",
         "V1 (sellable/5) is not a Quint state variable: recomputing it every step made Apalache's depth-4 check several times slower, so Quint's obligation is S and C1, Lean proves V1 of every model state, and the replays check it of the code on the traces' states only",
         "the clock fence: the Lean theorems take as premises that the appender's clock is monotone and right, and that every admitted stock event passed live_check/3; apps/coop_substrate/test/formal/restaurant_stock_fence_test.exs checks live_check/3 against the model's predicate |ts - now| <= skew on generated envelopes, not that CoopSubstrate.Log runs it on every append (CoopSubstrate.RestaurantStockTest covers that), and history admitted before the fence replays unfenced",
-        "the model has one merchant, two stock items at a kitchen and a store, three dishes whose third (the toast) has four recipe variants, three order ids, timestamps 1..5 in half-hold units, quantities 1..2 and integer per-unit quantities; device commands name the current version unless resent, the toast's unit mismatch is modelled as one variant (a bun in grams), and concurrency (the single appender's serialization) is not modelled"
+        "the model has one merchant, two stock items at a kitchen and a store, three dishes whose third (the toast) has four recipe variants, three order ids, timestamps 1..5 in half-hold units, quantities 1..2 and integer per-unit quantities; device commands name the current version unless resent, the toast's unit mismatch is modelled as one variant (a bun in grams), and concurrency (the single appender's serialization) is not modelled",
+        "stock adjustments (RestaurantStockAdjustedV1, RestaurantCore.Stock.adjust/5: waste and stocktake counts from a device granted stock_adjust, decision D10) are not in the Quint model, the Lean twin or the replays: that an adjustment never lowers on hand below the active holds, is version-checked after due expiries, refuses duplicates and is fenced like a stock command is established by tests only (apps/restaurant_core/test/stock_test.exs, whose random-history property includes adjustments and checks InventoryCore.check/2 and fold = live; apps/coop_substrate/test/formal/restaurant_stock_fence_test.exs and CoopSubstrate.RestaurantStockTest for the fence)"
       ]
     }
   },

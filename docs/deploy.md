@@ -261,6 +261,29 @@ that merchant's orders must be signed within two minutes of the host's clock
 (`stale_admission_time`). From a release copy:
 `RestaurantHost.ReleaseTasks.stock([...])`.
 
+Waste and stocktake corrections come from a separate device, granted the
+`stock_adjust` action only, so the device that books deliveries cannot write
+stock off (and the adjusting device cannot receive stock or set recipes):
+
+```sh
+mix restaurant.catalog key --key adjust.seed    # prints key_id and pubkey
+mix restaurant.manage grant-stock-adjust adjust-key.json --chapter chapter-genesis --server https://order.example
+mix restaurant.stock waste.json --chapter chapter-genesis --server https://order.example --key adjust.seed
+```
+
+`waste.json` is `{"merchant_id", "source_ref", "adjustment": {"id", "item",
+"unit", "location", "delta", "reason", "expected_version"}}`, held at
+`POST /api/restaurant-stock-adjustments`. `reason` is `waste` (a negative
+`delta`) or `count` (a stocktake correction: a non-zero `delta` of either
+sign); `source_ref` names the waste log or count sheet; `expected_version` is
+the stock item's current version. Only an item the merchant already keeps can
+be adjusted (`unknown_stock_item`). An adjustment never touches stock that
+open orders hold: removing more than is on hand and unheld at the location is
+refused (`adjustment_exceeds_available`). A reused ID is
+`duplicate_stock_command`, a moved version `stale_stock_version`, and a bad
+shape, reason or sign `invalid_stock_adjustment`. Adjustments are signed
+within two minutes of the host's clock, like stock commands.
+
 ### Automated restaurant delivery with Dispatch
 
 Set `"delivery_enabled": true` and `"delivery_site": "North building desk"`

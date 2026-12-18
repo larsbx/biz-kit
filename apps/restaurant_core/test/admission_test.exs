@@ -108,7 +108,7 @@ defmodule RestaurantCore.AdmissionTest do
 
   test "every registered type is signed by exactly one role" do
     assert Map.keys(Admission.event_types()) |> Enum.sort() ==
-             ~w(RestaurantCatalogProductPutV1 RestaurantDeliveryStepV1 RestaurantDeviceGrantedV1 RestaurantDeviceRevokedV1 RestaurantDispatchGrantedV1 RestaurantMenuPublishedV1 RestaurantOrderPlacedV1 RestaurantOrderStepV1 RestaurantStockCommandV1 RestaurantStockRecipePutV1)
+             ~w(RestaurantCatalogProductPutV1 RestaurantDeliveryStepV1 RestaurantDeviceGrantedV1 RestaurantDeviceRevokedV1 RestaurantDispatchGrantedV1 RestaurantMenuPublishedV1 RestaurantOrderPlacedV1 RestaurantOrderStepV1 RestaurantStockAdjustedV1 RestaurantStockCommandV1 RestaurantStockRecipePutV1)
 
     for {_, spec} <- Admission.event_types(), do: assert([_] = spec.required_roles)
   end
