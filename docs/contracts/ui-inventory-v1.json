@@ -1044,6 +1044,7 @@
         "apps/storefront_host/lib/storefront_host/home.ex",
         "apps/storefront_host/lib/storefront_host/install.ex",
         "apps/storefront_host/lib/storefront_host/marketplace.ex",
+        "apps/storefront_host/lib/storefront_host/member_cert.ex",
         "apps/storefront_host/lib/storefront_host/peers.ex",
         "apps/storefront_host/lib/storefront_host/server.ex",
         "apps/storefront_host/lib/storefront_host/verify.ex",

@@ -3,17 +3,20 @@
 # "Two independently run homes discover and buy each other's listings
 # without a central service." Starts two homes as separate OS processes
 # (mix storefront.home), each with its own store, signing key and port.
-# Each home's owner hands the other only its actor, URL and key fingerprint
-# (the --info file). Then, each command a separate process
+# Each home serves a demo membership certificate signed by the demo vendor
+# key, which every buyer home trusts; a home's owner hands the other only
+# its actor and URL. Then, each command a separate process
 # (mix storefront.peer), each home:
 #
-#   1. follows the other, pinning the key by its fingerprint;
+#   1. follows the other by its certificate, pinning the key it vouches for;
 #   2. syncs the other's signed feed and sees its one listing;
 #   3. buys that listing and installs it from the entitlement;
 #
 # and afterwards:
 #
-#   4. a third home serving the alpha actor under another key is refused;
+#   4. a third home serving the alpha actor under another key, with no
+#      certificate, is refused both by certificate and by alpha's
+#      fingerprint, and a home whose membership has lapsed is not followed;
 #   5. alpha stops; beta's sync of it fails, beta unfollows it, and beta's
 #      install remains, as does its offline check of the kept entitlement.
 #
@@ -39,14 +42,15 @@ field() { python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))[sys.ar
 alpha=https://alpha.example/actor
 beta=https://beta.example/actor
 
-start() { # name actor release
-  mix storefront.home "$2" "$3" --info "$work/$1.json" >"$work/$1.log" 2>&1 &
+start() { # name actor release [flag]
+  mix storefront.home "$2" "$3" --info "$work/$1.json" ${4:-} >"$work/$1.log" 2>&1 &
   pids+=($!)
 }
 start alpha "$alpha" bakery
 start beta "$beta" garage
-start mallory "$alpha" bakery
-for name in alpha beta mallory; do
+start mallory "$alpha" bakery --no-member
+start lapsed https://lapsed.example/actor school --lapsed
+for name in alpha beta mallory lapsed; do
   for _ in $(seq 120); do [ -s "$work/$name.json" ] && break; sleep 0.5; done
   [ -s "$work/$name.json" ] || { cat "$work/$name.log" >&2; fail "$name did not start"; }
 done
@@ -55,9 +59,9 @@ done
 peer init "$work/a" "Alpha Home"
 peer init "$work/b" "Beta Home"
 
-# 1. Follow by URL and fingerprint only.
-peer follow "$work/a" "$beta" "$(field "$work/beta.json" url)" "$(field "$work/beta.json" fingerprint)"
-peer follow "$work/b" "$alpha" "$(field "$work/alpha.json" url)" "$(field "$work/alpha.json" fingerprint)"
+# 1. Follow by URL alone: the membership certificate vouches for the key.
+peer follow "$work/a" "$beta" "$(field "$work/beta.json" url)"
+peer follow "$work/b" "$alpha" "$(field "$work/alpha.json" url)"
 
 # 2. Discover.
 peer sync "$work/a"
@@ -73,6 +77,12 @@ shows installed "$work/b" "^$alpha bakery " || fail "beta did not install bakery
 
 # 4. Another key under alpha's name is refused, and changes nothing.
 peer init "$work/c" "Gamma Home"
+if peer follow "$work/c" "$alpha" "$(field "$work/mallory.json" url)" 2>/dev/null; then
+  fail "followed a home with no membership certificate"
+fi
+if peer follow "$work/c" https://lapsed.example/actor "$(field "$work/lapsed.json" url)" 2>/dev/null; then
+  fail "followed a home whose membership has lapsed"
+fi
 if peer follow "$work/c" "$alpha" "$(field "$work/mallory.json" url)" "$(field "$work/alpha.json" fingerprint)" 2>/dev/null; then
   fail "followed a home whose key does not match the fingerprint"
 fi

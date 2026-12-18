@@ -9,7 +9,8 @@ name: storefront_core
 # entitlement_core (and so licence_core), so a change there runs this too.
 # Its Quint obligation runs in formal-coverage.yml (formal/registry.json),
 # `link.py check --fresh` in formal-links.yml, and the Lean twin's kernel
-# replay in lean-proof-shards.yml.
+# replay in lean-proof-shards.yml. The browser verifier (priv/static/verify.html)
+# is checked against the same shared vectors as Receipt.verify/4 under Node.
 on:
   pull_request:
     paths:
@@ -70,6 +71,20 @@ jobs:
         run: mix test test/storefront_core/formal/purchase_replay_test.exs
       - name: Each mutant, one rule removed, fails the replay (I4)
         run: python3 -I formal/link/link.py mutants storefront_core.purchase
+
+  browser-verifier:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: The page's check gives Receipt.verify/4's verdict on every shared vector (W6)
+        run: node --test apps/storefront_core/test/js/verify.test.mjs
 
   model:
     runs-on: ubuntu-24.04

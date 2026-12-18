@@ -13,9 +13,21 @@ defmodule StorefrontHost.Feed do
   @tag "biz-kit.feed.v1"
   @fields ~w(release name summary stage unreviewed lock total currency)
 
-  @doc "The feed of `store`'s shown pages as `actor`, numbered `seq`, signed by `sign`."
-  @spec document(StorefrontCore.t(), String.t(), pos_integer(), (binary() -> binary())) :: map()
-  def document(store, actor, seq, sign) when is_integer(seq) and seq > 0 do
+  @doc """
+  The feed of `store`'s shown pages as `actor`, numbered `seq`, signed by
+  `sign`. `member`, when given, is the seller's membership certificate
+  (`StorefrontHost.MemberCert`), carried beside the feed: the vendor's
+  signature covers it, so the feed's own signature does not.
+  """
+  @spec document(
+          StorefrontCore.t(),
+          String.t(),
+          pos_integer(),
+          (binary() -> binary()),
+          map() | nil
+        ) ::
+          map()
+  def document(store, actor, seq, sign, member \\ nil) when is_integer(seq) and seq > 0 do
     [key_id] = store |> StorefrontCore.keys() |> Map.keys()
 
     listings =
@@ -40,7 +52,8 @@ defmodule StorefrontHost.Feed do
       "listings" => listings
     }
 
-    Map.put(doc, "signature", Base.encode64(sign.(payload(doc))))
+    doc = Map.put(doc, "signature", Base.encode64(sign.(payload(doc))))
+    if member, do: Map.put(doc, "member", member), else: doc
   end
 
   @doc "`:ok` when `doc` is a well-formed feed signed under its key id in `keys`."

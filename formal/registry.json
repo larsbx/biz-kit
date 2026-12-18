@@ -1860,7 +1860,33 @@
         "refinement: no replay links StorefrontHost.Peers to the model; its contract tests, seven hand mutants, the in-process two-home test and scripts/federation-two-homes.sh across separate OS processes stand in",
         "no central service is shown by the gate's construction (each home is told only the other's URL and fingerprint), not by the model",
         "the model has one buyer home and one peer, signatures as verdicts and two lock values; Ed25519 is assumed unforgeable",
-        "trust in the first fingerprint is out of band: a fingerprint handed over wrongly pins the wrong key"
+        "trust in the first fingerprint is out of band when following by fingerprint: one handed over wrongly pins the wrong key; following by membership certificate (storefront_host.membership) moves that trust to the vendor key"
+      ]
+    },
+    "storefront_host.membership": {
+      "app": "storefront_host",
+      "catalog_role": "additional",
+      "statement": "Across homes only a member sells: StorefrontHost.Peers counts a membership certificate only if it is signed by a vendor key the buyer home trusts and names the followed actor and its pinned key; shows and installs a peer's listings only while that certificate is active or in grace; refuses in grace a feed that adds a release; withdraws the listings after grace; never lets a certificate paid less far replace the held one; and never removes an install.",
+      "level": "modeled",
+      "model_fit": "abstracted",
+      "quint": {
+        "file": "formal/quint/obligations/storefront_host_membership.qnt",
+        "spec": "storefront_host_membership_spec",
+        "main": "storefront_host_membership",
+        "control": "storefront_host_membership_control",
+        "invariant": "obligation",
+        "witnesses": [
+          "obligationWitness"
+        ],
+        "max_steps": 6
+      },
+      "vacuous_conjuncts": [],
+      "not_established": [
+        "refinement: no replay links StorefrontHost.Peers or StorefrontHost.MemberCert to the model; 13 contract tests, ten hand mutants, the in-process C4 tests and scripts/federation-two-homes.sh across separate OS processes stand in",
+        "the model has one buyer home and one peer, days as integers, GRACE = 2, signatures as verdicts and two releases; Ed25519 is assumed unforgeable",
+        "trust in the vendor key is configuration (trust.json); the demo vendor key is public and derived from a fixed seed, so demo certificates prove nothing",
+        "revocation: a certificate cannot be withdrawn before its paid-through day; a refund or chargeback does not end a membership early",
+        "the home's clock is trusted: a buyer whose clock runs slow keeps showing a lapsed seller"
       ]
     }
   },

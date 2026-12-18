@@ -6,19 +6,20 @@ defmodule StorefrontHost.Federation do
   seller's keys, for checking offline later.
 
   The only network calls are to URLs the home was told to follow: the
-  peer's `/keys.json` when following, its `/feed.json` when syncing, and its
-  checkout when buying. Every answer is checked by `Peers` before it
-  changes anything.
+  peer's `/keys.json` (and `/member.json`) when following, its `/feed.json`
+  when syncing, and its checkout when buying. Every answer is checked by
+  `Peers` before it changes anything. Memberships are judged on the day the
+  command runs.
   """
 
   alias StorefrontHost.Peers
 
   @state "peers.state"
 
-  @doc "Creates an empty home in `dir` that buys as `holder`."
-  def init(dir, holder) do
+  @doc "Creates an empty home in `dir` that buys as `holder` and trusts the vendor keys `trust`."
+  def init(dir, holder, trust) do
     File.mkdir_p!(dir)
-    save(dir, Peers.new(holder))
+    save(dir, Peers.new(holder, trust))
   end
 
   @doc "F1: follows `actor` at `url`, pinning the key whose fingerprint was given out of band."
@@ -26,6 +27,15 @@ defmodule StorefrontHost.Federation do
     with {:ok, home} <- load(dir),
          {:ok, keys} <- get_json(url <> "/keys.json"),
          {:ok, home} <- Peers.follow(home, actor, url, keys, fingerprint),
+         do: save(dir, home)
+  end
+
+  @doc "V1: follows `actor` at `url`, pinning the key its membership certificate vouches for."
+  def follow(dir, actor, url) do
+    with {:ok, home} <- load(dir),
+         {:ok, keys} <- get_json(url <> "/keys.json"),
+         {:ok, cert} <- get_json(url <> "/member.json"),
+         {:ok, home} <- Peers.follow_member(home, actor, url, keys, cert, Date.utc_today()),
          do: save(dir, home)
   end
 
@@ -37,7 +47,7 @@ defmodule StorefrontHost.Federation do
       Enum.map_reduce(Map.keys(home.peers) |> Enum.sort(), home, fn actor, home ->
         result =
           with {:ok, feed} <- get_json(Peers.url(home, actor) <> "/feed.json"),
-               do: Peers.ingest(home, actor, feed)
+               do: Peers.ingest(home, actor, feed, Date.utc_today())
 
         case result do
           {:ok, home} -> {{actor, :ok}, home}
@@ -51,7 +61,7 @@ defmodule StorefrontHost.Federation do
   end
 
   @doc "Every listing the home can see."
-  def listings(dir), do: dir |> load!() |> Peers.listings()
+  def listings(dir), do: dir |> load!() |> Peers.listings(Date.utc_today())
 
   @doc "Everything the home has installed."
   def installed(dir), do: dir |> load!() |> Peers.installed()
@@ -64,10 +74,13 @@ defmodule StorefrontHost.Federation do
     with {:ok, home} <- load(dir),
          url when is_binary(url) <- Peers.url(home, actor) || {:error, :not_followed},
          true <-
-           Enum.any?(Peers.listings(home), &(&1.actor == actor and &1.release == release)) ||
+           Enum.any?(
+             Peers.listings(home, Date.utc_today()),
+             &(&1.actor == actor and &1.release == release)
+           ) ||
              {:error, :not_listed},
          {:ok, doc} <- purchase(url, release, home.holder),
-         {:ok, home} <- Peers.accept(home, actor, release, doc) do
+         {:ok, home} <- Peers.accept(home, actor, release, doc, Date.utc_today()) do
       keep(dir, actor, release, doc, Peers.pinned(home, actor))
       :ok = save(dir, home)
       {:ok, List.last(Peers.installed(home))}

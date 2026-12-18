@@ -96,4 +96,19 @@ defmodule StorefrontCore.WebTest do
       assert body =~ shown, "#{currency}: #{body}"
     end
   end
+
+  test "the browser verifier is served as the page in priv, and the catalogue links to it", %{
+    opts: opts
+  } do
+    page = call(conn(:get, "/verify"), opts)
+    assert page.status == 200
+    assert ["text/html; charset=utf-8"] = Plug.Conn.get_resp_header(page, "content-type")
+
+    assert page.resp_body ==
+             File.read!(Application.app_dir(:storefront_core, "priv/static/verify.html"))
+
+    assert [csp] = Plug.Conn.get_resp_header(page, "content-security-policy")
+    assert csp =~ "connect-src 'none'"
+    assert call(conn(:get, "/"), opts).resp_body =~ ~s(href="/verify")
+  end
 end
