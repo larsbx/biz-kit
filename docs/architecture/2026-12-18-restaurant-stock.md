@@ -53,74 +53,151 @@ link `restaurant_core.stock` is at **I6**
 **Model (I2).** `formal/quint/obligations/restaurant_core_stock.qnt` has one
 merchant, two stock items (bun, patty), each an `InventoryCore` aggregate with
 on hand at the kitchen and at a store, a version, an expiry watermark and one
-reservation per order; three recipes (burger: a bun and a patty; melt: two
-patties; toast: a bun); three order ids; timestamps 1..5 in half-hold units.
-Its rules: S (for every item, active held ≤ on hand at the kitchen), A1 (a
-placement holds every item of its basket at exactly its demand, or refuses,
-`out_of_stock` or `invalid_expiry`, and changes nothing), A2 (an order id that
-ever held stock holds nothing again), C1 (preparation commits each hold whole,
-or refuses `stock_hold_expired` and changes nothing; the hold is then gone, so
-a later cancel releases nothing), C2 (cancel releases the holds still active),
-E1 (each event first expires the touched items' holds due at its timestamp,
-past the item's watermark) and D1 (a device only receives or transfers unheld
-stock; its reserve, commit and release are refused). The obligation is S and
-C1. The control lets availability ignore other orders' holds and commits an
-expired hold, and violates it. The witness is a placement refused for a short
+reservation (with its location) per order; three dishes (burger: a bun and a
+patty; melt: two patties; toast), the toast's recipe changeable by a device
+between a bun at the kitchen, a bun at the store, a bun counted in grams and
+no recipe; three order ids; timestamps 1..5 in half-hold units. Its rules:
+S (for every item and location, active held ≤ on hand), A1 (a placement holds
+every item of its basket at exactly its demand, at the one location its
+recipes share, or refuses, `out_of_stock`, `invalid_expiry`,
+`mixed_stock_locations` or `stock_unit_mismatch`, and changes nothing; a
+basket of untracked dishes holds nothing), A2 (an order id placed before
+places nothing again: `Admission`'s `order_exists`, `Stock`'s
+`stock_already_held`), R1 (a recipe change applies to later placements only;
+a hold keeps the items, quantities and location it was placed with, and
+settling uses the hold), C1 (preparation commits each hold whole, or refuses
+`stock_hold_expired` and changes nothing; the hold is then gone, so a later
+cancel releases nothing), C2 (cancel releases the holds still active), E1
+(each event first expires the touched items' holds due at its timestamp,
+past the item's watermark), D1 (a device only receives or transfers unheld
+stock; its reserve, commit and release are refused, and so are a command
+signed against a stale version, `stale_stock_version`, and a command id the
+aggregate has seen, `duplicate_stock_command`, which change nothing) and V1
+(`sellable/5` is sound: for a time not behind an applied expiry, if it says
+n or more of a dish, or `:unlimited`, a fresh order of n of it alone is
+admitted, and if it says 0 one is refused). The obligation is S and C1. The
+control lets availability ignore other orders' holds and commits an expired
+hold, and violates it. The witness is a placement refused for a short
 ingredient together with a preparation refused because its hold expired.
+
+V1 is a read, so it is not a Quint state variable: recomputing `sellable/5`
+for every dish after every step made Apalache's depth-4 check several times
+slower (it had not finished after ten minutes). The Lean twin proves it of
+every state (`sell_sound`), and both replays check it of the code after
+every step (below).
 
 | Check | Tool | Result |
 | --- | --- | --- |
 | Sampled safety, 10000 runs of 25 steps | Quint | holds |
-| Bounded safety to depth 4 in CI (depth 5 once, by hand: 630 s) | Apalache, through `quint verify` | holds |
+| Bounded safety to depth 4 in CI (about 250 s locally; 81 s before R1, D1's resends and locations per hold) | Apalache, through `quint verify` | holds |
 | Control | Quint simulation | violates |
 | Witness within 5 steps | Quint and Apalache | reached |
-| Every reachable state | Lean, `formal/lean/BizKitRestaurantCoreStock.lean` | proved |
-| Lean and Quint take the same steps | `formal/link/lean/RestaurantCoreStockAgreement.lean` | 11 traces, 220 steps |
-| The code takes the model's steps | replay through `RestaurantCore.Stock` | 11 traces, 220 steps |
-| Each rule is checked by that replay | `link.py mutants` | 12 of 12 mutants fail it |
+| Every reachable state; V1 in every state; the fence's bounds | Lean, `formal/lean/BizKitRestaurantCoreStock.lean` | proved |
+| Lean and Quint take the same steps | `formal/link/lean/RestaurantCoreStockAgreement.lean` | 20 traces, 400 steps |
+| The code takes the model's steps | replay through `RestaurantCore.Stock`, and through `RestaurantCore.Admission` | 20 traces, 400 steps each |
+| `sellable/5` is sound after every step | both replays | holds |
+| Each rule is checked by a replay | `link.py mutants` | 23 of 23 mutants fail it |
+| `live_check/3` is the twin's `Fenced` | property, `apps/coop_substrate/test/formal/restaurant_stock_fence_test.exs` | holds |
 
 **Lean twin (I6).** The twin takes any natural number as a quantity, line
 count or timestamp. `reachable_obligation` follows from per-step accounting:
 expiry only lowers what is held and never touches on hand; an admitted
-placement adds exactly its demand where the order held nothing and the demand
-fit what was available; a commit takes the hold's remaining quantity off both
-held and on hand; a release only lowers held; a transfer out moves at most
-what is available. `place_all_or_none` (A1), `place_once` (A2),
-`prepare_refuses_expired` (C1) and `device_inert` (D1) state the rules for one
-step. `Instances` proves the witness reachable and the control broken two
-ways: a second order placed on the stock the first holds, and an expired hold
-committed.
+placement adds exactly its demand at its location where the order held
+nothing and the demand fit what was available there; a commit takes the
+hold's remaining quantity off both held and on hand at the hold's location; a
+release only lowers held; a transfer moves at most what is available at its
+source. `place_all_or_none` (A1), `place_once` (A2), `place_refuses_mixed`
+(A1), `recipe_keeps_holds`, `settle_reads_hold` and `settle_ignores_recipe`
+(R1), `prepare_refuses_expired` (C1) and `device_inert` (D1) state the rules
+for one step; `sell_sound` proves V1 for every state. `Instances` proves the
+witness reachable and the control broken two ways: a second order placed on
+the stock the first holds, and an expired hold committed.
+
+**What the clock fence buys.** `Fenced skew ts c` is `|ts − c| ≤ skew`: a
+signed timestamp within `skew` of the appender's clock reading. If every
+admitted stock event is fenced and the clock is monotone, a hold placed when
+the clock read `cp` (so it expires at its signed `tp + hold`) is refused
+preparation by every event once the clock reads `cp + hold + 2·skew`
+(`fence_commit_bound`, and `fenced_commit_refused` for reachable states), and
+no event expires it before the clock reads `cp + hold − 2·skew`
+(`fence_expiry_bound`, `fenced_expiry_not_early`). With the code's 2 min skew
+and 4 h hold, a hold lives between 3 h 56 min and 4 h 4 min of appender time.
+`apps/coop_substrate/test/formal/restaurant_stock_fence_test.exs` links the
+premise: over every restaurant event type, merchants with and without stock
+and timestamps around the bound, `live_check/3` with an explicit clock refuses
+`stale_admission_time` exactly the stock events (a stock command, or a
+tracking merchant's placement or step) that are not `Fenced`, and nothing
+else; two more properties play the theorems' conclusions through
+`Admission`: fenced events past `cp + hold + 2·skew` are refused
+`stock_hold_expired`, and fenced events before `cp + hold − 2·skew` leave the
+hold active and can commit it.
 
 **Linking the code (I3-I5).** `apps/restaurant_core/test/formal/stock_replay_test.exs`
-drives `RestaurantCore.Stock` (pure, no Log): `command/5` for a device's
-receive, transfer and forged reserve/commit/release, `reserve/6` for a
-placement (with a soda line, which has no recipe), and `settle/6` with
-`:commit` and `:release` for start_preparing and cancel. `alpha/1` reads each
-aggregate's on hand, version, watermark and reservations and each order's
-hold; every aggregate must also pass `InventoryCore.check/2` after every step.
-Twelve mutants each fail the replay: a short placement holding what it can and
-availability ignoring other holds (A1, S); a retry holding again (A2); start
-preparing releasing instead of committing, committing less than the whole
-hold, and keeping the hold after it (C1, C2); settling and placing without
-first expiring due holds, a hold not due at its own expiry instant, and a
-watermark that does not move (E1); a transfer moving held stock, and a device
-release (D1). `.github/workflows/restaurant-core-stock-formal.yml` runs the
-replay, the mutants, the sequences' freshness and the Lean agreement.
+plays every trace through two drivers. The **Stock** driver calls
+`RestaurantCore.Stock` (pure, no Log): `command/5` for a device's receive,
+transfer, forged reserve/commit/release and stale or resent command,
+`put_recipe/4` for a recipe change, `reserve/6` for a placement (with a soda
+line, which has no recipe), and `settle/6` with `:commit` and `:release` for
+start_preparing and cancel. The **Admission** driver signs the same steps as
+envelopes at their `timestamp_ms` (a till granted checkout, accept,
+start_preparing and cancel; a larder granted stock; a published menu) and
+runs them through `Admission.check/2` and `fold/2`: `RestaurantStockCommandV1`,
+`RestaurantStockRecipePutV1`, `RestaurantOrderPlacedV1` and
+`RestaurantOrderStepV1` (`accept` then `start_preparing`, or `cancel`).
+Refusals are the same atoms, with one mapping: `Admission` refuses an order id
+it placed before (`order_exists`) before `Stock` sees the basket; the Stock
+driver keeps that record, and a known id that held stock must be refused by
+`reserve/6` itself (`stock_already_held`, or the basket's own
+`mixed_stock_locations` or `stock_unit_mismatch`) and change nothing.
+`alpha/1` reads each aggregate's on hand, version, watermark and reservations
+(with their locations), each order's hold, the placed order ids and the
+toast's recipe; every aggregate must also pass `InventoryCore.check/2` after
+every step, and V1 is checked of the code: for each dish, count 1..2 and model
+time 1..5 not behind an applied expiry, a fresh order played through the same
+driver (and discarded) is admitted when `sellable/5` says enough and refused
+`out_of_stock` or `stock_unit_mismatch` when it says 0.
 
-Modelling found one gap, fixed with this link: `Stock.reserve/6` relied on
-`Admission`'s `order_exists` for A2. Called directly, a retry naming other
-stock items than the first placement was admitted and overwrote the order's
-hold (orphaning the first), and one naming the same items at another time
-was refused `idempotency_conflict`. It now refuses any order id that ever held
-stock of the merchant with `stock_already_held`
-(`an order id that held stock holds nothing again, whatever the retry's
-basket` in `stock_test.exs`). Through `Admission` this was not reachable.
+Twenty-three mutants each fail the replay: a short placement holding what it
+can and availability ignoring other holds (A1, S); a retry holding again (A2);
+start preparing releasing instead of committing, committing less than the
+whole hold, and keeping the hold after it (C1, C2); settling and placing
+without first expiring due holds, a hold not due at its own expiry instant,
+and a watermark that does not move (E1); a transfer moving held stock, and a
+device release (D1); a recipe change dropping the holds (R1); mixed locations
+admitted, a store recipe holding kitchen stock, and two units summed as one
+(A1); duplicate and stale device commands admitted (D1); `sellable/5`
+ignoring the unit and ignoring due expiries (V1); and three that only the
+Admission driver sees: a placement admitted without reserving, a cancel that
+does not settle, and a step settling at another time than its signature.
+`.github/workflows/restaurant-core-stock-formal.yml` runs both replays, the
+mutants, the sequences' freshness, the Lean agreement and the fence
+properties (with `CoopSubstrate.RestaurantStockTest`).
+
+Modelling found two gaps, each fixed with a regression test:
+
+* `Stock.reserve/6` relied on `Admission`'s `order_exists` for A2. Called
+  directly, a retry naming other stock items than the first placement was
+  admitted and overwrote the order's hold (orphaning the first), and one
+  naming the same items at another time was refused `idempotency_conflict`.
+  It now refuses any order id that ever held stock of the merchant with
+  `stock_already_held` (`an order id that held stock holds nothing again,
+  whatever the retry's basket` in `stock_test.exs`). Through `Admission` this
+  was not reachable.
+* `sellable/5` ignored the unit: an item whose recipe names another unit than
+  its stock aggregate (a bun counted in grams against buns kept each) showed
+  as sellable while every placement of it was refused `stock_unit_mismatch`.
+  It now counts such an item as none (`an item whose recipe names another
+  unit than its stock sells none`).
 
 What it does not establish: refinement for histories outside the committed
-traces; `Admission`'s wiring of the events to `Stock` and the appender's clock
-fence (contract tests only); recipe changes, mixed locations, unit mismatches,
-stale or duplicate device commands and `sellable/5`; and concurrency, which is
-the single appender's serialization (`CoopSubstrate.RestaurantStockTest`).
+traces (V1 included: Lean proves it of the model, the replays check the code
+on the traces' states); that the Log runs the fence on every append and that
+the appender's clock is monotone and right (the theorems' premises;
+`CoopSubstrate.RestaurantStockTest` covers the append path), and history
+admitted before the fence replays unfenced; more than one merchant, two
+stock items and two locations, or recipes other than the toast's four
+variants (one unit mismatch: a bun in grams); and concurrency, which is the
+single appender's serialization (`CoopSubstrate.RestaurantStockTest`).
 
 ## Persistence owner and cutover
 
@@ -133,12 +210,8 @@ recipe. Operator steps: [deploy](../deploy.md#ingredient-stock).
 
 ## Not yet
 
-* #248, the rest: linking `Admission`'s wiring (placement, steps and device
-  commands at their signed timestamps) and the clock fence, rather than
-  `Stock` alone; modelling recipe changes, several locations and
-  `sellable/5`; a device command id that collides with an order's
-  reservation or `commit:`/`release:` id is refused `idempotency_conflict`
-  rather than told apart (order ids are not device-chosen, so this only lets
-  a merchant's own stock device block its own order).
+* #248, the rest: a refinement argument beyond the committed traces (both
+  replays are bounded by them), and modelling several merchants and
+  concurrent appenders.
 * Waste/count adjustments (`InventoryCore` `adjust` is not on the wire yet).
 * Showing sold-out items on the storefront (`Admission.sellable/5` is the read).

@@ -1191,13 +1191,21 @@
           "transfer_held",
           "forge",
           "forge_active",
+          "device_stale",
+          "device_duplicate",
+          "recipe",
+          "recipe_held",
           "place",
           "place_freed",
+          "place_store",
           "place_untracked",
           "place_short",
           "place_held",
           "place_late",
           "place_retry",
+          "place_exists",
+          "place_mixed",
+          "place_unit",
           "prepare",
           "prepare_several",
           "prepare_expired",
@@ -1222,6 +1230,15 @@
             "i",
             "op",
             "o",
+            "t"
+          ],
+          "resend": [
+            "i",
+            "k",
+            "t"
+          ],
+          "recipe": [
+            "v",
             "t"
           ],
           "place": [
@@ -1329,6 +1346,83 @@
           "anchor": "@device_ops [:receive, :transfer]",
           "replacement": "@device_ops [:receive, :transfer, :release]",
           "meaning": "D1: a device's release drops an order's hold"
+        },
+        {
+          "id": "admission_placement_holds_nothing",
+          "file": "apps/restaurant_core/lib/restaurant_core/admission.ex",
+          "anchor": "         {:ok, stock} <-\n           Stock.reserve(\n",
+          "replacement": "         {:ok, stock} <-\n           (fn _, _, _, _, _, _ -> {:ok, stock(state)} end).(\n",
+          "meaning": "A1 through Admission: RestaurantOrderPlacedV1 is admitted without reserving its basket (only the Admission replay sees it)"
+        },
+        {
+          "id": "admission_cancel_keeps_hold",
+          "file": "apps/restaurant_core/lib/restaurant_core/admission.ex",
+          "anchor": "defp settle(stock, ch, p, :cancelled, at_ms),\n    do: Stock.settle(stock, ch, p[\"merchant_id\"], p[\"order_id\"], :release, at_ms)",
+          "replacement": "defp settle(stock, _ch, _p, :cancelled, _at_ms),\n    do: {:ok, stock}",
+          "meaning": "C2 through Admission: a cancel step does not settle the order's hold, so it stays held (only the Admission replay sees it)"
+        },
+        {
+          "id": "admission_settles_unsigned",
+          "file": "apps/restaurant_core/lib/restaurant_core/admission.ex",
+          "anchor": "settle(stock(state), ch, p, order.state, Map.get(env, :timestamp_ms))",
+          "replacement": "settle(stock(state), ch, p, order.state, 0)",
+          "meaning": "C1, E1 through Admission: a step settles at another time than its signed timestamp, so a due hold is committed (only the Admission replay sees it)"
+        },
+        {
+          "id": "recipe_change_drops_holds",
+          "file": "apps/restaurant_core/lib/restaurant_core/stock.ex",
+          "anchor": "{:ok, %{stock | recipes: recipes}}",
+          "replacement": "{:ok, %{stock | recipes: recipes, holds: %{}}}",
+          "meaning": "R1: a recipe change forgets the orders' holds, so their stock is neither committed nor released"
+        },
+        {
+          "id": "mixed_locations_admitted",
+          "file": "apps/restaurant_core/lib/restaurant_core/stock.ex",
+          "anchor": "[location] -> total(used, location)",
+          "replacement": "[location | _] -> total(used, location)",
+          "meaning": "A1: an order whose recipes are at two locations holds them all at one"
+        },
+        {
+          "id": "store_recipe_holds_kitchen",
+          "file": "apps/restaurant_core/lib/restaurant_core/stock.ex",
+          "anchor": "{:ok, {location, reqs}} ->",
+          "replacement": "{:ok, {_, reqs}} ->\n        location = \"kitchen\"",
+          "meaning": "A1: a recipe at the store holds kitchen stock"
+        },
+        {
+          "id": "unit_conflict_admitted",
+          "file": "apps/restaurant_core/lib/restaurant_core/stock.ex",
+          "anchor": "[unit] ->",
+          "replacement": "[unit | _] ->",
+          "meaning": "A1: two recipes naming one stock item in different units are summed as one"
+        },
+        {
+          "id": "sellable_ignores_unit",
+          "file": "apps/restaurant_core/lib/restaurant_core/stock.ex",
+          "anchor": "%{unit: ^unit} = a -> {item, elem(expire(a, merchant, at_ms), 1)}",
+          "replacement": "%{} = a -> {item, elem(expire(a, merchant, at_ms), 1)}",
+          "meaning": "V1: sellable/5 counts stock kept in another unit than the recipe's, which no placement can take"
+        },
+        {
+          "id": "sellable_ignores_expiry",
+          "file": "apps/restaurant_core/lib/restaurant_core/stock.ex",
+          "anchor": "%{unit: ^unit} = a -> {item, elem(expire(a, merchant, at_ms), 1)}",
+          "replacement": "%{unit: ^unit} = a -> {item, a}",
+          "meaning": "V1, E1: sellable/5 does not expire the holds due at the instant asked, so it says less than a placement then gets"
+        },
+        {
+          "id": "duplicate_command_admitted",
+          "file": "apps/restaurant_core/lib/restaurant_core/stock.ex",
+          "anchor": "         true <- not Map.has_key?(aggregate.seen, id) or {:error, :duplicate_stock_command},\n",
+          "replacement": "",
+          "meaning": "D1: a device command id the aggregate has seen is judged as new"
+        },
+        {
+          "id": "stale_command_admitted",
+          "file": "apps/restaurant_core/lib/restaurant_core/stock.ex",
+          "anchor": "         true <- cmd.expected_version == aggregate.version or {:error, :stale_stock_version},\n",
+          "replacement": "",
+          "meaning": "D1: a device command signed against a stale version is applied"
         }
       ],
       "lean": {

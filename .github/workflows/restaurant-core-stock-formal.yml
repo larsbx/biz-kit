@@ -2,8 +2,10 @@ name: restaurant_core stock
 
 # Ingredient stock's module induction
 # (docs/architecture/2026-12-18-restaurant-stock.md, #82, #248): the replay of
-# the committed sequences through RestaurantCore.Stock and its mutants
-# (I3-I5), fresh sequences and Lean agreement (I6). Its contract tests run in
+# the committed sequences through RestaurantCore.Stock and through
+# RestaurantCore.Admission, and its mutants (I3-I5), fresh sequences and Lean
+# agreement (I6), and the appender's clock fence against the twin's `Fenced`
+# predicate (CoopSubstrate.RestaurantStock.live_check/3). Its contract tests run in
 # restaurant-core.yml, its Quint obligation in formal-coverage.yml
 # (formal/registry.json), `link.py check --fresh` in formal-links.yml, and the
 # Lean twin's kernel replay in lean-proof-shards.yml.
@@ -14,6 +16,9 @@ on:
       - 'apps/inventory_core/**'
       - 'apps/order_core/**'
       - 'apps/fulfillment_core/**'
+      - 'apps/coop_substrate/lib/coop_substrate/restaurant_stock.ex'
+      - 'apps/coop_substrate/test/restaurant_stock_test.exs'
+      - 'apps/coop_substrate/test/formal/restaurant_stock_fence_test.exs'
       - 'formal/quint/obligations/restaurant_core_stock.qnt'
       - 'formal/lean/BizKitRestaurantCoreStock.lean'
       - 'formal/link/lean/RestaurantCoreStockAgreement.lean'
@@ -57,10 +62,15 @@ jobs:
           apps/restaurant_core/mix.exs
           apps/restaurant_core/test/test_helper.exs
           apps/restaurant_core/test/formal/stock_replay_test.exs
+          apps/restaurant_core/lib/restaurant_core/stock.ex
+          apps/restaurant_core/test/stock_test.exs
+          apps/coop_substrate/lib/coop_substrate/restaurant_stock.ex
+          apps/coop_substrate/test/restaurant_stock_test.exs
+          apps/coop_substrate/test/formal/restaurant_stock_fence_test.exs
       - name: Compile without warnings
         working-directory: apps/restaurant_core
         run: MIX_ENV=test mix compile --warnings-as-errors
-      - name: Model replay (I3)
+      - name: Model replay through Stock and through Admission (I3)
         working-directory: apps/restaurant_core
         run: mix test test/formal/stock_replay_test.exs
       - name: Each mutant, one rule removed, fails the replay (I4)
@@ -93,3 +103,42 @@ jobs:
           echo "$RUNNER_TEMP/lean/bin" >> "$GITHUB_PATH"
       - name: The Lean twin builds, uses only the allowed axioms and agrees with the sequences
         run: python3 -I formal/link/link.py agree restaurant_core.stock
+
+  # The clock fence: live_check/3 admits exactly what the Lean twin's `Fenced`
+  # assumes (|ts - now| <= skew_ms, stock events only), and the bounds
+  # fenced_commit_refused and fenced_expiry_not_early draw from it hold of
+  # Admission; and the Log runs the fence on append.
+  fence:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports: [5432:5432]
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      MIX_ENV: test
+      BIZKIT_BUNDLED_TEST_LOCALE: "true"
+      EVENTSTORE_USERNAME: postgres
+      EVENTSTORE_PASSWORD: postgres
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: erlef/setup-beam@v1
+        with:
+          otp-version: '27.3.4'
+          elixir-version: '1.19.0'
+      - name: Install locked dependencies
+        run: mix deps.get --check-locked
+      - name: The fence is the twin's predicate, and the Log applies it
+        working-directory: apps/coop_substrate
+        run: mix test test/formal/restaurant_stock_fence_test.exs test/restaurant_stock_test.exs --warnings-as-errors
