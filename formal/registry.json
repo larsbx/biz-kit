@@ -1888,6 +1888,56 @@
         "revocation: a certificate cannot be withdrawn before its paid-through day; a refund or chargeback does not end a membership early",
         "the home's clock is trusted: a buyer whose clock runs slow keeps showing a lapsed seller"
       ]
+    },
+    "restaurant_core.stock": {
+      "app": "restaurant_core",
+      "catalog_role": "additional",
+      "statement": "RestaurantCore.Stock holds a placed order's whole ingredient basket (each stock item at its recipes' per-unit quantity times the line quantity, summed over lines) under reservation id = order id, or refuses (:out_of_stock, :invalid_expiry) and changes nothing; an order id that ever held stock holds nothing again (:stock_already_held); for every stock item the active holds never exceed what is on hand; settle/6 commits each hold whole (:commit), or refuses (:stock_hold_expired) and changes nothing when a hold has expired, and releases the holds still active (:release); every stock-touching event first expires the touched items' holds due at its timestamp past the item's watermark; and a device's command/5 only receives or transfers unheld stock (:stock_command_not_allowed for reserve, commit and release) (#82, #248).",
+      "level": "dual",
+      "model_fit": "abstracted",
+      "quint": {
+        "file": "formal/quint/obligations/restaurant_core_stock.qnt",
+        "spec": "restaurant_core_stock_spec",
+        "main": "restaurant_core_stock",
+        "control": "restaurant_core_stock_control",
+        "invariant": "obligation",
+        "witnesses": [
+          "obligationWitness"
+        ],
+        "max_steps": 4,
+        "witness_max_steps": 5,
+        "run": {
+          "samples": 10000,
+          "steps": 25
+        }
+      },
+      "lean": {
+        "modules": [
+          "BizKitRestaurantCoreStock"
+        ],
+        "model_theorem": {
+          "name": "BizKitRestaurantCoreStock.reachable_obligation",
+          "statement": "∀ {s : BizKitRestaurantCoreStock.State}, BizKitRestaurantCoreStock.Reachable true s → BizKitRestaurantCoreStock.Obligation s"
+        },
+        "also": [
+          "BizKitRestaurantCoreStock.step_preserves",
+          "BizKitRestaurantCoreStock.reachable_inv",
+          "BizKitRestaurantCoreStock.place_all_or_none",
+          "BizKitRestaurantCoreStock.place_once",
+          "BizKitRestaurantCoreStock.prepare_refuses_expired",
+          "BizKitRestaurantCoreStock.device_inert"
+        ],
+        "witnesses": {
+          "obligationWitness": "BizKitRestaurantCoreStock.Instances.witness_reachable"
+        },
+        "control": "BizKitRestaurantCoreStock.Instances.control_overheld"
+      },
+      "vacuous_conjuncts": [],
+      "not_established": [
+        "refinement for all histories: the Lean twin proves the obligation for every reachable state of the model, for any quantities, line counts and timestamps; formal/link/lean/RestaurantCoreStockAgreement.lean shows Lean and Quint take the same steps on the committed traces; and apps/restaurant_core/test/formal/stock_replay_test.exs drives the real RestaurantCore.Stock (and InventoryCore under it) through those traces with twelve mutants, each failing it (formal/link: restaurant_core.stock at I6). The link is those traces, not every history",
+        "RestaurantCore.Admission's wiring: that RestaurantOrderPlacedV1 calls reserve/6, start_preparing and cancel call settle/6 and RestaurantStockCommandV1 calls command/5 at the event's timestamp, the device grant, the source_ref and the appender's clock fence are checked by the contract tests (apps/restaurant_core/test/stock_test.exs, CoopSubstrate.RestaurantStockTest) only; the replay calls RestaurantCore.Stock directly",
+        "the model has one merchant, two stock items at one kitchen and a store, three fixed recipes, three order ids, timestamps 1..5 in half-hold units and quantities 1..2, and devices that always name the current version; recipe changes, mixed locations, unit mismatches, stale or duplicate device commands, sellable/5 and concurrency (the single appender's serialization) are not modelled"
+      ]
     }
   },
   "uncovered": []

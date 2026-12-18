@@ -230,6 +230,26 @@ defmodule RestaurantCore.StockTest do
     assert available(g, "patty") == 1
   end
 
+  # Stock itself keeps the order id as the basket's key, not only Admission's
+  # `order_exists`: a retry naming other items, or the same at another time,
+  # holds nothing, before or after the first hold is settled.
+  test "an order id that held stock holds nothing again, whatever the retry's basket" do
+    s = gate().restaurant.stock
+    at = @t0
+    burger = [%{"item_id" => "burger", "quantity" => 1}]
+    fries = [%{"item_id" => "fries", "quantity" => 1}]
+    {:ok, s} = Stock.reserve(s, "chapter", "shop", "o1", burger, at)
+
+    assert Stock.reserve(s, "chapter", "shop", "o1", fries, at) == {:error, :stock_already_held}
+
+    assert Stock.reserve(s, "chapter", "shop", "o1", burger, at + 1) ==
+             {:error, :stock_already_held}
+
+    {:ok, s} = Stock.settle(s, "chapter", "shop", "o1", :release, at)
+    assert Stock.reserve(s, "chapter", "shop", "o1", fries, at) == {:error, :stock_already_held}
+    assert {:ok, _} = Stock.reserve(s, "chapter", "shop", "o2", fries, at)
+  end
+
   test "starting preparation commits; cancelling before releases; cancelling after keeps" do
     g = gate()
     g = admit!(order(1, [line("burger")]), g)

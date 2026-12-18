@@ -49,6 +49,20 @@ loads the money stack. `CoopSubstrate` registers these types in its Log:
 copies of one checkout place one order, ungranted devices append nothing, and
 an order's history replays to its live state.
 
+**Ingredient stock.** `RestaurantCore.Stock` holds a placed order's whole
+basket of ingredients or nothing, commits it when preparation starts, releases
+it on cancel and expires it in ledger time
+([decision](../../docs/architecture/2026-12-18-restaurant-stock.md)). It is
+modelled in `formal/quint/obligations/restaurant_core_stock.qnt` and
+`formal/lean/BizKitRestaurantCoreStock.lean`;
+`test/formal/stock_replay_test.exs` drives `Stock` through the model's
+committed traces:
+
+```sh
+mix test test/formal/stock_replay_test.exs
+python3 -I ../../formal/link/link.py mutants restaurant_core.stock
+```
+
 Depends only on `order_core` (resolved as a sibling, in or out of the umbrella).
 
 ```sh

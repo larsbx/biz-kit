@@ -10,10 +10,18 @@ defmodule RestaurantCore.MixProject do
         {:order_core, in_umbrella: true},
         {:inventory_core, in_umbrella: true},
         {:fulfillment_core, in_umbrella: true},
-        {:stream_data, "~> 1.1", only: :test}
+        {:stream_data, "~> 1.1", only: :test},
+        # Decodes the committed model sequences in the formal replay.
+        {:jason, "~> 1.4", only: :test}
       ],
-      # The conformance vectors' reader, which the formal tests load (formal/vectors/sync_reader.sh).
-      test_ignore_filters: ["test/formal/formal_vectors.ex"]
+      # The conformance vectors' reader, which the formal tests load
+      # (formal/vectors/sync_reader.sh), and the model-replay harness
+      # (test/support/formal_link.ex, a byte-identical copy that link.py
+      # checks), which test_helper.exs loads; neither is a test file.
+      test_ignore_filters: [
+        "test/formal/formal_vectors.ex",
+        &String.starts_with?(&1, "test/support/")
+      ]
     ] ++ umbrella_paths()
   end
 

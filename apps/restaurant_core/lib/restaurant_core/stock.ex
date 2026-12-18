@@ -106,6 +106,9 @@ defmodule RestaurantCore.Stock do
 
       {:ok, {location, reqs}} ->
         with true <- (is_integer(at_ms) and at_ms >= 0) or {:error, :missing_admission_time},
+             true <-
+               not held_before?(stock, chapter, merchant, order_id) or
+                 {:error, :stock_already_held},
              {:ok, aggregates} <- aggregates(stock, chapter, merchant, reqs, at_ms),
              {:ok, plan} <-
                plan(aggregates, merchant, location, order_id, reqs, at_ms + @hold_ms),
@@ -296,6 +299,15 @@ defmodule RestaurantCore.Stock do
       {:ok, reqs} -> {:ok, {location, Enum.sort_by(reqs, & &1.item)}}
       error -> error
     end
+  end
+
+  # An order id that ever held stock of this merchant, at any item (its
+  # reservation stays in the aggregate after commit, release or expiry), holds
+  # nothing again, whatever basket a retry names.
+  defp held_before?(stock, chapter, merchant, order_id) do
+    Enum.any?(stock.stocks, fn {{c, m, _item}, a} ->
+      c == chapter and m == merchant and Map.has_key?(a.reservations, order_id)
+    end)
   end
 
   defp aggregates(stock, chapter, merchant, reqs, at_ms) do
