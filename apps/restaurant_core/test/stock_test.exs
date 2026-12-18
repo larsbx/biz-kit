@@ -359,6 +359,18 @@ defmodule RestaurantCore.StockTest do
              {:error, :mixed_stock_locations}
   end
 
+  # Found by the formal link (#248): sellable/5 read the aggregate's count
+  # whatever unit the recipe named, so an item a placement refuses
+  # (:stock_unit_mismatch) still showed as sellable.
+  test "an item whose recipe names another unit than its stock sells none" do
+    g = admit!(recipe("fries", [{"potato", "each", 1}]), gate())
+    assert sellable(g, "fries") == 0
+    assert Admission.check(order(1, [line("fries")]), g) == {:error, :stock_unit_mismatch}
+
+    g = admit!(recipe("fries", [{"potato", "g", 150}]), g)
+    assert sellable(g, "fries") == 6
+  end
+
   test "an empty recipe stops tracking the item" do
     g = admit!(recipe("burger", []), gate())
     assert sellable(g, "burger") == :unlimited

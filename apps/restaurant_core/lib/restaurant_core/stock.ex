@@ -177,7 +177,8 @@ defmodule RestaurantCore.Stock do
   @doc """
   How many of a menu item can still be sold at `at_ms`, or `:unlimited` when
   its recipe tracks no stock (`InventoryCore.Menu.sellable/4`). An item whose
-  stock cannot be read sells none.
+  stock cannot be read, or is kept in another unit than its recipe names
+  (which a placement refuses, `:stock_unit_mismatch`), sells none.
   """
   def sellable(stock, chapter, merchant, item_id, at_ms) do
     case Map.get(stock.recipes, {chapter, merchant, item_id}) do
@@ -186,9 +187,11 @@ defmodule RestaurantCore.Stock do
 
       %{location: location, requirements: reqs} ->
         stocks =
-          Map.new(reqs, fn %{item: item} ->
-            a = Map.get(stock.stocks, {chapter, merchant, item})
-            {item, a && elem(expire(a, merchant, at_ms), 1)}
+          Map.new(reqs, fn %{item: item, unit: unit} ->
+            case Map.get(stock.stocks, {chapter, merchant, item}) do
+              %{unit: ^unit} = a -> {item, elem(expire(a, merchant, at_ms), 1)}
+              _ -> {item, nil}
+            end
           end)
 
         menu = Enum.map(reqs, &%{item: &1.item, quantity: &1.per_unit})
