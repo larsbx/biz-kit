@@ -6,7 +6,8 @@ defmodule CoopSubstrate.KeyFenceTest do
   key is forgotten, so it may be granted later. A dispatcher, a procurement
   route, the procurement operators and each SCF accountant id hold their keys
   alone: a route serves one cooperative, an operator key may serve several,
-  an accountant id may hold its key in every entity, and a procurement or SCF
+  an accountant id may hold its key in every entity, a merchant's standalone
+  catalog key serves that merchant alone, and a procurement, SCF or catalog
   version claims its key only while active, then forever. Another chapter's
   keys never count, and a domain refusal comes before the fence's.
   """
@@ -166,6 +167,28 @@ defmodule CoopSubstrate.KeyFenceTest do
         "pubkey" => {:bytes, key.signer.pubkey},
         "active" => Keyword.get(opts, :active, true),
         "expires_at_ms" => @now + 3_600_000,
+        "expected_version" => if(current, do: current.version, else: 0)
+      },
+      chapter_id: chapter,
+      timestamp_ms: @now
+    )
+  end
+
+  # A merchant's next catalog grant version, as `operator/5` reads an operator
+  # slot's. `opts`: chapter, gate, active.
+  defp catalog(gov, merchant, key, opts \\ []) do
+    chapter = Keyword.get(opts, :chapter, @ch)
+    gate = Keyword.get_lazy(opts, :gate, &Log.gate/0)
+    current = gate.group_buys.catalog_grants[{chapter, merchant}]
+
+    signed_event(
+      gov,
+      "CommerceCatalogGrantedV1",
+      %{
+        "merchant_id" => merchant,
+        "key_id" => "catalog-" <> merchant,
+        "pubkey" => {:bytes, key.signer.pubkey},
+        "active" => Keyword.get(opts, :active, true),
         "expected_version" => if(current, do: current.version, else: 0)
       },
       chapter_id: chapter,
@@ -754,6 +777,167 @@ defmodule CoopSubstrate.KeyFenceTest do
         do: assert({:ok, [_]} = Log.append(claim.()))
   end
 
+  test "a catalog key is no other holder's key, and no other holder's key is a catalog key",
+       %{gov: gov} do
+    k = base(gov)
+    books(gov)
+    steward = declared(gov, "steward")
+    accountant = new_member()
+    {:ok, [_]} = Log.append(accountant(gov, "e1", "a1", accountant))
+
+    for key <- [
+          k.gov,
+          steward,
+          k.device,
+          k.dispatch,
+          k.dispatcher,
+          k.route,
+          k.operator,
+          accountant
+        ],
+        do: refused(catalog(gov, "shop", key))
+
+    held = new_member()
+    assert {:ok, [_]} = Log.append(catalog(gov, "shop", held))
+
+    for claim <- [
+          declare(gov, "steward", "k-held", held),
+          device(gov, "deli", "board", held),
+          dispatch(gov, "deli", "courier", held),
+          dispatcher(gov, @tenant, "x2", held),
+          route(gov, "c2", held),
+          operator(gov, "c2", "o2", held),
+          accountant(gov, "e2", "a2", held),
+          # Another merchant's catalog key.
+          catalog(gov, "deli", held)
+        ],
+        do: refused(claim)
+
+    assert KeyFence.conflicts(catalog(gov, "deli", held), Log.gate()) ==
+             [{:holder_key_reuse, {:commerce_catalog, "shop"}}]
+  end
+
+  test "a merchant holds its catalog key across its own versions", %{gov: gov} do
+    {key, other} = {new_member(), new_member()}
+
+    for claim <- [
+          fn -> catalog(gov, "shop", key) end,
+          # A re-grant, a rotation to another key, and back.
+          fn -> catalog(gov, "shop", key) end,
+          fn -> catalog(gov, "shop", other) end,
+          fn -> catalog(gov, "shop", key) end
+        ],
+        do: assert({:ok, [_]} = Log.append(claim.()))
+
+    assert %{active: true, version: 4} = Log.gate().group_buys.catalog_grants[{@ch, "shop"}]
+
+    assert KeyFence.holdings(Log.gate(), @ch, key.signer.pubkey) ==
+             [{{:commerce_catalog, "shop"}, {:commerce_catalog, "shop"}}]
+
+    grant = catalog(gov, "deli", key)
+    assert KeyFence.holder(grant) == {:commerce_catalog, "deli"}
+    assert KeyFence.witness(grant) == {:commerce_catalog, "deli"}
+    assert KeyFence.holder(catalog(gov, "deli", key, active: false)) == nil
+    assert KeyFence.conflicts(catalog(gov, "shop", other), Log.gate()) == []
+  end
+
+  test "a catalog version claims its key only while active, and once active, forever",
+       %{gov: gov} do
+    {first, key, idle} = {new_member(), new_member(), new_member()}
+
+    # shop rotates from `first` to `key`, then goes inactive: both keys stay held.
+    for claim <- [
+          fn -> catalog(gov, "shop", first) end,
+          fn -> catalog(gov, "shop", key) end,
+          fn -> catalog(gov, "shop", key, active: false) end
+        ],
+        do: assert({:ok, [_]} = Log.append(claim.()))
+
+    refused(declare(gov, "steward", "k-steward", key))
+    refused(declare(gov, "steward", "k-steward", first))
+    refused(catalog(gov, "deli", key))
+    refute KeyFence.live?(Log.gate(), @ch, key.signer.pubkey, {:commerce_catalog, "shop"})
+
+    # An inactive version is never refused, whatever holds its key, and one
+    # only ever granted inactive claims nothing, so its key is free.
+    assert {:ok, [_]} = Log.append(catalog(gov, "deli", gov, active: false))
+    assert {:ok, [_]} = Log.append(catalog(gov, "cafe", idle, active: false))
+    assert {:ok, [_]} = Log.append(declare(gov, "steward", "k-idle", idle))
+  end
+
+  test "a ledger holding a catalog key on a role key from before the fence boots, replays it, and refuses the next claim",
+       %{gov: gov} do
+    steward = declared(gov, "steward")
+    {:ok, [_]} = Log.append(catalog(gov, "deli", new_member()))
+    head = Log.head()
+    # Admitted by an appender without the fence, on the catalog stream deli opened.
+    persist_unchecked!(catalog(gov, "deli", steward))
+    restart_log()
+
+    assert Log.head().global_seq == head.global_seq + 1
+    gate = Log.gate()
+    assert %{active: true, version: 2} = gate.group_buys.catalog_grants[{@ch, "deli"}]
+    restart_log()
+    assert Log.gate().group_buys == gate.group_buys
+    assert :ok = Log.verify_chains()
+
+    refused(catalog(gov, "deli", steward))
+    assert {:ok, [_]} = Log.append(catalog(gov, "deli", steward, active: false))
+
+    assert KeyFence.holdings(Log.gate(), @ch, steward.signer.pubkey) == [
+             {:restaurant_core, {:role, "steward", "k-steward"}},
+             {{:commerce_catalog, "deli"}, {:commerce_catalog, "deli"}}
+           ]
+  end
+
+  test "another chapter's catalog keys never count", %{gov: gov} do
+    other_gov = new_member("governance")
+
+    {:ok, _} =
+      Log.append(declare(other_gov, "governance", other_gov.signer.key_id, other_gov, @other))
+
+    {key, shared, device_key} = {new_member(), new_member(), new_member()}
+    {:ok, _} = Log.append(device(gov, "shop", "pos", device_key))
+    {:ok, [_]} = Log.append(catalog(other_gov, "shop", key, chapter: @other))
+    {:ok, [_]} = Log.append(catalog(other_gov, "cafe", shared, chapter: @other))
+
+    for claim <- [
+          fn -> declare(gov, "steward", "k-steward", key) end,
+          fn -> catalog(gov, "deli", shared) end,
+          fn -> catalog(other_gov, "deli", device_key, chapter: @other) end
+        ],
+        do: assert({:ok, [_]} = Log.append(claim.()))
+
+    refute KeyFence.live?(Log.gate(), @ch, key.signer.pubkey, {:commerce_catalog, "shop"})
+    assert KeyFence.live?(Log.gate(), @other, key.signer.pubkey, {:commerce_catalog, "shop"})
+  end
+
+  test "GroupBuys.catalog_key_events/3 keeps every active catalog version that bound a key",
+       %{gov: gov} do
+    {key, other} = {new_member(), new_member()}
+
+    events =
+      for claim <- [
+            fn -> catalog(gov, "shop", key) end,
+            fn -> catalog(gov, "shop", other) end,
+            fn -> catalog(gov, "shop", key, active: false) end,
+            fn -> catalog(gov, "shop", key) end
+          ] do
+        {:ok, [event]} = Log.append(claim.())
+        event
+      end
+
+    state = Log.gate().group_buys
+    [first, second, _off, last] = Enum.map(events, &Map.take(&1, [:event_id, :payload]))
+    pick = &Enum.map(&1, fn env -> Map.take(env, [:event_id, :payload]) end)
+    assert pick.(GroupBuys.catalog_key_events(state, @ch, key.signer.pubkey)) == [first, last]
+
+    assert pick.(GroupBuys.catalog_key_events(state, @ch, {:bytes, other.signer.pubkey})) ==
+             [second]
+
+    assert GroupBuys.catalog_key_events(state, @other, key.signer.pubkey) == []
+  end
+
   # -- Properties: pure, against the gate fold the appender runs --------------
 
   property "P0: an admitted claim is listed among its key's holdings under its holder" do
@@ -846,7 +1030,8 @@ defmodule CoopSubstrate.KeyFenceTest do
       {2,
        tuple(
          {constant(:accountant), chapter, key, member_of(~w(e1 e2)), member_of(~w(a1 a2)), active}
-       )}
+       )},
+      {1, tuple({constant(:catalog), chapter, key, member_of(~w(n1 n2)), active})}
     ])
   end
 
@@ -908,6 +1093,14 @@ defmodule CoopSubstrate.KeyFenceTest do
         active: active
       )
 
+  defp event({:catalog, ch, k, merchant, active}, _id, gate, pool),
+    do:
+      catalog(pool.govs[ch], merchant, Enum.at(pool.keys, k),
+        chapter: ch,
+        gate: gate,
+        active: active
+      )
+
   # A revocation picks one of the chapter's current role keys, never genesis.
   defp event({:revoke_role, ch, n}, _id, gate, pool) do
     gov = pool.govs[ch]
@@ -936,8 +1129,9 @@ defmodule CoopSubstrate.KeyFenceTest do
 
   # The test's own holder table, from the admitted events alone: role keys
   # while declared, grants and dispatchers forever, a procurement version only
-  # when active, and an SCF accountant version only when active, under its
-  # accountant id in its entity. `{chapter, pubkey, holder, place}`.
+  # when active, an SCF accountant version only when active, under its
+  # accountant id in its entity, and a catalog version only when active.
+  # `{chapter, pubkey, holder, place}`.
   defp track(%{type: "RoleKeyRevoked", chapter_id: ch, payload: p}, held) do
     {role, key_id} = {p["role"], p["key_id"]}
     Enum.reject(held, &match?({^ch, _, :core, {:role, ^role, ^key_id}}, &1))
@@ -967,6 +1161,9 @@ defmodule CoopSubstrate.KeyFenceTest do
         do: [{ch, p["pubkey"], {:accountant, p["accountant_id"]}, p["entity_id"]}],
         else: []
       )
+
+  defp bound(%{type: "CommerceCatalogGrantedV1", chapter_id: ch, payload: p}),
+    do: if(p["active"], do: [{ch, p["pubkey"], {:catalog, p["merchant_id"]}, nil}], else: [])
 
   defp bound(_env), do: []
 

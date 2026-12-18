@@ -8,7 +8,7 @@ defmodule RestaurantHost.Web.DeviceGrantController do
   use Phoenix.Controller, formats: [:json]
 
   alias CoopSubstrate.Governance.{Authorization, Read}
-  alias RestaurantHost.{DeviceGrants, Management, Refusal, Restaurant}
+  alias RestaurantHost.{CatalogCommands, DeviceGrants, Management, Refusal, Restaurant}
 
   require Logger
 
@@ -62,6 +62,36 @@ defmodule RestaurantHost.Web.DeviceGrantController do
     with %{"operation" => operation, "id" => id} <- conn.path_params,
          {:ok, signature} <- signature(conn.body_params),
          {:ok, env} <- Management.submit(Restaurant.current(), operation, id, signature) do
+      admitted_response(conn, env)
+    else
+      {:error, _} = error -> refuse(conn, error)
+      _ -> refuse(conn, {:error, :bad_request})
+    end
+  end
+
+  # A catalog device prepares for itself: the request is signed by its own
+  # granted key, as governance signs its preparation.
+  def prepare_catalog(conn, _) do
+    r = Restaurant.current()
+
+    with %{"key_id" => key_id, "chapter_id" => chapter, "payload" => payload} = body <-
+           conn.body_params,
+         true <- map_size(body) == 3 and chapter == r.chapter,
+         [header] <- get_req_header(conn, "authorization"),
+         :ok <- CatalogCommands.authorize(r, key_id, header, conn.method, conn.request_path),
+         {:ok, held} <- CatalogCommands.prepare(r, key_id, payload) do
+      held_response(conn, held)
+    else
+      {:error, _} = error -> refuse(conn, error)
+      [] -> refuse(conn, {:error, :forbidden})
+      _ -> refuse(conn, {:error, :bad_request})
+    end
+  end
+
+  def submit_catalog(conn, _) do
+    with %{"id" => id} <- conn.path_params,
+         {:ok, signature} <- signature(conn.body_params),
+         {:ok, env} <- CatalogCommands.submit(Restaurant.current(), id, signature) do
       admitted_response(conn, env)
     else
       {:error, _} = error -> refuse(conn, error)

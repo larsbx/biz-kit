@@ -16,6 +16,9 @@ defmodule RestaurantHost.ReleaseTasks do
   @doc "Publish a menu or revoke a device from an operator's release copy."
   def manage(args), do: RestaurantHost.Management.main(args)
 
+  @doc "Put a catalog product with a granted catalog device key from an operator's release copy."
+  def catalog(args), do: RestaurantHost.CatalogCommands.main(args)
+
   @spec migrate() :: :ok
   def migrate, do: CoopSubstrate.ReleaseTasks.init_event_stores()
 end

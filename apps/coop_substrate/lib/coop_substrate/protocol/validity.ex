@@ -63,9 +63,9 @@ defmodule CoopSubstrate.Protocol.Validity do
       use, self-certified; later declarations/revocations are governance-
       signed; revoking the last governance key is unrepresentable. A key the
       chapter ever granted to a restaurant device, Dispatch or a dispatcher,
-      or bound to an active procurement route or operator or an active SCF
-      accountant grant, is never declared a role key (the chapter key fence,
-      below).
+      or bound to an active procurement route or operator, an active SCF
+      accountant grant or an active merchant catalog grant, is never declared
+      a role key (the chapter key fence, below).
     * `KeyRotated` (1D) — self-rotation: for a REGISTERED member, the
       rotation must be signed by the member's current key and `old_key_id`
       must match it (rotations chain). Rotations for unregistered ids stay
@@ -75,7 +75,7 @@ defmodule CoopSubstrate.Protocol.Validity do
 
   Last, for an event that binds a key, the chapter key fence
   (`CoopSubstrate.KeyFence`): within a chapter, each key has one holder, an
-  SCF accountant included. It runs only here, at the append gate and Commands
+  SCF accountant and a merchant's catalog key included. It runs only here, at the append gate and Commands
   preflight, never in a fold.
   """
 

@@ -279,6 +279,36 @@
       }
     },
     {
+      "id": "L-CAT-holder",
+      "kind": "lean",
+      "target": "formal/lean/BizKitKeyFence.lean",
+      "anchor": "  | .catalog c n k true => some (.bind c k (.catalog n) (.catalog n))",
+      "replacement": "  | .catalog c n k true => some (.bind c k .operator (.catalog n))",
+      "expect": {
+        "killed_by": "kernel"
+      }
+    },
+    {
+      "id": "L-CAT-off",
+      "kind": "lean",
+      "target": "formal/lean/BizKitKeyFence.lean",
+      "anchor": "  | .catalog c n _ false =>\n    if K.SlotBound σ.k c (.catalog n) then some (.deactivate c (.catalog n)) else none",
+      "replacement": "  | .catalog c n k false => some (.bind c k (.catalog n) (.catalog n))",
+      "expect": {
+        "killed_by": "kernel"
+      }
+    },
+    {
+      "id": "L-CAT-none",
+      "kind": "lean",
+      "target": "formal/lean/BizKitKeyFence.lean",
+      "anchor": "  | .catalog c n k true => some (.bind c k (.catalog n) (.catalog n))\n  | .catalog c n _ false =>\n    if K.SlotBound σ.k c (.catalog n) then some (.deactivate c (.catalog n)) else none",
+      "replacement": "  | .catalog .. => none",
+      "expect": {
+        "killed_by": "kernel"
+      }
+    },
+    {
       "id": "E1",
       "kind": "code",
       "target": "apps/coop_substrate/lib/coop_substrate/key_fence.ex",
@@ -513,8 +543,8 @@
       "id": "E-SCF-4",
       "kind": "code",
       "target": "apps/coop_substrate/lib/coop_substrate/key_fence.ex",
-      "anchor": "    restaurant ++ dispatchers ++ procurement ++ accountants\n",
-      "replacement": "    _ = accountants\n    restaurant ++ dispatchers ++ procurement\n",
+      "anchor": "    restaurant ++ dispatchers ++ procurement ++ accountants ++ catalogs\n",
+      "replacement": "    _ = accountants\n    restaurant ++ dispatchers ++ procurement ++ catalogs\n",
       "expect": {
         "killed_by": "VC_T"
       }
@@ -547,6 +577,66 @@
       "replacement": "  def key_events(state, _chapter, pubkey),\n    do: for({{_, ^pubkey}, envs} <- state.keys, env <- envs, do: env)\n",
       "expect": {
         "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "E-CAT-1",
+      "kind": "code",
+      "target": "apps/coop_substrate/lib/coop_substrate/key_fence.ex",
+      "anchor": "  def holder(%{type: @catalog, payload: %{\"active\" => true} = p}),\n    do: {:commerce_catalog, p[\"merchant_id\"]}\n",
+      "replacement": "  def holder(%{type: @catalog, payload: %{\"active\" => true}}),\n    do: :commerce_catalog\n",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "E-CAT-2",
+      "kind": "code",
+      "target": "apps/coop_substrate/lib/coop_substrate/key_fence.ex",
+      "anchor": "  def holder(%{type: @catalog, payload: %{\"active\" => true} = p}),\n",
+      "replacement": "  def holder(%{type: @catalog, payload: p}),\n",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "E-CAT-3",
+      "kind": "code",
+      "target": "apps/coop_substrate/lib/coop_substrate/key_fence.ex",
+      "anchor": "    restaurant ++ dispatchers ++ procurement ++ accountants ++ catalogs\n",
+      "replacement": "    _ = catalogs\n    restaurant ++ dispatchers ++ procurement ++ accountants\n",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "E-CAT-4",
+      "kind": "code",
+      "target": "apps/coop_substrate/lib/coop_substrate/group_buys.ex",
+      "anchor": "  def catalog_key_events(state, chapter, pubkey),\n    do: Map.get(state.catalog_keys, {chapter, pubkey}, [])\n",
+      "replacement": "  def catalog_key_events(state, chapter, pubkey) do\n    for {{^chapter, merchant}, %{active: true, pubkey: ^pubkey}} <- state.catalog_grants,\n        do: %{\n          type: @catalog_grant,\n          payload: %{\"active\" => true, \"merchant_id\" => merchant}\n        }\n  end\n",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "E-CAT-5",
+      "kind": "code",
+      "target": "apps/coop_substrate/lib/coop_substrate/group_buys.ex",
+      "anchor": "  def catalog_key_events(state, chapter, pubkey),\n    do: Map.get(state.catalog_keys, {chapter, pubkey}, [])\n",
+      "replacement": "  def catalog_key_events(state, _chapter, pubkey),\n    do: for({{_, ^pubkey}, envs} <- state.catalog_keys, env <- envs, do: env)\n",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "E-CAT-6",
+      "kind": "code",
+      "target": "apps/coop_substrate/lib/coop_substrate/group_buys.ex",
+      "anchor": "        if p[\"active\"],\n          do: update_in(state.catalog_keys",
+      "replacement": "        if is_boolean(p[\"active\"]),\n          do: update_in(state.catalog_keys",
+      "expect": {
+        "killed_by": "ST"
       }
     },
     {
@@ -643,8 +733,8 @@
       "id": "A-SCF-1",
       "kind": "adapter",
       "target": "apps/coop_substrate/test/formal/key_fence_vectors_test.exs",
-      "anchor": "    MapSet.new(roles ++ grants ++ dispatchers ++ claims ++ accountants)\n",
-      "replacement": "    _ = accountants\n    MapSet.new(roles ++ grants ++ dispatchers ++ claims)\n",
+      "anchor": "    MapSet.new(roles ++ grants ++ dispatchers ++ claims ++ accountants ++ catalogs)\n",
+      "replacement": "    _ = accountants\n    MapSet.new(roles ++ grants ++ dispatchers ++ claims ++ catalogs)\n",
       "expect": {
         "killed_by": "ST"
       }
@@ -687,6 +777,36 @@
       "replacement": "      for {{ch, e, a}, %{active: true, pubkey: pubkey}} <- Scf.state(gate).grants,\n          do: [\"k\", chapter_atom(ch), key(ctx, pubkey), \"accountant\", a, \"accountant\", e, a]\n",
       "expect": {
         "killed_by": "ST"
+      }
+    },
+    {
+      "id": "A-CAT-1",
+      "kind": "adapter",
+      "target": "apps/coop_substrate/test/formal/key_fence_vectors_test.exs",
+      "anchor": "    MapSet.new(roles ++ grants ++ dispatchers ++ claims ++ accountants ++ catalogs)\n",
+      "replacement": "    _ = catalogs\n    MapSet.new(roles ++ grants ++ dispatchers ++ claims ++ accountants)\n",
+      "expect": {
+        "killed_by": "ST"
+      }
+    },
+    {
+      "id": "A-CAT-2",
+      "kind": "adapter",
+      "target": "apps/coop_substrate/test/formal/key_fence_vectors_test.exs",
+      "anchor": "      \"expected_version\" => version(current)\n",
+      "replacement": "      \"expected_version\" => version(current) * 0\n",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "A-CAT-3",
+      "kind": "adapter",
+      "target": "apps/coop_substrate/test/formal/key_fence_vectors_test.exs",
+      "anchor": "        [\"catalog\", c, p[\"merchant_id\"], key.(), on(p[\"active\"])]\n",
+      "replacement": "        [\"catalog\", c, p[\"merchant_id\"], key.(), \"on\"]\n",
+      "expect": {
+        "killed_by": "SEC"
       }
     }
   ]

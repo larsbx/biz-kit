@@ -14,13 +14,15 @@ defmodule CoopSubstrate.Formal.KeyFenceVectorsTest do
       books of entities e1 and e2 in both chapters, then folds the init's events unjudged;
     * γ (`gamma/4`) builds the envelope of an event at ι₀ or ι₁, signed by its chapter's
       anchor governance key, never a model key; versions and revisions come from the gate,
-      an accountant grant expires an hour after the injected clock, and `frame <f>` is an
+      an accountant grant expires an hour after the injected clock, a catalog event is a
+      merchant's `CommerceCatalogGrantedV1`, and `frame <f>` is an
       envelope of the f-th of `frame_types/0`, which fold into the gate and which the fence
       does not read;
     * α_ev (`alpha_event/3`) reads an envelope back as its event; α (`alpha/2`) reads the
       gate's role keys, restaurant grants, dispatchers, every route or operator version
-      admitted active and every key an SCF accountant grant bound while active (the index
-      `Scf.key_events/3` reads), for the model's keys only; π (`pi/1`) drops the ghosts
+      admitted active, every key an SCF accountant grant bound while active (the index
+      `Scf.key_events/3` reads) and every key a merchant's catalog grant bound while active
+      (the index `GroupBuys.catalog_key_events/3` reads), for the model's keys only; π (`pi/1`) drops the ghosts
       (`fresh`, `deactivated`, revoked role keys);
     * ρ (`rho/3`) names the code's result; `:restaurant_key_already_granted` has two causes,
       so it asks `RestaurantCore.Admission.admit/3` first, and a fence refusal is the first
@@ -87,9 +89,9 @@ defmodule CoopSubstrate.Formal.KeyFenceVectorsTest do
     holder_key_reuse: :key_not_separate
   }
   # The production types with a :pubkey field, by whether the fence holds the key they bind.
-  @fenced ~w(DispatchDispatcherGrantedV1 ProcurementDispatchRouteV1 ProcurementOperatorGrantedV1
-             RestaurantDeviceGrantedV1 RestaurantDispatchGrantedV1 RoleKeyDeclared
-             ScfAccountantGrantedV1)
+  @fenced ~w(CommerceCatalogGrantedV1 DispatchDispatcherGrantedV1 ProcurementDispatchRouteV1
+             ProcurementOperatorGrantedV1 RestaurantDeviceGrantedV1 RestaurantDispatchGrantedV1
+             RoleKeyDeclared ScfAccountantGrantedV1)
   @unfenced ~w(GroupBuyEscrowProviderAuthorizedV1 GroupBuyEscrowProviderPinnedV1
                GroupBuyMemberAuthorizedV1 GroupBuyPrivateReadV1 GroupBuySellerAuthorizedV1
                InterviewConsentGranted KeyRecoveryRotated KeyRotated MemberRegistered
@@ -201,11 +203,45 @@ defmodule CoopSubstrate.Formal.KeyFenceVectorsTest do
     assert at.(&(ok.(&1) and others(&1, :other_chapter) != [])) != []
     # The ι₁ walks each take a pair of `twins i1` (BizKitKeyFenceVectors.lean), whose #guard
     # pins only the list: two active grants on one chapter's key, of one id in two entities or
-    # of two ids in one entity. Of the 150 ι₁ vectors, 23 and 29 hold each; walks without
-    # the accountant pairs hold 2 and 1.
+    # of two ids in one entity. Of the 150 ι₁ vectors, 19 and 27 hold each; walks without
+    # the accountant pairs hold 1 and 2.
     assert twinned(steps, :entities) >= 15
     assert twinned(steps, :ids) >= 15
   end
+
+  # As the accountant test above, for the merchant catalog grants: the patterns that kill the
+  # E-CAT code mutants of formal/mutants/coop_substrate.key_fence.json.
+  test "the committed coop vectors hold fenced catalog claims, admitted and refused, at both instances" do
+    steps = fenced_steps(FormalVectors.read!(@vectors))
+    at = &(steps |> Enum.filter(&1) |> Enum.map(fn step -> step.instance end) |> Enum.uniq())
+    on = &match?(%{event: ["catalog", _, _, _, "on"]}, &1)
+    ok = &(&1.verdict == ["ok"])
+    refused = &(&1.verdict == ["fence", "holder_key_reuse"])
+
+    assert Enum.sort(at.(&(on.(&1) and ok.(&1)))) == ~w(I0 I1)
+    assert Enum.sort(at.(&(on.(&1) and refused.(&1)))) == ~w(I0 I1)
+    # E-CAT-2: an inactive version admitted on a key another holder holds.
+    assert at.(
+             &(match?(%{event: ["catalog", _, _, _, "off"], verdict: ["ok"]}, &1) and
+                 others(%{&1 | claim: catalog_claim(&1.event)}, :all) != [])
+           ) != []
+
+    # Another holder refused against a catalog key.
+    assert at.(&(refused.(&1) and not on.(&1) and others(&1, :catalogs) != [])) != []
+    # E-CAT-1: a merchant refused by other merchants' catalog keys alone.
+    assert at.(&(on.(&1) and refused.(&1) and others(&1, :all) == others(&1, :catalogs))) != []
+    # A merchant re-granted on a key it holds already.
+    assert at.(&(on.(&1) and ok.(&1) and own_catalog?(&1))) != []
+    # E-CAT-4: refused by catalog keys alone, none of whose current versions is active on the key.
+    assert at.(&(refused.(&1) and stale_catalogs_only?(&1))) != []
+    # E-CAT-5: admitted on a key a merchant of another holder holds in the other chapter.
+    assert at.(&(ok.(&1) and others(&1, :other_catalog_chapter) != [])) != []
+    # The ι₁ walks' catalog twins: two merchants' active grants on one chapter's key. Of the
+    # 150 ι₁ vectors, 9 hold one; walks without the catalog pairs hold none.
+    assert twinned(steps, :merchants) >= 5
+  end
+
+  defp catalog_claim(["catalog", c, n, k, _]), do: {c, k, ["catalog", n]}
 
   defp fenced_steps(file) do
     for %{mode: "guarded"} = vector <- file.vectors,
@@ -241,6 +277,9 @@ defmodule CoopSubstrate.Formal.KeyFenceVectorsTest do
   defp row(%{event: ["accountant", c, e, a, k, on], verdict: ["ok"]}, rows),
     do: Map.put(rows, {c, e, a}, {k, on})
 
+  defp row(%{event: ["catalog", c, n, k, on], verdict: ["ok"]}, rows),
+    do: Map.put(rows, {c, n}, {k, on})
+
   defp row(_step, rows), do: rows
 
   # A claim's chapter, key and holder, as the state's `k` lines name them; nil for none.
@@ -251,13 +290,15 @@ defmodule CoopSubstrate.Formal.KeyFenceVectorsTest do
   defp claim(["route", c, p, k, "on"]), do: {c, k, ["route", p]}
   defp claim(["operator", c, _p, _o, k, "on"]), do: {c, k, ["operator"]}
   defp claim(["accountant", c, _e, a, k, "on"]), do: {c, k, ["accountant", a]}
+  defp claim(["catalog", c, n, k, "on"]), do: {c, k, ["catalog", n]}
   defp claim(_event), do: nil
 
-  # The `k` lines as {chapter, key, holder, accountant slot or nil}.
+  # The `k` lines as {chapter, key, holder, accountant or catalog slot or nil}.
   defp binds(state) do
     for ["k", c, k | rest] <- state do
       case rest do
         ["accountant", a, "accountant", e, a, _] -> {c, k, ["accountant", a], {c, e, a}}
+        ["catalog", n, "catalog", n, _] -> {c, k, ["catalog", n], {c, n}}
         [h, x | _] when h in ~w(dispatcher route) -> {c, k, [h, x], nil}
         [h | _] -> {c, k, [h], nil}
       end
@@ -265,16 +306,31 @@ defmodule CoopSubstrate.Formal.KeyFenceVectorsTest do
   end
 
   # The binds of the claim's key that another holder holds: in its chapter (`:all`), the
-  # accountants' among them, or the accountants' in the other chapter.
+  # accountants' or the catalogs' among them, or the accountants' or the catalogs' in the
+  # other chapter.
   defp others(%{claim: nil}, _which), do: []
 
   defp others(%{claim: {c, k, holder}, binds: binds}, which) do
     for {bc, ^k, other, _slot} = bind <- binds,
         other != holder,
-        if(which == :other_chapter, do: bc != c, else: bc == c),
-        which == :all or match?(["accountant", _], other),
+        if(which in [:other_chapter, :other_catalog_chapter], do: bc != c, else: bc == c),
+        which == :all or
+          (which in [:accountants, :other_chapter] and match?(["accountant", _], other)) or
+          (which in [:catalogs, :other_catalog_chapter] and match?(["catalog", _], other)),
         do: bind
   end
+
+  defp own_catalog?(%{event: ["catalog", c, n, k, _], binds: binds}),
+    do: Enum.any?(binds, &match?({^c, ^k, ["catalog", ^n], _}, &1))
+
+  defp stale_catalogs_only?(%{claim: {_c, k, _holder}, rows: rows} = step) do
+    others = others(step, :all)
+
+    others != [] and others == others(step, :catalogs) and
+      Enum.all?(others, fn {_, _, _, slot} -> rows[slot] != {k, "on"} end)
+  end
+
+  defp stale_catalogs_only?(_step), do: false
 
   defp own_elsewhere?(%{event: ["accountant", c, e, a, k, _], binds: binds}),
     do: Enum.any?(binds, &match?({^c, ^k, ["accountant", ^a], {_, other, _}} when other != e, &1))
@@ -287,6 +343,18 @@ defmodule CoopSubstrate.Formal.KeyFenceVectorsTest do
   end
 
   defp stale_only?(_step), do: false
+
+  # The ι₁ vectors with two active catalog claims of two merchants on one chapter's key.
+  defp twinned(steps, :merchants) do
+    steps
+    |> Enum.filter(&match?(%{instance: "I1", event: ["catalog", _, _, _, "on"]}, &1))
+    |> Enum.group_by(& &1.vector, fn %{event: [_, c, n, k, _]} -> {c, k, n} end)
+    |> Enum.count(fn {_vector, claims} ->
+      Enum.any?(claims, fn {c, k, n} ->
+        Enum.any?(claims, &match?({^c, ^k, m} when m != n, &1))
+      end)
+    end)
+  end
 
   # The ι₁ vectors with two active accountant claims on one chapter's key, of one id in two
   # entities (`:entities`) or of two ids in one entity (`:ids`).
@@ -572,6 +640,18 @@ defmodule CoopSubstrate.Formal.KeyFenceVectorsTest do
     })
   end
 
+  def gamma(["catalog", c, n, k, on], gate, _index, ctx) do
+    current = gate.group_buys.catalog_grants[{chapter(c), n}]
+
+    sign(ctx, c, "CommerceCatalogGrantedV1", %{
+      "merchant_id" => n,
+      "key_id" => "catalog-" <> n,
+      "pubkey" => pubkey(ctx, k),
+      "active" => active(on),
+      "expected_version" => version(current)
+    })
+  end
+
   def gamma(["frame", f], gate, _index, ctx),
     do: frame(Enum.fetch!(frame_types(), String.to_integer(f)), gate, ctx)
 
@@ -647,6 +727,9 @@ defmodule CoopSubstrate.Formal.KeyFenceVectorsTest do
       "ScfAccountantGrantedV1" ->
         ["accountant", c, p["entity_id"], p["accountant_id"], key.(), on(p["active"])]
 
+      "CommerceCatalogGrantedV1" ->
+        ["catalog", c, p["merchant_id"], key.(), on(p["active"])]
+
       frame ->
         ["frame", frame_types() |> Enum.find_index(&(&1 == frame)) |> Integer.to_string()]
     end
@@ -687,7 +770,13 @@ defmodule CoopSubstrate.Formal.KeyFenceVectorsTest do
           %{payload: %{"entity_id" => e, "accountant_id" => a}} <- envs,
           do: ["k", chapter_atom(ch), key(ctx, pubkey), "accountant", a, "accountant", e, a]
 
-    MapSet.new(roles ++ grants ++ dispatchers ++ claims ++ accountants)
+    # Raw too: the catalog index keeps every key a merchant's grant bound while active.
+    catalogs =
+      for {{ch, pubkey}, envs} <- gate.group_buys.catalog_keys,
+          %{payload: %{"merchant_id" => n}} <- envs,
+          do: ["k", chapter_atom(ch), key(ctx, pubkey), "catalog", n, "catalog", n]
+
+    MapSet.new(roles ++ grants ++ dispatchers ++ claims ++ accountants ++ catalogs)
   end
 
   defp grant_lines(c, m, i, k, grant) do

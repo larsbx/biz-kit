@@ -89,4 +89,24 @@ defmodule CoopSubstrate.GovernanceAuthorizationTest do
     assert {:error, :not_governance} =
              Read.chapters(keys, %{r | path: "/different-path"}, signature, @now)
   end
+
+  test "a request checked against one known key verifies, refuses other keys and spends its nonce" do
+    {pubkey, seed} = Crypto.generate_keypair()
+    {other, _} = Crypto.generate_keypair()
+
+    r = %{
+      request()
+      | timestamp_ms: System.system_time(:millisecond),
+        nonce: Base.url_encode64(:crypto.strong_rand_bytes(18), padding: false)
+    }
+
+    signature = Crypto.sign(Read.signing_bytes(r), seed)
+    assert Read.authorize_key(r, signature, other) == {:error, :bad_signature}
+
+    assert Read.authorize_key(%{r | timestamp_ms: 0}, signature, pubkey) ==
+             {:error, :stale_request}
+
+    assert Read.authorize_key(r, signature, pubkey) == :ok
+    assert {:error, _} = Read.authorize_key(r, signature, pubkey)
+  end
 end

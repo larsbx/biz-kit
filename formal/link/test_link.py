@@ -134,6 +134,7 @@ class SequenceTest(unittest.TestCase):
         self.assertEqual(link.itf({"#set": [{"#bigint": "2"}, {"#bigint": "1"}]}), [1, 2])
         self.assertEqual(link.itf({"#map": [["p", True]]}), {"p": True})
         self.assertEqual(link.itf({"tag": "Some", "value": "x"}), "x")
+        self.assertEqual(link.itf([{"price": {"#bigint": "7"}, "bound": True}]), [{"price": 7, "bound": True}])
 
 
 class LeanGateTest(unittest.TestCase):

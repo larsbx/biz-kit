@@ -177,10 +177,11 @@ state (`plain`, and for the coop link `seeded`, Quint's `PRE_FENCE`) alone,
 fenced and unfenced; walks of 12 events, every third probed after one of its
 steps; control walks; walks after 12 unfenced events; walks at ι₁, each of the
 coop link's with a pair of claims the code tells apart by an ι₁ atom (two
-operator ids, two key ids of one tenant's dispatchers) or by its SCF
-accountant's holder (two accountant ids in one entity, one accountant id in two
-entities). The generator fails if a required verdict class occurs on no fenced
-step; a `pre` step or a control vector's step does not count.
+operator ids, two key ids of one tenant's dispatchers), by its SCF accountant's
+holder (two accountant ids in one entity, one accountant id in two entities) or
+by its catalog holder (two merchants' catalog grants on one key). The generator
+fails if a required verdict class occurs on no fenced step; a `pre` step or a
+control vector's step does not count.
 
 The coop link replays every event kind of `P` and probes all but the frames
 (`frame 0`, `frame 1`: `RestaurantMenuPublishedV1` and
@@ -193,10 +194,12 @@ grants and grant revocations; it probes the grant events, which
 `dispatcher c k x`, `route c p k on|off`, `operator c p o k on|off`, `accountant
 c e a k on|off` (an SCF accountant grant of accountant id `a` in entity `e`; the
 coop link's instances hold entities e1 and e2, accountant a1 at ι₀ and a1 and a2
-at ι₁, and its adapter opens each entity's book in both chapters at genesis).
-State lines: `k <chapter> <key> <holder> <slot> fresh|seed`, a holder or slot
-with atoms written as a token each (`route c1`, `dispatcher x1`, `operator c2`,
-the holder `accountant a1` and its slot `accountant e1 a1`), `r grant <chapter>
+at ι₁, and its adapter opens each entity's book in both chapters at genesis),
+`catalog c n k on|off` (a `CommerceCatalogGrantedV1` of merchant `n`; merchant
+n1 at ι₀, n1 and n2 at ι₁). State lines: `k <chapter> <key> <holder> <slot>
+fresh|seed`, a holder or slot with atoms written as a token each (`route c1`,
+`dispatcher x1`, `operator c2`, the holder `accountant a1` and its slot
+`accountant e1 a1`, the holder and slot `catalog n1`), `r grant <chapter>
 <merchant> <key id> <key> device|dispatch <tenant>|-`, `r role <chapter> <slot>
 <key>`, `x revoked <chapter> <merchant> <key id>`; the ghosts `d <chapter>
 <slot>` (deactivated), `kx` and `rx <chapter> <key>` (revoked role keys of `K`
@@ -208,8 +211,9 @@ its `fold` writes from the role events and its `pi` drops (`r role` lines), and
 it admits a role revocation, which no RestaurantCore function judges. The `inv`
 line is `K.Obligation` and `R.Obligation` of the final state.
 `formal/lean/BizKitKeyFenceCheck.lean` checks both files in parts of 50 vectors,
-in 154-158 s and 3.44 GiB peak for both (measured alone on 4 cores); one
-declaration per file took 13.5 GB when the files were first committed.
+in 152 s for both (measured alone; 146 s for the files before the catalog
+grants, on the same machine); one declaration per file took 13.5 GB when the
+files were first committed.
 
 ## Self-test
 

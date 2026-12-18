@@ -207,6 +207,17 @@ defmodule RestaurantCore.Admission do
     end
   end
 
+  @doc "The public key of the merchant's active device `key_id` when it is granted `action`, else nil."
+  def granted_key(state, chapter, merchant, key_id, action) do
+    case state.grants[{chapter, merchant, key_id}] do
+      %{actor: actor, pubkey: pubkey, actions: actions} = grant when actor != :dispatch ->
+        if action in actions and not Map.get(grant, :revoked, false), do: pubkey
+
+      _ ->
+        nil
+    end
+  end
+
   def dispatch_available?(state, chapter, merchant) do
     Enum.any?(state.grants, fn
       {{^chapter, ^merchant, _}, %{actor: :dispatch} = grant} ->

@@ -6,7 +6,7 @@ defmodule CoopSubstrate.RestaurantKeyAudit do
   fence which rules the claim breaks against the gate its prefix left. So a
   finding exists exactly where the current fence would refuse the event:
   restaurant device, Dispatch and role keys, and dispatcher, procurement route
-  and operator, and SCF accountant keys alike, although the name predates
+  and operator, SCF accountant and merchant catalog keys alike, although the name predates
   that scope.
 
   A finding stays open while any binding it names still holds at the head
@@ -56,7 +56,11 @@ defmodule CoopSubstrate.RestaurantKeyAudit do
         "and rerun ScfHost.ReleaseTasks.setup() with the same SCF_ACCOUNTANT, which grants " <>
         "the new key at the next expected_version; the fence admits a fresh key. No shipped " <>
         "command re-grants an accountant inactive. A data directory holds one accountant " <>
-        "seed: serve each accountant id from its own, with a copy of keys/governance.seed."
+        "seed: serve each accountant id from its own, with a copy of keys/governance.seed.",
+    commerce_catalog:
+      "Governance signs the merchant's CommerceCatalogGrantedV1 at its next " <>
+        "expected_version, inactive or on a fresh key; the fence refuses neither. No " <>
+        "shipped command signs it."
   }
 
   @doc "Audit the prefix at the appender's current head."
@@ -186,6 +190,7 @@ defmodule CoopSubstrate.RestaurantKeyAudit do
   defp class(%{type: "ProcurementDispatchRouteV1"}), do: :procurement_route
   defp class(%{type: "ProcurementOperatorGrantedV1"}), do: :procurement_operator
   defp class(%{type: "ScfAccountantGrantedV1"}), do: :scf_accountant
+  defp class(%{type: "CommerceCatalogGrantedV1"}), do: :commerce_catalog
 
   defp event_ref(event) do
     {:ok, hash} = Envelope.event_hash(event)

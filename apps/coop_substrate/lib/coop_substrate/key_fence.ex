@@ -24,12 +24,16 @@ defmodule CoopSubstrate.KeyFence do
       `ScfAccountantGrantedV1` (`CoopSubstrate.Scf`): one accountant id may
       hold its key in every entity of the chapter, and across its own
       renewals and rotations; no other accountant id may.
+    * `{:commerce_catalog, merchant_id}` — each active `CommerceCatalogGrantedV1`
+      (`CoopSubstrate.GroupBuys`), a merchant's standalone catalog key: one
+      merchant may hold its key across its own versions; no other merchant
+      may.
 
   A holding of another holder is always a conflict (`:holder_key_reuse`).
   Grants count revoked or not, and dispatchers forever (they are never
-  revoked); a role key only while it is declared; a procurement or SCF
-  accountant version only if it was active, and then forever, even once its
-  slot or grant rotates away, deactivates or expires. A version with
+  revoked); a role key only while it is declared; a procurement, SCF
+  accountant or catalog version only if it was active, and then forever, even
+  once its slot or grant rotates away, deactivates or expires. A version with
   `active` false claims nothing, so the fence never refuses deactivating a
   slot or a grant, even where history already holds a collision.
   Another chapter's keys never count.
@@ -42,7 +46,7 @@ defmodule CoopSubstrate.KeyFence do
   find such claims.
   """
 
-  alias CoopSubstrate.{Procurement, ProcurementDispatch, Scf}
+  alias CoopSubstrate.{GroupBuys, Procurement, ProcurementDispatch, Scf}
   alias DispatchCore.Admission, as: Dispatch
   alias RestaurantCore.Admission, as: Restaurant
 
@@ -51,6 +55,7 @@ defmodule CoopSubstrate.KeyFence do
   @route "ProcurementDispatchRouteV1"
   @operator "ProcurementOperatorGrantedV1"
   @accountant "ScfAccountantGrantedV1"
+  @catalog "CommerceCatalogGrantedV1"
 
   @doc "The holder an event claims its key for, or nil when it claims none."
   def holder(%{type: type}) when type in ["RoleKeyDeclared" | @grants], do: :restaurant_core
@@ -63,6 +68,9 @@ defmodule CoopSubstrate.KeyFence do
 
   def holder(%{type: @accountant, payload: %{"active" => true} = p}),
     do: {:scf_accountant, p["accountant_id"]}
+
+  def holder(%{type: @catalog, payload: %{"active" => true} = p}),
+    do: {:commerce_catalog, p["merchant_id"]}
 
   def holder(_), do: nil
 
@@ -80,6 +88,8 @@ defmodule CoopSubstrate.KeyFence do
 
   def witness(%{type: @accountant, payload: p}),
     do: {:scf_accountant, p["entity_id"], p["accountant_id"]}
+
+  def witness(%{type: @catalog, payload: p}), do: {:commerce_catalog, p["merchant_id"]}
 
   @doc "The chapter's holdings of `pubkey`, as `{holder, holding}`."
   def holdings(gate, chapter, pubkey) do
@@ -102,15 +112,20 @@ defmodule CoopSubstrate.KeyFence do
           uniq: true,
           do: {holder(env), witness(env)}
 
-    restaurant ++ dispatchers ++ procurement ++ accountants
+    catalogs =
+      for env <- GroupBuys.catalog_key_events(gate.group_buys, chapter, pubkey),
+          uniq: true,
+          do: {holder(env), witness(env)}
+
+    restaurant ++ dispatchers ++ procurement ++ accountants ++ catalogs
   end
 
   @doc """
   Whether the holding `held` still binds `pubkey` in `chapter` at `gate`: a
   grant until it is revoked, a role key while it is declared on that key, a
-  dispatcher always (it is never revoked), and a route or operator slot, or an
-  SCF accountant's grant, while its current version is active on that key
-  (expiry aside). The key audit asks; no claim depends on it.
+  dispatcher always (it is never revoked), and a route or operator slot, an
+  SCF accountant's grant or a merchant's catalog grant, while its current
+  version is active on that key (expiry aside). The key audit asks; no claim depends on it.
   """
   def live?(gate, chapter, pubkey, {:grant, merchant, key_id}) do
     case gate.restaurant.grants[{chapter, merchant, key_id}] do
@@ -132,6 +147,9 @@ defmodule CoopSubstrate.KeyFence do
 
   def live?(gate, chapter, pubkey, {:scf_accountant, entity, accountant}),
     do: active?(Scf.state(gate).grants[{chapter, entity, accountant}], pubkey)
+
+  def live?(gate, chapter, pubkey, {:commerce_catalog, merchant}),
+    do: active?(gate.group_buys.catalog_grants[{chapter, merchant}], pubkey)
 
   defp active?(version, pubkey), do: match?(%{active: true, pubkey: ^pubkey}, version)
 

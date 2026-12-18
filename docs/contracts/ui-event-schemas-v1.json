@@ -168,6 +168,41 @@
       ]
     },
     {
+      "type": "CommerceCatalogGrantedV1",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.GroupBuys",
+      "required_roles": ["governance"],
+      "disclosure_class": "own_data",
+      "stream": "{:payload_field, \"private-commerce-catalog\", \"merchant_id\"}",
+      "fields": [
+        {
+          "name": "active",
+          "type": "bool",
+          "required": true
+        },
+        {
+          "name": "expected_version",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "key_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "merchant_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "pubkey",
+          "type": "pubkey",
+          "required": true
+        }
+      ]
+    },
+    {
       "type": "CommerceCatalogProductPutV1",
       "app": "coop_substrate",
       "source": "CoopSubstrate.GroupBuys",

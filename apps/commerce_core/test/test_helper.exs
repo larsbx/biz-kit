@@ -1,3 +1,4 @@
+Code.require_file("support/formal_link.ex", __DIR__)
 ExUnit.start()
 
 # CommerceCore's currency arithmetic needs Localize's loader at test time.

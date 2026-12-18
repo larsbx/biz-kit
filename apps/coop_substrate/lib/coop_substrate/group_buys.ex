@@ -39,8 +39,12 @@ defmodule CoopSubstrate.GroupBuys do
   @funded_accept "GroupBuyFundedContractAdmittedV1"
   # Product-neutral catalog (#81). Group-buy sellers are its first merchants:
   # the governance-pinned seller key signs its own catalog, and once a seller
-  # has published, its offers bind to the published SKU price.
+  # has published, its offers bind to the published SKU price. A merchant that
+  # is no group-buy seller signs with a standalone catalog key: governance's
+  # CommerceCatalogGrantedV1, versioned, active or not, held by the chapter
+  # key fence for {:commerce_catalog, merchant_id}.
   @catalog "CommerceCatalogProductPutV1"
+  @catalog_grant "CommerceCatalogGrantedV1"
   @offer_keys ~w(id seller sku unit currency revision expires_at capacity solo_unit_minor tiers)a
   @pledge_keys ~w(id buyer offer_id offer_revision quantity max_group_unit_minor expires_at)a
 
@@ -64,8 +68,24 @@ defmodule CoopSubstrate.GroupBuys do
       escrow_custody_claims: %{},
       stock_aggregates: %{},
       stock_claims: %{},
-      catalogs: %{}
+      catalogs: %{},
+      # Standalone catalog keys: the current grant per {chapter, merchant},
+      # and every active grant envelope by {chapter, pubkey}, in ledger order
+      # (catalog_key_events/3; the chapter key fence reads it).
+      catalog_grants: %{},
+      catalog_keys: %{}
     }
+
+  @doc """
+  Every active CommerceCatalogGrantedV1 admitted in `chapter` on `pubkey`, in
+  ledger order, re-grants included, whether or not it is still current. The
+  chapter key fence reads it; no transition does.
+  """
+  def catalog_key_events(state, chapter, {:bytes, pubkey}),
+    do: catalog_key_events(state, chapter, pubkey)
+
+  def catalog_key_events(state, chapter, pubkey),
+    do: Map.get(state.catalog_keys, {chapter, pubkey}, [])
 
   def event_types do
     %{
@@ -96,6 +116,15 @@ defmodule CoopSubstrate.GroupBuys do
         }),
       @close => spec("group_seller", %{"seller_id" => :string, "campaign_id" => :string}),
       @catalog => spec("group_seller", %{"seller_id" => :string, "product" => :any}),
+      @catalog_grant =>
+        spec("governance", %{
+          "merchant_id" => :string,
+          "key_id" => :string,
+          "pubkey" => :pubkey,
+          "active" => :bool,
+          "expected_version" => :int
+        })
+        |> Map.put(:stream, {:payload_field, "private-commerce-catalog", "merchant_id"}),
       @consent =>
         spec("group_buyer", %{
           "seller_id" => :string,
@@ -253,6 +282,7 @@ defmodule CoopSubstrate.GroupBuys do
          @offer,
          @close,
          @catalog,
+         @catalog_grant,
          @accept,
          @escrow_provider,
          @escrow_evidence,
@@ -464,10 +494,37 @@ defmodule CoopSubstrate.GroupBuys do
     end
   end
 
+  defp transition(%Envelope{type: @catalog_grant, chapter_id: ch, payload: p} = env, gate, _now) do
+    scope = {ch, p["merchant_id"]}
+
+    with :ok <- governance(env, gate),
+         :ok <- revision(gate.group_buys.catalog_grants[scope], p["expected_version"]),
+         true <- id?(p["merchant_id"]) and id?(p["key_id"]) do
+      row = %{
+        key_id: p["key_id"],
+        pubkey: bytes(p["pubkey"]),
+        active: p["active"],
+        version: p["expected_version"] + 1
+      }
+
+      state = put_in(gate.group_buys, [:catalog_grants, Access.key(scope)], row)
+
+      state =
+        if p["active"],
+          do: update_in(state.catalog_keys[{ch, row.pubkey}], &((&1 || []) ++ [env])),
+          else: state
+
+      {:ok, state}
+    else
+      false -> {:error, :invalid_catalog_grant}
+      error -> error
+    end
+  end
+
   defp transition(%Envelope{type: @catalog, chapter_id: ch, payload: p} = env, gate, now) do
     seller_id = p["seller_id"]
 
-    with {:ok, _} <- seller(env, gate, now),
+    with {:ok, _} <- catalog_signer(env, gate, now),
          {:ok, catalogs} <-
            commerce(:put, [gate.group_buys.catalogs, {ch, seller_id}, seller_id, p["product"]]) do
       {:ok, %{gate.group_buys | catalogs: catalogs}}
@@ -630,6 +687,24 @@ defmodule CoopSubstrate.GroupBuys do
 
       _ ->
         {:error, :group_buy_signer_cardinality}
+    end
+  end
+
+  # The seller's group-buy key, or else the merchant's active standalone
+  # catalog key, signs a catalog product: either signs in the event type's
+  # one role. Without either, the seller credential's refusal stands.
+  defp catalog_signer(env, gate, now) do
+    with {:error, _} = refused <- seller(env, gate, now) do
+      grant = gate.group_buys.catalog_grants[{env.chapter_id, env.payload["seller_id"]}]
+
+      case {grant, env.signers} do
+        {%{active: true, key_id: id, pubkey: pub},
+         [%{role: "group_seller", key_id: id, pubkey: pub}]} ->
+          {:ok, grant}
+
+        _ ->
+          refused
+      end
     end
   end
 

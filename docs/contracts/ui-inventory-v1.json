@@ -835,9 +835,11 @@
       "mapping_status": "pending",
       "source_files": [
         "apps/restaurant_host/README.md",
+        "apps/restaurant_host/lib/mix/tasks/restaurant.catalog.ex",
         "apps/restaurant_host/lib/mix/tasks/restaurant.grant.ex",
         "apps/restaurant_host/lib/mix/tasks/restaurant.manage.ex",
         "apps/restaurant_host/lib/restaurant_host/application.ex",
+        "apps/restaurant_host/lib/restaurant_host/catalog_commands.ex",
         "apps/restaurant_host/lib/restaurant_host/config.ex",
         "apps/restaurant_host/lib/restaurant_host/delivery_codes.ex",
         "apps/restaurant_host/lib/restaurant_host/device_grants.ex",

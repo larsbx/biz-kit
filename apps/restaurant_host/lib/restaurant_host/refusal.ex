@@ -3,7 +3,9 @@ defmodule RestaurantHost.Refusal do
   What a restaurant operator is told when a command is refused: one closed
   vocabulary for the host's governance routes
   (`RestaurantHost.Web.DeviceGrantController`) and the operator's clients
-  (`mix restaurant.grant`, `mix restaurant.manage` and their release tasks).
+  (`mix restaurant.grant`, `mix restaurant.manage`, `mix restaurant.catalog`
+  and their release tasks). The catalog route is held by a granted catalog
+  device's key in the same way (`RestaurantHost.CatalogCommands`).
 
   The host names a ledger refusal (`code/1`) only on routes governance
   already holds: preparing takes a signed governance request, and submitting
@@ -32,6 +34,9 @@ defmodule RestaurantHost.Refusal do
     menu_moved_to_catalog:
       "This merchant keeps its menu in its product catalog now. Change a product " <>
         "with a catalog device (RestaurantCatalogProductPutV1)",
+    stale_catalog_revision:
+      "The product's version moved. Read the product's current version and prepare again",
+    commerce_kernel_unavailable: "This host cannot check catalog products",
     invalid_restaurant_grant: "The device grant fields are malformed",
     invalid_dispatch_tenant: "tenant_id must be the Dispatch tenant UUID",
     invalid_dispatch_grant: "The Dispatch grant fields or public key are malformed",
@@ -68,6 +73,7 @@ defmodule RestaurantHost.Refusal do
         "merchant or device, and nothing was signed. Check the server URL and that the " <>
         "host serves this device",
     governance_key_unavailable: "No governance seed could be read from HARNESS_KEYS_DIR",
+    catalog_key_unavailable: "No catalog device seed (32 bytes as hex) could be read from --key",
     invalid_options:
       "The arguments, the server URL (HTTPS, or HTTP on loopback only) or the " <>
         "command file's merchant_id are invalid",

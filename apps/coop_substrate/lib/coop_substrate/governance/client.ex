@@ -41,7 +41,7 @@ defmodule CoopSubstrate.Governance.Client do
           {:ok, map()} | {:error, term()}
   def sign_held(url, signer, expected, params \\ %{}) do
     with {:ok, held} <-
-           request(:post, url, Map.put(params, "governance_key_id", signer.key_id), [
+           request(:post, url, Map.put(params, key_param(signer), signer.key_id), [
              authorization("POST", url, signer)
            ]),
          {:ok, bytes} <- Base.url_decode64(held["signing_bytes"], padding: false),
@@ -61,7 +61,7 @@ defmodule CoopSubstrate.Governance.Client do
           {:ok, map()} | {:error, term()}
   def sign_batch(url, signer, expected, params \\ %{}) do
     with {:ok, held} <-
-           request(:post, url, Map.put(params, "governance_key_id", signer.key_id), [
+           request(:post, url, Map.put(params, key_param(signer), signer.key_id), [
              authorization("POST", url, signer)
            ]),
          {:ok, bytes} <- decode_all(held["commands"]),
@@ -91,12 +91,18 @@ defmodule CoopSubstrate.Governance.Client do
   @spec segment(String.t()) :: String.t()
   def segment(value), do: URI.encode(value, &URI.char_unreserved?/1)
 
-  @doc "The core names this governance key, and only it, as signer."
+  @doc "The core names this key, and only it, as signer: a governance key unless the signer names another role."
   def signed_by?(core, signer),
     do:
       core["signers"] == [
-        %{"role" => "governance", "key_id" => signer.key_id, "pubkey" => {:bytes, signer.pubkey}}
+        %{"role" => role(signer), "key_id" => signer.key_id, "pubkey" => {:bytes, signer.pubkey}}
       ]
+
+  defp role(signer), do: Map.get(signer, :role, "governance")
+
+  # A granted device's key is named `key_id`; a governance key keeps its name.
+  defp key_param(signer),
+    do: if(role(signer) == "governance", do: "governance_key_id", else: "key_id")
 
   # A `CoopGovernance` Authorization header for this request.
   defp authorization(method, url, signer) do

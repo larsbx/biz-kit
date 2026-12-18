@@ -1,7 +1,10 @@
 # Product-neutral signed catalog (#81)
 
 Date: 2026-12-09. Stage: I0 decision with I1 contract tests
-([module induction](2026-12-02-module-induction.md)). No Quint model yet.
+([module induction](2026-12-02-module-induction.md)); since 2026-12-17 at
+**I6**: induction `commerce_core.catalog` in
+[formal/link/links.json](../../formal/link/links.json), see
+[Formal model, link and twin](#formal-model-link-and-twin-2026-12-17).
 
 ## Owner decisions (2026-12-09)
 
@@ -30,7 +33,8 @@ duplicate SKU and malformed wire all refuse. Catalogs are kept per
 
 **Signer.** The seller's governance-pinned group-buy key
 (`GroupBuySellerAuthorizedV1`) signs its own catalog, and the catalog's
-merchant is that `seller_id`. This reuses an existing key holder, so the
+merchant is that `seller_id` (a standalone merchant's catalog key signs too:
+see the standalone catalog grant below). This reuses an existing key holder, so the
 coop key fence (`coop_substrate.key_fence`) is unchanged: the new type has no
 `:pubkey` field, and its reviewed type inventory hash is re-pinned in
 `formal/registry.json` for exactly this one added type.
@@ -93,13 +97,131 @@ restaurant host release includes `commerce_core`. The rules are tested in
 `commerce_core` (`CommerceCore.RestaurantCatalogTest`), where both kernels
 load, and end to end in `RestaurantHost.CatalogMenuTest`.
 
-## Not yet
+## Operator path (2026-12-17)
 
-- An operator path to sign catalog products from the restaurant host (a
-  catalog device and a `restaurant.manage`-style command). Today the event is
-  admitted from any client holding a granted `catalog` device key.
-- A standalone merchant catalog grant for merchants that are neither
-  restaurants nor group-buy sellers. That is a new key holder and needs the
-  key fence's model, vectors and Lean conformance extended first.
-- I2 onward: a Quint obligation for the revision fence, the offer binding and
-  the restaurant source switch, linked replay and mutants.
+Governance grants an operator's catalog device the `catalog` action only
+(`mix restaurant.manage grant-catalog`). The device's seed stays on the
+operator's machine: `mix restaurant.catalog` asks the host to hold one
+`RestaurantCatalogProductPutV1` for that key with a request signed by the same
+key (`CoopSubstrate.Governance.Read.authorize_key/3`), signs only the exact
+product it read, and the host's appender admits it
+(`RestaurantHost.CatalogCommands`). No other key can prepare for the device,
+and a revoked device can no longer prepare.
+
+## Formal model, link and twin (2026-12-17)
+
+Induction stages I2 to I6 for the revision fence, the offer binding and the
+restaurant source switch. The registry obligation `commerce_core.catalog`
+(catalog role `additional`; `commerce_core.tax_shares` stays the app's first)
+is at level **dual**; the link `commerce_core.catalog` is at **I6**.
+
+**Model (I2).** `formal/quint/obligations/commerce_core_catalog.qnt` has one
+group-buy seller with one product (`BEANS`), one restaurant with one catalog
+product (`DISH`) and a one-item signed menu (`TEA`), one currency, two prices,
+and expected versions and revisions 0..3. Its rules are F1 (a put is admitted
+exactly at the catalog's current version), F2 (it moves the version to
+exactly one more), O1 (once the seller has a catalog, an offer is admitted
+exactly for a published product at its current price), O2 (before it, any
+offer is admitted, and nothing rewrites an admitted one), R1 (a signed menu is
+refused once the restaurant's catalog exists, and before it admitted exactly at
+its revision), R2 (the storefront's revision is the signed menu's plus the
+catalog's version, so every admitted change raises it) and R3 (the storefront
+offers the catalog's published products once it exists, else the signed
+menu's items). The obligation is that no step breaks F1, F2, O1, O2, R1 or R2;
+R3 and the admitted offers are state the replay compares every step. The
+control admits a stale put, any offer and a signed menu after the switch, and
+violates the obligation. The witness is a restaurant refused a signed menu
+after switching from one, with a seller's catalog refusing an offer at a
+price it does not hold.
+
+| Check | Tool | Result |
+| --- | --- | --- |
+| Sampled safety, 10000 runs of 25 steps | Quint | holds |
+| Bounded safety to depth 8 | Apalache, through `quint verify` | holds |
+| Control | Quint simulation | violates |
+| Witness within 8 steps | Quint and Apalache | reached |
+| Every reachable state | Lean, `formal/lean/BizKitCommerceCoreCatalog.lean` | proved |
+| Lean and Quint take the same steps | `formal/link/lean/CommerceCoreCatalogAgreement.lean` | 4 traces, 80 steps |
+| The code takes the model's steps | replay through `CatalogAdmission` and `RestaurantCore.Admission` | 4 traces, 80 steps |
+| Each rule is checked by that replay | `link.py mutants` | 10 of 10 mutants fail it |
+
+**Lean twin (I6).** The twin takes any natural number as an expected version
+or price. `reachable_obligation` follows from the strengthened invariant
+`Inv`: the storefront's revision is `revisionOf legacy shopVersion`, so an
+admitted catalog put shows `legacy + version + 1` and an admitted signed menu
+(only before the switch) `legacy + 1`, both above what was shown.
+`put_fence` (F1, F2), `offer_bound` (O1, O2), `menu_moved` (R1) and
+`revision_continues` (R2: after the switch the revision is the signed menu's
+plus the catalog's, above every signed revision) state the rules. `Instances`
+proves the witness reachable and the control broken three ways, one per rule:
+a stale put, an offer at another price, a signed menu after the switch.
+
+**Linking the code (I3-I5).**
+`apps/commerce_core/test/commerce_core/formal/catalog_replay_test.exs` drives
+`CommerceCore.CatalogAdmission.put/4` and `offer_price/5` for the seller,
+under the `{chapter, seller}` scope the substrate keys catalogs by, and
+`RestaurantCore.Admission.check/2` and `fold/2` for the restaurant's catalog
+puts and signed menus, from a device granted `catalog` and the governance
+key. `alpha/1` reads versions, prices and visibilities through
+`CatalogAdmission.version/2` and `products/2`, the signed menu's revision from
+the restaurant state, and the storefront's revision and SKUs through
+`Admission.menu/3`; the ghosts are computed from the code's outcomes. At the
+end of each trace the seller's admitted history is folded again, in ledger
+order, and must admit every offer again and reach the same catalog (the
+replay rule). Ten mutants each fail the replay: a stale put admitted and a put
+that leaves the version (F1, F2); an offer at any price, an offer for a hidden
+product, and an offer before the first catalog refused (O1, O2); a signed menu
+admitted after the switch (R1); the catalog menu's revision restarting at the
+catalog's version and repeating the last signed revision (R2); and the
+storefront still reading the signed menu, or listing a hidden product, after
+the switch (R3). `.github/workflows/commerce-core-catalog-formal.yml` runs the
+replay, the mutants, the sequences' freshness and the Lean agreement.
+
+What it does not establish: refinement for histories outside the committed
+traces; `CoopSubstrate.GroupBuys`' own wiring (it calls `offer_price/5` only
+once the seller has a catalog and folds puts with `put/4`; the replay calls
+the kernel, and signer, credential and campaign checks stay with the
+coop_substrate contract tests); variants, modifiers, other currencies and the
+wire's other refusals; and checkout's binding to the menu revision (an order
+naming an earlier revision is `:stale_menu`), which
+`CommerceCore.RestaurantCatalogTest` checks.
+
+## Standalone catalog grant (2026-12-17)
+
+**Event.** `CommerceCatalogGrantedV1` `{merchant_id, key_id, pubkey, active,
+expected_version}`, governance-signed, versioned per `{chapter, merchant}` as
+the procurement operator and SCF accountant grants are: each version names the
+next `expected_version`, a stale one refuses (`:stale_credential_version`), and
+a blank id refuses (`:invalid_catalog_grant`). It has no expiry; deactivating
+is the revocation. `CoopSubstrate.GroupBuys` folds it beside the catalogs, in
+its own private stream per merchant (`private-commerce-catalog`).
+
+**Signer.** `CommerceCatalogProductPutV1` is admitted when signed by the
+seller's group-buy key (unchanged) or by the key of the current, active
+`CommerceCatalogGrantedV1` of the product's merchant (`seller_id`), so a
+merchant that is neither a restaurant nor a group-buy seller keeps its own
+catalog. The event type keeps its one role, so the granted key signs in the
+`group_seller` role. Without either key the put refuses as before
+(`:invalid_or_expired_group_buy_credential`). Deactivating or rotating a grant
+stops its old key from signing new puts; puts admitted earlier replay
+unchanged, each judged against the grant as it stood in ledger order. Offer
+binding is unchanged: only a group-buy seller posts offers.
+
+**Key fence.** A new holder `{:commerce_catalog, merchant_id}`
+(`CoopSubstrate.KeyFence`): an active version claims its key, which then
+stays held forever, even once rotated away or deactivated, as an SCF
+accountant's does (`GroupBuys.catalog_key_events/3` indexes every active
+version). One merchant may re-grant its own key across its own versions;
+another merchant, or any other holder, on that key is `:holder_key_reuse`
+(`key_not_separate`). An inactive version claims nothing, so deactivating is
+never refused. The key audit names such a binding `commerce_catalog`.
+
+**Formal.** The coop key fence's code-shaped Lean model `P` gains the atom type
+`N` (catalog merchants), the event `catalog c n k on|off`, the holder and slot
+`catalog n`; `K`, `R` and the Quint obligation are unchanged, and
+`K.reachable_obligation` covers the new holder as any holder type (Quint's
+`PLACES` name none). The coop vectors (`key_fence.vec`, regenerated: 1,326
+vectors) replay catalog grants through the append gate, ι₁'s twins add two
+merchants on one key, and new code, adapter and Lean mutants
+(`E-CAT-*`, `A-CAT-*`, `L-CAT-*`) are killed by them. The restaurant link's
+vectors are byte-identical; both bridge statements are restated.

@@ -45,6 +45,19 @@ defmodule CoopSubstrate.Governance.Read do
          do: {:ok, chapters}
   end
 
+  @doc """
+  The same signed request checked against one known public key instead of the
+  declared governance keys: for a route only that key may call, such as a
+  granted device's. Spends the nonce.
+  """
+  @spec authorize_key(request(), binary(), binary()) :: :ok | {:error, atom()}
+  def authorize_key(request, signature, pubkey) do
+    with :ok <- validate_request(request, signature, System.system_time(:millisecond)),
+         true <-
+           Crypto.verify(signing_bytes(request), signature, pubkey) or {:error, :bad_signature},
+         do: Nonces.claim(request.nonce, request.timestamp_ms)
+  end
+
   @doc false
   def chapters(role_keys, request, signature, now_ms) do
     with :ok <- validate_request(request, signature, now_ms) do
