@@ -19,6 +19,9 @@ def orders : List Order := [.o1, .o2, .o3]
 
 def itemName : Item → String | .bun => "bun" | .patty => "patty"
 def orderName : Order → String | .o1 => "o1" | .o2 => "o2" | .o3 => "o3"
+def locName : Loc → String | .kitchen => "kitchen" | .store => "store"
+def variantName : Variant → String
+  | .bun => "bun" | .store => "store" | .grams => "grams" | .none => "none"
 def statusName : Status → String
   | .none => "none" | .active => "active" | .committed => "committed"
   | .released => "released" | .expired => "expired"
@@ -32,10 +35,15 @@ def dir? : String → Except String Dir
 def op? : String → Except String DeviceOp
   | "reserve" => pure .reserve | "commit" => pure .commit | "release" => pure .release
   | s => throw s!"unknown device op {s}"
+def kind? : String → Except String Kind
+  | "stale" => pure .stale | "duplicate" => pure .duplicate | s => throw s!"unknown kind {s}"
+def variant? : String → Except String Variant
+  | "bun" => pure .bun | "store" => pure .store | "grams" => pure .grams | "none" => pure .none
+  | s => throw s!"unknown recipe {s}"
 
 def res (r : Res) : Json :=
   Json.mkObj [("remaining", toJson r.remaining), ("expires", toJson r.expires),
-    ("status", Json.str (statusName r.status))]
+    ("status", Json.str (statusName r.status)), ("loc", Json.str (locName r.loc))]
 
 def agg (a : Agg) : Json :=
   Json.mkObj [
@@ -49,11 +57,16 @@ def agg (a : Agg) : Json :=
 def itemSet (f : Item → Bool) : Json :=
   Json.arr ((items.filter f).map itemName |>.toArray.qsort (· < ·) |>.map Json.str)
 
+def orderSet (f : Order → Bool) : Json :=
+  Json.arr ((orders.filter f).map orderName |>.toArray.qsort (· < ·) |>.map Json.str)
+
 /-- A Lean state in the Quint model's variables. -/
 def render (s : State) : Json :=
   Json.mkObj [
     ("stock", Json.mkObj (items.map fun i => (itemName i, agg (s.stock i)))),
     ("holds", Json.mkObj (orders.map fun o => (orderName o, itemSet (s.holds o)))),
+    ("orders", orderSet s.orders),
+    ("toast", Json.str (variantName s.toast)),
     ("violated", toJson s.violated),
     ("shortRefused", toJson s.shortRefused),
     ("expiredRefused", toJson s.expiredRefused)]
@@ -73,6 +86,9 @@ def action (step : Json) : Except String Action := do
   | "forge" =>
     pure (.forge (← item? (← str args "i")) (← op? (← str args "op")) (← order? (← str args "o"))
       (← nat args "t"))
+  | "resend" =>
+    pure (.resend (← item? (← str args "i")) (← kind? (← str args "k")) (← nat args "t"))
+  | "recipe" => pure (.recipe (← variant? (← str args "v")) (← nat args "t"))
   | "place" =>
     pure (.place (← order? (← str args "o")) (← nat args "b") (← nat args "m") (← nat args "x")
       (← nat args "t"))

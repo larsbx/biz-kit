@@ -1892,7 +1892,7 @@
     "restaurant_core.stock": {
       "app": "restaurant_core",
       "catalog_role": "additional",
-      "statement": "RestaurantCore.Stock holds a placed order's whole ingredient basket (each stock item at its recipes' per-unit quantity times the line quantity, summed over lines) under reservation id = order id, or refuses (:out_of_stock, :invalid_expiry) and changes nothing; an order id that ever held stock holds nothing again (:stock_already_held); for every stock item the active holds never exceed what is on hand; settle/6 commits each hold whole (:commit), or refuses (:stock_hold_expired) and changes nothing when a hold has expired, and releases the holds still active (:release); every stock-touching event first expires the touched items' holds due at its timestamp past the item's watermark; and a device's command/5 only receives or transfers unheld stock (:stock_command_not_allowed for reserve, commit and release) (#82, #248).",
+      "statement": "RestaurantCore.Stock holds a placed order's whole ingredient basket (each stock item at its recipes' per-unit quantity times the line quantity, summed over lines) under reservation id = order id, at the one location its recipes share, or refuses (:out_of_stock, :invalid_expiry, :mixed_stock_locations, :stock_unit_mismatch) and changes nothing; an order id placed before holds nothing again (Admission's :order_exists, Stock's :stock_already_held); for every stock item and location the active holds never exceed what is on hand; a recipe change applies to later placements only, and settle/6 uses the hold, not the recipe: it commits each hold whole (:commit), or refuses (:stock_hold_expired) and changes nothing when a hold has expired, and releases the holds still active (:release); every stock-touching event first expires the touched items' holds due at its timestamp past the item's watermark; a device's command/5 only receives or transfers unheld stock (:stock_command_not_allowed for reserve, commit and release) and its stale (:stale_stock_version) or duplicate (:duplicate_stock_command) command changes nothing; sellable/5 is sound: if it says n or more (or :unlimited) of an item at t, a fresh order of n of it alone at t is admitted, and if it says 0 one is refused; and RestaurantCore.Admission wires placements, steps and device commands to Stock at the event's signed timestamp, which CoopSubstrate.RestaurantStock.live_check/3 fences to within skew_ms/0 of the appender's clock, so a hold placed when the clock read cp is never committed once it reads cp + hold + 2 skew, nor expired before it reads cp + hold - 2 skew (#82, #248).",
       "level": "dual",
       "model_fit": "abstracted",
       "quint": {
@@ -1902,7 +1902,8 @@
         "control": "restaurant_core_stock_control",
         "invariant": "obligation",
         "witnesses": [
-          "obligationWitness"
+          "obligationWitness",
+          "recipeWitness"
         ],
         "max_steps": 4,
         "witness_max_steps": 5,
@@ -1922,21 +1923,33 @@
         "also": [
           "BizKitRestaurantCoreStock.step_preserves",
           "BizKitRestaurantCoreStock.reachable_inv",
+          "BizKitRestaurantCoreStock.sell_sound",
           "BizKitRestaurantCoreStock.place_all_or_none",
           "BizKitRestaurantCoreStock.place_once",
+          "BizKitRestaurantCoreStock.place_refuses_mixed",
           "BizKitRestaurantCoreStock.prepare_refuses_expired",
-          "BizKitRestaurantCoreStock.device_inert"
+          "BizKitRestaurantCoreStock.settle_reads_hold",
+          "BizKitRestaurantCoreStock.settle_ignores_recipe",
+          "BizKitRestaurantCoreStock.recipe_keeps_holds",
+          "BizKitRestaurantCoreStock.device_inert",
+          "BizKitRestaurantCoreStock.fence_commit_bound",
+          "BizKitRestaurantCoreStock.fence_expiry_bound",
+          "BizKitRestaurantCoreStock.fenced_commit_refused",
+          "BizKitRestaurantCoreStock.fenced_expiry_not_early",
+          "BizKitRestaurantCoreStock.Instances.control_expired_commit"
         ],
         "witnesses": {
-          "obligationWitness": "BizKitRestaurantCoreStock.Instances.witness_reachable"
+          "obligationWitness": "BizKitRestaurantCoreStock.Instances.witness_reachable",
+          "recipeWitness": "BizKitRestaurantCoreStock.Instances.recipe_witness_reachable"
         },
         "control": "BizKitRestaurantCoreStock.Instances.control_overheld"
       },
       "vacuous_conjuncts": [],
       "not_established": [
-        "refinement for all histories: the Lean twin proves the obligation for every reachable state of the model, for any quantities, line counts and timestamps; formal/link/lean/RestaurantCoreStockAgreement.lean shows Lean and Quint take the same steps on the committed traces; and apps/restaurant_core/test/formal/stock_replay_test.exs drives the real RestaurantCore.Stock (and InventoryCore under it) through those traces with twelve mutants, each failing it (formal/link: restaurant_core.stock at I6). The link is those traces, not every history",
-        "RestaurantCore.Admission's wiring: that RestaurantOrderPlacedV1 calls reserve/6, start_preparing and cancel call settle/6 and RestaurantStockCommandV1 calls command/5 at the event's timestamp, the device grant, the source_ref and the appender's clock fence are checked by the contract tests (apps/restaurant_core/test/stock_test.exs, CoopSubstrate.RestaurantStockTest) only; the replay calls RestaurantCore.Stock directly",
-        "the model has one merchant, two stock items at one kitchen and a store, three fixed recipes, three order ids, timestamps 1..5 in half-hold units and quantities 1..2, and devices that always name the current version; recipe changes, mixed locations, unit mismatches, stale or duplicate device commands, sellable/5 and concurrency (the single appender's serialization) are not modelled"
+        "refinement for all histories: the Lean twin proves the obligation for every reachable state of the model and sell_sound for every state, for any quantities, line counts and timestamps; formal/link/lean/RestaurantCoreStockAgreement.lean shows Lean and Quint take the same steps on the committed traces; and apps/restaurant_core/test/formal/stock_replay_test.exs drives the real RestaurantCore.Stock, and RestaurantCore.Admission with signed envelopes, through those traces (checking sellable/5's soundness of the code after every step) with twenty-three mutants, each failing it (formal/link: restaurant_core.stock at I6). The link is those traces, not every history",
+        "V1 (sellable/5) is not a Quint state variable: recomputing it every step made Apalache's depth-4 check several times slower, so Quint's obligation is S and C1, Lean proves V1 of every model state, and the replays check it of the code on the traces' states only",
+        "the clock fence: the Lean theorems take as premises that the appender's clock is monotone and right, and that every admitted stock event passed live_check/3; apps/coop_substrate/test/formal/restaurant_stock_fence_test.exs checks live_check/3 against the model's predicate |ts - now| <= skew on generated envelopes, not that CoopSubstrate.Log runs it on every append (CoopSubstrate.RestaurantStockTest covers that), and history admitted before the fence replays unfenced",
+        "the model has one merchant, two stock items at a kitchen and a store, three dishes whose third (the toast) has four recipe variants, three order ids, timestamps 1..5 in half-hold units, quantities 1..2 and integer per-unit quantities; device commands name the current version unless resent, the toast's unit mismatch is modelled as one variant (a bun in grams), and concurrency (the single appender's serialization) is not modelled"
       ]
     }
   },

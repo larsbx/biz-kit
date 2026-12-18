@@ -43,5 +43,5 @@ defmodule RestaurantCore.MixProject do
     end
   end
 
-  def application, do: [extra_applications: []]
+  def application, do: [extra_applications: [:crypto]]
 end

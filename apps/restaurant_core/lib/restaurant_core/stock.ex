@@ -81,13 +81,18 @@ defmodule RestaurantCore.Stock do
     with {:ok, cmd} <- Wire.decode(wire, scope),
          true <- cmd.op in @device_ops or {:error, :stock_command_not_allowed},
          {:ok, aggregate} <- open(stock, chapter, merchant, wire["item"], wire["unit"]),
-         true <- not Map.has_key?(aggregate.seen, cmd.id) or {:error, :duplicate_stock_command},
+         id = command_id("device", cmd.id),
+         true <- not Map.has_key?(aggregate.seen, id) or {:error, :duplicate_stock_command},
          true <- cmd.expected_version == aggregate.version or {:error, :stale_stock_version},
          # The device signed against the version it read; expiring due holds
          # first advances it, so the command applies at the expired version.
          {:ok, aggregate} <- expire(aggregate, merchant, at_ms),
          {:ok, aggregate, :accepted} <-
-           InventoryCore.apply(aggregate, merchant, %{cmd | expected_version: aggregate.version}) do
+           InventoryCore.apply(aggregate, merchant, %{
+             cmd
+             | id: id,
+               expected_version: aggregate.version
+           }) do
       {:ok, put_in(stock, [:stocks, {chapter, merchant, wire["item"]}], aggregate)}
     end
   end
@@ -112,7 +117,8 @@ defmodule RestaurantCore.Stock do
              {:ok, aggregates} <- aggregates(stock, chapter, merchant, reqs, at_ms),
              {:ok, plan} <-
                plan(aggregates, merchant, location, order_id, reqs, at_ms + @hold_ms),
-             {:ok, held} <- apply_all(aggregates, merchant, plan.commands) do
+             {:ok, held} <-
+               apply_all(aggregates, merchant, order_commands(plan.commands, order_id)) do
           stocks =
             Enum.reduce(held, stock.stocks, fn {item, a}, acc ->
               Map.put(acc, {chapter, merchant, item}, a)
@@ -171,7 +177,8 @@ defmodule RestaurantCore.Stock do
   @doc """
   How many of a menu item can still be sold at `at_ms`, or `:unlimited` when
   its recipe tracks no stock (`InventoryCore.Menu.sellable/4`). An item whose
-  stock cannot be read sells none.
+  stock cannot be read, or is kept in another unit than its recipe names
+  (which a placement refuses, `:stock_unit_mismatch`), sells none.
   """
   def sellable(stock, chapter, merchant, item_id, at_ms) do
     case Map.get(stock.recipes, {chapter, merchant, item_id}) do
@@ -180,9 +187,11 @@ defmodule RestaurantCore.Stock do
 
       %{location: location, requirements: reqs} ->
         stocks =
-          Map.new(reqs, fn %{item: item} ->
-            a = Map.get(stock.stocks, {chapter, merchant, item})
-            {item, a && elem(expire(a, merchant, at_ms), 1)}
+          Map.new(reqs, fn %{item: item, unit: unit} ->
+            case Map.get(stock.stocks, {chapter, merchant, item}) do
+              %{unit: ^unit} = a -> {item, elem(expire(a, merchant, at_ms), 1)}
+              _ -> {item, nil}
+            end
           end)
 
         menu = Enum.map(reqs, &%{item: &1.item, quantity: &1.per_unit})
@@ -199,7 +208,7 @@ defmodule RestaurantCore.Stock do
       case {how, aggregate.reservations[order_id]} do
         {:commit, %{status: :active, remaining: q}} ->
           step(aggregate, merchant, %{
-            id: "commit:" <> order_id,
+            id: command_id("commit", order_id),
             op: :commit,
             reservation_id: order_id,
             quantity: q
@@ -210,7 +219,7 @@ defmodule RestaurantCore.Stock do
 
         {:release, %{status: :active}} ->
           step(aggregate, merchant, %{
-            id: "release:" <> order_id,
+            id: command_id("release", order_id),
             op: :release,
             reservation_id: order_id
           })
@@ -220,6 +229,16 @@ defmodule RestaurantCore.Stock do
       end
     end
   end
+
+  # Command ids an aggregate has seen, one namespace per source, so a device's
+  # chosen id can never be an order's reserve, commit or release id (nor the
+  # other way round), whatever either id says. Hashed to stay within
+  # InventoryCore's identifier bound.
+  defp command_id(source, id),
+    do: source <> ":" <> Base.url_encode64(:crypto.hash(:sha256, id), padding: false)
+
+  defp order_commands(commands, order_id),
+    do: Enum.map(commands, &put_in(&1, [:command, :id], command_id("order", order_id)))
 
   defp step(aggregate, merchant, command) do
     case InventoryCore.apply(
@@ -243,7 +262,11 @@ defmodule RestaurantCore.Stock do
         )
 
     if due do
-      step(aggregate, merchant, %{id: "expire:#{at_ms}", op: :expire, at_ms: at_ms})
+      step(aggregate, merchant, %{
+        id: command_id("expire", Integer.to_string(at_ms)),
+        op: :expire,
+        at_ms: at_ms
+      })
     else
       {:ok, aggregate}
     end
