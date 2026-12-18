@@ -330,6 +330,9 @@ module restaurant_core_stock_spec {
   // A state worth reaching: a placement refused for one short ingredient, and
   // an order whose hold expired refused preparation.
   val obligationWitness = not(shortRefused and expiredRefused)
+  // Reached when a toast's hold commits the bun it was placed with after its
+  // recipe stopped using a bun: settling reads the hold, not the recipe.
+  val recipeWitness = not(toast != "bun" and stock.get("bun").res.get("o1").status == "committed")
 }
 module restaurant_core_stock { import restaurant_core_stock_spec(GUARDED = true).* }
 module restaurant_core_stock_control { import restaurant_core_stock_spec(GUARDED = false).* }

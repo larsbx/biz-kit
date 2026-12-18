@@ -999,6 +999,13 @@ theorem witness_reachable :
   ⟨_, .step (.prepare .o1 3) (.step (.place .o2 1 0 0 1) (.step (.place .o1 0 0 1 1)
       (.step (.receive .bun 1 1) .init rfl) rfl) rfl) rfl, by decide⟩
 
+/-- Quint `recipeWitness` is violated: a toast holds a bun, its recipe changes to none, and
+its preparation still commits the bun the hold lists. -/
+theorem recipe_witness_reachable :
+    ∃ s, Reachable true s ∧ s.toast ≠ .bun ∧ ((s.stock .bun).res .o1).status = .committed :=
+  ⟨_, .step (.prepare .o1 1) (.step (.recipe .none 1) (.step (.place .o1 0 0 1 1)
+      (.step (.receive .bun 1 1) .init rfl) rfl) rfl) rfl, by decide⟩
+
 /-- S: the control places a second toast on the bun the first one holds. -/
 theorem control_overheld : ∃ s, Reachable false s ∧ ¬ Obligation s :=
   ⟨_, .step (.place .o2 0 0 1 1) (.step (.place .o1 0 0 1 1)

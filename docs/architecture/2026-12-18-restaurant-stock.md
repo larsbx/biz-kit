@@ -77,8 +77,11 @@ aggregate has seen, `duplicate_stock_command`, which change nothing) and V1
 n or more of a dish, or `:unlimited`, a fresh order of n of it alone is
 admitted, and if it says 0 one is refused). The obligation is S and C1. The
 control lets availability ignore other orders' holds and commits an expired
-hold, and violates it. The witness is a placement refused for a short
-ingredient together with a preparation refused because its hold expired.
+hold, and violates it. The witnesses are a placement refused for a short
+ingredient together with a preparation refused because its hold expired
+(`obligationWitness`), and a toast whose preparation commits the bun its hold
+lists after its recipe stopped using one (`recipeWitness`, Lean
+`recipe_witness_reachable`).
 
 V1 is a read, so it is not a Quint state variable: recomputing `sellable/5`
 for every dish after every step made Apalache's depth-4 check several times
@@ -91,7 +94,7 @@ every step (below).
 | Sampled safety, 10000 runs of 25 steps | Quint | holds |
 | Bounded safety to depth 4 in CI (about 250 s locally; 81 s before R1, D1's resends and locations per hold) | Apalache, through `quint verify` | holds |
 | Control | Quint simulation | violates |
-| Witness within 5 steps | Quint and Apalache | reached |
+| Both witnesses within 5 steps | Quint and Apalache | reached |
 | Every reachable state; V1 in every state; the fence's bounds | Lean, `formal/lean/BizKitRestaurantCoreStock.lean` | proved |
 | Lean and Quint take the same steps | `formal/link/lean/RestaurantCoreStockAgreement.lean` | 20 traces, 400 steps |
 | The code takes the model's steps | replay through `RestaurantCore.Stock`, and through `RestaurantCore.Admission` | 20 traces, 400 steps each |

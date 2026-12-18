@@ -1429,7 +1429,8 @@
         "module": "BizKitRestaurantCoreStock",
         "theorem": "BizKitRestaurantCoreStock.reachable_obligation",
         "witnesses": [
-          "BizKitRestaurantCoreStock.Instances.witness_reachable"
+          "BizKitRestaurantCoreStock.Instances.witness_reachable",
+          "BizKitRestaurantCoreStock.Instances.recipe_witness_reachable"
         ],
         "controls": [
           "BizKitRestaurantCoreStock.Instances.control_overheld",

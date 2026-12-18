@@ -1902,7 +1902,8 @@
         "control": "restaurant_core_stock_control",
         "invariant": "obligation",
         "witnesses": [
-          "obligationWitness"
+          "obligationWitness",
+          "recipeWitness"
         ],
         "max_steps": 4,
         "witness_max_steps": 5,
@@ -1938,7 +1939,8 @@
           "BizKitRestaurantCoreStock.Instances.control_expired_commit"
         ],
         "witnesses": {
-          "obligationWitness": "BizKitRestaurantCoreStock.Instances.witness_reachable"
+          "obligationWitness": "BizKitRestaurantCoreStock.Instances.witness_reachable",
+          "recipeWitness": "BizKitRestaurantCoreStock.Instances.recipe_witness_reachable"
         },
         "control": "BizKitRestaurantCoreStock.Instances.control_overheld"
       },
