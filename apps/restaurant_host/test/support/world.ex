@@ -106,6 +106,53 @@ defmodule RestaurantHost.World do
     })
   end
 
+  @doc """
+  Grant a fresh `stock` device and, with it, sign kitchen `recipes`
+  (`{menu_item, stock_item, per_unit}`, one stock item each) and receive
+  `stock` (`{stock_item, quantity}`, in `each`).
+  """
+  def stock!(%{chapter: chapter, governance: gov}, recipes, stock) do
+    device = key("restaurant_device")
+
+    append!(chapter, gov, "RestaurantDeviceGrantedV1", %{
+      "merchant_id" => "shop",
+      "device_id" => "larder",
+      "key_id" => device.signer.key_id,
+      "pubkey" => {:bytes, device.signer.pubkey},
+      "actor" => "admin",
+      "actions" => ["stock"]
+    })
+
+    for {menu_item, item, per_unit} <- recipes do
+      append!(chapter, device, "RestaurantStockRecipePutV1", %{
+        "merchant_id" => "shop",
+        "item_id" => menu_item,
+        "location" => "kitchen",
+        "requirements" => [%{"item" => item, "unit" => "each", "per_unit" => per_unit}]
+      })
+    end
+
+    for {item, quantity} <- stock do
+      append!(chapter, device, "RestaurantStockCommandV1", %{
+        "merchant_id" => "shop",
+        "source_ref" => "delivery-note-" <> item,
+        "command" => %{
+          "schema" => "bizkit.inventory.command.v1",
+          "op" => "receive",
+          "id" => "receive-" <> item,
+          "expected_version" => 0,
+          "merchant" => "shop",
+          "item" => item,
+          "unit" => "each",
+          "location" => "kitchen",
+          "quantity" => quantity
+        }
+      })
+    end
+
+    device
+  end
+
   defp key(role) do
     {pubkey, seed} = Crypto.generate_keypair()
     key_id = "k-" <> Base.encode16(binary_part(pubkey, 0, 6), case: :lower)

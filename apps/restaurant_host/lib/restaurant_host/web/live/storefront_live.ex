@@ -32,6 +32,9 @@ defmodule RestaurantHost.Web.StorefrontLive do
     r = Restaurant.current() |> Restaurant.published_menu()
     reference = session["restaurant_identity"]
     principal = AuthController.principal(reference)
+    # Stock moves with every admitted order and receipt: keep sold-out marks
+    # current while the page is open.
+    if connected?(socket), do: Orders.subscribe()
 
     {:ok,
      assign(socket,
@@ -85,7 +88,6 @@ defmodule RestaurantHost.Web.StorefrontLive do
              fulfillment,
              socket.assigns.gift
            ) do
-      if connected?(socket), do: Orders.subscribe()
       {:noreply, assign(socket, order: Orders.get(r, id), error: nil)}
     else
       {:error, :stale_menu} ->
@@ -101,6 +103,16 @@ defmodule RestaurantHost.Web.StorefrontLive do
            welcome: welcome(latest, AuthController.principal(reference)),
            error: "The menu changed. Please review it and add your items again."
          )}
+
+      {:error, :out_of_stock} ->
+        {:noreply,
+         socket
+         |> assign(
+           menu: Orders.menu(r),
+           welcome: welcome(r, AuthController.principal(reference)),
+           error: message(:out_of_stock)
+         )
+         |> fit_basket()}
 
       {:error, :welcome_gift_changed} ->
         {:noreply,
@@ -132,10 +144,33 @@ defmodule RestaurantHost.Web.StorefrontLive do
   def handle_info({:coop_ledger, _}, %{assigns: %{order: %{id: id}}} = socket),
     do: {:noreply, assign(socket, order: Orders.get(socket.assigns.restaurant, id))}
 
+  def handle_info({:coop_ledger, _}, %{assigns: %{restaurant: r}} = socket),
+    do: {:noreply, socket |> assign(menu: Orders.menu(r)) |> fit_basket()}
+
   def handle_info(_, socket), do: {:noreply, socket}
 
+  # Drop what sold out from the basket and the gift, keeping what still sells.
+  defp fit_basket(%{assigns: %{menu: menu, basket: basket, gift: gift}} = socket) do
+    by_id = Map.new(menu, &{&1.id, &1})
+
+    fitted =
+      Map.new(basket, fn {id, q} ->
+        {id, Enum.find(q..0//-1, 0, &Orders.offerable?(by_id[id] || %{sellable: 0}, &1))}
+      end)
+      |> Map.reject(fn {_, q} -> q == 0 end)
+
+    gift = if gift && Orders.offerable?(by_id[gift.id] || %{sellable: 0}, 1), do: gift
+
+    if fitted == basket and gift == socket.assigns.gift,
+      do: socket,
+      else: socket |> assign(basket: fitted, gift: gift) |> reprice()
+  end
+
   defp rebasket(socket, id, delta) do
-    if Enum.any?(socket.assigns.menu, &(&1.id == id)),
+    item = Enum.find(socket.assigns.menu, &(&1.id == id))
+    wanted = Map.get(socket.assigns.basket, id, 0) + delta
+
+    if item && (delta < 0 or Orders.offerable?(item, wanted)),
       do: update_basket(socket, id, delta),
       else: socket
   end
@@ -169,6 +204,9 @@ defmodule RestaurantHost.Web.StorefrontLive do
 
   defp message(:invalid_fulfillment), do: "Delivery is unavailable. Please choose pickup."
   defp message(:no_lines), do: "Add something to your order first."
+
+  defp message(:out_of_stock),
+    do: "Something in your order just sold out. We've updated your order; please check it."
 
   defp message(:welcome_gift_changed),
     do: "Your welcome gift has changed. Please review it and place your order again."
@@ -223,10 +261,18 @@ defmodule RestaurantHost.Web.StorefrontLive do
     </nav>
     <p :if={@menu == []}>Ordering is currently unavailable.</p>
     <section id="menu">
-      <div :for={item <- @menu} class="row">
+      <div :for={item <- @menu} class="row" id={"item-#{item.id}"}>
         <span>{item.name}</span>
         <span>{money(item.price)}</span>
-        <button phx-click="add" phx-value-id={item.id} id={"add-#{item.id}"}>Add</button>
+        <span :if={item.sellable == 0} class="sold-out" id={"sold-out-#{item.id}"}>Sold out</span>
+        <button
+          phx-click="add"
+          phx-value-id={item.id}
+          id={"add-#{item.id}"}
+          disabled={!Orders.offerable?(item, Map.get(@basket, item.id, 0) + 1)}
+        >
+          Add
+        </button>
       </div>
     </section>
 

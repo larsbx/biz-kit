@@ -211,10 +211,21 @@ history replays unchanged (states folded before this change have no `:stock`
 key and are read as empty). Turning tracking off for an item is an empty
 recipe. Operator steps: [deploy](../deploy.md#ingredient-stock).
 
+## Storefront
+
+`RestaurantHost.Orders.menu/1` reads `Admission.sellable/5` for each item at
+the current time. The storefront marks an item with nothing left "Sold out"
+and disables Add once the basket holds what is left; welcome-gift choices
+leave sold-out items out. The page listens to the Log while open, so a sale,
+cancellation or receipt elsewhere updates the marks and trims the basket (and
+gift) to what still sells. The count is per item: a basket whose items share
+an ingredient can still be refused `out_of_stock`, and the page then says so,
+refreshes the menu and keeps the basket for the customer to adjust. The Log
+decides every order; the marks are a read.
+
 ## Not yet
 
 * #248, the rest: a refinement argument beyond the committed traces (both
   replays are bounded by them), and modelling several merchants and
   concurrent appenders.
 * Waste/count adjustments (`InventoryCore` `adjust` is not on the wire yet).
-* Showing sold-out items on the storefront (`Admission.sellable/5` is the read).

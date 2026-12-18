@@ -20,24 +20,46 @@ defmodule RestaurantHost.Orders do
   alias RestaurantCore.{Admission, Welcome}
   alias RestaurantHost.{DeliveryCodes, Restaurant}
 
-  @doc "The menu: each item with its price."
+  @doc """
+  The menu: each item with its price and how many can still be sold now
+  (`sellable`, `:unlimited` for an item whose recipe tracks no stock; 0 is sold
+  out). The count is a read of the Log's stock; the Log still decides each
+  order, so a basket sharing an ingredient across items can be refused.
+  """
   def menu(%Restaurant{} = r) do
+    gate = Log.gate().restaurant
+    now = System.system_time(:millisecond)
+
     for %{id: id, name: name} = item <- r.menu do
       {:ok, quote} = Catalog.quote(r.catalog, r.merchant, id, nil, r.currency)
       discount = item_discount(item, r.currency)
-      %{id: id, name: name, price: Money.sub!(quote.unit_price, discount)}
+
+      %{
+        id: id,
+        name: name,
+        price: Money.sub!(quote.unit_price, discount),
+        sellable: Admission.sellable(gate, r.chapter, r.merchant, id, now)
+      }
     end
   end
 
+  @doc "Whether `quantity` more of a menu entry (from `menu/1`) may be offered."
+  def offerable?(%{sellable: :unlimited}, _quantity), do: true
+  def offerable?(%{sellable: n}, quantity), do: quantity <= n
+
   @doc """
   The welcome gift `principal` may pick on their next order: the rung and the
-  signed menu's items tagged for it, each at its gift price. Nil for guests,
-  once the ladder is climbed, or without a signed menu.
+  signed menu's items tagged for it that are not sold out, each at its gift
+  price. Nil for guests, once the ladder is climbed, or without a signed menu.
   """
   def welcome(%Restaurant{menu_revision: revision} = r, principal) when revision > 0 do
-    with {tag, kind} = rung <-
-           Admission.welcome(Log.gate().restaurant, r.chapter, r.merchant, principal),
-         [_ | _] = items <- Enum.filter(r.menu, &(tag in Map.get(&1, :tags, []))) do
+    gate = Log.gate().restaurant
+    now = System.system_time(:millisecond)
+    in_stock? = &(Admission.sellable(gate, r.chapter, r.merchant, &1.id, now) != 0)
+
+    with {tag, kind} = rung <- Admission.welcome(gate, r.chapter, r.merchant, principal),
+         [_ | _] = items <-
+           Enum.filter(r.menu, &(tag in Map.get(&1, :tags, []) and in_stock?.(&1))) do
       choices =
         for item <- items,
             do: %{
