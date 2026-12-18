@@ -5,9 +5,10 @@ defmodule CoopSubstrate.RestaurantStock do
   Stock holds expire in ledger time: the signed `timestamp_ms` of the event
   that places, steps or moves stock. Replay must not consult a clock, so the
   fold trusts that timestamp; this live check, run once before append, keeps
-  it honest. For a merchant that tracks stock, a placement, step or stock
-  command signed more than `skew_ms/0` from the appender's clock is refused
-  (`:stale_admission_time`): a device cannot back-date a placement to dodge
+  it honest. A stock command or adjustment (an adjustment names an item the
+  merchant keeps, so its merchant tracks stock), and a stock-tracking
+  merchant's placement or step, signed more than `skew_ms/0` from the
+  appender's clock is refused (`:stale_admission_time`): a device cannot back-date a placement to dodge
   expiry, nor post-date one to expire other orders' holds. Merchants without
   stock, and recipes (which carry no time), are not fenced.
   """
@@ -16,7 +17,8 @@ defmodule CoopSubstrate.RestaurantStock do
   alias RestaurantCore.Admission
 
   @skew_ms 120_000
-  @timed ~w(RestaurantOrderPlacedV1 RestaurantOrderStepV1 RestaurantStockCommandV1)
+  @device_stock ~w(RestaurantStockCommandV1 RestaurantStockAdjustedV1)
+  @timed ~w(RestaurantOrderPlacedV1 RestaurantOrderStepV1) ++ @device_stock
 
   def skew_ms, do: @skew_ms
 
@@ -26,7 +28,7 @@ defmodule CoopSubstrate.RestaurantStock do
   def live_check(%Envelope{type: type, chapter_id: ch, payload: p} = env, gate, now_ms)
       when type in @timed do
     tracked =
-      type == "RestaurantStockCommandV1" or
+      type in @device_stock or
         Admission.stock_tracked?(gate.restaurant, ch, p["merchant_id"])
 
     if tracked and abs(env.timestamp_ms - now_ms) > @skew_ms,

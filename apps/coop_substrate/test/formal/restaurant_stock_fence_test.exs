@@ -17,9 +17,9 @@ defmodule CoopSubstrate.Formal.RestaurantStockFenceTest do
       `CoopSubstrate.RestaurantStock.live_check/3`, with an explicit clock,
       over every restaurant event type, merchants with and without stock and
       timestamps around the bound, and requires it to refuse
-      (`:stale_admission_time`) exactly the stock events (a stock command, or a
-      placement or step of a merchant that tracks stock) that are not
-      `Fenced (skew_ms/0) ts now`; nothing else is fenced.
+      (`:stale_admission_time`) exactly the stock events (a stock command or
+      adjustment, or a placement or step of a merchant that tracks stock)
+      that are not `Fenced (skew_ms/0) ts now`; nothing else is fenced.
     * The other two properties take the theorems' conclusions to the code:
       events that pass the fence, judged by `RestaurantCore.Admission`, refuse
       a late preparation (`:stock_hold_expired`), and an early event leaves
@@ -40,10 +40,12 @@ defmodule CoopSubstrate.Formal.RestaurantStockFenceTest do
   @gov %{key_id: "governance", pubkey: <<1::256>>}
   @till %{key_id: "till", pubkey: <<2::256>>}
   @larder %{key_id: "larder", pubkey: <<3::256>>}
+  @clerk %{key_id: "clerk", pubkey: <<4::256>>}
   @t0 1_800_000_000_000
   @skew RestaurantStock.skew_ms()
   @hold Stock.hold_ms()
-  @timed ~w(RestaurantOrderPlacedV1 RestaurantOrderStepV1 RestaurantStockCommandV1)
+  @device_stock ~w(RestaurantStockCommandV1 RestaurantStockAdjustedV1)
+  @timed ~w(RestaurantOrderPlacedV1 RestaurantOrderStepV1) ++ @device_stock
   @types @timed ++
            ~w(RestaurantStockRecipePutV1 RestaurantMenuPublishedV1 RestaurantDeviceGrantedV1
               RestaurantDeviceRevokedV1 RestaurantDispatchGrantedV1 RestaurantCatalogProductPutV1
@@ -68,6 +70,7 @@ defmodule CoopSubstrate.Formal.RestaurantStockFenceTest do
       [
         grant(@till, ~w(checkout accept start_preparing cancel)),
         grant(@larder, ["stock"]),
+        grant(@clerk, ["stock_adjust"]),
         env(
           "RestaurantMenuPublishedV1",
           %{
@@ -141,6 +144,27 @@ defmodule CoopSubstrate.Formal.RestaurantStockFenceTest do
           }
         },
         @larder,
+        ts
+      )
+
+  defp adjustment(version, delta, ts),
+    do:
+      env(
+        "RestaurantStockAdjustedV1",
+        %{
+          "merchant_id" => "shop",
+          "source_ref" => "count-sheet-#{version}",
+          "adjustment" => %{
+            "id" => "count-#{version}",
+            "item" => "patty",
+            "unit" => "each",
+            "location" => "kitchen",
+            "delta" => delta,
+            "reason" => "count",
+            "expected_version" => version
+          }
+        },
+        @clerk,
         ts
       )
 
@@ -230,7 +254,7 @@ defmodule CoopSubstrate.Formal.RestaurantStockFenceTest do
 
       fenced =
         type in @timed and
-          (type == "RestaurantStockCommandV1" or
+          (type in @device_stock or
              Admission.stock_tracked?(g.restaurant, @ch, merchant))
 
       want =
@@ -240,6 +264,27 @@ defmodule CoopSubstrate.Formal.RestaurantStockFenceTest do
 
       assert RestaurantStock.live_check(e, g, now) == want
     end
+  end
+
+  # The fence is one predicate over the envelope, whatever it says: an
+  # adjustment the fence admits is judged by Admission like any other.
+  test "an adjustment is fenced like a stock command, then judged by Admission" do
+    g = gate()
+    now = @t0 + @hold
+
+    for d <- [-@skew - 1, @skew + 1] do
+      assert RestaurantStock.live_check(adjustment(1, -1, now + d), g, now) ==
+               {:error, :stale_admission_time}
+    end
+
+    for d <- [-@skew, 0, @skew] do
+      e = adjustment(1, -1, now + d)
+      assert RestaurantStock.live_check(e, g, now) == :ok
+      assert :ok = Admission.check(e, g)
+    end
+
+    assert Admission.check(adjustment(1, -6, now), g) ==
+             {:error, :adjustment_exceeds_available}
   end
 
   # fenced_commit_refused: a hold placed when the clock read cp is refused
@@ -280,6 +325,8 @@ defmodule CoopSubstrate.Formal.RestaurantStockFenceTest do
       te = ce + de
       version = Stock.aggregate(g.restaurant.stock, @ch, "shop", "patty").version
       g = admit!(g, receive(version, te), ce)
+      assert %{status: :active} = hold(g)
+      g = admit!(g, adjustment(version + 1, -1, te), ce)
       assert %{status: :active} = hold(g)
       g = admit!(g, step("accept", 0, te), ce)
       assert %{status: :active} = hold(g)

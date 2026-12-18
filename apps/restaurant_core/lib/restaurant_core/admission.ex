@@ -27,6 +27,9 @@ defmodule RestaurantCore.Admission do
       placing an order reserves its whole basket in the same event or refuses
       (`:out_of_stock`); starting preparation commits the hold and cancelling
       before that releases it.
+    * `RestaurantStockAdjustedV1`, signed by a device granted `stock_adjust`
+      (not `stock`), records waste or a stocktake correction of a kept item
+      (`RestaurantCore.Stock.adjust/5`), never cutting into held stock.
 
   The trusted context is derived from the grant, never from the payload, and
   the outcome is exactly the reducers' outcome (`admit/3` serves both check and
@@ -49,6 +52,7 @@ defmodule RestaurantCore.Admission do
   @step "RestaurantOrderStepV1"
   @stock_command "RestaurantStockCommandV1"
   @recipe "RestaurantStockRecipePutV1"
+  @stock_adjusted "RestaurantStockAdjustedV1"
   @device "restaurant_device"
   @dispatch "restaurant_dispatch"
   @dispatch_grant "RestaurantDispatchGrantedV1"
@@ -56,7 +60,7 @@ defmodule RestaurantCore.Admission do
 
   @actors Map.new(~w(admin staff system)a, &{Atom.to_string(&1), &1})
   @actions Map.new(
-             [:checkout, :catalog, :stock | Map.keys(Kitchen.workflow().actions)],
+             [:checkout, :catalog, :stock, :stock_adjust | Map.keys(Kitchen.workflow().actions)],
              &{Atom.to_string(&1), &1}
            )
   @channels Map.new(Placement.channels(), &{Atom.to_string(&1), &1})
@@ -120,6 +124,12 @@ defmodule RestaurantCore.Admission do
           "merchant_id" => :string,
           "source_ref" => :string,
           "command" => :any
+        }),
+      @stock_adjusted =>
+        spec(@device, "restaurant_stock", ["merchant_id"], %{
+          "merchant_id" => :string,
+          "source_ref" => :string,
+          "adjustment" => :any
         }),
       @recipe =>
         spec(@device, "restaurant_stock", ["merchant_id"], %{
@@ -703,6 +713,20 @@ defmodule RestaurantCore.Admission do
              ch,
              p["merchant_id"],
              p["command"],
+             Map.get(env, :timestamp_ms)
+           ),
+         do: {:ok, Map.put(state, :stock, stock)}
+  end
+
+  defp admit_one(%{type: @stock_adjusted, chapter_id: ch, payload: p} = env, _keys, state) do
+    with {:ok, _grant} <- device(env, state, :stock_adjust),
+         true <- ref?(p["source_ref"]) or {:error, :missing_stock_evidence},
+         {:ok, stock} <-
+           Stock.adjust(
+             stock(state),
+             ch,
+             p["merchant_id"],
+             p["adjustment"],
              Map.get(env, :timestamp_ms)
            ),
          do: {:ok, Map.put(state, :stock, stock)}
