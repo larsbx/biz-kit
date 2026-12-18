@@ -18,13 +18,21 @@ defmodule StorefrontHost.Install do
   reads and writes its own data). Neither opens a socket, reads the clock
   for a decision, or asks a membership service: the membership in
   `install.json` is carried, never checked, by every local command (M1).
+
+  Phase C1 across separately started processes: `suite/1` runs the C1 local
+  suite (`StorefrontHost.C1`) on a fresh home built from the directory and
+  returns its digest, so two installs, a member's and a lapsed one, can be
+  compared from separate runs. `command/1` runs one guidance command on the
+  saved home on a given day and saves it again, so an advisor grant can be
+  issued, used and revoked one process at a time. The relay read is the one
+  network command; here it is the call the relay would make, not a relay.
   """
 
   alias EntitlementCore.Owner
   alias LicenceCore.{Certificate, Trust}
   alias MembershipCore.Membership
   alias StorefrontCore.Receipt
-  alias StorefrontHost.Home
+  alias StorefrontHost.{C1, Home}
 
   @schema "biz-kit.licence.v1"
   @state "home.state"
@@ -100,13 +108,86 @@ defmodule StorefrontHost.Install do
   end
 
   @doc """
-  `bin/home eval` entry: boots the release's applications, installs or runs
-  `dir`, prints the result, and exits 0 only on success.
+  C1: runs the local suite on a fresh home built from `dir` (licence,
+  entitlement, keys and membership), without reading or writing its saved
+  home. Returns the suite's results and their digest, membership aside.
   """
-  def main([command, dir]) when command in ["install", "run"] do
+  @spec suite(Path.t()) :: {:ok, %{results: list(), digest: String.t()}} | {:error, term()}
+  def suite(dir) do
+    with {:ok, config} <- read(dir, "install.json"),
+         {:ok, home} <- home(dir, config),
+         {:ok, doc} <- read(dir, "licence.json"),
+         {:ok, certificate} <- licence(doc),
+         {:ok, entitlement} <- entitlement(dir) do
+      {results, home} = C1.run(home, C1.steps(certificate, entitlement, config["lock"], @day))
+      {:ok, %{results: results, digest: C1.digest(results, home)}}
+    end
+  end
+
+  @doc """
+  One command on the saved home in `dir`, on the day `ON` (`YYYY-MM-DD`),
+  saving the home afterwards:
+
+      ["install" | "run" | "suite", dir]
+      ["grant", dir, advisor, scope, until, on]
+      ["read", dir, advisor, scope, on]          on site (local)
+      ["relay", dir, advisor, scope, on]         from elsewhere (network)
+      ["revoke", dir, advisor, on]
+      ["export", dir, on]                        the guidance ledger's entries
+  """
+  @spec command([String.t()]) :: {:ok, term()} | {:error, term()}
+  def command([name, dir]) when name in ["install", "run", "suite"],
+    do: apply(__MODULE__, String.to_existing_atom(name), [dir])
+
+  def command(["grant", dir, advisor, scope, until, on]),
+    do:
+      with(
+        {:ok, until} <- date(until),
+        do: step(dir, :local, {:grant, advisor, scope, until}, on)
+      )
+
+  def command(["read", dir, advisor, scope, on]),
+    do: step(dir, :local, {:read, advisor, scope}, on)
+
+  def command(["relay", dir, advisor, scope, on]),
+    do: step(dir, :network, {:relay_read, advisor, scope}, on)
+
+  def command(["revoke", dir, advisor, on]), do: step(dir, :local, {:revoke, advisor}, on)
+
+  def command(["export", dir, on]) do
+    with {:ok, %{guidance: entries}} <- step(dir, :local, :export, on), do: {:ok, entries}
+  end
+
+  def command(_), do: {:error, :usage}
+
+  defp step(dir, kind, command, on) do
+    with {:ok, day} <- date(on),
+         {:ok, home} <- restore(dir) do
+      {result, home} = Home.run(home, {kind, command}, day)
+      save!(dir, home)
+
+      case result do
+        :ok -> {:ok, :ok}
+        other -> other
+      end
+    end
+  end
+
+  defp date(text) do
+    case Date.from_iso8601(text) do
+      {:ok, day} -> {:ok, day}
+      _ -> {:error, :usage}
+    end
+  end
+
+  @doc """
+  `bin/home eval` entry: boots the release's applications, runs `command/1`,
+  prints the result, and exits 0 only on success.
+  """
+  def main(args) do
     {:ok, _} = Application.ensure_all_started(:storefront_host)
-    result = apply(__MODULE__, String.to_existing_atom(command), [dir])
-    IO.inspect(result, label: command)
+    result = command(args)
+    IO.inspect(result, label: List.first(args))
     System.halt(if match?({:ok, _}, result), do: 0, else: 1)
   end
 

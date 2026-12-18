@@ -1413,6 +1413,7 @@
         "Federation between homes (phase C4): a signed feed per home, peers followed by key fingerprint, purchases installed under the pinned key"
       ],
       "observed_code_paths": [
+        "apps/storefront_host/lib/storefront_host/c1.ex",
         "apps/storefront_host/lib/storefront_host/demo.ex",
         "apps/storefront_host/lib/storefront_host/federation.ex",
         "apps/storefront_host/lib/storefront_host/feed.ex",
@@ -1437,15 +1438,16 @@
       "runtime_conformance": "not_established",
       "registered_at_sha": "80ba2484d2216461bb2006b5d1a09c25743dc934",
       "evidence_git_blobs": {
-        "apps/storefront_host/lib/storefront_host/demo.ex": "acd81a437dc992d4abd6176639aa9fff33cab55c",
+        "apps/storefront_host/lib/storefront_host/c1.ex": "d6238648f8b82960671274071355c639de265998",
+        "apps/storefront_host/lib/storefront_host/demo.ex": "c9c99ea7b5e3b96684d2ddbf767bcc159eadcf71",
         "apps/storefront_host/lib/storefront_host/federation.ex": "ca2099d705968cd1eb1be64657e4c9e7476e2183",
         "apps/storefront_host/lib/storefront_host/feed.ex": "a89481bb346a5d37a273e7488f023e316048bb10",
         "apps/storefront_host/lib/storefront_host/home.ex": "7d4e3d91da3f0ade83a2bdee46248a7579e52b06",
-        "apps/storefront_host/lib/storefront_host/install.ex": "2033e4845510a690f0dc4c34fa7760fed72066a4",
+        "apps/storefront_host/lib/storefront_host/install.ex": "ac93816f4ab12ae92fb253aadc139af27fa0ee46",
         "apps/storefront_host/lib/storefront_host/marketplace.ex": "8fb40975c38f1ebebf2667d3a3950d88e0e03b69",
         "apps/storefront_host/lib/storefront_host/member_cert.ex": "d2de3b6dcfdbcd7f8834fdd283b640c8e2de1f1b",
         "apps/storefront_host/lib/storefront_host/peers.ex": "33c9cfda989de79c71fa06d7413a34843a2fec76",
-        "apps/storefront_host/lib/storefront_host/server.ex": "8cb0549849a71f464c8568fa7efc192382418631",
+        "apps/storefront_host/lib/storefront_host/server.ex": "1f40320f57d4d9a91dd290cd413905cf3c654877",
         "apps/storefront_host/lib/storefront_host/verify.ex": "e9466fd2a1dad38d563616633baa662acf513947",
         "apps/storefront_host/lib/storefront_host/web.ex": "4dbe57513273b3ac36b6a4975614c23d64cbfc6d",
         "apps/storefront_host/test/storefront_host_test.exs": "b4f6aa8696395f31a58c50395cbbe3a8a5a0aacc"
@@ -2091,7 +2093,31 @@
       "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"
     },
     {
-      "at_sha": "a20759989b61745ad1055ad1ff6e578af6e973ad",
+      "at_sha": "13d19a341b71181d2a3c79b25cbbedfcb7343c9b",
+      "date": "2026-12-17",
+      "decision": "owner: register and refresh; re-characterize at the next milestone",
+      "registered": [],
+      "refreshed_paths": [
+        "apps/storefront_host/lib/storefront_host/demo.ex",
+        "apps/storefront_host/lib/storefront_host/server.ex"
+      ],
+      "renamed": {},
+      "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"
+    },
+    {
+      "at_sha": "045a8d19a79bcf11a612e61ae152de90a2d5f48f",
+      "date": "2026-12-17",
+      "decision": "owner: register and refresh; re-characterize at the next milestone",
+      "registered": [],
+      "refreshed_paths": [
+        "apps/storefront_host/lib/storefront_host/c1.ex",
+        "apps/storefront_host/lib/storefront_host/install.ex"
+      ],
+      "renamed": {},
+      "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"
+    },
+    {
+      "at_sha": "ca1bc53e29300d537d932854157d5de9da6d3ee2",
       "date": "2026-12-18",
       "decision": "owner: register and refresh; re-characterize at the next milestone",
       "registered": [],
