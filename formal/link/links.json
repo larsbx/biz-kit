@@ -1164,6 +1164,186 @@
         "agreement": "formal/link/lean/PaymentPortCheckoutAgreement.lean"
       }
     },
+    "restaurant_core.stock": {
+      "app": "restaurant_core",
+      "stage": "I6",
+      "kind": "quint",
+      "decision": "docs/architecture/2026-12-18-restaurant-stock.md",
+      "contract_tests": [
+        "apps/restaurant_core/test/stock_test.exs"
+      ],
+      "model": {
+        "file": "formal/quint/obligations/restaurant_core_stock.qnt",
+        "main": "restaurant_core_stock",
+        "invariant": "obligation"
+      },
+      "sequences": {
+        "file": "apps/restaurant_core/test/fixtures/formal/stock.sequences.json",
+        "seed": "1",
+        "samples": 2000,
+        "max_steps": 20,
+        "cover": 3,
+        "labels": [
+          "receive",
+          "transfer_out",
+          "transfer_in",
+          "transfer_short",
+          "transfer_held",
+          "forge",
+          "forge_active",
+          "place",
+          "place_freed",
+          "place_untracked",
+          "place_short",
+          "place_held",
+          "place_late",
+          "place_retry",
+          "prepare",
+          "prepare_several",
+          "prepare_expired",
+          "prepare_none",
+          "cancel",
+          "cancel_expired",
+          "cancel_none"
+        ],
+        "actions": {
+          "receive": [
+            "i",
+            "q",
+            "t"
+          ],
+          "transfer": [
+            "i",
+            "dir",
+            "q",
+            "t"
+          ],
+          "forge": [
+            "i",
+            "op",
+            "o",
+            "t"
+          ],
+          "place": [
+            "o",
+            "b",
+            "m",
+            "x",
+            "t"
+          ],
+          "prepare": [
+            "o",
+            "t"
+          ],
+          "cancel": [
+            "o",
+            "t"
+          ]
+        }
+      },
+      "replay": {
+        "test": "apps/restaurant_core/test/formal/stock_replay_test.exs",
+        "browser": false
+      },
+      "mutants": [
+        {
+          "id": "partial_reserve_on_shortage",
+          "file": "apps/restaurant_core/lib/restaurant_core/stock.ex",
+          "anchor": "plan(aggregates, merchant, location, order_id, reqs, at_ms + @hold_ms)",
+          "replacement": "plan(aggregates, merchant, location, order_id, Enum.filter(reqs, &match?({:ok, _, _}, InventoryCore.apply(aggregates[&1.item], merchant, %{id: order_id, expected_version: aggregates[&1.item].version, op: :reserve, location: location, quantity: &1.per_unit, reservation_id: order_id, expires_at_ms: at_ms + @hold_ms}))), at_ms + @hold_ms)",
+          "meaning": "A1: a placement one ingredient short holds the ingredients it can and is admitted"
+        },
+        {
+          "id": "reserve_ignores_other_holds",
+          "file": "apps/inventory_core/lib/inventory_core.ex",
+          "anchor": "held = holds(state.reservations, location)",
+          "replacement": "held = 0 * map_size(state.reservations)",
+          "meaning": "S, A1: availability is on hand, ignoring other orders' active holds, so stock is held twice"
+        },
+        {
+          "id": "double_hold_on_retry",
+          "file": "apps/restaurant_core/lib/restaurant_core/stock.ex",
+          "anchor": "             true <-\n               not held_before?(stock, chapter, merchant, order_id) or\n                 {:error, :stock_already_held},\n",
+          "replacement": "",
+          "meaning": "A2: an order id that already held stock holds again when its retry names other items, or is refused for another reason"
+        },
+        {
+          "id": "prepare_releases",
+          "file": "apps/restaurant_core/lib/restaurant_core/stock.ex",
+          "anchor": "            op: :commit,",
+          "replacement": "            op: :release,",
+          "meaning": "C1: starting preparation releases the hold instead of committing it, so its stock stays on the shelf and sells again"
+        },
+        {
+          "id": "commit_not_whole",
+          "file": "apps/restaurant_core/lib/restaurant_core/stock.ex",
+          "anchor": "            quantity: q\n",
+          "replacement": "            quantity: max(q - 1, 1)\n",
+          "meaning": "C1: starting preparation commits less than the whole hold, leaving part of it held"
+        },
+        {
+          "id": "prepared_hold_kept",
+          "file": "apps/restaurant_core/lib/restaurant_core/stock.ex",
+          "anchor": "holds: Map.delete(stock.holds, {chapter, merchant, order_id})",
+          "replacement": "holds: if(how == :commit, do: stock.holds, else: Map.delete(stock.holds, {chapter, merchant, order_id}))",
+          "meaning": "C1, C2: a prepared order keeps its hold, so a later cancel still reaches its stock"
+        },
+        {
+          "id": "commit_ignores_expiry",
+          "file": "apps/restaurant_core/lib/restaurant_core/stock.ex",
+          "anchor": "with {:ok, aggregate} <- expire(aggregate, merchant, at_ms) do",
+          "replacement": "with {:ok, aggregate} <- {:ok, aggregate} do",
+          "meaning": "C1, E1: settling does not first expire the holds due at its timestamp, so a due hold is committed"
+        },
+        {
+          "id": "placement_ignores_expiry",
+          "file": "apps/restaurant_core/lib/restaurant_core/stock.ex",
+          "anchor": "{:ok, a} <- expire(a, merchant, at_ms) do",
+          "replacement": "{:ok, a} <- {:ok, a} do",
+          "meaning": "E1: a placement does not first expire the holds due at its timestamp, so it is refused stock an expired hold no longer holds"
+        },
+        {
+          "id": "expiry_late",
+          "file": "apps/restaurant_core/lib/restaurant_core/stock.ex",
+          "anchor": "&(&1.status == :active and &1.expires_at_ms <= at_ms)",
+          "replacement": "&(&1.status == :active and &1.expires_at_ms < at_ms)",
+          "meaning": "E1: a hold is not due at the instant it expires"
+        },
+        {
+          "id": "watermark_stands_still",
+          "file": "apps/inventory_core/lib/inventory_core.ex",
+          "anchor": "reservations: remaining, expiry_watermark: now",
+          "replacement": "reservations: remaining, expiry_watermark: state.expiry_watermark",
+          "meaning": "E1: an applied expiry does not move the watermark, so expiry is not monotone and a placement signed behind it still holds"
+        },
+        {
+          "id": "transfer_ignores_holds",
+          "file": "apps/inventory_core/lib/inventory_core.ex",
+          "anchor": ":ok <- ensure_available(state, from, q) do",
+          "replacement": ":ok <- ensure_available(%{state | reservations: %{}}, from, q) do",
+          "meaning": "D1, S: a transfer moves held stock out of the kitchen"
+        },
+        {
+          "id": "device_releases",
+          "file": "apps/restaurant_core/lib/restaurant_core/stock.ex",
+          "anchor": "@device_ops [:receive, :transfer]",
+          "replacement": "@device_ops [:receive, :transfer, :release]",
+          "meaning": "D1: a device's release drops an order's hold"
+        }
+      ],
+      "lean": {
+        "module": "BizKitRestaurantCoreStock",
+        "theorem": "BizKitRestaurantCoreStock.reachable_obligation",
+        "witnesses": [
+          "BizKitRestaurantCoreStock.Instances.witness_reachable"
+        ],
+        "controls": [
+          "BizKitRestaurantCoreStock.Instances.control_overheld",
+          "BizKitRestaurantCoreStock.Instances.control_expired_commit"
+        ],
+        "agreement": "formal/link/lean/RestaurantCoreStockAgreement.lean"
+      }
+    },
     "storefront_core.purchase": {
       "app": "storefront_core",
       "stage": "I6",

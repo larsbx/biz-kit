@@ -79,7 +79,7 @@ defmodule RestaurantHost.Web.DeviceGrantController do
          true <- map_size(body) == 3 and chapter == r.chapter,
          [header] <- get_req_header(conn, "authorization"),
          :ok <- CatalogCommands.authorize(r, key_id, header, conn.method, conn.request_path),
-         {:ok, held} <- CatalogCommands.prepare(r, key_id, payload) do
+         {:ok, held} <- CatalogCommands.prepare(r, key_id, payload, conn.request_path) do
       held_response(conn, held)
     else
       {:error, _} = error -> refuse(conn, error)

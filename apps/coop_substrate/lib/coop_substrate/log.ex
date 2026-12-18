@@ -715,6 +715,7 @@ defmodule CoopSubstrate.Log do
         with :ok <- CoopSubstrate.Procurement.live_check(env, gate),
              :ok <- CoopSubstrate.Scf.live_check(env, gate),
              :ok <- CoopSubstrate.GroupBuys.live_check(env, gate),
+             :ok <- CoopSubstrate.RestaurantStock.live_check(env, gate),
              do: TypeRegistry.validity_check(env, gate)
 
       case result do

@@ -1,13 +1,14 @@
 defmodule RestaurantHost.CatalogCommands do
   @moduledoc """
-  Changing this restaurant's product catalog (`RestaurantCatalogProductPutV1`)
-  from the operator's machine, behind `mix restaurant.catalog`, in the shape of
-  `RestaurantHost.Management`:
+  Changing this restaurant's product catalog (`RestaurantCatalogProductPutV1`,
+  behind `mix restaurant.catalog`) or its stock (`RestaurantStockCommandV1` and
+  `RestaurantStockRecipePutV1`, behind `mix restaurant.stock`) from the
+  operator's machine, in the shape of `RestaurantHost.Management`:
 
-    1. governance grants the operator's catalog device
-       (`mix restaurant.manage grant-catalog`: its key ID and public key, the
-       `catalog` action);
-    2. the operator's machine asks the host to hold one product put for that
+    1. governance grants the operator's device (`mix restaurant.manage
+       grant-catalog` or `grant-stock`: its key ID and public key, the one
+       `catalog` or `stock` action);
+    2. the operator's machine asks the host to hold one event for that
        key, with a request signed by the same key (`Governance.Read`
        signing bytes), so only the device can prepare for itself;
     3. it signs only if the held bytes are exactly the product it read, and
@@ -22,23 +23,47 @@ defmodule RestaurantHost.CatalogCommands do
   alias RestaurantCore.Admission
   alias RestaurantHost.{DeviceGrants, Refusal, Restaurant}
 
-  @type_name "RestaurantCatalogProductPutV1"
   @role "restaurant_device"
   @path "/api/restaurant-catalog/products"
-  @usage "restaurant.catalog FILE --chapter CHAPTER --server URL --key SEED_FILE | " <>
-           "restaurant.catalog key --key SEED_FILE"
+  @stock_path "/api/restaurant-stock"
+  @usage "restaurant.catalog|restaurant.stock FILE --chapter CHAPTER --server URL " <>
+           "--key SEED_FILE | restaurant.catalog key --key SEED_FILE"
 
   def path, do: @path
+  def stock_path, do: @stock_path
 
-  @doc "The held put of `payload` for the merchant's active catalog device `key_id`."
-  def prepare(%Restaurant{} = r, key_id, %{"merchant_id" => merchant, "product" => product} = p)
-      when map_size(p) == 2 and is_map(product) do
-    with true <- merchant == r.merchant or {:error, :bad_request},
-         {:ok, signer} <- signer(r, key_id),
-         do: Commands.hold(owner(r), r.chapter, @type_name, p, signer)
+  @doc """
+  The event type, the action its device needs and the host path it is held
+  at, by payload shape: a product put, a stock command or a recipe.
+  """
+  def kind(%{"merchant_id" => _, "product" => product} = p)
+      when map_size(p) == 2 and is_map(product),
+      do: {:ok, "RestaurantCatalogProductPutV1", :catalog, @path}
+
+  def kind(%{"merchant_id" => _, "source_ref" => _, "command" => command} = p)
+      when map_size(p) == 3 and is_map(command),
+      do: {:ok, "RestaurantStockCommandV1", :stock, @stock_path}
+
+  def kind(%{"merchant_id" => _, "item_id" => _, "location" => _, "requirements" => r} = p)
+      when map_size(p) == 4 and is_list(r),
+      do: {:ok, "RestaurantStockRecipePutV1", :stock, @stock_path}
+
+  def kind(_), do: {:error, :bad_request}
+
+  @doc """
+  The held event of `payload` for the merchant's active device `key_id`,
+  granted the action the payload's kind needs, at the path it was posted to.
+  """
+  def prepare(%Restaurant{} = r, key_id, payload, path \\ @path) do
+    with {:ok, type, action, ^path} <- kind(payload),
+         true <- payload["merchant_id"] == r.merchant or {:error, :bad_request},
+         {:ok, signer} <- signer(r, key_id, action) do
+      Commands.hold(owner(r), r.chapter, type, payload, signer)
+    else
+      {:ok, _, _, _} -> {:error, :bad_request}
+      error -> error
+    end
   end
-
-  def prepare(_, _, _), do: {:error, :bad_request}
 
   @doc "Submit the device's signature on a held put; it must verify under the held key."
   def submit(%Restaurant{} = r, id, <<_::512>> = signature)
@@ -49,12 +74,15 @@ defmodule RestaurantHost.CatalogCommands do
 
   @doc """
   Whether the `CoopGovernance` header on a request is signed by the merchant's
-  active catalog device `key_id`, for this method and path; spends its nonce.
+  active device `key_id` granted the path's action, for this method and path;
+  spends its nonce.
   """
   def authorize(%Restaurant{} = r, key_id, header, method, path) do
+    action = if String.starts_with?(path, @stock_path), do: :stock, else: :catalog
+
     with {:ok, %{key_id: ^key_id} = request, signature} <-
            Authorization.parse(header, method, path),
-         {:ok, %{pubkey: pubkey}} <- signer(r, key_id),
+         {:ok, %{pubkey: pubkey}} <- signer(r, key_id, action),
          :ok <- Read.authorize_key(request, signature, pubkey) do
       :ok
     else
@@ -62,9 +90,9 @@ defmodule RestaurantHost.CatalogCommands do
     end
   end
 
-  defp signer(r, key_id) do
+  defp signer(r, key_id, action) do
     case DeviceGrants.identifier?(key_id) &&
-           Admission.granted_key(Log.gate().restaurant, r.chapter, r.merchant, key_id, :catalog) do
+           Admission.granted_key(Log.gate().restaurant, r.chapter, r.merchant, key_id, action) do
       <<_::256>> = pubkey -> {:ok, %{role: @role, pubkey: pubkey, key_id: key_id}}
       _ -> {:error, :forbidden}
     end
@@ -74,26 +102,28 @@ defmodule RestaurantHost.CatalogCommands do
   # another restaurant; only a signature under the held device key admits it.
   defp owner(r), do: {:restaurant_catalog, r.chapter, r.merchant}
 
-  @doc "Sign only the exact locally read product put, for this chapter, with the device key."
+  @doc "Sign only the exact locally read event, for this chapter, with the device key."
   def approve(base, chapter, payload, signer) do
-    Client.sign_held(
-      base <> @path,
-      Map.put(signer, :role, @role),
-      &(&1["chapter_id"] == chapter and &1["type"] == @type_name and &1["payload"] == payload),
-      %{"chapter_id" => chapter, "payload" => payload}
-    )
+    with {:ok, type, _action, path} <- kind(payload) do
+      Client.sign_held(
+        base <> path,
+        Map.put(signer, :role, @role),
+        &(&1["chapter_id"] == chapter and &1["type"] == type and &1["payload"] == payload),
+        %{"chapter_id" => chapter, "payload" => payload}
+      )
+    end
   end
 
   def main(args) do
     case run(args) do
       {:ok, %{"event_id" => id}} ->
-        IO.puts("Admitted catalog product #{id}")
+        IO.puts("Admitted #{id}")
 
       {:ok, _} ->
         :ok
 
       error ->
-        IO.puts(:stderr, "Catalog command refused: #{Refusal.describe(error)}\nUsage: #{@usage}")
+        IO.puts(:stderr, "Refused: #{Refusal.describe(error)}\nUsage: #{@usage}")
         System.halt(1)
     end
   end
@@ -126,7 +156,8 @@ defmodule RestaurantHost.CatalogCommands do
          {:ok, base} <- RestaurantHost.Management.server(opts[:server]),
          {:ok, signer} <- load_signer(opts[:key]),
          {:ok, input} <- File.read(path),
-         {:ok, %{"merchant_id" => merchant, "product" => %{}} = payload} <- Jason.decode(input),
+         {:ok, %{"merchant_id" => merchant} = payload} <- Jason.decode(input),
+         {:ok, _, _, _} <- kind(payload),
          true <- DeviceGrants.identifier?(merchant) do
       approve(base, chapter, payload, signer)
     else

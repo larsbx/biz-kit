@@ -20,6 +20,9 @@ defmodule RestaurantHost.RefusalTest do
 
   @ledger ~w(key_not_separate restaurant_key_already_granted restaurant_device_not_active
              stale_menu invalid_restaurant_menu menu_moved_to_catalog stale_catalog_revision
+             out_of_stock stock_hold_expired mixed_stock_locations stock_unit_mismatch
+             stale_admission_time stock_command_not_allowed duplicate_stock_command
+             stale_stock_version invalid_stock_recipe missing_stock_evidence
              commerce_kernel_unavailable invalid_restaurant_grant invalid_dispatch_tenant
              invalid_dispatch_grant restaurant_governance_not_declared role_key_not_declared
              invalid_signature)a

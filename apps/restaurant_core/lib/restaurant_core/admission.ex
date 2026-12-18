@@ -21,6 +21,12 @@ defmodule RestaurantCore.Admission do
       catalog is its menu (`menu/3`, `RestaurantCore.Menu.from_catalog/2`) and
       `RestaurantMenuPublishedV1` refuses for it. Menus published before still
       replay, and orders placed against them keep their revision.
+    * `RestaurantStockRecipePutV1` and `RestaurantStockCommandV1`, signed by a
+      device granted `stock`, set what one unit of a menu item uses and
+      receive or move ingredient stock (`RestaurantCore.Stock`). From then on
+      placing an order reserves its whole basket in the same event or refuses
+      (`:out_of_stock`); starting preparation commits the hold and cancelling
+      before that releases it.
 
   The trusted context is derived from the grant, never from the payload, and
   the outcome is exactly the reducers' outcome (`admit/3` serves both check and
@@ -33,7 +39,7 @@ defmodule RestaurantCore.Admission do
   """
 
   alias OrderCore.Placement
-  alias RestaurantCore.{Delivery, Kitchen, Menu, Welcome}
+  alias RestaurantCore.{Delivery, Kitchen, Menu, Stock, Welcome}
 
   @grant "RestaurantDeviceGrantedV1"
   @revoke "RestaurantDeviceRevokedV1"
@@ -41,6 +47,8 @@ defmodule RestaurantCore.Admission do
   @catalog "RestaurantCatalogProductPutV1"
   @placed "RestaurantOrderPlacedV1"
   @step "RestaurantOrderStepV1"
+  @stock_command "RestaurantStockCommandV1"
+  @recipe "RestaurantStockRecipePutV1"
   @device "restaurant_device"
   @dispatch "restaurant_dispatch"
   @dispatch_grant "RestaurantDispatchGrantedV1"
@@ -48,7 +56,7 @@ defmodule RestaurantCore.Admission do
 
   @actors Map.new(~w(admin staff system)a, &{Atom.to_string(&1), &1})
   @actions Map.new(
-             [:checkout, :catalog | Map.keys(Kitchen.workflow().actions)],
+             [:checkout, :catalog, :stock | Map.keys(Kitchen.workflow().actions)],
              &{Atom.to_string(&1), &1}
            )
   @channels Map.new(Placement.channels(), &{Atom.to_string(&1), &1})
@@ -107,6 +115,19 @@ defmodule RestaurantCore.Admission do
           "merchant_id" => :string,
           "product" => :any
         }),
+      @stock_command =>
+        spec(@device, "restaurant_stock", ["merchant_id"], %{
+          "merchant_id" => :string,
+          "source_ref" => :string,
+          "command" => :any
+        }),
+      @recipe =>
+        spec(@device, "restaurant_stock", ["merchant_id"], %{
+          "merchant_id" => :string,
+          "item_id" => :string,
+          "location" => :string,
+          "requirements" => :any
+        }),
       @placed =>
         spec(
           @device,
@@ -154,7 +175,14 @@ defmodule RestaurantCore.Admission do
     }
 
   def init,
-    do: %{grants: %{}, merchants: %{}, menus: %{}, catalogs: %{}, delivery: Delivery.init()}
+    do: %{
+      grants: %{},
+      merchants: %{},
+      menus: %{},
+      catalogs: %{},
+      stock: Stock.init(),
+      delivery: Delivery.init()
+    }
 
   @doc """
   The merchant's current menu as `%{revision, currency, items}`, or nil: its
@@ -178,6 +206,17 @@ defmodule RestaurantCore.Admission do
         get_in(state, [:menus, key])
     end
   end
+
+  @doc """
+  How many of a menu item can still be sold at `at_ms`, or `:unlimited` when it
+  tracks no stock (`RestaurantCore.Stock.sellable/5`).
+  """
+  def sellable(state, chapter, merchant, item_id, at_ms),
+    do: Stock.sellable(stock(state), chapter, merchant, item_id, at_ms)
+
+  @doc "Whether a merchant tracks stock (`RestaurantCore.Stock.tracked?/3`)."
+  def stock_tracked?(state, chapter, merchant),
+    do: Stock.tracked?(stock(state), chapter, merchant)
 
   @doc "The order a checkout with this channel and idempotency key placed, or nil."
   def checkout_order(state, chapter, merchant, channel, key) do
@@ -578,7 +617,18 @@ defmodule RestaurantCore.Admission do
              cmd
            ),
          {:ok, order} <- Kitchen.new(p["merchant_id"], p["order_id"], cmd.fulfillment),
-         {:ok, order} <- Delivery.bind_checkout(order, p["delivery"]) do
+         {:ok, order} <- Delivery.bind_checkout(order, p["delivery"]),
+         {:ok, stock} <-
+           Stock.reserve(
+             stock(state),
+             ch,
+             p["merchant_id"],
+             p["order_id"],
+             p["lines"],
+             Map.get(env, :timestamp_ms)
+           ) do
+      state = Map.put(state, :stock, stock)
+
       {:ok,
        put_in(state, [:merchants, {ch, p["merchant_id"]}], %{
          checkout: checkout,
@@ -614,8 +664,13 @@ defmodule RestaurantCore.Admission do
 
       case Kitchen.apply(state(state, ch, p["merchant_id"], p["order_id"]), trusted, cmd) do
         {:ok, order, :accepted} ->
-          {:ok,
-           put_in(state, [:merchants, {ch, p["merchant_id"]}, :orders, p["order_id"]], order)}
+          with {:ok, stock} <-
+                 settle(stock(state), ch, p, order.state, Map.get(env, :timestamp_ms)) do
+            {:ok,
+             state
+             |> Map.put(:stock, stock)
+             |> put_in([:merchants, {ch, p["merchant_id"]}, :orders, p["order_id"]], order)}
+          end
 
         {:ok, _, :duplicate} ->
           {:error, {:duplicate_command, p["command_id"]}}
@@ -639,7 +694,40 @@ defmodule RestaurantCore.Admission do
     end
   end
 
+  defp admit_one(%{type: @stock_command, chapter_id: ch, payload: p} = env, _keys, state) do
+    with {:ok, _grant} <- device(env, state, :stock),
+         true <- ref?(p["source_ref"]) or {:error, :missing_stock_evidence},
+         {:ok, stock} <-
+           Stock.command(
+             stock(state),
+             ch,
+             p["merchant_id"],
+             p["command"],
+             Map.get(env, :timestamp_ms)
+           ),
+         do: {:ok, Map.put(state, :stock, stock)}
+  end
+
+  defp admit_one(%{type: @recipe, chapter_id: ch, payload: p} = env, _keys, state) do
+    with {:ok, _grant} <- device(env, state, :stock),
+         {:ok, stock} <- Stock.put_recipe(stock(state), ch, p["merchant_id"], p),
+         do: {:ok, Map.put(state, :stock, stock)}
+  end
+
   defp admit_one(_, _, _), do: {:error, :unknown_restaurant_event}
+
+  # States folded before stock existed have no :stock key.
+  defp stock(state), do: Map.get(state, :stock) || Stock.init()
+
+  defp settle(stock, ch, p, :preparing, at_ms),
+    do: Stock.settle(stock, ch, p["merchant_id"], p["order_id"], :commit, at_ms)
+
+  defp settle(stock, ch, p, :cancelled, at_ms),
+    do: Stock.settle(stock, ch, p["merchant_id"], p["order_id"], :release, at_ms)
+
+  defp settle(stock, _, _, _, _), do: {:ok, stock}
+
+  defp ref?(v), do: is_binary(v) and byte_size(v) in 1..256 and String.trim(v) != ""
 
   defp catalog?(state, ch, merchant),
     do: Map.has_key?(Map.get(state, :catalogs, %{}), {ch, merchant})

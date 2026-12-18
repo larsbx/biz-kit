@@ -105,6 +105,77 @@ defmodule RestaurantHost.CatalogOperatorTest do
              {1, [{"steak", 3000}]}
   end
 
+  test "a granted stock device sets a recipe and receives stock; a catalog device cannot", %{
+    restaurant: r,
+    gov: gov,
+    device: device
+  } do
+    recipe = %{
+      "merchant_id" => "shop",
+      "item_id" => "steak",
+      "location" => "kitchen",
+      "requirements" => [%{"item" => "beef", "unit" => "g", "per_unit" => 250}]
+    }
+
+    receive = %{
+      "merchant_id" => "shop",
+      "source_ref" => "delivery-note-1",
+      "command" => %{
+        "schema" => "bizkit.inventory.command.v1",
+        "op" => "receive",
+        "id" => "receive-beef-1",
+        "expected_version" => 0,
+        "merchant" => "shop",
+        "item" => "beef",
+        "unit" => "g",
+        "location" => "kitchen",
+        "quantity" => 1000
+      }
+    }
+
+    assert {:ok, _} = grant!(r, gov, device)
+    assert {:error, {403, _}} = CatalogCommands.approve(@url, r.chapter, recipe, device)
+
+    {_pubkey, seed} = Crypto.generate_keypair()
+    larder_file = Path.join(System.tmp_dir!(), "larder-#{System.unique_integer([:positive])}")
+    File.write!(larder_file, Base.encode16(seed))
+    {:ok, larder} = CatalogCommands.load_signer(larder_file)
+    File.rm!(larder_file)
+
+    assert {:ok, _} =
+             Management.approve(
+               @url,
+               r.chapter,
+               "grant-stock",
+               %{
+                 "merchant_id" => r.merchant,
+                 "device_id" => "larder",
+                 "key_id" => larder.key_id,
+                 "pubkey" => Base.url_encode64(larder.pubkey, padding: false)
+               },
+               gov
+             )
+
+    assert {:error, {403, _}} =
+             CatalogCommands.approve(@url, r.chapter, product(0, "steak", 3000), larder)
+
+    assert {:ok, %{"event_id" => _}} = CatalogCommands.approve(@url, r.chapter, recipe, larder)
+    assert {:ok, %{"event_id" => _}} = CatalogCommands.approve(@url, r.chapter, receive, larder)
+
+    assert {:error, {422, raw}} = CatalogCommands.approve(@url, r.chapter, receive, larder)
+    assert Jason.decode!(raw) == %{"error" => "duplicate_stock_command"}
+
+    now = System.system_time(:millisecond)
+
+    assert RestaurantCore.Admission.sellable(
+             Log.gate().restaurant,
+             r.chapter,
+             "shop",
+             "steak",
+             now
+           ) == 4
+  end
+
   test "the mix task shows the device key and puts the product in a file", %{
     restaurant: r,
     gov: gov,

@@ -237,6 +237,30 @@ version (0 for a new product), and a moved version is refused
 refused (`menu_moved_to_catalog`). Revoke the device with `revoke-device`.
 From a release copy: `RestaurantHost.ReleaseTasks.catalog([...])`.
 
+#### Ingredient stock
+
+A merchant can hold ingredient stock against orders
+([restaurant stock](architecture/2026-12-18-restaurant-stock.md)). A stock
+device, granted the `stock` action only, sets recipes and receives stock:
+
+```sh
+mix restaurant.catalog key --key stock.seed     # prints key_id and pubkey
+mix restaurant.manage grant-stock stock-key.json --chapter chapter-genesis --server https://order.example
+mix restaurant.stock recipe.json --chapter chapter-genesis --server https://order.example --key stock.seed
+mix restaurant.stock receive.json --chapter chapter-genesis --server https://order.example --key stock.seed
+```
+
+`recipe.json` is `{"merchant_id", "item_id", "location", "requirements":
+[{"item", "unit", "per_unit"}]}`: what one unit of a menu item uses (an empty
+list stops tracking it). `receive.json` is `{"merchant_id", "source_ref",
+"command"}` with one `bizkit.inventory.command.v1` `receive` or `transfer`
+command at the stock item's current `expected_version`. From a merchant's
+first recipe or stock command on, an order that would use more than is
+available is refused (`out_of_stock`) and holds nothing; stock events and
+that merchant's orders must be signed within two minutes of the host's clock
+(`stale_admission_time`). From a release copy:
+`RestaurantHost.ReleaseTasks.stock([...])`.
+
 ### Automated restaurant delivery with Dispatch
 
 Set `"delivery_enabled": true` and `"delivery_site": "North building desk"`

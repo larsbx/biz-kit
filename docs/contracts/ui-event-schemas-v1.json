@@ -3182,6 +3182,61 @@
       ]
     },
     {
+      "type": "RestaurantStockCommandV1",
+      "app": "restaurant_core",
+      "source": "RestaurantCore.Admission",
+      "required_roles": ["restaurant_device"],
+      "disclosure_class": "edges",
+      "stream": "{:payload_fields, \"restaurant_stock\", [\"merchant_id\"]}",
+      "fields": [
+        {
+          "name": "command",
+          "type": "any",
+          "required": true
+        },
+        {
+          "name": "merchant_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "source_ref",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "RestaurantStockRecipePutV1",
+      "app": "restaurant_core",
+      "source": "RestaurantCore.Admission",
+      "required_roles": ["restaurant_device"],
+      "disclosure_class": "edges",
+      "stream": "{:payload_fields, \"restaurant_stock\", [\"merchant_id\"]}",
+      "fields": [
+        {
+          "name": "item_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "location",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "merchant_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "requirements",
+          "type": "any",
+          "required": true
+        }
+      ]
+    },
+    {
       "type": "RoleKeyDeclared",
       "app": "coop_substrate",
       "source": "CoopSubstrate.Protocol.TypeRegistry",
