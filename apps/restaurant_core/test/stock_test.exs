@@ -250,6 +250,36 @@ defmodule RestaurantCore.StockTest do
     assert {:ok, _} = Stock.reserve(s, "chapter", "shop", "o2", fries, at)
   end
 
+  # Device and order command ids live in separate namespaces of each
+  # aggregate's seen ids: a device command named like an order, or like that
+  # order's commit, release or expiry, neither blocks the order nor is blocked.
+  test "a device command id never collides with an order's own command ids" do
+    named = fn id, version ->
+      put_in(receive("bun", "each", 1, version).payload["command"]["id"], id)
+    end
+
+    g =
+      Enum.reduce(
+        [named.("o1", 1), named.("commit:o1", 2), named.("release:o2", 3)],
+        gate(),
+        &admit!/2
+      )
+
+    g = admit!(order(1, [line("burger")]), g)
+    g = admit!(step(1, "accept", 0), g)
+    g = admit!(step(1, "start_preparing", 1), g)
+    g = admit!(order(2, [line("burger")]), g)
+    g = admit!(step(2, "cancel", 0), g)
+    assert on_hand(g, "bun") == 5
+    assert available(g, "bun") == 5
+
+    assert Admission.check(named.("o1", stock(g, "bun").version), g) ==
+             {:error, :duplicate_stock_command}
+
+    g = admit!(named.("o3", stock(g, "bun").version), g)
+    assert admit!(order(3, [line("burger")]), g)
+  end
+
   test "starting preparation commits; cancelling before releases; cancelling after keeps" do
     g = gate()
     g = admit!(order(1, [line("burger")]), g)
