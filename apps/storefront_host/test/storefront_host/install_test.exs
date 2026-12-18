@@ -77,4 +77,90 @@ defmodule StorefrontHost.InstallTest do
     assert {:ok, %{licence: :ok}} = Install.install(dir)
     assert {:ok, %{runs: true}} = Install.run(dir)
   end
+
+  describe "C1 across processes: each call restores and saves the home in its directory" do
+    defp member!(dir),
+      do: edit_json!(dir, "install.json", &Map.put(&1, "paid_through", "2099-01-01"))
+
+    defp copy!(dir, name) do
+      copy = Path.join(dir, name)
+      File.mkdir_p!(copy)
+
+      for f <- ~w(licence.json trust.json entitlement.json keys.json install.json),
+          do: File.cp!(Path.join(dir, f), Path.join(copy, f))
+
+      copy
+    end
+
+    test "the local suite gives a lapsed and a member install the same digest", %{dir: dir} do
+      member = copy!(dir, "member")
+      member!(member)
+
+      assert {:ok, %{digest: digest, results: results}} = Install.suite(dir)
+      assert {:ok, %{digest: ^digest, results: ^results}} = Install.suite(member)
+
+      # The suite exercises real outcomes, not one constant answer.
+      assert [:ok, {:error, :wrong_line}, {:error, :tampered} | _] = results
+      assert {:ok, true} in results and {:ok, false} in results
+    end
+
+    test "the digest tells apart homes whose local data differ", %{dir: dir} do
+      other = copy!(dir, "other")
+      edit_json!(other, "install.json", &Map.put(&1, "lock", String.duplicate("0", 64)))
+      {:ok, %{digest: a}} = Install.suite(dir)
+      {:ok, %{digest: b}} = Install.suite(other)
+      refute a == b
+    end
+
+    test "an advisor grant is issued, used and revoked, one call at a time", %{dir: dir} do
+      member!(dir)
+      {:ok, _} = Install.install(dir)
+      cmd = &Install.command([&1, dir | &2])
+
+      assert cmd.("relay", ["Bea Books", "ledger", "2026-12-17"]) == {:error, :no_grant}
+      assert cmd.("grant", ["Bea Books", "ledger", "2026-12-31", "2026-12-17"]) == {:ok, :ok}
+      assert {:ok, _} = cmd.("relay", ["Bea Books", "ledger", "2026-12-18"])
+      assert {:ok, _} = cmd.("read", ["Bea Books", "ledger", "2026-12-18"])
+      assert cmd.("read", ["Bea Books", "payroll", "2026-12-18"]) == {:error, :scope}
+      assert cmd.("revoke", ["Bea Books", "2026-12-19"]) == {:ok, :ok}
+      assert cmd.("relay", ["Bea Books", "ledger", "2026-12-19"]) == {:error, :no_grant}
+      assert cmd.("read", ["Bea Books", "ledger", "2026-12-19"]) == {:error, :no_grant}
+
+      assert {:ok, entries} = cmd.("export", ["2026-12-20"])
+
+      assert Enum.map(entries, &{&1.kind, &1.ok}) == [
+               {:read, false},
+               {:grant, true},
+               {:read, true},
+               {:read, true},
+               {:read, false},
+               {:revoke, true},
+               {:read, false},
+               {:read, false}
+             ]
+    end
+
+    test "a lapsed home grants, reads and revokes on site; only the relay is refused",
+         %{dir: dir} do
+      {:ok, _} = Install.install(dir)
+      cmd = &Install.command([&1, dir | &2])
+
+      assert cmd.("grant", ["Bea Books", "ledger", "2026-12-31", "2026-12-17"]) == {:ok, :ok}
+      assert {:ok, _} = cmd.("read", ["Bea Books", "ledger", "2026-12-18"])
+      assert cmd.("relay", ["Bea Books", "ledger", "2026-12-18"]) == {:error, :not_member}
+      assert cmd.("revoke", ["Bea Books", "2026-12-19"]) == {:ok, :ok}
+    end
+
+    test "a command before install, or malformed, is refused", %{dir: dir} do
+      assert Install.command(["grant", dir, "Bea Books", "ledger", "2026-12-31", "2026-12-17"]) ==
+               {:error, :not_installed}
+
+      {:ok, _} = Install.install(dir)
+
+      assert Install.command(["grant", dir, "Bea Books", "ledger", "soon", "2026-12-17"]) ==
+               {:error, :usage}
+
+      assert Install.command(["teleport", dir]) == {:error, :usage}
+    end
+  end
 end

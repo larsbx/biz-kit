@@ -231,9 +231,18 @@ and after the seller has stopped checks the entitlement with that page's
 own code (`scripts/verify-entitlement.mjs`), which refuses another holder
 and another lock. CI runs it in the `storefront_host` workflow.
 
-Running C1 across separately running installations is still open; C0 runs
-the packaged release with a lapsed membership, but not C1's full script. The
-plain buyer gets only the entitlement: serving and installing the
+C1 runs across separately started processes too:
+`scripts/c1-separate-homes.sh` installs a lapsed home and a member home from
+files and, each command its own OS process (`mix storefront.local`), runs
+the C1 local suite (`StorefrontHost.C1`, shared with the in-process gate) on
+each; their digests, results and home membership aside, must be equal, and
+a home with other local data gives another digest. On the member home an
+advisor grant is issued, used on site and over the relay, and revoked, one
+process per step restoring and saving the home; on the lapsed home all of
+that works on site and only the relay read is refused. The relay read is
+the call a relay would make: no relay service is built.
+
+The plain buyer gets only the entitlement: serving and installing the
 standalone package itself over HTTP is not built.
 
 ## Consequences

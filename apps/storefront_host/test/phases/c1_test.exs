@@ -20,7 +20,7 @@ defmodule StorefrontHost.Phases.C1Test do
   alias LicenceCore.{Certificate, Trust}
   alias MembershipCore.Membership
   alias StorefrontCore.Receipt
-  alias StorefrontHost.{Demo, Home, Marketplace}
+  alias StorefrontHost.{C1, Demo, Home, Marketplace}
 
   @home "Ada Shop"
   @seller "https://biz-kit.example/actor"
@@ -80,38 +80,14 @@ defmodule StorefrontHost.Phases.C1Test do
 
   defp home(membership, ctx), do: Home.new(@home, membership, ctx.trust, ctx.keys)
 
-  # The local suite: each step is a day and a local command.
-  defp suite(ctx) do
-    ref = {@seller, ctx.entitlement.id}
-    lock = Demo.fingerprint("school")
+  # The local suite (shared with StorefrontHost.Install.suite/1): each step
+  # is a day and a local command.
+  defp suite(ctx),
+    do: C1.steps(ctx.certificate, ctx.entitlement, Demo.fingerprint("school"), @today)
 
-    [
-      {@today, {:verify_licence, ctx.certificate, 1}},
-      {@today, {:verify_licence, ctx.certificate, 2}},
-      {@today, {:verify_licence, %{ctx.certificate | licensee: "Mallory"}, 1}},
-      {@today, {:accept, ctx.entitlement}},
-      {@today, {:accept, ctx.entitlement}},
-      {@today, {:install, ref, "sha256:wrong"}},
-      {@today, {:install, ref, lock}},
-      {@today, {:run, {@seller, "school"}}},
-      {@today, {:run, {@seller, "clinic"}}},
-      {@today, {:grant, @advisor, "ledger", ~D[2026-12-31]}},
-      {@today, {:read, @advisor, "ledger"}},
-      {@today, {:read, @advisor, "payroll"}},
-      {~D[2026-12-20], {:revoke, @advisor}},
-      {~D[2026-12-20], {:read, @advisor, "ledger"}},
-      {~D[2026-12-21], :export}
-    ]
-  end
+  defp run(home, steps), do: C1.run(home, steps)
 
-  defp run(home, steps) do
-    Enum.map_reduce(steps, home, fn {day, command}, home ->
-      {result, home} = Home.run(home, {:local, command}, day)
-      {result, home}
-    end)
-  end
-
-  defp without_membership(%Home{} = home), do: %{home | membership: nil}
+  defp without_membership(home), do: C1.without_membership(home)
 
   test "C1: a lapsed home passes the same local suite as a member home", ctx do
     {member_results, member_home} = run(home(member(), ctx), suite(ctx))
