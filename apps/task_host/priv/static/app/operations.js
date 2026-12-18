@@ -23,7 +23,7 @@ const options = {
   workspace: params.get("workspace") || "",
   category: params.get("category") || "",
   query: params.get("q") || "",
-  tab: ["today", "upcoming", "all", "review", "unscheduled", "completed", "workflows"].includes(params.get("tab")) ? params.get("tab") : "today",
+  tab: ["today", "upcoming", "all", "review", "unscheduled", "completed", "workflows"].includes(params.get("tab")) ? params.get("tab") : "all",
 };
 // A URL naming a work view or a search is itself an explicit request.
 let workRequested = (params.has("tab") && params.get("tab") === options.tab) || Boolean(options.query);
@@ -38,42 +38,16 @@ let lastUpdated = null;
 let unavailable = "Connecting to your workspaces…";
 const knowledgeSuggestions = new KnowledgeSuggestions({ principal: () => state.value?.principal, provider });
 
+// The heading over each work list. Today and Review open from their readouts
+// (and links), so they have no tab of their own.
 const tabs = {
-  today: [
-    "Today",
-    "Overdue, due today, scheduled today, or in progress.",
-    "Today’s work",
-  ],
-  upcoming: [
-    "Upcoming",
-    "Scheduled work and deadlines in the next seven days.",
-    "Next seven days",
-  ],
-  all: [
-    "All work",
-    "Everything still open across your selected workspaces.",
-    "Active work",
-  ],
-  review: [
-    "Review",
-    "Submitted evidence waiting for a review. Open the task to see your available actions.",
-    "Awaiting evidence review",
-  ],
-  unscheduled: [
-    "Unscheduled",
-    "Active work without a schedule or due date.",
-    "Work to plan",
-  ],
-  completed: [
-    "Closed work",
-    "Completed and cancelled tasks, with their recorded lifecycle states.",
-    "Closed work",
-  ],
-  workflows: [
-    "Workflows",
-    "Reusable workflows available in your projects. Open a project to start a run.",
-    "Workflow templates",
-  ],
+  today: "Today’s work",
+  upcoming: "Next seven days",
+  all: "Active work",
+  review: "Awaiting evidence review",
+  unscheduled: "Work to plan",
+  completed: "Closed work",
+  workflows: "Workflow templates",
 };
 
 function el(tag, attrs = {}, ...children) {
@@ -304,8 +278,6 @@ function clear(message) {
   state.clear();
   lastUpdated = null;
   unavailable = message;
-  $("settings-content").replaceChildren();
-  if ($("settings-dialog").open) $("settings-dialog").close();
   render();
 }
 
@@ -482,10 +454,7 @@ function render() {
   }
   $("knowledge-link").href = `/operations/knowledge?${new URLSearchParams({ provider, back: navigation.toString() })}`;
   const snapshot = state.value;
-  const [title, description, heading] = tabs[options.tab];
-  $("view-title").textContent = title;
-  $("view-description").textContent = description;
-  $("list-title").textContent = heading;
+  $("list-title").textContent = tabs[options.tab];
   for (const button of $("view-tabs").querySelectorAll("button")) {
     if (workRequested && button.dataset.tab === options.tab)
       button.setAttribute("aria-current", "page");
@@ -495,7 +464,6 @@ function render() {
   }
   $("task-list").hidden = !workRequested;
   $("work-list-heading").hidden = !workRequested;
-  $("work-overview-hint").hidden = workRequested;
   $("task-list").setAttribute("aria-busy", "false");
   if (!snapshot) {
     share(chatRoot(), [], "");
@@ -538,6 +506,7 @@ function render() {
     ),
   );
   $("category-filter").value = options.category;
+  $("category-filter").closest("label").hidden = categories.length < 2;
   $("operations-title").textContent = snapshot.title;
   document.title = `${snapshot.title} · Biz-kit`;
   $("date-label").textContent = new Intl.DateTimeFormat(undefined, {
@@ -546,7 +515,8 @@ function render() {
     month: "long",
     day: "numeric",
   }).format(Date.now());
-  $("time-zone").textContent = snapshot.time_zone;
+  // Deadlines read in the desk's zone; name it only when it is not this device's.
+  $("time-zone").textContent = snapshot.time_zone === Intl.DateTimeFormat().resolvedOptions().timeZone ? "" : snapshot.time_zone;
   renderWorkViews(snapshot);
   const rows = taskRows(snapshot);
   $("workspace-list").replaceChildren(
@@ -588,7 +558,7 @@ function render() {
     const detail = options.query
       ? "Try a different search or select another workspace."
       : options.tab === "today"
-        ? "Nothing is due, scheduled, or in progress today. Open All work to see other active tasks."
+        ? "Nothing is due, scheduled, or in progress today."
         : options.tab === "workflows"
           ? "Workflows appear here after a project adopts a blueprint. Open its project to manage available workflows."
           : "There is no work matching this view. Choose another view or workspace.";
@@ -597,21 +567,23 @@ function render() {
 
   $("workspace-actions").replaceChildren(
     ...snapshot.workspaces
+      // The sidebar chooses a workspace; a card opens the chosen one, or
+      // carries work waiting in another (knowledge approvals, evidence review).
       .filter(
         (w) =>
           (!options.workspace || w.id === options.workspace) &&
-          (!options.category || w.category === options.category),
+          (!options.category || w.category === options.category) &&
+          (w.id === options.workspace || w.knowledge?.pending_count > 0 || w.has_infrastructure_review === true),
       )
       .map((w) =>
         el(
           "div",
           { className: "workspace-card" },
           el("h3", { textContent: w.label }),
-          el("a", {
-            href: projectLink(w, { provider }),
-            textContent: "Open workspace →",
-          }),
-          w.knowledge ? el("p", { className: "workspace-knowledge" },
+          w.id === options.workspace
+            ? el("a", { href: projectLink(w, { provider }), textContent: "Open workspace →" })
+            : null,
+          w.knowledge && (w.id === options.workspace || w.knowledge.pending_count > 0) ? el("p", { className: "workspace-knowledge" },
             el("a", {
               href: projectKnowledgeLink(w, { provider }),
               textContent: `Project knowledge: ${w.knowledge.pending_count} pending approval · ${w.knowledge.approved_count} approved`,
@@ -658,7 +630,6 @@ async function refresh() {
       clear("Sign in to see the projects you can access.");
       $("sign-in").hidden = false;
       $("sign-out").hidden = true;
-      $("session-label").textContent = "";
       setStatus("Sign in to continue");
       return;
     }
@@ -677,13 +648,12 @@ async function refresh() {
     lastUpdated = Date.now();
     $("sign-in").hidden = true;
     $("sign-out").hidden = false;
-    $("session-label").textContent = "Signed in";
+    $("refresh").hidden = true; // the page refreshes itself; Refresh is for recovery
     setStatus(
       `Updated ${new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit", second: "2-digit" }).format(lastUpdated)}`,
     );
     render();
     knowledgeSuggestions.refreshOpen();
-    if ($("settings-dialog").open) renderSettings();
   } catch (error) {
     if (!state.current(generation)) return;
     const message =
@@ -691,6 +661,7 @@ async function refresh() {
         ? "The refresh timed out. Your work will reload when the connection returns."
         : error.message;
     clear(message);
+    $("refresh").hidden = false;
     setStatus("Workspaces unavailable · retrying", true);
   } finally {
     clearTimeout(timeout);
@@ -699,33 +670,6 @@ async function refresh() {
       $("refresh").disabled = logoutPending;
     }
   }
-}
-
-function renderSettings() {
-  const snapshot = state.value;
-  $("settings-content").replaceChildren(
-    ...(snapshot
-      ? [
-          el("p", { textContent: `Display timezone: ${snapshot.time_zone}` }),
-          ...snapshot.workspaces.map((w) =>
-            el(
-              "div",
-              { className: "setting-row" },
-              el("strong", { textContent: w.label }),
-              el("p", { textContent: w.category }),
-              el("code", {
-                textContent: `${w.chapter_id} / ${w.tenant_id} / ${w.project_id}`,
-              }),
-            ),
-          ),
-        ]
-      : [
-          el("p", {
-            textContent:
-              "Sign in and refresh to see your available workspace settings.",
-          }),
-        ]),
-  );
 }
 
 $("sign-in").href = `/auth/${encodeURIComponent(provider)}/login`;
@@ -762,12 +706,6 @@ $("hide-work").onclick = () => {
   render();
   $("view-tabs").querySelector(`button[data-tab="${options.tab}"]`)?.focus();
 };
-$("settings").onclick = () => {
-  renderSettings();
-  $("settings-dialog").showModal();
-};
-$("settings-top").onclick = $("settings").onclick;
-$("close-settings").onclick = () => $("settings-dialog").close();
 $("sign-out").onclick = async () => {
   if (logoutPending) return;
   logoutPending = true;
@@ -779,7 +717,6 @@ $("sign-out").onclick = async () => {
   previousPrincipal = null;
   $("sign-out").hidden = true;
   $("sign-in").hidden = false;
-  $("session-label").textContent = "";
   setStatus("Signing out…");
   try {
     const result = await fetch("/auth/logout", {

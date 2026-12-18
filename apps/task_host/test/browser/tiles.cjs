@@ -7,6 +7,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 const { execFileSync } = require('node:child_process');
+const { desktopShell } = require('./shell.cjs');
 const preview = fs.mkdtempSync(path.join(os.tmpdir(), 'biz-kit-preview-'));
 execFileSync(process.execPath, [path.resolve(__dirname, '../../../../desktop/tools/build-presentation-preview.mjs'), preview]);
 
@@ -48,6 +49,7 @@ const server = http.createServer((req, res) => {
   const errors = [];
   try {
     const context = await browser.newContext({ viewport: { width: 1800, height: 1100 } });
+    await context.addInitScript(desktopShell);
     const page = await context.newPage();
     page.on('pageerror', e => errors.push(e.stack || e.message));
     page.setDefaultTimeout(10000);
@@ -71,7 +73,7 @@ const server = http.createServer((req, res) => {
     await focused.waitFor({state:'hidden'});
     await page.getByRole('button',{name:'Reset section layout'}).click();
     assert.equal(await focused.locator('.drill').count(),0);
-    await page.locator('[data-tab="today"]').click();
+    await page.locator('[data-tab="all"]').click();
     await page.locator('#task-list h3').filter({ hasText: 'Draft for review' }).waitFor();
     assert.equal(await page.locator('#task-list .task-description').count(),0);
     await page.locator('#task-list').getByRole('button',{name:'Details'}).click();
@@ -153,7 +155,7 @@ const server = http.createServer((req, res) => {
     await tile('work').waitFor();
     // A previous request is not silently repeated on reload.
     assert.equal(await page.locator('#task-list').isVisible(),false);
-    await page.locator('[data-tab="today"]').click();
+    await page.locator('[data-tab="all"]').click();
     assert.equal(await mode.getAttribute('aria-pressed'), 'true');
     assert.equal(await page.evaluate(() => localStorage.getItem('biz-kit.operations.tiles.v1')), saved);
 
@@ -164,13 +166,13 @@ const server = http.createServer((req, res) => {
     // A failed/unauthorized refresh must clear every view, including closed DOM.
     await review.press('Enter');
     signedIn = false;
-    await page.locator('#refresh').click();
+    await page.locator('#refresh').dispatchEvent('click'); // shown only after a failure
     await page.waitForFunction(() => !document.body.textContent.includes('Draft for review'));
     assert.equal(await review.isDisabled(), true);
     assert.equal(await review.getAttribute('aria-expanded'), 'false');
     assert.equal(await page.locator('.metric-list').count(), 0);
     signedIn = true;
-    await page.locator('#refresh').click();
+    await page.locator('#refresh').dispatchEvent('click'); // shown only after a failure
     await page.locator('#task-list h3').waitFor();
     await page.getByRole('button', { name: 'Reset section layout' }).click();
     await page.screenshot({ path: process.env.TILES_SCREENSHOT || '/tmp/biz-kit-operations-tiles.png', fullPage: true });
@@ -323,8 +325,24 @@ const server = http.createServer((req, res) => {
     assert.equal(await detailPanel.isVisible(),false);
     assert.equal(await previewPage.locator('.detail-info').count(),0);
     await previewPage.close();
+    // Outside the desktop shell the page keeps its own layout: no section tiles.
+    const plain = await (await browser.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
+    plain.on('pageerror', e => errors.push(e.stack || e.message));
+    await plain.goto(base + '/operations');
+    await plain.locator('#metric-review').filter({ hasText: '1' }).waitFor();
+    assert.equal(await plain.locator('.section-tile, .tiles-toolbar').count(), 0);
+    assert.equal(await plain.locator('#main').isVisible(), true);
+    // Only what serves a task: no theme switch (OS/shared preference), no Today/Review tabs (their readouts open them),
+    // Refresh only after a failure, and no workspace card without work in it.
+    assert.equal(await plain.locator('[data-biz-theme-toggle], [data-tab="today"], [data-tab="review"], .workspace-card').count(), 0);
+    assert.equal(await plain.locator('#refresh').isVisible(), false);
+    const plainReview = plain.locator('[data-toggle="metric:review"]');
+    await plainReview.click();
+    await plain.locator('#metric-review-results').getByText('Draft for review').waitFor();
+    assert.equal(await plainReview.getAttribute('aria-expanded'), 'true');
+    await plain.close();
     assert.deepEqual(errors, []);
-    console.log('PASS: Summary-first Operations, on-demand work lists and task details; theme-independent full-card metric navigation, exact preview drilldowns, keyboard and mobile touch, empty/unavailable records, local preference and DOM/writes isolation; Operations and TaskHost split, swap, close/reopen, DOM drafts, keyboard/pointer resize, zoom, restore, parallel views, auth clearing, mobile bounds, deep links and permission visibility');
+    console.log('PASS: Untiled pages outside the desktop shell; summary-first Operations, on-demand work lists and task details; theme-independent full-card metric navigation, exact preview drilldowns, keyboard and mobile touch, empty/unavailable records, local preference and DOM/writes isolation; Operations and TaskHost split, swap, close/reopen, DOM drafts, keyboard/pointer resize, zoom, restore, parallel views, auth clearing, mobile bounds, deep links and permission visibility');
   } catch (error) {
     console.error("Browser errors:", errors);
     for (const context of browser.contexts()) for (const page of context.pages()) {

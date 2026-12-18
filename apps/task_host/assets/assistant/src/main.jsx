@@ -63,10 +63,6 @@ createRoot(root).render(
     agentName="Operations assistant"
     scrollVariant="always"
     disableThemeProvider={false}
-    starters={[
-      { displayText: "What is past due?", prompt: "What is past due in this workspace?" },
-      { displayText: "Plan my day", prompt: "What should I work on today, and why?" },
-    ]}
   >
     <AskBridge />
   </AgentInterface>,
