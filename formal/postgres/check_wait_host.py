@@ -37,7 +37,7 @@ def seed(run, tenant="school", expired=False, duration=60000):
     """)
 
 
-def replay(path):
+def replay(path, granted=False):
     vectors = path.read_text()
     rows = [tuple(line.split("\t")) for line in vectors.splitlines()]
     assert len(rows) == 400 and all(len(r) == 19 for r in rows)
@@ -45,8 +45,10 @@ def replay(path):
     assert all(all(c and all(x.isalnum() or x in "_-" for x in c) for c in row)
                for row in rows)
     table = (ROOT / "formal/postgres/wait_decisions.sql").read_text()
+    grant_input = ", 'class'" if granted else ""
+    grant_frame = "OR (d.next_row).consent_grant_id IS DISTINCT FROM 'class'" if granted else ""
     output = sql(table + "COPY wait_vectors FROM STDIN WITH (NULL '-');\n" +
-                 vectors + "\\.\n" + """
+                 vectors + "\\.\n" + f"""
     SELECT count(*), count(*) FILTER (WHERE
       ROW(d.verdict, (d.next_row).workflow_revision, (d.next_row).resolved_kind,
           (d.next_row).resolved_input_id, (d.next_row).resolved_at_ms,
@@ -57,22 +59,24 @@ def replay(path):
       OR ROW((d.next_row).home_id, (d.next_row).tenant_id, (d.next_row).run_id,
              (d.next_row).wait_id, (d.next_row).correlation_key,
              (d.next_row).opened_at_ms, (d.next_row).deadline_ms)
-         IS DISTINCT FROM ROW('home','school','run','feedback','corr',1::bigint,3::bigint))
+         IS DISTINCT FROM ROW('home','school','run','feedback','corr',1::bigint,3::bigint)
+      {grant_frame})
     FROM wait_vectors AS v
     CROSS JOIN LATERAL bizkit_wait.decide(
       ROW('home','school','run','feedback','1','corr',1,3,v.kind,v.input_id,
-          v.receipt_time,v.body,v.withdrawal,v.dispatch)::bizkit_wait.waits,
+          v.receipt_time,v.body,v.withdrawal,v.dispatch{grant_input})::bizkit_wait.waits,
       v.op,v.next_id,v.correlation,v.next_body,v.clock) AS d;
     """)
     assert output == "400|0", output
     print("400 distinct Lean/SQL decisions and immutable frames match", flush=True)
 
 
-def overlap(first, second, end="COMMIT", before_release=None):
+def overlap(first, second, end="COMMIT", before_release=None,
+            first_role=as_worker, second_role=as_worker, blocks=True):
     with subprocess.Popen(PSQL, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True,
                           env={**ENV, "PGAPPNAME": "wait-test-owner"}) as owner:
         try:
-            owner.stdin.write(as_worker("BEGIN;\n" + first) + "\n\\echo owner-ready\n")
+            owner.stdin.write(first_role("BEGIN;\n" + first) + "\n\\echo owner-ready\n")
             owner.stdin.flush()
             observed = []
             for line in owner.stdout:
@@ -81,19 +85,23 @@ def overlap(first, second, end="COMMIT", before_release=None):
                 observed.append(line.strip())
             else:
                 raise AssertionError("owner did not reach the lock barrier")
-            with subprocess.Popen(PSQL + ["-c", as_worker(second)], stdout=subprocess.PIPE,
+            with subprocess.Popen(PSQL + ["-c", second_role(second)], stdout=subprocess.PIPE,
                                   stderr=subprocess.PIPE, text=True,
                                   env={**ENV, "PGAPPNAME": "wait-test-contender"}) as contender:
                 try:
-                    until = time.monotonic() + 8
-                    while time.monotonic() < until:
-                        if sql("SELECT count(*) FROM pg_stat_activity WHERE "
-                               "application_name='wait-test-contender' AND wait_event_type='Lock';") == "1":
-                            break
-                        assert contender.poll() is None, contender.communicate()
-                        time.sleep(0.02)
+                    if blocks:
+                        until = time.monotonic() + 8
+                        while time.monotonic() < until:
+                            if sql("SELECT count(*) FROM pg_stat_activity WHERE "
+                                   "application_name='wait-test-contender' AND wait_event_type='Lock';") == "1":
+                                break
+                            assert contender.poll() is None, contender.communicate()
+                            time.sleep(0.02)
+                        else:
+                            raise AssertionError("contender never blocked on the row")
                     else:
-                        raise AssertionError("contender never blocked on the row")
+                        # Completion before releasing the owner proves concurrency.
+                        contender.wait(timeout=4)
                     if before_release is not None:
                         before_release()
                     owner.stdin.write(end + ";\n\\q\n")

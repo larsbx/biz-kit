@@ -46,6 +46,38 @@ databases and runs `formal/postgres/check_wait_host.py`. The formal registry,
 Lean proof shards and TLC runner check the models independently.
 [PostgreSQL workflow](../.github/workflows/wait-postgres.yml) · [Formal registry](registry.json)
 
+### Consent shared by multiple waits
+
+Apply [the consent-grant migration](../deploy/execution-waits/consent-grants.sql)
+after the single-wait migration. A consent grant is identified by its home,
+tenant, and grant ID. The authenticated authority provisions a fresh grant
+identity and retains its withdrawal record. Each enrolled wait binds to
+that identity at creation. Existing standalone waits keep their per-wait
+consent.
+
+Open and apply transactions take a shared grant-row lock before touching a
+wait. Apply then locks the individual wait row and runs the existing wait
+decision. Independent siblings can share the grant lock. Withdrawal takes
+the exclusive lock and commits one irreversible receipt on the grant row.
+Every later open or apply on that grant refuses, including attempts to admit
+queued reminders. Withdrawal touches no wait rows, and completed progress
+and dispatch receipts remain available to authorized readers. The worker
+and grant-withdrawal entry points have separate execute privileges.
+[PostgreSQL row lock compatibility](https://www.postgresql.org/docs/16/explicit-locking.html#LOCKING-ROWS)
+
+| Evidence | Scope |
+| --- | --- |
+| Lean 4 | Under the lock discipline, arbitrary histories preserve the single-wait safety predicate, and every row linked to a withdrawn grant stays fixed. The model keeps immutable bindings and distinguishes separate grant identities. |
+| Quint and Apalache | The registered two-sibling model checks to depth eight and requires shared-lock and sibling-withdrawal witnesses. Its control allows withdrawal while a sibling still holds a lock. |
+| TLA+ and TLC | The finite model checks no post-withdrawal commit, and eventual lock release under weak fairness of each owner's completion or rollback. The unfair scheduler and removal of the withdrawal guard produce counterexamples. |
+| PostgreSQL | Real sessions exercise grant-lock compatibility, both commit orders, rollback, scope isolation, legacy privilege preservation and refusal of new enrollment. The 400 single-wait decisions replay with the new immutable column. A separate database demonstrates a reminder admitted after withdrawal when apply omits the grant lock. |
+
+The host authenticates and resolves consent provenance before calling the
+database. The SQL routines provide a durable admission boundary. Provider
+activity after an admission has already committed requires separate
+delivery evidence and authority checks.
+[Lean proof](lean/BizKitWaitConsentGrant.lean) · [PostgreSQL interleavings](postgres/check_wait_grants.py)
+
 ### EventStore consumers
 
 The [TigerBeetle outcome-admission proof target](../docs/architecture/2026-10-29-tb-outcome-admission-proof-target.md)

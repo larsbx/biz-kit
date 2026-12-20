@@ -1670,6 +1670,46 @@
         "the marker is an operator file independent of the database mode, so the model's atomic cutover is not true of the code; psql and writers other than the two modelled paths"
       ]
     },
+    "task_core.wait_consent_grant": {
+      "app": "task_core",
+      "catalog_role": "additional",
+      "statement": "An authenticated withdrawal permanently fences every wait bound to its scoped grant, including future enrollment, without editing previous receipts. Sibling waits may hold shared grant locks while their own rows serialize independently.",
+      "level": "dual",
+      "model_fit": "abstracted",
+      "quint": {
+        "file": "formal/quint/obligations/wait_consent_grant.qnt",
+        "spec": "wait_consent_grant_spec",
+        "main": "wait_consent_grant",
+        "control": "wait_consent_grant_control",
+        "invariant": "obligation",
+        "witnesses": ["parallelWitness", "siblingFenceWitness"],
+        "max_steps": 8
+      },
+      "lean": {
+        "modules": ["BizKitWaitConsentGrant"],
+        "model_theorem": {
+          "name": "BizKitWaitConsentGrant.withdrawal_fences_history",
+          "statement": "∀ bind {s t}, BizKitWaitConsentGrant.History bind s t → BizKitWaitConsentGrant.Safe bind s → ∀ w, s.revoked (bind w) = true → t.rows w = s.rows w"
+        },
+        "also": [
+          "BizKitWaitConsentGrant.step_preserves",
+          "BizKitWaitConsentGrant.withdrawal_persists",
+          "BizKitWaitConsentGrant.revoke_preserves_receipts",
+          "BizKitWaitConsentGrant.histories_preserve",
+          "BizKitWaitConsentGrant.reachable_safety"
+        ],
+        "witnesses": {
+          "parallelWitness": "BizKitWaitConsentGrant.parallel_witness",
+          "siblingFenceWitness": "BizKitWaitConsentGrant.sibling_fence_witness"
+        },
+        "control": "BizKitWaitConsentGrant.stale_grant_control"
+      },
+      "vacuous_conjuncts": [],
+      "not_established": [
+        "The proof models the fresh shared grant lock, exclusive wait row and immutable scoped bindings. Finite PostgreSQL scenarios exercise the mapping, without an all-history SQL source refinement proof.",
+        "Consent identity and provenance are supplied by the trusted domain authority. Standalone waits retain per-wait consent. Provider calls made after admission are outside the grant-row transaction."
+      ]
+    },
     "task_core.wait_postgres": {
       "app": "task_core",
       "catalog_role": "additional",

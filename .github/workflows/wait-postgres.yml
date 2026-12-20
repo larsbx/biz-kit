@@ -49,3 +49,7 @@ jobs:
           python3 -I formal/postgres/check_wait_host.py "$RUNNER_TEMP/wait.tsv"
           createdb bizkit_wait_control_test
           PGDATABASE=bizkit_wait_control_test python3 -I formal/postgres/check_wait_host.py --stale-control
+          createdb bizkit_wait_grants_test
+          PGDATABASE=bizkit_wait_grants_test python3 -I formal/postgres/check_wait_grants.py --guarded "$RUNNER_TEMP/wait.tsv"
+          createdb bizkit_wait_grants_control_test
+          PGDATABASE=bizkit_wait_grants_control_test python3 -I formal/postgres/check_wait_grants.py --stale-control
