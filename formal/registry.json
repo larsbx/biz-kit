@@ -1670,6 +1670,85 @@
         "the marker is an operator file independent of the database mode, so the model's atomic cutover is not true of the code; psql and writers other than the two modelled paths"
       ]
     },
+    "task_core.wait_consent_grant": {
+      "app": "task_core",
+      "catalog_role": "additional",
+      "statement": "An authenticated withdrawal permanently fences every wait bound to its scoped grant, including future enrollment, without editing previous receipts. Sibling waits may hold shared grant locks while their own rows serialize independently.",
+      "level": "dual",
+      "model_fit": "abstracted",
+      "quint": {
+        "file": "formal/quint/obligations/wait_consent_grant.qnt",
+        "spec": "wait_consent_grant_spec",
+        "main": "wait_consent_grant",
+        "control": "wait_consent_grant_control",
+        "invariant": "obligation",
+        "witnesses": ["parallelWitness", "siblingFenceWitness"],
+        "max_steps": 8
+      },
+      "lean": {
+        "modules": ["BizKitWaitConsentGrant"],
+        "model_theorem": {
+          "name": "BizKitWaitConsentGrant.withdrawal_fences_history",
+          "statement": "∀ bind {s t}, BizKitWaitConsentGrant.History bind s t → BizKitWaitConsentGrant.Safe bind s → ∀ w, s.revoked (bind w) = true → t.rows w = s.rows w"
+        },
+        "also": [
+          "BizKitWaitConsentGrant.step_preserves",
+          "BizKitWaitConsentGrant.withdrawal_persists",
+          "BizKitWaitConsentGrant.revoke_preserves_receipts",
+          "BizKitWaitConsentGrant.histories_preserve",
+          "BizKitWaitConsentGrant.reachable_safety"
+        ],
+        "witnesses": {
+          "parallelWitness": "BizKitWaitConsentGrant.parallel_witness",
+          "siblingFenceWitness": "BizKitWaitConsentGrant.sibling_fence_witness"
+        },
+        "control": "BizKitWaitConsentGrant.stale_grant_control"
+      },
+      "vacuous_conjuncts": [],
+      "not_established": [
+        "The proof models the fresh shared grant lock, exclusive wait row and immutable scoped bindings. Finite PostgreSQL scenarios exercise the mapping, without an all-history SQL source refinement proof.",
+        "Consent identity and provenance are supplied by the trusted domain authority. Standalone waits retain per-wait consent. Provider calls made after admission are outside the grant-row transaction."
+      ]
+    },
+    "task_core.wait_postgres": {
+      "app": "task_core",
+      "catalog_role": "additional",
+      "statement": "A scoped, locked wait transaction preserves the pinned definition, eligible terminal receipt and irreversible withdrawal. A newly admitted reminder requires consent in the locked row. Rollback publishes no transition.",
+      "level": "dual",
+      "model_fit": "abstracted",
+      "quint": {
+        "file": "formal/quint/obligations/wait_postgres.qnt",
+        "spec": "wait_postgres_spec",
+        "main": "wait_postgres",
+        "control": "wait_postgres_control",
+        "invariant": "obligation",
+        "witnesses": ["freshWitness", "rollbackWitness"],
+        "max_steps": 8
+      },
+      "lean": {
+        "modules": ["BizKitWaitPostgres"],
+        "model_theorem": {
+          "name": "BizKitWaitPostgres.reachable_safety",
+          "statement": "∀ {d s}, BizKitWaitPostgres.Reachable d s → BizKitWaitPostgres.LockedSnapshot s ∧ BizKitWaitPostgres.Safe s.committed"
+        },
+        "also": [
+          "BizKitWaitPostgres.transaction_refines",
+          "BizKitWaitPostgres.transaction_preserves",
+          "BizKitWaitPostgres.decision_preserves"
+        ],
+        "witnesses": {
+          "freshWitness": "BizKitWaitPostgres.withdrawn_retry_witness",
+          "rollbackWitness": "BizKitWaitPostgres.rollback_witness"
+        },
+        "control": "BizKitWaitPostgres.stale_write_violates"
+      },
+      "vacuous_conjuncts": [],
+      "not_established": [
+        "Lean assumes a fresh Read Committed row lock, immutable key, exclusive mutation path and atomic commit or rollback. PostgreSQL semantics and PL/pgSQL source refinement are not mechanically proved.",
+        "A finite corpus replays the SQL decision and frame. Independent database interleavings exercise the actual locked entry point. No all-history SQL refinement certificate or registry vector link is claimed.",
+        "Domain authorization and consent provenance, capabilities of real message providers, scheduling and cross-wait consent propagation remain host obligations."
+      ]
+    },
     "task_core.runnable": {
       "app": "task_core",
       "catalog_role": "first_formal_obligation",

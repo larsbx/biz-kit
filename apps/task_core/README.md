@@ -133,6 +133,17 @@ business state. Database, credential, approved-profile and backend proof
 integration remain host responsibilities. See
 [execution recovery](../../docs/architecture/2026-10-24-execution-recovery.md).
 
+The PostgreSQL durable-wait host stores the pinned definition and operational
+receipts in one scoped row. Its transaction serializes consent withdrawal,
+feedback, timeout, and reminder admission. Domain hosts remain responsible
+for authenticating inputs and reporting outcomes after commit.
+[Wait transaction and verification](../../formal/README.md#postgresql-host-for-durable-waits)
+
+Waits that share a scoped consent grant use its lock to serialize withdrawal
+against enrollment and new work. A single withdrawal fences every enrolled
+wait while preserving its historical receipts.
+[Shared grant migration and verification](../../formal/README.md#consent-shared-by-multiple-waits)
+
 ## Estate integration programme
 
 See the [source-bound consumer](docs/estate-integration.md). The reviewed programme is an imported schema-2 blueprint, not a new task or authority ledger.
