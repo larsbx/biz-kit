@@ -12,6 +12,42 @@ notifications do not license writes at the receiving home.
 
 ## Formal models and what they actually establish
 
+### PostgreSQL host for durable waits
+
+`bizkit_wait.apply` acquires the scoped row under READ COMMITTED, reads the
+database clock after the lock, evaluates the decision and writes the resulting
+receipt once. The lock is held through commit or rollback. A resolved signal
+carries its progress reference in the same row. A timed-out row is eligible
+for reminder admission only while consent is current and the row has no
+dispatch receipt. Withdrawal closes a pending wait or suppresses an existing
+reminder candidate. Earlier completed receipts remain intact.
+[PostgreSQL implementation](../deploy/execution-waits/postgres.sql)
+
+| Verification | Result and boundary |
+| --- | --- |
+| Lean 4 | `transaction_refines` proves acquisition, rollback and unavailability stutter on the committed row. A commit projects to one decision on the shared committed row. `transaction_preserves` and `reachable_safety` prove the frame and safety conditions for arbitrary histories, given the modeled lock discipline. |
+| Lean-to-SQL replay | The checked Lean module generates decisions for eight initial row states, ten inputs and five clock values. The PostgreSQL harness compares all 400 verdicts, resulting receipts, consent and dispatch state, and immutable address and definition fields against the installed SQL function. |
+| PostgreSQL interleavings | Separate sessions observe real row blocking before withdrawal/feedback, rollback/retry, duplicate feedback, and reminder cases. The clock test waits through the actual deadline. In a separate database, removing the lock loses a committed withdrawal. |
+| Quint and Apalache | The registry checks the two-session transaction model to depth eight, including a discarded draft and a stale prefetch followed by a fresh read after withdrawal. The stale-snapshot control must violate the invariant. |
+| TLA+ and TLC | The finite model checks committed safety and eventual lock release under weak fairness of transaction completion. The controls exercise loss of withdrawal through a stale write and indefinite lock ownership without fairness. |
+
+The SQL mapping uses the PostgreSQL READ COMMITTED rule for `SELECT … FOR UPDATE`:
+a contender waits and then locks and reads the updated row. The host provisions
+the row and grants the application role access to the entry point without
+granting direct table writes. The caller authenticates the scope, withdrawal
+and receipt references, and only reports a result after commit. The proof is
+conditional on these boundaries. The executable checks exercise the database
+implementation on a finite corpus and selected interleavings. This migration
+provides an operational receipt for reminder admission. A provider call after
+commit needs its own authority and delivery guarantees. [PostgreSQL isolation](https://www.postgresql.org/docs/16/transaction-iso.html)
+
+The dedicated PostgreSQL 16 workflow installs the migration in disposable
+databases and runs `formal/postgres/check_wait_host.py`. The formal registry,
+Lean proof shards and TLC runner check the models independently.
+[PostgreSQL workflow](../.github/workflows/wait-postgres.yml) · [Formal registry](registry.json)
+
+### EventStore consumers
+
 The [TigerBeetle outcome-admission proof target](../docs/architecture/2026-10-29-tb-outcome-admission-proof-target.md)
 adds `BizKitOutcomeAdmission.lean` and `tb_outcome_admission.qnt`: exact
 source-slot/body binding, one durable business append per original operation,

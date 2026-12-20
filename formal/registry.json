@@ -1670,6 +1670,45 @@
         "the marker is an operator file independent of the database mode, so the model's atomic cutover is not true of the code; psql and writers other than the two modelled paths"
       ]
     },
+    "task_core.wait_postgres": {
+      "app": "task_core",
+      "catalog_role": "additional",
+      "statement": "A scoped, locked wait transaction preserves the pinned definition, eligible terminal receipt and irreversible withdrawal. A newly admitted reminder requires consent in the locked row. Rollback publishes no transition.",
+      "level": "dual",
+      "model_fit": "abstracted",
+      "quint": {
+        "file": "formal/quint/obligations/wait_postgres.qnt",
+        "spec": "wait_postgres_spec",
+        "main": "wait_postgres",
+        "control": "wait_postgres_control",
+        "invariant": "obligation",
+        "witnesses": ["freshWitness", "rollbackWitness"],
+        "max_steps": 8
+      },
+      "lean": {
+        "modules": ["BizKitWaitPostgres"],
+        "model_theorem": {
+          "name": "BizKitWaitPostgres.reachable_safety",
+          "statement": "∀ {d s}, BizKitWaitPostgres.Reachable d s → BizKitWaitPostgres.LockedSnapshot s ∧ BizKitWaitPostgres.Safe s.committed"
+        },
+        "also": [
+          "BizKitWaitPostgres.transaction_refines",
+          "BizKitWaitPostgres.transaction_preserves",
+          "BizKitWaitPostgres.decision_preserves"
+        ],
+        "witnesses": {
+          "freshWitness": "BizKitWaitPostgres.withdrawn_retry_witness",
+          "rollbackWitness": "BizKitWaitPostgres.rollback_witness"
+        },
+        "control": "BizKitWaitPostgres.stale_write_violates"
+      },
+      "vacuous_conjuncts": [],
+      "not_established": [
+        "Lean assumes a fresh Read Committed row lock, immutable key, exclusive mutation path and atomic commit or rollback. PostgreSQL semantics and PL/pgSQL source refinement are not mechanically proved.",
+        "A finite corpus replays the SQL decision and frame. Independent database interleavings exercise the actual locked entry point. No all-history SQL refinement certificate or registry vector link is claimed.",
+        "Domain authorization and consent provenance, capabilities of real message providers, scheduling and cross-wait consent propagation remain host obligations."
+      ]
+    },
     "task_core.runnable": {
       "app": "task_core",
       "catalog_role": "first_formal_obligation",
