@@ -58,8 +58,9 @@ jobs:
     env:
       EXPECTED_SOURCE: ${{ github.event.pull_request.head.sha || github.sha }}
       BACKEND: ${{ matrix.backend }}
-      EVIDENCE: ${{ runner.temp }}/taskcore-delivery-${{ matrix.backend }}
     steps:
+      - name: Set the runner evidence directory
+        run: echo "EVIDENCE=$RUNNER_TEMP/taskcore-delivery-$BACKEND" >> "$GITHUB_ENV"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
@@ -171,6 +172,6 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: taskcore-delivery-${{ matrix.backend }}-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ env.EVIDENCE }}/
+          path: ${{ runner.temp }}/taskcore-delivery-${{ matrix.backend }}/
           if-no-files-found: error
           retention-days: 90
