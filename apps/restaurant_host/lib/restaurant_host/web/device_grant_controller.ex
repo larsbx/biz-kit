@@ -7,6 +7,7 @@ defmodule RestaurantHost.Web.DeviceGrantController do
   """
   use Phoenix.Controller, formats: [:json]
 
+  alias CoopSubstrate.Commands.Wire
   alias CoopSubstrate.Governance.{Authorization, Read}
   alias RestaurantHost.{CatalogCommands, DeviceGrants, Management, Refusal, Restaurant}
 
@@ -110,28 +111,9 @@ defmodule RestaurantHost.Web.DeviceGrantController do
     end
   end
 
-  defp signature(%{"signature" => sig} = body) when map_size(body) == 1 and is_binary(sig) do
-    case Base.url_decode64(sig, padding: false) do
-      {:ok, <<_::512>> = signature} -> {:ok, signature}
-      _ -> {:error, :bad_request}
-    end
-  end
-
-  defp signature(_), do: {:error, :bad_request}
-
-  defp held_response(conn, held) do
-    conn
-    |> put_status(201)
-    |> json(%{
-      id: held.id,
-      type: held.type,
-      signing_bytes: Base.url_encode64(held.signing_bytes, padding: false),
-      expires_at: held.expires_at
-    })
-  end
-
-  defp admitted_response(conn, env),
-    do: conn |> put_status(201) |> json(%{event_id: env.event_id, global_seq: env.global_seq})
+  defp signature(body), do: Wire.signature(body)
+  defp held_response(conn, held), do: conn |> put_status(201) |> json(Wire.held(held))
+  defp admitted_response(conn, env), do: conn |> put_status(201) |> json(Wire.appended(env))
 
   # Authenticate preparation as well as the final event. Otherwise anyone
   # knowing the public governance key ID could evict an operator's live holds.
