@@ -6,7 +6,7 @@
   "scripts": {
     "check": "node tools/sync-task-tiles.mjs --check && node tools/check-ui.mjs",
     "build": "node -e \"process.exit(0)\"",
-    "test": "node --test \"ui/**/*.test.js\"",
+    "test": "node --test \"ui/**/*.test.js\" \"tools/**/*.test.mjs\"",
     "tauri": "tauri"
   },
   "devDependencies": {

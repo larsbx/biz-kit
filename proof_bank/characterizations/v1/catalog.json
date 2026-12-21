@@ -1085,7 +1085,7 @@
       "registered_at_sha": "5fec85d8f1d975f8267ccf0d5a7ffea1fde5de7a",
       "evidence_git_blobs": {
         "apps/restaurant_host/lib/restaurant_host/device_grants.ex": "9645ebbb7617643dee3f99f0209ba837f0d86753",
-        "apps/restaurant_host/lib/restaurant_host/orders.ex": "d41e479cfdb32a0ee74192bf15ec1f8e0f02c53b",
+        "apps/restaurant_host/lib/restaurant_host/orders.ex": "2d73bd2fccfb14b9ac84e9fb2046b657c9a0c1ac",
         "apps/restaurant_host/test/device_grants_test.exs": "1dd20633c7e6eb25b5762962d63c6e516fddd3fc"
       }
     },
@@ -2174,6 +2174,17 @@
       "refreshed_paths": [
         "apps/restaurant_core/lib/restaurant_core/admission.ex",
         "apps/restaurant_core/test/admission_test.exs"
+      ],
+      "renamed": {},
+      "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"
+    },
+    {
+      "at_sha": "30da993231a2b1427312278e4cb7e4e3f9618c6b",
+      "date": "2026-12-18",
+      "decision": "owner: register and refresh; re-characterize at the next milestone",
+      "registered": [],
+      "refreshed_paths": [
+        "apps/restaurant_host/lib/restaurant_host/orders.ex"
       ],
       "renamed": {},
       "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"
