@@ -5,6 +5,7 @@ on:
     paths:
       - "apps/scf_core/**"
       - "apps/scf_host/**"
+      - "apps/biz_kit_console/**"
       - "apps/coop_substrate/lib/coop_substrate/scf*.ex"
       - "apps/coop_substrate/lib/coop_substrate/log.ex"
       - "apps/coop_substrate/lib/coop_substrate/projections/admission_gate.ex"
@@ -21,6 +22,7 @@ on:
     paths:
       - "apps/scf_core/**"
       - "apps/scf_host/**"
+      - "apps/biz_kit_console/**"
       - "apps/coop_substrate/lib/coop_substrate/scf*.ex"
       - "apps/coop_substrate/lib/coop_substrate/log.ex"
       - "apps/coop_substrate/lib/coop_substrate/projections/admission_gate.ex"
@@ -70,6 +72,9 @@ jobs:
       - name: SCF admission on the canonical Log, replay and offline capture
         working-directory: apps/coop_substrate
         run: mix test test/scf_test.exs test/scf_replay_source_test.exs test/scf_replay_capture_test.exs test/procurement_test.exs
+      - name: Shared console credential, session and response rules
+        working-directory: apps/biz_kit_console
+        run: mix test --warnings-as-errors
       - name: Console forms, CSRF, sessions and JSON API over the real Log
         working-directory: apps/scf_host
         run: mix test
@@ -79,5 +84,7 @@ jobs:
           # Without globstar, ** matches one level and skips e.g. lib/scf_core.ex.
           shopt -s globstar
           mix format apps/scf_core/{mix.exs,lib/**/*.ex,test/**/*.exs} apps/scf_host/{mix.exs,lib/**/*.ex,test/**/*.exs} \
+            apps/biz_kit_console/{mix.exs,lib/**/*.ex,test/**/*.exs} \
             apps/coop_substrate/lib/coop_substrate/scf.ex apps/coop_substrate/test/scf_test.exs
-          git diff --exit-code -- apps/scf_core apps/scf_host apps/coop_substrate/lib/coop_substrate/scf.ex apps/coop_substrate/test/scf_test.exs
+          git diff --exit-code -- apps/scf_core apps/scf_host apps/biz_kit_console \
+            apps/coop_substrate/lib/coop_substrate/scf.ex apps/coop_substrate/test/scf_test.exs

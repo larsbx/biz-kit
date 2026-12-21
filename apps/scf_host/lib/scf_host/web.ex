@@ -1,6 +1,8 @@
 defmodule ScfHost.Router do
   @moduledoc false
   use Plug.Router
+  import BizKit.Console.Response, only: [redirect: 2]
+  alias BizKit.Console.{Response, Session}
   alias CoopSubstrate.{Scf, ULID}
   alias ScfHost.{Auth, Commands, HTML, Pieces, Reports}
 
@@ -29,10 +31,7 @@ defmodule ScfHost.Router do
     end
   end
 
-  post "/logout" do
-    Plug.CSRFProtection.delete_csrf_token()
-    conn |> configure_session(drop: true) |> redirect("/login")
-  end
+  post "/logout", do: conn |> Session.close() |> redirect("/login")
 
   get "/", do: redirect(conn, "/journal")
 
@@ -217,10 +216,8 @@ defmodule ScfHost.Router do
       if is_map(book), do: Reports.status(book) |> Map.put(:now_ms, Scf.clock_ms()), else: nil
 
     html = HTML.page(conn.assigns.locale, title_key, body, status_strip, conn.request_path)
-    conn |> put_resp_content_type("text/html") |> send_resp(status, html)
+    Response.html(conn, html, status)
   end
-
-  defp redirect(conn, path), do: conn |> put_resp_header("location", path) |> send_resp(303, "")
 end
 
 defmodule ScfHost.API do
@@ -366,14 +363,5 @@ defmodule ScfHost.Web do
 
   def secret(conn, _), do: %{conn | secret_key_base: ScfHost.Auth.settings().secret_key_base}
 
-  def headers(conn, _) do
-    conn
-    |> put_resp_header("cache-control", "no-store")
-    |> put_resp_header("x-content-type-options", "nosniff")
-    |> put_resp_header("referrer-policy", "no-referrer")
-    |> put_resp_header(
-      "content-security-policy",
-      "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
-    )
-  end
+  def headers(conn, _), do: BizKit.Console.Response.lockdown(conn)
 end

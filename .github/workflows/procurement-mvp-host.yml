@@ -9,6 +9,7 @@ on:
       - 'apps/commerce_core/**'
       - 'apps/barter_core/**'
       - 'apps/biz_kit_cluster/**'
+      - 'apps/biz_kit_console/**'
       - 'apps/task_core/**'
       - 'apps/order_core/**'
       - 'apps/restaurant_core/**'
