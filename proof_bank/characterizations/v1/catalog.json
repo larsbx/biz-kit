@@ -212,6 +212,44 @@
     },
     {
       "schema": "biz-kit.proof-bank.characterization.v1",
+      "id": "biz_kit_console",
+      "source_repo": "larsbx/biz-kit",
+      "source_sha": "07ae05ca55befe2b4ff7bbf22db2d5b54c8ff03c",
+      "category": "foundation",
+      "intended_purpose": "Shared console sign-in for the SCF and procurement hosts: credential digests, session binding and lockdown response headers",
+      "intended_features": [
+        "Constant-time token check against a stored SHA-256 digest",
+        "Secret length validation at boot",
+        "Session opened, checked and closed against a grant, expiry and credential",
+        "No-store, no-sniff and strict CSP response headers"
+      ],
+      "observed_code_paths": [
+        "apps/biz_kit_console/lib/biz_kit/console.ex",
+        "apps/biz_kit_console/lib/biz_kit/console/credential.ex",
+        "apps/biz_kit_console/lib/biz_kit/console/response.ex",
+        "apps/biz_kit_console/lib/biz_kit/console/session.ex"
+      ],
+      "observed_test_path": "apps/biz_kit_console/test/console_test.exs",
+      "audit_finding": "Registered without characterization by owner decision (2026-12-21); characterize at the next Proof Bank milestone",
+      "first_formal_obligation": "A session is honoured only for the grant and credential it was opened under and before its expiry, and a token matches only its stored digest",
+      "first_formal_layer": "L3",
+      "priority": "P1",
+      "review_status": "needs_owner_review",
+      "test_result": "not_executed",
+      "implementation_conformance": "not_established",
+      "proof_status": "not_proven",
+      "runtime_conformance": "not_established",
+      "registered_at_sha": "458b15c0c1cda26fba20b732c365e2667a8aff45",
+      "evidence_git_blobs": {
+        "apps/biz_kit_console/lib/biz_kit/console.ex": "707ff4fae86cf847a4a396b5c602e439c6fab6fa",
+        "apps/biz_kit_console/lib/biz_kit/console/credential.ex": "f1ff6cc370aa231d38b0bd55e317e206acb61fd3",
+        "apps/biz_kit_console/lib/biz_kit/console/response.ex": "54f603ae511dc749e32ef4a170f1693d59e3d2aa",
+        "apps/biz_kit_console/lib/biz_kit/console/session.ex": "e0e63684786a48d252b8352e1fd73a3a31a7b80d",
+        "apps/biz_kit_console/test/console_test.exs": "307faa41c51a785fd864f01b3dd8183fc928408c"
+      }
+    },
+    {
+      "schema": "biz-kit.proof-bank.characterization.v1",
       "id": "biz_kit_extension",
       "source_repo": "larsbx/biz-kit",
       "source_sha": "07ae05ca55befe2b4ff7bbf22db2d5b54c8ff03c",
@@ -982,7 +1020,7 @@
       "runtime_conformance": "not_established",
       "evidence_git_blobs": {
         "apps/proof_bank_core/lib/proof_bank_core.ex": "6e61648ee1ea23ae2f938b1af64d6e45725db4aa",
-        "apps/proof_bank_core/lib/proof_bank_core/portfolio.ex": "8b1027f04ee5af4a162f1438d02cc75b67735de5",
+        "apps/proof_bank_core/lib/proof_bank_core/portfolio.ex": "ee179dc10bb4e8016100484097c279ac4dac6b3c",
         "apps/proof_bank_core/test/proof_bank_core_test.exs": "ac75b4c1dbba56e74800528fc756462a9f20c3a1"
       }
     },
@@ -1249,8 +1287,8 @@
       "registered_at_sha": "29aad2442197fb934043ff49d89c905758b5ba3c",
       "evidence_git_blobs": {
         "apps/procurement_host/lib/procurement_host/admission.ex": "2fd2528409078795551cb8974ddc594a967afc09",
-        "apps/procurement_host/lib/procurement_host/auth.ex": "d4b867705b5eb607ea32c867fca03d3d2947a454",
-        "apps/procurement_host/lib/procurement_host/web.ex": "557a285616ac843c95819bd7594c443cea8c3577",
+        "apps/procurement_host/lib/procurement_host/auth.ex": "24dbafe9b4f40f87e4f5338333d77c74253fa012",
+        "apps/procurement_host/lib/procurement_host/web.ex": "1d50e2e00eb146ff6fac74dc3cd4350fb2ab69b1",
         "apps/procurement_host/test/admission_test.exs": "44bd8ceccaaa9cac2b5d62a373275c1d5195efb3"
       }
     },
@@ -1284,7 +1322,7 @@
       "registered_at_sha": "d2f293fe6abb9aa8ea512160af02e1cd07645d14",
       "evidence_git_blobs": {
         "apps/task_host/lib/task_host/web/command_controller.ex": "ef903f9035621b1cce1f76a6b3c4e411e43765e3",
-        "apps/task_host/lib/task_host/web/requests.ex": "997a16f3bed78d8cfafc1018af9d638c6618c005",
+        "apps/task_host/lib/task_host/web/requests.ex": "e6f6052e4df348befabe823e0cbb3caf5fd73faa",
         "apps/task_host/lib/task_host/web/auth_controller.ex": "2d0be453b399859c0974c2420815f512a1ed56c7",
         "apps/task_host/test/task_host/web/command_test.exs": "a7fbe14b7ed5ce6aa45cb942a310dba66c4c41f9"
       }
@@ -1356,10 +1394,10 @@
       "runtime_conformance": "not_established",
       "registered_at_sha": "5ebd86d90e23aaf46bd86a8789b9cc85b0c32605",
       "evidence_git_blobs": {
-        "apps/scf_host/lib/scf_host/auth.ex": "cc9ba7a289b5cf569e2f67c9c90771d4a705e500",
+        "apps/scf_host/lib/scf_host/auth.ex": "9418a58d78e6fe100de11abf199a988a34e82a56",
         "apps/scf_host/lib/scf_host/commands.ex": "c7381e231a431a828f77a65c7110c8176ea6b51d",
         "apps/scf_host/lib/scf_host/mcp.ex": "9a12a4a82b08e1b87eb82679ef989f0bba7d1e80",
-        "apps/scf_host/lib/scf_host/web.ex": "72c61cda75d564656ce9309d590b5aab0d5499cd",
+        "apps/scf_host/lib/scf_host/web.ex": "b3a44f74970005e7aebea2b3617b64498a2e1687",
         "apps/scf_host/test/mcp_test.exs": "4f8dc6e006bce021a55932ae33c74e253e007d4f"
       }
     },
@@ -2136,6 +2174,33 @@
       "refreshed_paths": [
         "apps/restaurant_core/lib/restaurant_core/admission.ex",
         "apps/restaurant_core/test/admission_test.exs"
+      ],
+      "renamed": {},
+      "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"
+    },
+    {
+      "at_sha": "458b15c0c1cda26fba20b732c365e2667a8aff45",
+      "date": "2026-12-21",
+      "decision": "owner: register and refresh; re-characterize at the next milestone",
+      "registered": [
+        "biz_kit_console"
+      ],
+      "refreshed_paths": [],
+      "renamed": {},
+      "meaning": "Registered without characterization; pinned bytes are the registration evidence"
+    },
+    {
+      "at_sha": "458b15c0c1cda26fba20b732c365e2667a8aff45",
+      "date": "2026-12-21",
+      "decision": "owner: register and refresh; re-characterize at the next milestone",
+      "registered": [],
+      "refreshed_paths": [
+        "apps/procurement_host/lib/procurement_host/auth.ex",
+        "apps/procurement_host/lib/procurement_host/web.ex",
+        "apps/proof_bank_core/lib/proof_bank_core/portfolio.ex",
+        "apps/scf_host/lib/scf_host/auth.ex",
+        "apps/scf_host/lib/scf_host/web.ex",
+        "apps/task_host/lib/task_host/web/requests.ex"
       ],
       "renamed": {},
       "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"
