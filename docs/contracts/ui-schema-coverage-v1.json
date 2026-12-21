@@ -6306,6 +6306,10 @@
    "status": "pending"
   },
   {
+   "app": "biz_kit_console",
+   "status": "pending"
+  },
+  {
    "app": "biz_kit_extension",
    "status": "pending"
   },
