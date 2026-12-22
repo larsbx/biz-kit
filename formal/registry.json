@@ -2030,6 +2030,37 @@
         "the clock fence: the Lean theorems take as premises that the appender's clock is monotone and right, and that every admitted stock event passed live_check/3; apps/coop_substrate/test/formal/restaurant_stock_fence_test.exs checks live_check/3 against the model's predicate |ts - now| <= skew on generated envelopes, not that CoopSubstrate.Log runs it on every append (CoopSubstrate.RestaurantStockTest covers that), and history admitted before the fence replays unfenced",
         "the model has one merchant, two stock items at a kitchen and a store, three dishes whose third (the toast) has four recipe variants, three order ids, timestamps 1..5 in half-hold units, quantities 1..2 and integer per-unit quantities; device commands name the current version unless resent, the toast's unit mismatch is modelled as one variant (a bun in grams), and concurrency (the single appender's serialization) is not modelled"
       ]
+    },
+    "biz_kit_console.session_binding": {
+      "app": "biz_kit_console",
+      "catalog_role": "first_formal_obligation",
+      "catalog_obligation_sha256": "c07cd32096329f8fa1e9af6261c88b046f0527bd02a02f74f0a7a9f2ed8f04bc",
+      "statement": "BizKit.Console.Session.check/5 answers {:ok, expires} only while the session entry's grant and credential equal the host's current ones and the clock is before its expiry, so every request the SCF and procurement consoles admit was made under the then-current grant and credential; after close/1 nothing is admitted until the next open/5; and Credential.matches?/2 admits a token only when its digest is the stored one.",
+      "level": "modeled",
+      "model_fit": "abstracted",
+      "lean": {
+        "modules": [
+          "BizKitConsoleSession"
+        ],
+        "model_theorem": {
+          "name": "BizKitConsoleSession.obligation",
+          "statement": "(∀ {s : BizKitConsoleSession.State}, BizKitConsoleSession.Reachable true s → BizKitConsoleSession.Obligation s) ∧ ∀ (s : BizKitConsoleSession.State) (now : Nat), BizKitConsoleSession.step (BizKitConsoleSession.step s true BizKitConsoleSession.Step.close) true (BizKitConsoleSession.Step.request now) = BizKitConsoleSession.step s true BizKitConsoleSession.Step.close"
+        },
+        "also": [
+          "BizKitConsoleSession.step_preserves",
+          "BizKitConsoleSession.close_denies",
+          "BizKitConsoleSession.rotate_denies",
+          "BizKitConsoleSession.matches_only",
+          "BizKitConsoleSession.Instances.witness_reachable",
+          "BizKitConsoleSession.Instances.control_violates"
+        ],
+        "witnesses": {}
+      },
+      "vacuous_conjuncts": [],
+      "not_established": [
+        "refinement: the model states and checks the obligation; no artifact links BizKit.Console.Session or Credential to the model",
+        "cookie signing and encryption, CSRF protection, the constant-time comparison, the clock, and SHA-256 collision resistance (assumed in matches_only, not proved)"
+      ]
     }
   },
   "uncovered": []

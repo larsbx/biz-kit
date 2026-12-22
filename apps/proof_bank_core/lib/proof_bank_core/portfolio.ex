@@ -24,6 +24,9 @@ defmodule ProofBankCore.Portfolio do
      "Barter proposals must not create settled or binding obligations without the specified bilateral admission."},
     {"biz_kit_cluster", :foundation, :conformance,
      "Cluster coordination must not permit a stale instance to act with revoked command authority."},
+    # Added without review (PR #565); pending owner review.
+    {"biz_kit_console", :foundation, :conformance,
+     "A console session must be honoured only for the grant and credential it was opened under, and a credential must match only its stored digest."},
     {"biz_kit_composition", :capability, :conformance,
      "Cross-domain previews must never be mistaken for inventory reservations, orders, or fulfillment acceptance."},
     {"biz_kit_extension", :foundation, :conformance,

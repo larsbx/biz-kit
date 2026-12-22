@@ -71,6 +71,19 @@
       ]
     },
     {
+      "app": "biz_kit_console",
+      "disposition": "restricted",
+      "target": "Console sign-in, session binding and response headers; no secrets",
+      "mapping_status": "pending",
+      "source_files": [
+        "apps/biz_kit_console/lib/biz_kit/console.ex",
+        "apps/biz_kit_console/lib/biz_kit/console/credential.ex",
+        "apps/biz_kit_console/lib/biz_kit/console/response.ex",
+        "apps/biz_kit_console/lib/biz_kit/console/session.ex",
+        "apps/biz_kit_console/mix.exs"
+      ]
+    },
+    {
       "app": "biz_kit_composition",
       "disposition": "preview",
       "target": "Checkout and group-buy composition",
@@ -185,6 +198,7 @@
         "apps/coop_substrate/lib/coop_substrate/capital/rules/linear_v1.ex",
         "apps/coop_substrate/lib/coop_substrate/cockpit.ex",
         "apps/coop_substrate/lib/coop_substrate/commands.ex",
+        "apps/coop_substrate/lib/coop_substrate/commands/wire.ex",
         "apps/coop_substrate/lib/coop_substrate/commercial_accounting_preview.ex",
         "apps/coop_substrate/lib/coop_substrate/commercial_admission.ex",
         "apps/coop_substrate/lib/coop_substrate/commercial_setoff.ex",

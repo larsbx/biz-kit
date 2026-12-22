@@ -1,7 +1,10 @@
 # Mix prunes umbrella siblings which are not Dispatch dependencies before it
 # loads tests. Compose the separately compiled host here, after that pruning;
 # do not turn this acceptance harness into a production application dependency.
-true = Code.prepend_path(Path.join([Mix.Project.build_path(), "lib", "procurement_host", "ebin"]))
+for app <- ~w(procurement_host biz_kit_console) do
+  true = Code.prepend_path(Path.join([Mix.Project.build_path(), "lib", app, "ebin"]))
+end
+
 Code.ensure_loaded!(ProcurementHost.Web)
 Code.ensure_loaded!(ProcurementHost.Dispatch)
 

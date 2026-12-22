@@ -16,6 +16,7 @@ defmodule ScfHost.MixProject do
         {:scf_core, in_umbrella: true},
         # The signed Log every écriture is admitted through.
         {:coop_substrate, in_umbrella: true},
+        {:biz_kit_console, in_umbrella: true},
         {:plug, "~> 1.18"},
         {:bandit, "~> 1.14"},
         {:jason, "~> 1.4"},
