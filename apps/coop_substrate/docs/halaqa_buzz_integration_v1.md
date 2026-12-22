@@ -10,6 +10,11 @@ authorization oracle. `CoopSubstrate.Halaqa.BuzzBridge` admits an effect only
 when the current Halaqa context, delegation derivation, evidence threshold,
 tool ceiling, purpose, recipient class, and charter epoch all agree.
 
+Silence is not permission. Every required fact must be present and well-formed;
+an absent or malformed one refuses the proposal and never raises. Unknown
+evidence or revocation is reported as `evidence_unresolved` or
+`revocation_unresolved`, so a caller can tell "not known" from "known to fail".
+
 The first slice is cooperative dispatch assignment. The bridge derives a
 canonical resolution and effect hash, emits an admitted or refused card, and
 requires a durable pre-effect append before it calls an adapter. Replay uses
