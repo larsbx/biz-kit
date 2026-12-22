@@ -5,10 +5,14 @@ What is delivered and what comes next: [the roadmap](../roadmap.md).
 The consolidation target is one signed business-event ledger and rebuildable
 domain views. The imported histories and existing identifiers remain intact.
 
+- [Dispatch assignments, specified — 2026-12-22](2026-12-22-dispatch-assignments-specification.md):
+  the first real module written as such a domain. The code's shape, index
+  included, is proved to satisfy it, and `DispatchCore.Admission` is replayed
+  through generated histories with 15 mutants (I6).
 - [Domain specification — 2026-12-22](2026-12-22-domain-specification.md): a
   business domain in the Ash Framework's vocabulary (resource, action, policy,
   actor, tool), and the four conditions any implementation meets to satisfy it.
-  Proved in Lean, unbounded; no Elixir module is held to it yet.
+  Proved in Lean, unbounded.
 - [Domain port — 2026-12-22](2026-12-22-domain-port.md): a domain joins the
   ledger by configuration and the core names none. Ten rules, tested first;
   Dispatch is the first domain on it. Stage I1.

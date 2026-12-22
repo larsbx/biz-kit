@@ -143,6 +143,217 @@
         "agreement": "formal/link/lean/CommerceCoreCatalogAgreement.lean"
       }
     },
+    "coop_substrate.domain_port": {
+      "app": "coop_substrate",
+      "stage": "I1",
+      "kind": "quint",
+      "decision": "docs/architecture/2026-12-22-domain-port.md",
+      "contract_tests": [
+        "apps/coop_substrate/test/domain_port_test.exs"
+      ],
+      "model": {
+        "file": "formal/quint/obligations/coop_substrate_domain_port.qnt",
+        "main": "coop_substrate_domain_port",
+        "invariant": "obligation"
+      },
+      "mutants": []
+    },
+    "dispatch_core.assignments": {
+      "app": "dispatch_core",
+      "stage": "I6",
+      "kind": "quint",
+      "decision": "docs/architecture/2026-12-22-dispatch-assignments-specification.md",
+      "contract_tests": [
+        "apps/dispatch_core/test/admission_test.exs"
+      ],
+      "model": {
+        "file": "formal/quint/obligations/dispatch_core_assignments.qnt",
+        "main": "dispatch_core_assignments",
+        "invariant": "obligation"
+      },
+      "sequences": {
+        "file": "apps/dispatch_core/test/fixtures/formal/assignments.sequences.json",
+        "seed": "1",
+        "samples": 3000,
+        "max_steps": 40,
+        "cover": 3,
+        "labels": [
+          "activate",
+          "activate_after_complete",
+          "activate_after_cancel",
+          "activate_other_kind",
+          "activate_other_tenant",
+          "activate_operator_busy",
+          "activate_vehicle_busy",
+          "activate_trailer_busy",
+          "complete",
+          "cancel_planned",
+          "cancel_active",
+          "grant",
+          "grant_again",
+          "plan",
+          "plan_exists",
+          "plan_forbidden",
+          "move_forbidden",
+          "move_unknown_assignment",
+          "move_illegal",
+          "grant_undeclared",
+          "grant_impostor",
+          "plan_governance",
+          "plan_impostor",
+          "move_governance",
+          "move_impostor",
+          "move_stale",
+          "move_unknown_action"
+        ],
+        "actions": {
+          "grant": [
+            "t"
+          ],
+          "plan": [
+            "t",
+            "a",
+            "o",
+            "v",
+            "r"
+          ],
+          "move": [
+            "t",
+            "a",
+            "m"
+          ],
+          "fault": [
+            "f",
+            "t",
+            "a",
+            "m"
+          ]
+        }
+      },
+      "replay": {
+        "test": "apps/dispatch_core/test/dispatch_core/formal/assignments_replay_test.exs",
+        "browser": false
+      },
+      "mutants": [
+        {
+          "id": "grant_by_anyone",
+          "file": "apps/dispatch_core/lib/dispatch_core/admission.ex",
+          "anchor": "Map.get(keys[{ch, \"governance\"}] || %{}, signer.key_id) != signer.pubkey ->",
+          "replacement": "is_nil(keys) ->",
+          "meaning": "D1: a signer governance did not declare grants a dispatcher"
+        },
+        {
+          "id": "grant_by_key_id",
+          "file": "apps/dispatch_core/lib/dispatch_core/admission.ex",
+          "anchor": "Map.get(keys[{ch, \"governance\"}] || %{}, signer.key_id) != signer.pubkey ->",
+          "replacement": "not Map.has_key?(keys[{ch, \"governance\"}] || %{}, signer.key_id) ->",
+          "meaning": "D1: governance's key id is enough, whatever key signed"
+        },
+        {
+          "id": "grant_twice",
+          "file": "apps/dispatch_core/lib/dispatch_core/admission.ex",
+          "anchor": "Map.has_key?(state.dispatchers, key) ->",
+          "replacement": "Map.has_key?(state.dispatchers, {key}) ->",
+          "meaning": "D1: a tenant's key id is granted again"
+        },
+        {
+          "id": "dispatcher_by_key_id",
+          "file": "apps/dispatch_core/lib/dispatch_core/admission.ex",
+          "anchor": "%{pubkey: pubkey} when pubkey == signer.pubkey -> :ok",
+          "replacement": "%{pubkey: _} -> :ok",
+          "meaning": "D2: a granted key id is enough, whatever key signed"
+        },
+        {
+          "id": "dispatcher_of_any_tenant",
+          "file": "apps/dispatch_core/lib/dispatch_core/admission.ex",
+          "anchor": "case state.dispatchers[{ch, p[\"tenant_id\"], signer.key_id}] do",
+          "replacement": "case Enum.find_value(state.dispatchers, fn {{c, _, k}, g} -> {c, k} == {ch, signer.key_id} && p && g end) do",
+          "meaning": "D2: one tenant's dispatcher acts for every tenant"
+        },
+        {
+          "id": "replan",
+          "file": "apps/dispatch_core/lib/dispatch_core/admission.ex",
+          "anchor": "if Map.has_key?(tenant.assignments, p[\"assignment_id\"]) do",
+          "replacement": "if tenant.assignments[p[\"assignment_id\"]] == :never do",
+          "meaning": "D3: an assignment id is planned again over the first"
+        },
+        {
+          "id": "any_version",
+          "file": "apps/dispatch_core/lib/dispatch_core/admission.ex",
+          "anchor": "p[\"expected_version\"] == a.version ||",
+          "replacement": "is_integer(p[\"expected_version\"]) ||",
+          "meaning": "D4: a stale command is admitted"
+        },
+        {
+          "id": "complete_planned",
+          "file": "apps/dispatch_core/lib/dispatch_core/admission.ex",
+          "anchor": "\"complete\" => {[:ACTIVE], :COMPLETED},",
+          "replacement": "\"complete\" => {[:PLANNED, :ACTIVE], :COMPLETED},",
+          "meaning": "D4: an assignment completes without having been active"
+        },
+        {
+          "id": "activate_busy",
+          "file": "apps/dispatch_core/lib/dispatch_core/admission.ex",
+          "anchor": ":ok <- if(to == :ACTIVE, do: free(tenant, a.holds), else: :ok) do",
+          "replacement": ":ok <- if(to == :NEVER, do: free(tenant, a.holds), else: :ok) do",
+          "meaning": "D5: activation does not ask who is busy"
+        },
+        {
+          "id": "trailer_not_held",
+          "file": "apps/dispatch_core/lib/dispatch_core/admission.ex",
+          "anchor": "[operator: p[\"operator_id\"], vehicle: p[\"vehicle_id\"], trailer: p[\"trailer_id\"]]",
+          "replacement": "[operator: p[\"operator_id\"], vehicle: p[\"vehicle_id\"]]",
+          "meaning": "D5: a trailer is on two active assignments"
+        },
+        {
+          "id": "never_released",
+          "file": "apps/dispatch_core/lib/dispatch_core/admission.ex",
+          "anchor": "_ when a.status == :ACTIVE -> Map.drop(tenant.active, a.holds)",
+          "replacement": "_ when a.status == :NEVER -> Map.drop(tenant.active, a.holds)",
+          "meaning": "D6: a finished assignment keeps its operator busy"
+        },
+        {
+          "id": "release_operator_only",
+          "file": "apps/dispatch_core/lib/dispatch_core/admission.ex",
+          "anchor": "Map.drop(tenant.active, a.holds)",
+          "replacement": "Map.drop(tenant.active, Enum.take(a.holds, 1))",
+          "meaning": "D6: a finished assignment keeps its vehicle and trailer busy"
+        },
+        {
+          "id": "cancel_releases_planned",
+          "file": "apps/dispatch_core/lib/dispatch_core/admission.ex",
+          "anchor": "_ when a.status == :ACTIVE -> Map.drop(tenant.active, a.holds)",
+          "replacement": "_ when a.status != :NEVER -> Map.drop(tenant.active, a.holds)",
+          "meaning": "D5, D6: cancelling a planned assignment frees what another one holds"
+        },
+        {
+          "id": "kinds_mixed",
+          "file": "apps/dispatch_core/lib/dispatch_core/admission.ex",
+          "anchor": "[operator: p[\"operator_id\"], vehicle: p[\"vehicle_id\"], trailer: p[\"trailer_id\"]]",
+          "replacement": "[operator: p[\"operator_id\"], operator: p[\"vehicle_id\"], trailer: p[\"trailer_id\"]]",
+          "meaning": "D7: a vehicle is busy because an operator of the same id is"
+        },
+        {
+          "id": "tenants_mixed",
+          "file": "apps/dispatch_core/lib/dispatch_core/admission.ex",
+          "anchor": "defp tenant(state, ch, t), do: state.tenants[{ch, t}] || %{assignments: %{}, active: %{}}",
+          "replacement": "defp tenant(state, ch, t) do\n    others = for({{^ch, _}, x} <- state.tenants, do: x.active)\n    own = state.tenants[{ch, t}] || %{assignments: %{}, active: %{}}\n    %{own | active: Enum.reduce(others, own.active, &Map.merge/2)}\n  end",
+          "meaning": "D7: an operator busy for one tenant is busy for every tenant"
+        }
+      ],
+      "lean": {
+        "module": "BizKitDispatchCoreAssignments",
+        "theorem": "BizKitDispatchCoreAssignments.reachable_obligation",
+        "witnesses": [
+          "BizKitDispatchCoreAssignments.Instances.witness_reachable"
+        ],
+        "controls": [
+          "BizKitDispatchCoreAssignments.Instances.control_violates",
+          "BizKitDispatchCoreAssignments.Instances.control_plans_ungranted"
+        ],
+        "agreement": "formal/link/lean/DispatchCoreAssignmentsAgreement.lean"
+      }
+    },
     "entitlement_core.delivery": {
       "app": "entitlement_core",
       "stage": "I6",
@@ -1776,21 +1987,6 @@
         "file": "formal/tla/ClickSigning.tla",
         "config": "formal/tla/ClickSigning.cfg",
         "check": "formal/tla/check.sh"
-      },
-      "mutants": []
-    },
-    "coop_substrate.domain_port": {
-      "app": "coop_substrate",
-      "stage": "I1",
-      "kind": "quint",
-      "decision": "docs/architecture/2026-12-22-domain-port.md",
-      "contract_tests": [
-        "apps/coop_substrate/test/domain_port_test.exs"
-      ],
-      "model": {
-        "file": "formal/quint/obligations/coop_substrate_domain_port.qnt",
-        "main": "coop_substrate_domain_port",
-        "invariant": "obligation"
       },
       "mutants": []
     }

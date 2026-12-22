@@ -30,3 +30,7 @@ issue #176 and the R0–R6 decommission plan in PR #175.
 **Characterization.** `test/eatsbot_characterization_test.exs` checks this core
 against the old eatsbot's recorded behaviour, pinned by sha256 to
 `larsbx/eatsbot@15a201e` (rebuild slice 1): every pair of legacy delivery states is valid exactly when it was, and the next states offered match.
+
+**Assignments on the ledger.** `DispatchCore.Admission` is specified as a domain in
+[the decision](../../docs/architecture/2026-12-22-dispatch-assignments-specification.md)
+and held to it by a replay of generated histories (`dispatch_core.assignments`, I6).

@@ -1,6 +1,7 @@
 # Domain specification: Ash's vocabulary, no Ash required
 
-Refs #237, #225. Status: **first slice delivered** (the Lean model). It says what
+Refs #237, #225. Status: **delivered** (the Lean model), with Dispatch's
+assignments as [the first real specification](2026-12-22-dispatch-assignments-specification.md). It says what
 a business domain is and what an implementation must do to satisfy it. The
 [domain port](2026-12-22-domain-port.md) says how one joins the ledger.
 
@@ -68,9 +69,11 @@ check that a slot is free, is proved to satisfy it under **no** abstraction func
 
 ## Limits
 
-- **No Elixir is tied to this yet.** `DispatchCore.Admission` and `OvenDomain` have
-  the shape of an implementation, but nothing checks that they meet S1-S4. `Oven`
-  is written by hand and leaves out chapters, several ovens and key material.
+- **One Elixir module is held to a specification**, `DispatchCore.Admission`, by
+  replayed histories and not by proof
+  ([how, and its limits](2026-12-22-dispatch-assignments-specification.md)). `Oven`
+  stays an illustration: it is written by hand and leaves out chapters, several
+  ovens and key material.
 - A verdict is yes or no. *Which* refusal is given is not specified.
 - Not modelled from Ash: policies that filter reads rather than refuse them, field
   policies, checks after the action, relationships, calculations, aggregates,
@@ -81,11 +84,8 @@ check that a slot is free, is proved to satisfy it under **no** abstraction func
 
 ## Next
 
-1. **Specify Dispatch's assignments** as a `Domain`, and replay generated histories
-   through both it and `DispatchCore.Admission` with [`formal/link`](../../formal/link/README.md).
-   That is the first real module held to S1-S4.
-2. **Reads**: filter policies and what an actor may see.
-3. **A written form** (`DomainSpecV1`) that a person approves after an interview (#237),
+1. **Reads**: filter policies and what an actor may see.
+2. **A written form** (`DomainSpecV1`) that a person approves after an interview (#237),
    from which the model and the conformance tests are made. A marketplace module
    then ships its specification and the evidence that it satisfies it.
 
