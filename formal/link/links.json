@@ -1778,6 +1778,21 @@
         "check": "formal/tla/check.sh"
       },
       "mutants": []
+    },
+    "coop_substrate.domain_port": {
+      "app": "coop_substrate",
+      "stage": "I0",
+      "kind": "quint",
+      "decision": "docs/architecture/2026-12-22-domain-port.md",
+      "contract_tests": [
+        "apps/coop_substrate/test/domain_port_test.exs"
+      ],
+      "model": {
+        "file": "formal/quint/obligations/coop_substrate_domain_port.qnt",
+        "main": "coop_substrate_domain_port",
+        "invariant": "obligation"
+      },
+      "mutants": []
     }
   }
 }
