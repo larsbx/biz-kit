@@ -1,0 +1,85 @@
+name: domain-spec.v1
+
+# The written specification format (docs/architecture/2026-12-22-domain-spec-v1.md):
+# Lean, which defines what a document means, and the Elixir machine that runs one agree on
+# histories made here from two documents; what is generated from Dispatch's document is
+# current; and tests made from that document alone catch every mutant of Dispatch's code.
+# The format's own tests run in proof-bank-core.yml, the proofs in lean-proof-shards.yml.
+on:
+  pull_request:
+    paths:
+      - 'apps/proof_bank_core/**'
+      - 'apps/dispatch_core/**'
+      - 'formal/lean/BizKitDomainSpec.lean'
+      - 'formal/lean/BizKitDomainSpecV1.lean'
+      - 'formal/lean/BizKitDispatchCoreAssignments.lean'
+      - 'formal/lean/BizKitDispatchAssignments*.lean'
+      - 'formal/link/lean/DomainSpecV1Agreement.lean'
+      - 'formal/link/link.py'
+      - 'formal/link/links.json'
+      - 'mix.exs'
+      - 'mix.lock'
+      - '.github/workflows/domain-spec-v1.yml'
+  push:
+    branches: [main]
+
+concurrency:
+  group: domain-spec-v1-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  agreement:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: erlef/setup-beam@v1
+        with:
+          otp-version: '27.3.4'
+          elixir-version: '1.19.0'
+      - name: Install the pinned Lean toolchain (formal/lean/lean-toolchain, SHA-256 checked)
+        run: |
+          bash formal/lean/install-toolchain.sh "$RUNNER_TEMP/lean"
+          echo "$RUNNER_TEMP/lean/bin" >> "$GITHUB_PATH"
+      - name: Install locked dependencies
+        run: mix deps.get --check-locked
+      - name: What is generated from Dispatch's document is current
+        working-directory: apps/proof_bank_core
+        run: |
+          spec=../dispatch_core/priv/spec/assignments
+          mix domain_spec "$spec.json" --text "$spec.md" \
+            --lean ../../formal/lean/BizKitDispatchAssignmentsV1.lean --histories "$RUNNER_TEMP/dispatch.json"
+          mix domain_spec test/fixtures/bakery.json --histories "$RUNNER_TEMP/bakery.json"
+          git diff --exit-code
+      - name: The document says what Dispatch's model says, and Lean and Elixir agree
+        working-directory: formal/lean
+        run: |
+          lake build BizKitDispatchAssignmentsWritten
+          check=../link/lean/DomainSpecV1Agreement.lean
+          lake env lean --run "$check" ../../apps/dispatch_core/priv/spec/assignments.json "$RUNNER_TEMP/dispatch.json"
+          lake env lean --run "$check" ../../apps/proof_bank_core/test/fixtures/bakery.json "$RUNNER_TEMP/bakery.json"
+
+  conformance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: erlef/setup-beam@v1
+        with:
+          otp-version: '27.3.4'
+          elixir-version: '1.19.0'
+      - name: Install locked dependencies
+        run: mix deps.get --check-locked
+      - name: Dispatch's code conforms to its document, and none of its mutants does
+        run: |
+          python3 -I formal/link/link.py mutants dispatch_core.assignments \
+            --test apps/dispatch_core/test/dispatch_core/formal/written_specification_test.exs

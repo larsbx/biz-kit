@@ -5,6 +5,10 @@ What is delivered and what comes next: [the roadmap](../roadmap.md).
 The consolidation target is one signed business-event ledger and rebuildable
 domain views. The imported histories and existing identifiers remain intact.
 
+- [`domain-spec.v1` — 2026-12-22](2026-12-22-domain-spec-v1.md): a domain as a
+  document a person approves as text. It has one meaning in Lean, where five
+  guarantees are proved for every document, and it yields the tests an
+  implementation must pass. Dispatch is the worked example.
 - [Dispatch assignments, specified — 2026-12-22](2026-12-22-dispatch-assignments-specification.md):
   the first real module written as such a domain. The code's shape, index
   included, is proved to satisfy it, and `DispatchCore.Admission` is replayed

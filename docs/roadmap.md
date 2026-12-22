@@ -22,7 +22,7 @@ offline-precondition flake in the d-patch harness remains); #131 and #136
 | Commerce–Dispatch (#83) | Restaurant checkout to courier delivery #402, outage/cancel #457 | Hosted two-release acceptance with a signed Dispatch receipt; Dispatch rows on the ledger (overlaps #161) | M |
 | ExtensionV1 host (#225) | Registry #252, release lock #260, upgrade preflight #266, startup pins #358 | E1: ledger-admitted activation, enable/disable, health and rollback. Blocks #239 and ADR #508 | L |
 | Tenant isolation (#233) | T0 inventory and Dispatch fixes #234 | Re-run `tools/tenant_inventory.py` now that Eatsbot is gone; T2 RLS plan | S, then L |
-| Proof Bank (#237 → #238) | Formal layer: #324, #466, #470, module induction | B1 wire contracts (`IdeaV1`, `InterviewV1`, `RequirementSetV1`); map remaining B2 onto `formal/link/link.py` | L / M |
+| Proof Bank (#237 → #238) | Formal layer: #324, #466, #470, module induction | B1 wire contracts (`IdeaV1`, `InterviewV1`; the approved form is [`domain-spec.v1`](architecture/2026-12-22-domain-spec-v1.md)) and signed approval; map remaining B2 onto `formal/link/link.py` | L / M |
 | Inventory proofs (#248) | Bounded two-location refinement #285 | N locations and multiple holds; crash/persistence faults | L |
 | Platform alignment (#161) | Cursor/replay #159/#160/#162–#170, admin race #234 | Rewrite as an index of the per-cutover issues | S |
 

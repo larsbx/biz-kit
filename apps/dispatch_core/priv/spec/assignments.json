@@ -1,0 +1,53 @@
+{
+  "schema": "domain-spec.v1",
+  "id": "dispatch.assignments",
+  "revision": 1,
+  "title": "Dispatch assignments",
+  "purpose": "Put an operator, and optionally a vehicle and a trailer, on a load, without ever promising the same one twice.",
+  "rules": [
+    {"id": "D1", "statement": "Only declared governance grants a dispatcher key, once per tenant and key id."},
+    {"id": "D2", "statement": "Only a key granted for the tenant, with the public key it was granted with, plans or moves its assignments."},
+    {"id": "D3", "statement": "An assignment id is planned once per tenant."},
+    {"id": "D4", "statement": "An assignment only moves as listed, at the expected version, and what is finished stays."},
+    {"id": "D5", "statement": "An operator, a vehicle and a trailer are each on at most one active assignment."},
+    {"id": "D6", "statement": "Completing or cancelling frees what was held."},
+    {"id": "D7", "statement": "Kinds and tenants do not mix."}
+  ],
+  "roles": [
+    {"name": "governance", "text": "a signer the chapter's governance declared"}
+  ],
+  "resources": [
+    {
+      "name": "dispatcher",
+      "text": "A key that may act for a tenant.",
+      "key": ["tenant_id", "key_id"],
+      "required": ["dispatcher_id", "pubkey"],
+      "optional": [],
+      "signer": {"key_id": "key_id", "pubkey": "pubkey"},
+      "statuses": ["GRANTED"],
+      "exclusive": [],
+      "actions": [
+        {"name": "grant", "rules": ["D1"], "by": [{"role": "governance"}], "create": "GRANTED"}
+      ]
+    },
+    {
+      "name": "assignment",
+      "text": "An operator, and optionally a vehicle and a trailer, on a load.",
+      "key": ["tenant_id", "assignment_id"],
+      "required": ["load_id", "operator_id"],
+      "optional": ["vehicle_id", "trailer_id"],
+      "signer": null,
+      "statuses": ["PLANNED", "ACTIVE", "COMPLETED", "CANCELLED"],
+      "exclusive": [
+        {"rules": ["D5", "D6", "D7"], "each": ["operator_id", "vehicle_id", "trailer_id"], "within": ["tenant_id"], "during": ["ACTIVE"]}
+      ],
+      "actions": [
+        {"name": "plan", "rules": ["D2", "D3"], "by": [{"holder": "dispatcher", "during": ["GRANTED"], "same": ["tenant_id"]}], "create": "PLANNED"},
+        {"name": "activate", "rules": ["D2", "D4", "D5"], "by": [{"holder": "dispatcher", "during": ["GRANTED"], "same": ["tenant_id"]}], "move": {"from": ["PLANNED"], "to": "ACTIVE"}},
+        {"name": "complete", "rules": ["D2", "D4", "D6"], "by": [{"holder": "dispatcher", "during": ["GRANTED"], "same": ["tenant_id"]}], "move": {"from": ["ACTIVE"], "to": "COMPLETED"}},
+        {"name": "cancel", "rules": ["D2", "D4", "D6"], "by": [{"holder": "dispatcher", "during": ["GRANTED"], "same": ["tenant_id"]}], "move": {"from": ["PLANNED", "ACTIVE"], "to": "CANCELLED"}}
+      ]
+    }
+  ],
+  "tools": []
+}
