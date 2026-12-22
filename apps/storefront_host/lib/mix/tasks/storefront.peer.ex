@@ -4,7 +4,7 @@ defmodule Mix.Tasks.Storefront.Peer do
   A buyer home kept in `DIR` (`StorefrontHost.Federation`); each command is
   its own process and reads and writes only `DIR` and the followed URLs.
 
-      mix storefront.peer init DIR HOLDER [TRUST_FILE]
+      mix storefront.peer init DIR HOLDER [COOPERATIVE_KEYS_FILE]
       mix storefront.peer follow DIR ACTOR URL [FINGERPRINT]
       mix storefront.peer sync DIR
       mix storefront.peer list DIR
@@ -12,8 +12,9 @@ defmodule Mix.Tasks.Storefront.Peer do
       mix storefront.peer installed DIR
       mix storefront.peer unfollow DIR ACTOR
 
-  `init` trusts the vendor keys in `TRUST_FILE` (`trust.json`), or the demo
-  vendor's when none is given. `follow` without a fingerprint follows by the
+  `init` trusts, for membership, the cooperative keys in
+  `COOPERATIVE_KEYS_FILE` (key id to Base64), or the demo cooperative's when
+  none is given. `follow` without a fingerprint follows by the
   peer's membership certificate. Prints one line per result; exits
   non-zero, naming the reason, on a refusal.
   """
@@ -28,10 +29,10 @@ defmodule Mix.Tasks.Storefront.Peer do
   end
 
   defp command(["init", dir, holder]),
-    do: Federation.init(dir, holder, StorefrontHost.Demo.trust())
+    do: Federation.init(dir, holder, StorefrontHost.Demo.cooperative_keys())
 
-  defp command(["init", dir, holder, trust]),
-    do: Federation.init(dir, holder, trust |> File.read!() |> Jason.decode!() |> decode_keys())
+  defp command(["init", dir, holder, keys]),
+    do: Federation.init(dir, holder, keys |> File.read!() |> Jason.decode!() |> decode_keys())
 
   defp command(["follow", dir, actor, url]), do: Federation.follow(dir, actor, url)
   defp command(["follow", dir, actor, url, fp]), do: Federation.follow(dir, actor, url, fp)

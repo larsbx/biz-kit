@@ -2,7 +2,8 @@ defmodule StorefrontHost.MemberCertTest do
   @moduledoc """
   Contract tests for membership across homes
   (formal/quint/obligations/storefront_host_membership.qnt): a membership
-  certificate signed by a vendor key (`StorefrontHost.MemberCert`) and the
+  certificate signed by a cooperative key and issued only from the
+  cooperative's membership records (`StorefrontHost.MemberCert`) and the
   buyer's rules V1-V5 in `StorefrontHost.Peers`.
   """
   use ExUnit.Case, async: true
@@ -15,27 +16,35 @@ defmodule StorefrontHost.MemberCertTest do
   @grace ~D[2027-02-05]
   @lapsed ~D[2027-02-20]
 
+  @chapter "chapter-1"
+
   setup do
-    vendor = Demo.keypair()
+    coop = Demo.keypair()
     seller = Demo.keypair()
-    trust = %{"vendor-1" => vendor.public}
-    cert = cert(vendor, @actor, seller.public, @paid)
+    keys_ = %{"coop-1" => coop.public}
+    cert = cert(coop, @actor, seller.public, @paid)
     keys = %{"demo-1" => Base.encode64(seller.public)}
     store = Demo.published(seller, @actor, "bakery")
-    %{vendor: vendor, seller: seller, trust: trust, cert: cert, keys: keys, store: store}
+    %{coop: coop, seller: seller, trust: keys_, cert: cert, keys: keys, store: store}
   end
 
-  defp cert(vendor, actor, public, paid),
-    do:
+  defp subject(actor, public),
+    do: %{chapter: @chapter, entity: actor, actor: actor, fingerprint: Feed.fingerprint(public)}
+
+  defp record(state, paid), do: %{state: state, paid_through: paid, grace_days: 14}
+
+  defp cert(coop, actor, public, paid) do
+    {:ok, cert} =
       MemberCert.issue(
-        actor,
-        Feed.fingerprint(public),
-        paid,
-        14,
+        subject(actor, public),
+        [record(:member, paid)],
         ~D[2026-12-17],
-        "vendor-1",
-        Demo.signer(vendor)
+        "coop-1",
+        Demo.signer(coop)
       )
+
+    cert
+  end
 
   defp feed(c, seq, store, cert),
     do: Feed.document(store, @actor, seq, Demo.signer(c.seller), cert)
@@ -75,39 +84,74 @@ defmodule StorefrontHost.MemberCertTest do
   end
 
   describe "MemberCert" do
-    test "verifies under the vendor key and reads back the membership", c do
-      assert {:ok, %{actor: @actor, fingerprint: fp, membership: m}} =
+    test "verifies under the cooperative key and reads back what it vouches for", c do
+      assert {:ok,
+              %{chapter: @chapter, entity: @actor, actor: @actor, fingerprint: fp, membership: m}} =
                MemberCert.verify(c.cert, c.trust)
 
       assert fp == Feed.fingerprint(c.seller.public)
+      assert m.home == @actor
       assert MembershipCore.Membership.status(m, @grace) == :grace
     end
 
-    test "any changed field, another vendor or an unknown key id is refused", c do
+    test "is issued only from a confirmed, paid-up member's records", c do
+      sign = Demo.signer(c.coop)
+
+      issue =
+        &MemberCert.issue(subject(@actor, c.seller.public), &1, ~D[2026-12-17], "coop-1", sign)
+
+      for state <- [:invited, :probationary, :in_cure, :hardship, :departed, :deceased] do
+        assert issue.([record(state, @paid)]) == {:error, :not_member}
+      end
+
+      assert issue.([]) == {:error, :not_member}
+
+      assert issue.([%{state: :member, paid_through: nil, grace_days: nil}]) ==
+               {:error, :not_member}
+
+      # C3: the best of the entity's members.
+      assert {:ok, %{"paid_through" => "2027-03-01"}} =
+               issue.([
+                 record(:departed, ~D[2099-01-01]),
+                 record(:member, @paid),
+                 record(:member, ~D[2027-03-01])
+               ])
+    end
+
+    test "any changed field, another cooperative or an unknown key id is refused", c do
       for changed <- [
             %{c.cert | "paid_through" => "2099-01-01"},
             %{c.cert | "actor" => "https://m.example/actor"},
+            %{c.cert | "entity" => "E-other"},
+            %{c.cert | "chapter" => "chapter-2"},
             %{c.cert | "grace_days" => 999}
           ] do
         assert MemberCert.verify(changed, c.trust) == {:error, :tampered}
       end
 
-      assert MemberCert.verify(c.cert, %{"vendor-1" => Demo.keypair().public}) ==
+      assert MemberCert.verify(c.cert, %{"coop-1" => Demo.keypair().public}) ==
                {:error, :tampered}
 
-      assert MemberCert.verify(c.cert, %{"other" => c.vendor.public}) == {:error, :forged}
+      assert MemberCert.verify(c.cert, %{"other" => c.coop.public}) == {:error, :forged}
       assert MemberCert.verify(%{"schema" => "x"}, c.trust) == {:error, :malformed}
     end
 
+    test "a vendor-signed v1 certificate no longer counts", c do
+      v1 =
+        c.cert
+        |> Map.drop(["chapter", "entity"])
+        |> Map.put("schema", "biz-kit.member.v1")
+
+      assert MemberCert.verify(v1, c.trust) == {:error, :malformed}
+    end
+
     test "a seller's own key cannot vouch for itself", c do
-      self_signed =
+      {:ok, self_signed} =
         MemberCert.issue(
-          @actor,
-          Feed.fingerprint(c.seller.public),
-          @paid,
-          14,
+          subject(@actor, c.seller.public),
+          [record(:member, @paid)],
           ~D[2026-12-17],
-          "vendor-1",
+          "coop-1",
           Demo.signer(c.seller)
         )
 
@@ -121,8 +165,8 @@ defmodule StorefrontHost.MemberCertTest do
     end
 
     test "refuses a certificate for another actor, another key, or one already lapsed", c do
-      other = cert(c.vendor, "https://m.example/actor", c.seller.public, @paid)
-      wrong_key = cert(c.vendor, @actor, Demo.keypair().public, @paid)
+      other = cert(c.coop, "https://m.example/actor", c.seller.public, @paid)
+      wrong_key = cert(c.coop, @actor, Demo.keypair().public, @paid)
       home = Peers.new("Beta Home", c.trust)
 
       assert Peers.follow_member(home, @actor, "http://a", c.keys, other, @active) ==
@@ -135,7 +179,7 @@ defmodule StorefrontHost.MemberCertTest do
                {:error, :lapsed}
     end
 
-    test "a home that trusts no vendor follows no one by certificate", c do
+    test "a home that trusts no cooperative follows no one by certificate", c do
       assert Peers.follow_member(
                Peers.new("Beta Home"),
                @actor,
@@ -220,7 +264,7 @@ defmodule StorefrontHost.MemberCertTest do
   describe "V5 renewal" do
     test "a certificate paid further replaces the held one; an older one never does", c do
       {:ok, home} = Peers.ingest(followed(c), @actor, feed(c, 1, c.store, c.cert), @active)
-      renewed = cert(c.vendor, @actor, c.seller.public, ~D[2027-12-31])
+      renewed = cert(c.coop, @actor, c.seller.public, ~D[2027-12-31])
       {:ok, home} = Peers.ingest(home, @actor, feed(c, 2, c.store, renewed), @active)
       assert [_] = Peers.listings(home, @lapsed)
 
@@ -229,7 +273,7 @@ defmodule StorefrontHost.MemberCertTest do
     end
 
     test "a certificate for another key in a feed is refused", c do
-      wrong_key = cert(c.vendor, @actor, Demo.keypair().public, ~D[2027-12-31])
+      wrong_key = cert(c.coop, @actor, Demo.keypair().public, ~D[2027-12-31])
 
       assert Peers.ingest(followed(c), @actor, feed(c, 1, c.store, wrong_key), @active) ==
                {:error, :fingerprint}

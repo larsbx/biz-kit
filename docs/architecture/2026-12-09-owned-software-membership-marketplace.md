@@ -281,6 +281,10 @@ standalone package itself over HTTP is not built.
 4. **Relation to cooperative membership.** The producer-capital preview models
    an annual membership class. Is the platform membership the same
    instrument, a separate one, or a tier of it?
+   *Decided 2026-12-22: the same.* A home's platform membership is derived
+   from its entity's cooperative membership records, and dues are recorded on
+   the cooperative's Log
+   ([membership through the cooperative](2026-12-22-membership-through-the-cooperative.md)).
 5. **Licence scope.** Per business, per home, or per device, and how a
    business moves a licence between machines.
 6. **Source access.** Does "own it" include the source of the purchased line,
@@ -290,3 +294,6 @@ standalone package itself over HTTP is not built.
    something else, such as a member directory or the peers' own word? And
    must a certificate be revocable before its paid-through day, for fraud or
    a chargeback?
+   *Decided 2026-12-22, in part: the cooperative signs them*, from its Log
+   ([membership through the cooperative](2026-12-22-membership-through-the-cooperative.md)).
+   Revocation before the paid-through day is still open.

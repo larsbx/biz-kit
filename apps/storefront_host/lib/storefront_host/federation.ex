@@ -16,10 +16,10 @@ defmodule StorefrontHost.Federation do
 
   @state "peers.state"
 
-  @doc "Creates an empty home in `dir` that buys as `holder` and trusts the vendor keys `trust`."
-  def init(dir, holder, trust) do
+  @doc "Creates an empty home in `dir` that buys as `holder` and trusts the cooperative keys `cooperative`."
+  def init(dir, holder, cooperative) do
     File.mkdir_p!(dir)
-    save(dir, Peers.new(holder, trust))
+    save(dir, Peers.new(holder, cooperative))
   end
 
   @doc "F1: follows `actor` at `url`, pinning the key whose fingerprint was given out of band."

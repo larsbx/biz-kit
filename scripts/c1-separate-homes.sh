@@ -5,7 +5,8 @@
 #
 # Two homes are installed from files (the demo install directory: licence,
 # trusted vendor key, a bought entitlement and the seller's keys), one with a
-# lapsed membership and one paid through 2099. Each command below is its own
+# lapsed membership and one whose cooperative certificate (member.json) is paid
+# through 2099. Each command below is its own
 # OS process (mix storefront.local), reading and writing only its home's
 # directory:
 #
@@ -36,7 +37,7 @@ set_json() { python3 -c 'import json,sys; p,k,v=sys.argv[1:]; d=json.load(open(p
 
 local_ demo-files "$work/lapsed"
 cp -r "$work/lapsed" "$work/member"
-set_json "$work/member/install.json" paid_through 2099-01-01
+local_ demo-member "$work/member" 2099-01-01
 cp -r "$work/lapsed" "$work/other"
 set_json "$work/other/install.json" lock "$(printf '0%.0s' $(seq 64))"
 

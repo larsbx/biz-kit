@@ -44,6 +44,8 @@ defmodule CoopSubstrate.MixProject do
       # The SCF rulebook the Log applies to SCF events (pure, dependency-free).
       # A runtime dependency so EVERY release replaying a shared store has it.
       {:scf_core, in_umbrella: true},
+      # Platform membership dues extend by its G7 rule (`MembershipCore.Membership.renew/3`).
+      {:membership_core, in_umbrella: true},
       # The opt-in staging subscriber calls operational registrations at runtime.
       {:agent_ops_store, in_umbrella: true},
       {:commerce_core, in_umbrella: true, only: :test, runtime: false},

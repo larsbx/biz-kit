@@ -73,20 +73,60 @@ defmodule StorefrontHost.InstallTest do
   end
 
   test "the home installs whatever its membership: a lapsed one is enough", %{dir: dir} do
-    edit_json!(dir, "install.json", &Map.put(&1, "paid_through", "2020-01-01"))
+    Demo.member_file(dir, ~D[2020-01-01])
     assert {:ok, %{licence: :ok}} = Install.install(dir)
     assert {:ok, %{runs: true}} = Install.run(dir)
   end
 
+  describe "membership comes only from the cooperative's certificate" do
+    defp relay(dir) do
+      {:ok, _} = Install.install(dir)
+
+      {:ok, :ok} =
+        Install.command(["grant", dir, "Bea Books", "ledger", "2026-12-31", "2026-12-17"])
+
+      Install.command(["relay", dir, "Bea Books", "ledger", "2026-12-18"])
+    end
+
+    test "a member's certificate opens the relay read", %{dir: dir} do
+      Demo.member_file(dir, ~D[2099-01-01])
+      assert {:ok, _} = relay(dir)
+    end
+
+    test "no certificate, a forged one, or one for another business: lapsed", %{dir: dir} do
+      assert relay(dir) == {:error, :not_member}
+
+      Demo.member_file(dir, ~D[2099-01-01])
+      edit_json!(dir, "member.json", &Map.put(&1, "paid_through", "2199-01-01"))
+      assert relay(dir) == {:error, :not_member}
+
+      Demo.member_file(dir, ~D[2099-01-01])
+
+      File.write!(
+        Path.join(dir, "cooperative.json"),
+        Jason.encode!(%{"biz-kit-demo-cooperative" => Base.encode64(Demo.keypair().public)})
+      )
+
+      assert relay(dir) == {:error, :not_member}
+    end
+
+    test "a certificate naming another business is not this home's", %{dir: dir} do
+      edit_json!(dir, "install.json", &Map.put(&1, "home", "Other Shop"))
+      Demo.member_file(dir, ~D[2099-01-01])
+      edit_json!(dir, "install.json", &Map.put(&1, "home", "Demo Home"))
+      assert relay(dir) == {:error, :not_member}
+    end
+  end
+
   describe "C1 across processes: each call restores and saves the home in its directory" do
-    defp member!(dir),
-      do: edit_json!(dir, "install.json", &Map.put(&1, "paid_through", "2099-01-01"))
+    defp member!(dir), do: Demo.member_file(dir, ~D[2099-01-01])
 
     defp copy!(dir, name) do
       copy = Path.join(dir, name)
       File.mkdir_p!(copy)
 
-      for f <- ~w(licence.json trust.json entitlement.json keys.json install.json),
+      for f <-
+            ~w(licence.json trust.json entitlement.json keys.json install.json cooperative.json),
           do: File.cp!(Path.join(dir, f), Path.join(copy, f))
 
       copy

@@ -659,6 +659,27 @@ defmodule CoopSubstrate.Projections.Membership do
     |> apply_lifecycle(ch, p, env)
   end
 
+  def handle_event(%Envelope{type: "MembershipDuesPaid", chapter_id: ch, payload: p}, state) do
+    key = {ch, p["member_id"], p["entity_id"]}
+
+    case {state.memberships[key], dues(p)} do
+      {%{} = record, {:ok, paid_on, days, grace}} ->
+        # G7, by the platform's one rule: extend from the later of the
+        # payment day and the paid-through day. The extension does not read
+        # the home, so a fixed one keeps the fold total for any entity id.
+        paid =
+          "dues"
+          |> MembershipCore.Membership.new(record.paid_through || paid_on, grace)
+          |> MembershipCore.Membership.renew(paid_on, days)
+
+        record = %{record | paid_through: paid.paid_through, grace_days: grace}
+        put_in(state, [:memberships, Access.key(key)], record)
+
+      _gated_away ->
+        state
+    end
+  end
+
   def handle_event(%Envelope{type: type, chapter_id: ch, payload: p} = env, state) do
     if Lifecycle.lifecycle_event?(type) do
       apply_lifecycle(state, ch, p, env)
@@ -679,10 +700,12 @@ defmodule CoopSubstrate.Projections.Membership do
 
     case Lifecycle.apply(current && current.state, type) do
       {:ok, next} ->
-        record = %{
-          class: (current && current.class) || Map.get(p, "class"),
-          state: next
-        }
+        # Dues (`MembershipDuesPaid`) survive every lifecycle step.
+        record =
+          Map.merge(current || %{paid_through: nil, grace_days: nil}, %{
+            class: (current && current.class) || Map.get(p, "class"),
+            state: next
+          })
 
         put_in(state, [:memberships, Access.key(key)], record)
 
@@ -701,11 +724,40 @@ defmodule CoopSubstrate.Projections.Membership do
     state.memberships[{chapter_id, member_id, entity_id}]
   end
 
+  @doc """
+  The dues a `MembershipDuesPaid` payload states, `{:ok, paid_on, days,
+  grace_days}`, or `:error` unless `paid_on` is an ISO 8601 day, `days` is
+  positive and `grace_days` is not negative. The gate and the fold share it.
+  """
+  def dues(%{"paid_on" => on, "days" => days, "grace_days" => grace})
+      when is_binary(on) and is_integer(days) and days > 0 and is_integer(grace) and grace >= 0 do
+    case Date.from_iso8601(on) do
+      {:ok, day} -> {:ok, day, days, grace}
+      {:error, _} -> :error
+    end
+  end
+
+  def dues(_payload), do: :error
+
   @doc "All of one member's memberships in a chapter: `[{entity_id, record}]`."
   def memberships_of(state, chapter_id, member_id) do
     for {{^chapter_id, ^member_id, entity_id}, record} <- state.memberships do
       {entity_id, record}
     end
+  end
+
+  @doc """
+  Every member's membership record with one entity in a chapter, as
+  `%{member_id, state, class, paid_through, grace_days}` sorted by member:
+  the records `MembershipCore.Cooperative.membership/2` derives a home's
+  platform membership from (docs/architecture/2026-12-22-membership-through-
+  the-cooperative.md).
+  """
+  def entity_memberships(state, chapter_id, entity_id) do
+    for {{^chapter_id, member_id, ^entity_id}, record} <- state.memberships do
+      Map.put(record, :member_id, member_id)
+    end
+    |> Enum.sort_by(& &1.member_id)
   end
 
   @doc "The gate's remaining balance (credited − redeemed) for (chapter, member, entity)."

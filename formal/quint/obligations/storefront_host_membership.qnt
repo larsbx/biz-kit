@@ -1,13 +1,13 @@
 // storefront_host.membership: "Across homes, only a member sells: a buyer
 // home shows and buys a peer's listings only while a membership certificate
-// for that peer, signed by a vendor key the buyer trusts, is active or in its
+// for that peer, signed by a cooperative key the buyer trusts, is active or in its
 // grace period; in grace it accepts no new listing; after grace the listings
 // are withdrawn; an older certificate never replaces a newer one; and none of
 // this removes an install."
 //
 // Rules modelled (ADR 2026-12-09 owned software, S1, B1, M2 and S4 across
 // homes; apps/storefront_host/lib/storefront_host/peers.ex):
-//   V1 a certificate counts only if signed by a trusted vendor key, for the
+//   V1 a certificate counts only if signed by a trusted cooperative key, for the
 //      followed actor and its pinned key
 //   V2 listings are shown only while the certificate's status is active or
 //      grace (MembershipCore.Membership.status/2)

@@ -2447,6 +2447,41 @@
       ]
     },
     {
+      "type": "MembershipDuesPaid",
+      "app": "coop_substrate",
+      "source": "CoopSubstrate.Protocol.TypeRegistry",
+      "required_roles": ["steward"],
+      "disclosure_class": "commons",
+      "stream": "{:payload_fields, \"memberships\", [\"member_id\", \"entity_id\"]}",
+      "fields": [
+        {
+          "name": "days",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "entity_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "grace_days",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "member_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "paid_on",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
       "type": "MembershipFloorExited",
       "app": "coop_substrate",
       "source": "CoopSubstrate.Protocol.TypeRegistry",

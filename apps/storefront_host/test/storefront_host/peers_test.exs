@@ -22,7 +22,7 @@ defmodule StorefrontHost.PeersTest do
 
     {:ok, peers} =
       Peers.follow(
-        Peers.new("Beta Home", Demo.trust()),
+        Peers.new("Beta Home", Demo.cooperative_keys()),
         @actor,
         "http://a",
         keys,
@@ -82,7 +82,7 @@ defmodule StorefrontHost.PeersTest do
       other = Demo.keypair()
 
       assert Peers.follow(
-               Peers.new("Beta Home", Demo.trust()),
+               Peers.new("Beta Home", Demo.cooperative_keys()),
                @actor,
                "http://a",
                keys,
@@ -92,7 +92,7 @@ defmodule StorefrontHost.PeersTest do
     end
 
     test "an unfollowed actor's feed is refused", %{feed: feed} do
-      assert Peers.ingest(Peers.new("Beta Home", Demo.trust()), @actor, feed, @today) ==
+      assert Peers.ingest(Peers.new("Beta Home", Demo.cooperative_keys()), @actor, feed, @today) ==
                {:error, :not_followed}
     end
   end
@@ -192,7 +192,7 @@ defmodule StorefrontHost.PeersTest do
 
     test "refuses before following", %{store: store} do
       assert Peers.accept(
-               Peers.new("Beta Home", Demo.trust()),
+               Peers.new("Beta Home", Demo.cooperative_keys()),
                @actor,
                "bakery",
                buy(store, "Beta Home"),

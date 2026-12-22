@@ -288,7 +288,7 @@ flowchart LR
   B --> MK[GET /market?q= · /market.json]
   P([Peer node]) --> WF[GET /.well-known/webfinger] --> OB[GET actor/outbox · /outbox/page/n]
   P -->|signed POST| IN[actor/inbox]
-  H([Home member]) --> FJ[GET /feed.json · /member.json]
+  H([Home member]) --> FJ["GET /feed.json · /member.json (cooperative-signed)"]
   CLI[[mix storefront.demo / .home / .local / .peer / .verify]] -.-> IDX
 ```
 
@@ -360,3 +360,28 @@ Kept separate on purpose: OAuth state handling (session vs cookie, mobile
 variant), the four state machines (their guards differ and each is tied to its
 own formal model), the desktop's stricter procurement URL check, and the
 storefront and federation header sets.
+
+## 9. Membership through the cooperative
+
+Every membership decision starts from the cooperative's Log
+([decision](2026-12-22-membership-through-the-cooperative.md)). Hosts derive
+it; none sets or renews it.
+
+```mermaid
+flowchart LR
+  ST([Steward]) -->|"signs MembershipDuesPaid"| GATE{append gate:<br/>membership exists, not ended,<br/>well-formed dues}
+  MB([Member]) -->|"invite → probation → confirm<br/>(lifecycle events)"| LOG[(Cooperative Log)]
+  GATE -->|admitted| LOG
+  GATE -->|refused| X[nothing persisted]
+  LOG --> PROJ["Projections.Membership<br/>entity_memberships(chapter, entity)"]
+  PROJ --> DER["MembershipCore.Cooperative.membership<br/>only :member with dues counts · best of members"]
+  DER --> CERT["MemberCert v2<br/>signed by a cooperative key"]
+  DER -->|"adopt/2"| HOSTS[Home · Marketplace · Seller]
+  CERT -->|member.json| INST[Installed home]
+  CERT -->|"/member.json · feed"| PEER[Buyer home: Peers V1–V5]
+  INST --> ADMIT{"MembershipCore.admit/3"}
+  HOSTS --> ADMIT
+  PEER --> SHOW[listings shown / bought only while member]
+  ADMIT -->|local| OK[always admitted · M1]
+  ADMIT -->|network| NET[admitted only while active]
+```

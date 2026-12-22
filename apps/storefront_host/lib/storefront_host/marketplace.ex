@@ -54,9 +54,9 @@ defmodule StorefrontHost.Marketplace do
     {%{m | store: store, seller: seller}, gone}
   end
 
-  @spec renew(t(), Date.t(), pos_integer()) :: t()
-  def renew(%__MODULE__{} = m, %Date{} = today, days),
-    do: %{m | seller: Seller.renew(m.seller, today, days)}
+  @doc "Takes the membership the cooperative now grants the seller (`Seller.adopt/2`)."
+  @spec adopt(t(), MembershipCore.Membership.t()) :: t()
+  def adopt(%__MODULE__{} = m, membership), do: %{m | seller: Seller.adopt(m.seller, membership)}
 
   @doc """
   A purchase of `release` by `holder` as order `id`: checkout, payment and

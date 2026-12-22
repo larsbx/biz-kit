@@ -17,10 +17,11 @@ defmodule StorefrontHost.Peers do
 
   Membership across homes (formal/quint/obligations/storefront_host_membership.qnt):
   a seller is a member while the home holds a membership certificate for it
-  (`StorefrontHost.MemberCert`) signed by a vendor key the home trusts.
+  (`StorefrontHost.MemberCert`) signed by a cooperative key the home trusts,
+  issued only from the cooperative's membership records.
 
     V1 `follow_member/6` pins the key a certificate names: no fingerprint
-       is handed over, the vendor vouches for it.
+       is handed over, the cooperative vouches for it.
     V2 a feed is accepted, and its listings shown, only while the held
        certificate is active or in grace.
     V3 in grace a feed may not add a release the home has not seen.
@@ -35,13 +36,13 @@ defmodule StorefrontHost.Peers do
   alias StorefrontCore.Receipt
   alias StorefrontHost.{Feed, MemberCert}
 
-  defstruct holder: nil, trust: %{}, peers: %{}, installed: []
+  defstruct holder: nil, cooperative: %{}, peers: %{}, installed: []
 
   @type t :: %__MODULE__{}
 
-  @doc "An empty home that buys as `holder` and trusts the vendor keys `trust` (`trust.json`)."
-  def new(holder, trust \\ %{}) when is_binary(holder) and is_map(trust),
-    do: %__MODULE__{holder: holder, trust: trust}
+  @doc "An empty home that buys as `holder` and trusts the cooperative keys `cooperative` for membership."
+  def new(holder, cooperative \\ %{}) when is_binary(holder) and is_map(cooperative),
+    do: %__MODULE__{holder: holder, cooperative: cooperative}
 
   @doc "F1: follows `actor` at `url`, pinning the key in `keys` (`/keys.json`) with `fingerprint`."
   @spec follow(t(), String.t(), String.t(), map(), String.t()) ::
@@ -181,7 +182,7 @@ defmodule StorefrontHost.Peers do
   end
 
   defp vouched(home, actor, cert) do
-    with {:ok, vouched} <- MemberCert.verify(cert, home.trust) do
+    with {:ok, vouched} <- MemberCert.verify(cert, home.cooperative) do
       if vouched.actor == actor, do: {:ok, vouched}, else: {:error, :wrong_actor}
     end
   end

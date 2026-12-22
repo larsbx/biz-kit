@@ -1244,6 +1244,38 @@
         "the model has one period (two days) and one grace length (one day); the code takes both as parameters, and the contract tests check zero grace and other days"
       ]
     },
+    "membership_core.cooperative": {
+      "app": "membership_core",
+      "catalog_role": "additional",
+      "statement": "MembershipCore.Cooperative.membership/2 derives a home's platform membership only from its entity's membership records on the cooperative's Log: a record in any lifecycle state but member grants nothing, so an entity with no confirmed, paid-up member is lapsed on every day (C1, C2); and on every day the entity is active exactly when one of its records alone would make it active and lapsed exactly when every one of them would, so its status is the best of its members' (C3).",
+      "level": "modeled",
+      "model_fit": "abstracted",
+      "lean": {
+        "modules": [
+          "BizKitMembershipCooperative"
+        ],
+        "model_theorem": {
+          "name": "BizKitMembershipCooperative.obligation",
+          "statement": "(∀ r : BizKitMembershipCooperative.Record, r.state ≠ BizKitMembershipCooperative.MState.member → BizKitMembershipCooperative.counts r = none) ∧ ∀ (rs : List BizKitMembershipCooperative.Record) (d : Nat), (BizKitMembershipCooperative.status (BizKitMembershipCooperative.derive rs) d = BizKitMembershipCooperative.Status.active ↔ ∃ r ∈ rs, BizKitMembershipCooperative.status (BizKitMembershipCooperative.derive [r]) d = BizKitMembershipCooperative.Status.active) ∧ (BizKitMembershipCooperative.status (BizKitMembershipCooperative.derive rs) d ≠ BizKitMembershipCooperative.Status.lapsed ↔ ∃ r ∈ rs, BizKitMembershipCooperative.status (BizKitMembershipCooperative.derive [r]) d ≠ BizKitMembershipCooperative.Status.lapsed)"
+        },
+        "also": [
+          "BizKitMembershipCooperative.no_member_lapsed",
+          "BizKitMembershipCooperative.active_iff",
+          "BizKitMembershipCooperative.live_iff",
+          "BizKitMembershipCooperative.derive_wf",
+          "BizKitMembershipCooperative.Instances.witness",
+          "BizKitMembershipCooperative.Instances.witness_best",
+          "BizKitMembershipCooperative.Instances.control_violates"
+        ],
+        "witnesses": {}
+      },
+      "vacuous_conjuncts": [],
+      "not_established": [
+        "refinement: the model states and proves the derivation; apps/membership_core/test/membership_core/cooperative_test.exs checks the Elixir function against the same rules exhaustively over two records and 25 days, but no artifact links the code to the model",
+        "that the records are the cooperative's: the projection (CoopSubstrate.Projections.Membership.entity_memberships/3) and the MembershipDuesPaid append gate are tested in apps/coop_substrate/test/membership_dues_test.exs, not modelled",
+        "certificate signing and the cooperative key's custody (StorefrontHost.MemberCert)"
+      ]
+    },
     "order_core.authorization": {
       "app": "order_core",
       "catalog_role": "first_formal_obligation",
@@ -1945,7 +1977,7 @@
     "storefront_host.membership": {
       "app": "storefront_host",
       "catalog_role": "additional",
-      "statement": "Across homes only a member sells: StorefrontHost.Peers counts a membership certificate only if it is signed by a vendor key the buyer home trusts and names the followed actor and its pinned key; shows and installs a peer's listings only while that certificate is active or in grace; refuses in grace a feed that adds a release; withdraws the listings after grace; never lets a certificate paid less far replace the held one; and never removes an install.",
+      "statement": "Across homes only a member sells: StorefrontHost.Peers counts a membership certificate only if it is signed by a cooperative key the buyer home trusts and names the followed actor and its pinned key; shows and installs a peer's listings only while that certificate is active or in grace; refuses in grace a feed that adds a release; withdraws the listings after grace; never lets a certificate paid less far replace the held one; and never removes an install.",
       "level": "modeled",
       "model_fit": "abstracted",
       "quint": {

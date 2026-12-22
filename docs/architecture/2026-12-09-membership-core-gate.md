@@ -31,9 +31,11 @@ and keeps B1 and S4.
   sweep is the withdrawal event.
 - **Sales are never undone (M2, S4).** No sweep, lapse or renewal removes a
   sale; entitlements are `entitlement_core`'s.
-- **Not decided here**: the period and grace lengths, the price, and whether
-  this membership is the cooperative's (ADR open question 4). The code takes
-  them as parameters.
+- **Not decided here**: the period and grace lengths and the price. The code
+  takes them as parameters. Whether this membership is the cooperative's (ADR
+  open question 4) was decided on 2026-12-22: it is, and hosts derive it from
+  the cooperative's records
+  ([membership through the cooperative](2026-12-22-membership-through-the-cooperative.md)).
 
 ## Flow
 
