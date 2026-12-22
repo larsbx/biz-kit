@@ -1,9 +1,12 @@
 # User flows across the biz-kit hosts
 
 Derived from the routers, LiveViews, desktop panels and Mix/release tasks at
-`30da993`. Each node names the route or command that implements it; state
-machines are the ones the cores enforce. Health and diagnostic routes are
-omitted. Rendered copies (SVG, PNG) are in [`user-flows/`](user-flows/).
+`9223597` (after the shared-console refactor, #565). Each node names the route
+or command that implements it; state machines are the ones the cores enforce.
+Health and diagnostic routes are omitted. Steps drawn in green go through a
+shared building block, named in the node; [section 8](#8-shared-building-blocks)
+maps each block to the hosts that use it. Rendered copies (SVG, PNG) are in
+[`user-flows/`](user-flows/).
 
 ## 0. Overview: actors → surfaces → ledger
 
@@ -12,6 +15,7 @@ flowchart LR
   classDef actor fill:#fff4d6,stroke:#b88a00
   classDef host fill:#e6f0ff,stroke:#3a66b0
   classDef core fill:#eef7ee,stroke:#3f8a3f
+  classDef shared fill:#e3f5e8,stroke:#2e7d4f,stroke-dasharray:4 3
 
   ACC([Accountant]):::actor
   COORD([Procurement coordinator]):::actor
@@ -34,6 +38,8 @@ flowchart LR
   FED[federation_service<br/>WebFinger, outbox, inbox, /market]:::host
   DESK["desktop (Tauri)<br/>panels"]:::host
 
+  CON{{BizKit.Console<br/>credential · session · headers}}:::shared
+  CMD{{CoopSubstrate.Commands + Wire<br/>prepare → sign → submit}}:::shared
   LOG[(coop_substrate<br/>signed append-only Log)]:::core
 
   ACC --> SCF
@@ -57,6 +63,12 @@ flowchart LR
   REST -- "delivery handoff" --> DSP
   SF -- "listing / gossip" --> FED
 
+  SCF -. sign-in .-> CON
+  PROC -. sign-in .-> CON
+  REST -. manager writes .-> CMD
+  TASK -. every write .-> CMD
+  CMD --> LOG
+
   SCF --> LOG
   PROC --> LOG
   REST --> LOG
@@ -74,10 +86,13 @@ flowchart TD
     S -.optional.-> TOTP[enroll_totp]
   end
   S --> START[scf start]
+  classDef shared fill:#e3f5e8,stroke:#2e7d4f
   START --> LOGIN["GET /login ?lang=fr · ar · en"]
-  LOGIN -->|POST /login token or TOTP code| OK{valid?}
+  LOGIN -->|POST /login token or TOTP code| OK{"valid?<br/>Console.Credential.matches?"}:::shared
   OK -- no --> LOCK[refused; TOTP lockout doubles 1 min → 1 day] --> LOGIN
-  OK -- yes --> J[GET /journal]
+  OK -- yes --> OPEN["Console.Session.open<br/>grant · expiry · credential"]:::shared --> J[GET /journal]
+  J -. "every page: Console.Session.check" .-> CHK{live?}:::shared
+  CHK -- "no (expired, grant or credential changed)" --> LOGIN
 
   J --> E[GET /ecriture] -->|POST /ecriture| J
   J -->|POST /journal/:seq/contrepasser| J
@@ -88,16 +103,20 @@ flowchart TD
   J --> TVA[GET /tva · G50]
   J --> ET[GET /etats<br/>bilan, compte de résultat] -->|POST /cloture| ET
   J --> P[GET /pieces/:hex<br/>pièce justificative]
-  J -->|POST /logout| LOGIN
+  J -->|"POST /logout · Console.Session.close"| LOGIN
 ```
+
+Every response carries `Console.Response.lockdown`: no-store, nosniff,
+no-referrer and a strict CSP.
 
 ## 2. Procurement coordinator (`procurement_host`)
 
 ```mermaid
 flowchart TD
-  L[GET /login] -->|POST /login coordinator token| Q{credential active?}
+  classDef shared fill:#e3f5e8,stroke:#2e7d4f
+  L[GET /login] -->|POST /login coordinator token| Q{"credential active?<br/>Console.Credential.matches?"}:::shared
   Q -- no --> L
-  Q -- yes --> REQ[GET /requests]
+  Q -- yes --> OPEN["Console.Session.open"]:::shared --> REQ[GET /requests]
   REQ <--> ORD[GET /orders<br/>quotes and orders]
   REQ <--> OPS[GET /operations<br/>operations and evidence]
   REQ --> D[GET /requests/:id]
@@ -106,8 +125,12 @@ flowchart TD
   ADM -- "no (stale / invalid / unauthorised)" --> R409[409: reload before retry] --> D
   D -->|POST /requests/:id/dispatch| DSP[[dispatch: procurement-dispatch work]]
   DSP --> D
-  any[any page] -. session invalid .-> L
+  any[any page] -. "Console.Session.check fails" .-> L
+  REQ -->|"POST /logout · Console.Session.close"| L
 ```
+
+The same `BizKit.Console` rules as the SCF console: one credential check, one
+session binding, one set of response headers.
 
 Request lifecycle enforced by `CommerceCore.MerchantPilot.Workflow`:
 
@@ -137,6 +160,7 @@ stateDiagram-v2
 
 ```mermaid
 flowchart TD
+  classDef shared fill:#e3f5e8,stroke:#2e7d4f
   subgraph Customer
     SF["/ StorefrontLive"] -->|add / remove / gift| SF
     SF -->|name| SF
@@ -150,8 +174,8 @@ flowchart TD
     BL -->|act start_preparing| BL
     BL -->|act mark_ready| BL
   end
-  subgraph Manager["Manager (device grant, signed two-step)"]
-    DG[GET /api/device-grants/:device] --> DGP[POST …/:device prepare] --> DGS[POST …/:device/:id submit]
+  subgraph Manager["Manager (device grant, signed two-step: CoopSubstrate.Commands + Wire)"]
+    DG[GET /api/device-grants/:device] --> DGP["POST …/:device prepare<br/>Commands.hold → Wire.held"]:::shared --> DGS["POST …/:device/:id submit<br/>Wire.signature → Commands.submit"]:::shared
     DGS --> MG[POST /api/restaurant-management/:op → /:op/:id]
     DGS --> CAT[POST /api/restaurant-catalog/products → /:id]
     DGS --> STK[POST /api/restaurant-stock → /:id]
@@ -223,14 +247,15 @@ flowchart TD
 
 ```mermaid
 flowchart TD
+  classDef shared fill:#e3f5e8,stroke:#2e7d4f
   A[GET /auth/:provider/login<br/>or /native/login] --> CB[GET /auth/:provider/callback] --> TK[POST /auth/token] --> ME[GET /auth/me]
   ME --> APP[GET /app · /operations · /operations/knowledge]
   APP --> FEED[GET …/projects/:p/feed · /tasks · /hierarchy · /access]
   FEED --> TV[GET /tasks/:task_id · /view · /dependencies · /evidence]
   APP --> AST[GET/POST /api/v1/assistant]
 
-  subgraph Held["Prepare → sign → submit (every write)"]
-    PREP[POST …/X  → held_id + payload to sign] --> SIGN{device key signs} --> SUB[POST …/X/:held_id]
+  subgraph Held["Prepare → sign → submit (every write): CoopSubstrate.Commands + Wire"]
+    PREP["POST …/X → held_id + payload to sign<br/>Commands.hold → Wire.held"]:::shared --> SIGN{device key signs} --> SUB["POST …/X/:held_id<br/>Wire.signature → Commands.submit → Wire.appended"]:::shared
   end
   FEED --> CMD[POST /commands → POST /api/v1/commands/:id]
   TV --> CAN[tasks/:id/cancellation]
@@ -286,3 +311,52 @@ flowchart LR
   OPS -.-> TASKW[[task_host]]
   DIS -.-> DSPW[[dispatch]]
 ```
+
+## 8. Shared building blocks
+
+Which user-facing steps share code, after #565. An arrow from a host means it
+uses the block; the flows above name the call at each step.
+
+```mermaid
+flowchart LR
+  classDef host fill:#e6f0ff,stroke:#3a66b0
+  classDef shared fill:#e3f5e8,stroke:#2e7d4f
+  classDef core fill:#eef7ee,stroke:#3f8a3f
+
+  subgraph Console["biz_kit_console · BizKit.Console"]
+    CR["Credential<br/>matches? · validate!"]:::shared
+    SE["Session<br/>open · check · close"]:::shared
+    RS["Response<br/>lockdown · redirect · html"]:::shared
+  end
+  subgraph Commands["coop_substrate · held commands"]
+    HO["Commands<br/>hold · submit (5 min, one owner)"]:::shared
+    WI["Commands.Wire<br/>held · signature · appended"]:::shared
+  end
+  subgraph Identity["already shared before #565"]
+    DV["Devices · Enrolments<br/>device keys"]:::shared
+    LOG[(signed Log)]:::core
+  end
+
+  SCF[scf_host]:::host
+  PROC[procurement_host]:::host
+  REST[restaurant_host]:::host
+  TASK[task_host]:::host
+
+  SCF --> CR
+  SCF --> SE
+  SCF --> RS
+  PROC --> CR
+  PROC --> SE
+  PROC --> RS
+  REST --> HO
+  REST --> WI
+  TASK --> HO
+  TASK --> WI
+  TASK --> DV
+  HO --> LOG
+```
+
+Kept separate on purpose: OAuth state handling (session vs cookie, mobile
+variant), the four state machines (their guards differ and each is tied to its
+own formal model), the desktop's stricter procurement URL check, and the
+storefront and federation header sets.
