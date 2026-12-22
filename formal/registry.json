@@ -577,6 +577,59 @@
         "trailers follow the vehicle rule and are not modelled separately; the mixed-profile E2/E3 rules"
       ]
     },
+    "dispatch_core.assignments": {
+      "app": "dispatch_core",
+      "catalog_role": "additional",
+      "statement": "DispatchCore.Admission admits an activation only while its operator, vehicle and trailer are on no other ACTIVE assignment of the tenant, admits a plan or move only from a key governance granted for that tenant, and moves an assignment only PLANNED to ACTIVE to COMPLETED, or to CANCELLED from either, at the expected version.",
+      "level": "dual",
+      "model_fit": "abstracted",
+      "quint": {
+        "file": "formal/quint/obligations/dispatch_core_assignments.qnt",
+        "spec": "dispatch_core_assignments_spec",
+        "main": "dispatch_core_assignments",
+        "control": "dispatch_core_assignments_control",
+        "invariant": "obligation",
+        "witnesses": [
+          "obligationWitness"
+        ],
+        "max_steps": 6,
+        "witness_max_steps": 6,
+        "run": {
+          "samples": 10000,
+          "steps": 25
+        }
+      },
+      "lean": {
+        "modules": [
+          "BizKitDispatchCoreAssignments"
+        ],
+        "model_theorem": {
+          "name": "BizKitDispatchCoreAssignments.reachable_obligation",
+          "statement": "∀ {s : BizKitDispatchCoreAssignments.State}, BizKitDomainSpec.Domain.Reachable (BizKitDispatchCoreAssignments.domain true) s → BizKitDispatchCoreAssignments.Obligation s"
+        },
+        "also": [
+          "BizKitDispatchCoreAssignments.step_preserves",
+          "BizKitDispatchCoreAssignments.only_governance_grants",
+          "BizKitDispatchCoreAssignments.only_dispatchers_act",
+          "BizKitDispatchCoreAssignments.grant_stays",
+          "BizKitDispatchCoreAssignments.finished_stays",
+          "BizKitDispatchCoreAssignments.tenants_apart",
+          "BizKitDispatchCoreAssignments.indexed_check",
+          "BizKitDispatchCoreAssignments.indexed_step",
+          "BizKitDispatchCoreAssignments.indexed_obligation"
+        ],
+        "witnesses": {
+          "obligationWitness": "BizKitDispatchCoreAssignments.Instances.witness_reachable"
+        },
+        "control": "BizKitDispatchCoreAssignments.Instances.control_violates"
+      },
+      "vacuous_conjuncts": [],
+      "not_established": [
+        "refinement by the Elixir code for all histories: BizKitDispatchCoreAssignments proves that `indexed`, a hand transcription of DispatchCore.Admission with its index, satisfies the domain for every history, and formal/link (dispatch_core.assignments, I6) drives the real module through the committed traces; nothing proves the transcription is the Elixir code",
+        "that role_keys holds the chapter's declared governance and that signatures verify: the substrate's",
+        "the model has one chapter and one dispatcher key; load_id and dispatcher_id are carried and never read; the order in which refusals are reported is checked by the replay, not specified in Lean"
+      ]
+    },
     "dispatch_core.last_mile": {
       "app": "dispatch_core",
       "catalog_role": "first_formal_obligation",

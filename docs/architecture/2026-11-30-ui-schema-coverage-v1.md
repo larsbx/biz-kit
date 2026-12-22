@@ -15,8 +15,9 @@ review queue at schema level. It attests nothing as mapped.
 | Applications with neither | listed explicitly | each application: its contracts (wire decoders, plain maps, external services) need a domain-owned adapter or a reasoned exclusion |
 
 Event type ownership follows the `event_types/0` sources merged by
-`TypeRegistry.all_types/0`. The snapshot records that list and the gate
-compares it with the registry's source text, so a new merge source cannot be
+`TypeRegistry.core_types/0`, then the configured domains
+(`config :coop_substrate, :domains`). The snapshot records that list and the
+gate compares it with both source texts, so a new merge source cannot be
 silently attributed to `coop_substrate`.
 
 ## Coverage file

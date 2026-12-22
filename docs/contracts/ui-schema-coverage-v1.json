@@ -1,6 +1,6 @@
 {
  "version": 1,
- "event_schema_snapshot_sha256": "34f25f82381781ab224c4a9f5ed0afe8f81ffefca184ac464ee0a69fa3fedfbf",
+ "event_schema_snapshot_sha256": "0bcc1e4fe03e494275d4f31bf632be62d841f417d56fa95664600a0816082fdd",
  "event_types": [
   {
    "type": "AccrualRuleActivated",

@@ -378,7 +378,7 @@ defmodule CoopSubstrate.KeyFenceTest do
     assert KeyFence.conflicts(board, both) == [
              {:device_role_key_reuse, {:role, "checkpoint", "k-pos"}},
              {:merchant_key_reuse, {:grant, "shop", "pos"}},
-             {:holder_key_reuse, {:dispatcher, @tenant, "x1"}}
+             {:holder_key_reuse, {:domain, :dispatch, {@tenant, "x1"}}}
            ]
 
     assert KeyFence.holder(revoke_device(gov, "shop", "pos")) == nil
@@ -457,7 +457,7 @@ defmodule CoopSubstrate.KeyFenceTest do
     {:ok, _} = Log.append(route(gov, "c1", k.route, site: "South dock"))
     {:ok, _} = Log.append(operator(gov, "c1", "o2", k.operator))
     gate = Log.gate()
-    dispatcher = {:dispatcher, @tenant, "x1"}
+    dispatcher = {:domain, :dispatch, {@tenant, "x1"}}
     operators = [{:operator, "c1", "o1"}, {:operator, "c1", "o2"}]
 
     assert KeyFence.holdings(gate, @ch, k.dispatcher.signer.pubkey) == [{dispatcher, dispatcher}]
@@ -570,7 +570,7 @@ defmodule CoopSubstrate.KeyFenceTest do
     persist_unchecked!(dispatcher(gov, @tenant, "x2", k.dispatcher))
     restart_log()
     gate = Log.gate()
-    dispatchers = [{:dispatcher, @tenant, "x1"}, {:dispatcher, @tenant, "x2"}]
+    dispatchers = for id <- ~w(x1 x2), do: {:domain, :dispatch, {@tenant, id}}
 
     assert KeyFence.holdings(gate, @ch, k.dispatcher.signer.pubkey) ==
              for(held <- dispatchers, do: {held, held})

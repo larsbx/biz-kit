@@ -40,7 +40,9 @@ defmodule CoopSubstrate.MixProject do
       {:agent_core, in_umbrella: true},
       # The restaurant order lifecycle the ledger admits (eatsbot rebuild).
       {:restaurant_core, in_umbrella: true},
-      {:dispatch_core, in_umbrella: true},
+      # A configured domain (`:domains`, config/config.exs): each host that opens
+      # a ledger depends on it, never the core, which only tests with it.
+      {:dispatch_core, in_umbrella: true, only: [:dev, :test]},
       # The SCF rulebook the Log applies to SCF events (pure, dependency-free).
       # A runtime dependency so EVERY release replaying a shared store has it.
       {:scf_core, in_umbrella: true},
