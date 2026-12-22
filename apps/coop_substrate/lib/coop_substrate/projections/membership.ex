@@ -22,16 +22,19 @@ defmodule CoopSubstrate.Projections.Membership do
   @behaviour CoopSubstrate.Projection
 
   alias CoopSubstrate.Capital.AccrualRules
+  alias CoopSubstrate.Domains
   alias CoopSubstrate.Membership.Lifecycle
   alias CoopSubstrate.Protocol.Envelope
 
   @impl true
-  def init do
+  def init, do: Map.merge(core_init(), Domains.init())
+
+  @doc "The core's own state, without the configured domains'."
+  def core_init do
     %{
       orchestration: CoopSubstrate.Projections.Tasks.init(),
       group_buys: CoopSubstrate.GroupBuys.init(),
       restaurant: RestaurantCore.Admission.init(),
-      dispatch: DispatchCore.Admission.init(),
       entities: %{},
       derivations: CoopSubstrate.Derivations.init(),
       members: %{},
@@ -99,7 +102,6 @@ defmodule CoopSubstrate.Projections.Membership do
   # but not folded here would leave every later check reading stale state.
   @task_types Map.keys(TaskCore.Admission.event_types())
   @restaurant_types Map.keys(RestaurantCore.Admission.event_types())
-  @dispatch_types Map.keys(DispatchCore.Admission.event_types())
 
   @group_buy_types Map.keys(CoopSubstrate.GroupBuys.event_types())
   @federation_types Map.keys(CoopSubstrate.FederationAuthority.event_types())
@@ -125,11 +127,6 @@ defmodule CoopSubstrate.Projections.Membership do
   @impl true
   def handle_event(%Envelope{type: type} = env, state) when type in @restaurant_types do
     %{state | restaurant: RestaurantCore.Admission.fold(env, state)}
-  end
-
-  @impl true
-  def handle_event(%Envelope{type: type} = env, state) when type in @dispatch_types do
-    %{state | dispatch: DispatchCore.Admission.fold(env, state)}
   end
 
   @impl true
@@ -663,7 +660,7 @@ defmodule CoopSubstrate.Projections.Membership do
     if Lifecycle.lifecycle_event?(type) do
       apply_lifecycle(state, ch, p, env)
     else
-      state
+      Domains.fold(env, state)
     end
   end
 

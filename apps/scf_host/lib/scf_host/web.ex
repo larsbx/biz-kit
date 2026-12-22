@@ -317,7 +317,7 @@ defmodule ScfHost.Web do
   plug(:mcp)
 
   plug(Plug.Parsers,
-    parsers: [:urlencoded, {:multipart, length: 9_000_000}, :json],
+    parsers: [:urlencoded, {:multipart, length: 1_000_000, file_length: 9_000_000}, :json],
     pass: ["application/octet-stream"],
     length: 262_144,
     json_decoder: Jason

@@ -12,9 +12,9 @@ defmodule CoopSubstrate.RestaurantKeyAudit do
   A finding stays open while any binding it names still holds at the head
   (`KeyFence.live?/4`): the seed sat with two holders, so it closes only once
   it is retired from all of them. Each open finding lists the remediation for
-  each live binding's class. No ledger event revokes a dispatcher, so a
-  finding only dispatchers hold open never closes: once its seed is retired
-  off the ledger, `accept/2` marks it accepted by its ID. The result is tied
+  each live binding's class. A domain may bind keys no ledger event revokes, as
+  Dispatch does its dispatchers, so a finding only those hold open never
+  closes: once its seed is retired off the ledger, `accept/2` marks it accepted by its ID. The result is tied
   to an exact global sequence and hash.
   `CoopSubstrate.ReleaseTasks.audit_keys/1` runs it without the appender
   (docs/architecture/restaurant-key-collision-audit.md).
@@ -22,7 +22,7 @@ defmodule CoopSubstrate.RestaurantKeyAudit do
 
   @behaviour CoopSubstrate.Projection
 
-  alias CoopSubstrate.{KeyFence, Log}
+  alias CoopSubstrate.{Domains, KeyFence, Log}
   alias CoopSubstrate.Projections.AdmissionGate
   alias CoopSubstrate.Protocol.Envelope
 
@@ -45,10 +45,6 @@ defmodule CoopSubstrate.RestaurantKeyAudit do
         "administrator browser or with coop.owner.succeed, never the chapter's last one. Its " <>
         "seed has been on another machine: rotate it even once the other binding is revoked.",
     role_key: "No shipped command revokes this role key: governance signs its RoleKeyRevoked.",
-    dispatcher:
-      "No ledger revocation exists: retire the seed off the ledger, record that in the key " <>
-        "custody records, then, once no other binding of this finding is active, pass this " <>
-        "finding's id in audit_keys(accept: [...]).",
     procurement_route: @reenroll_slot,
     procurement_operator: @reenroll_slot,
     scf_accountant:
@@ -61,6 +57,15 @@ defmodule CoopSubstrate.RestaurantKeyAudit do
       "Governance signs the merchant's CommerceCatalogGrantedV1 at its next " <>
         "expected_version, inactive or on a fresh key; the fence refuses neither. No " <>
         "shipped command signs it."
+  }
+
+  # By whether a configured domain's keys can be revoked (`Domains.key_class/1`).
+  @domain_remediation %{
+    revocable: "Revoke the key with its own domain's event, then grant a fresh one.",
+    irrevocable:
+      "No ledger revocation exists: retire the seed off the ledger, record that in the key " <>
+        "custody records, then, once no other binding of this finding is active, pass this " <>
+        "finding's id in audit_keys(accept: [...])."
   }
 
   @doc "Audit the prefix at the appender's current head."
@@ -87,7 +92,7 @@ defmodule CoopSubstrate.RestaurantKeyAudit do
 
   @doc """
   Accept the findings that `ids` name (`"EVENT_ID/RULE"`), and no others. Only
-  an open finding whose live bindings are all dispatchers can be accepted:
+  an open finding whose live bindings are all irrevocable can be accepted:
   every other binding has a remediation on the ledger. Any other ID is
   `{:error, {:not_acceptable, id}}`, and `ids` that is not a list is
   `{:error, {:not_acceptable, ids}}`.
@@ -109,9 +114,12 @@ defmodule CoopSubstrate.RestaurantKeyAudit do
   def accept(_report, ids), do: {:error, {:not_acceptable, ids}}
 
   defp acceptable?(%{open: true, event: event, earlier_events: earlier}),
-    do: Enum.all?([event | earlier], &(&1.class == :dispatcher or not &1.active_at_head))
+    do: Enum.all?([event | earlier], &(irrevocable?(&1.type) or not &1.active_at_head))
 
   defp acceptable?(_finding), do: false
+
+  defp irrevocable?(type), do: match?({_class, :irrevocable}, domain_class(type))
+  defp domain_class(type), do: if(Domains.owned?(type), do: Domains.key_class(type))
 
   @doc false
   @impl true
@@ -186,11 +194,18 @@ defmodule CoopSubstrate.RestaurantKeyAudit do
   defp class(%{type: "RestaurantDispatchGrantedV1"}), do: :restaurant_dispatch
   defp class(%{type: "RoleKeyDeclared", payload: %{"role" => "governance"}}), do: :governance_key
   defp class(%{type: "RoleKeyDeclared"}), do: :role_key
-  defp class(%{type: "DispatchDispatcherGrantedV1"}), do: :dispatcher
   defp class(%{type: "ProcurementDispatchRouteV1"}), do: :procurement_route
   defp class(%{type: "ProcurementOperatorGrantedV1"}), do: :procurement_operator
   defp class(%{type: "ScfAccountantGrantedV1"}), do: :scf_accountant
   defp class(%{type: "CommerceCatalogGrantedV1"}), do: :commerce_catalog
+  defp class(%{type: type}), do: type |> Domains.key_class() |> elem(0)
+
+  defp remediation(%{class: class, type: type}) do
+    case domain_class(type) do
+      nil -> Map.fetch!(@remediation, class)
+      {_class, revocation} -> Map.fetch!(@domain_remediation, revocation)
+    end
+  end
 
   defp event_ref(event) do
     {:ok, hash} = Envelope.event_hash(event)
@@ -233,7 +248,7 @@ defmodule CoopSubstrate.RestaurantKeyAudit do
       earlier_events: tl(refs),
       open: live != [],
       accepted: false,
-      remediation: Map.new(live, &{&1.class, Map.fetch!(@remediation, &1.class)})
+      remediation: Map.new(live, &{&1.class, remediation(&1)})
     }
   end
 

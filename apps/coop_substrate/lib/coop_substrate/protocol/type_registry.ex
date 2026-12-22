@@ -1019,6 +1019,10 @@ defmodule CoopSubstrate.Protocol.TypeRegistry do
   @spec registered?(String.t()) :: boolean()
   def registered?(type), do: match?({:ok, _}, spec(type))
 
+  @doc "Whether the core itself declares `type`, so that no configured domain may."
+  @spec core?(String.t()) :: boolean()
+  def core?(type), do: Map.has_key?(core_types(), type)
+
   @spec types() :: [String.t()]
   def types, do: all_types() |> Map.keys() |> Enum.sort()
 
@@ -1123,11 +1127,12 @@ defmodule CoopSubstrate.Protocol.TypeRegistry do
   defp field_valid?(:bool, v), do: is_boolean(v)
   defp field_valid?(:any, _v), do: true
 
-  defp all_types do
+  defp all_types, do: Map.merge(core_types(), CoopSubstrate.Domains.event_types())
+
+  defp core_types do
     @builtin_types
     |> Map.merge(TaskCore.Admission.event_types())
     |> Map.merge(RestaurantCore.Admission.event_types())
-    |> Map.merge(DispatchCore.Admission.event_types())
     |> Map.merge(CoopSubstrate.GroupBuys.event_types())
     |> Map.merge(CoopSubstrate.FederationAuthority.event_types())
     |> Map.merge(CoopSubstrate.CommercialAdmission.event_types())

@@ -9,6 +9,12 @@ for app <- ~w(keel coop_substrate dispatch spruce_goose task_host restaurant_hos
   import_config path
 end
 
+# The domains on the ledger, by gate slot (CoopSubstrate.Domains). Every release
+# that opens a shared ledger lists the same ones, so they are listed once, here;
+# each host that opens one depends on them. A ledger does not boot without a
+# domain whose events it holds.
+config :coop_substrate, :domains, dispatch: DispatchCore.Admission
+
 # Keep Dispatch and TaskHost credentials out of Phoenix request logs. Phoenix
 # matches substrings, so "code" also covers "code_verifier".
 config :phoenix, :filter_parameters, ~w(password token authorization secret code state signature)

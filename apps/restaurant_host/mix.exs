@@ -32,6 +32,8 @@ defmodule RestaurantHost.MixProject do
       {:commerce_core, in_umbrella: true},
       # The signed Log every order step is admitted through.
       {:coop_substrate, in_umbrella: true},
+      # On the shared ledger (`:domains`, config/config.exs).
+      {:dispatch_core, in_umbrella: true},
       {:phoenix, "~> 1.8"},
       {:phoenix_html, "~> 4.1"},
       {:phoenix_live_view, "~> 1.2.12"},

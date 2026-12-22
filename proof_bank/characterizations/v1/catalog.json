@@ -1397,7 +1397,7 @@
         "apps/scf_host/lib/scf_host/auth.ex": "9418a58d78e6fe100de11abf199a988a34e82a56",
         "apps/scf_host/lib/scf_host/commands.ex": "c7381e231a431a828f77a65c7110c8176ea6b51d",
         "apps/scf_host/lib/scf_host/mcp.ex": "9a12a4a82b08e1b87eb82679ef989f0bba7d1e80",
-        "apps/scf_host/lib/scf_host/web.ex": "b3a44f74970005e7aebea2b3617b64498a2e1687",
+        "apps/scf_host/lib/scf_host/web.ex": "18f6a2f3699b3c5b5eb24f7e0ea961de2003c90d",
         "apps/scf_host/test/mcp_test.exs": "4f8dc6e006bce021a55932ae33c74e253e007d4f"
       }
     },
@@ -2212,6 +2212,17 @@
         "apps/scf_host/lib/scf_host/auth.ex",
         "apps/scf_host/lib/scf_host/web.ex",
         "apps/task_host/lib/task_host/web/requests.ex"
+      ],
+      "renamed": {},
+      "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"
+    },
+    {
+      "at_sha": "ee2100d18efc01544bb5edd86d95eac54ec04b28",
+      "date": "2026-12-22",
+      "decision": "owner: register and refresh; re-characterize at the next milestone",
+      "registered": [],
+      "refreshed_paths": [
+        "apps/scf_host/lib/scf_host/web.ex"
       ],
       "renamed": {},
       "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"

@@ -11,8 +11,8 @@ view from the ledger alone.
 
 ## What is on the ledger
 
-`DispatchCore.Admission` (pure, in `apps/dispatch_core`) is registered with the
-substrate like `RestaurantCore.Admission`. The single appender runs its check
+`DispatchCore.Admission` (pure, in `apps/dispatch_core`) joins the ledger through
+the [domain port](2026-12-22-domain-port.md), by configuration. The single appender runs its check
 on every event and folds admitted ones into the gate's `dispatch` state.
 
 | Event | Signed by | Admitted when |
