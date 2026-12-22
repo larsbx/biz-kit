@@ -219,6 +219,7 @@
         "apps/coop_substrate/lib/coop_substrate/devices/revoker.ex",
         "apps/coop_substrate/lib/coop_substrate/dispatch.ex",
         "apps/coop_substrate/lib/coop_substrate/dispatch/parser.ex",
+        "apps/coop_substrate/lib/coop_substrate/domains.ex",
         "apps/coop_substrate/lib/coop_substrate/enrolments.ex",
         "apps/coop_substrate/lib/coop_substrate/enrolments/approver.ex",
         "apps/coop_substrate/lib/coop_substrate/event_store.ex",

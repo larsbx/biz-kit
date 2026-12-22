@@ -3,12 +3,12 @@ defmodule CoopSubstrate.DomainPortTest do
   The contract of the domain port (docs/architecture/2026-12-22-domain-port.md):
   a domain joins the ledger by configuration, and the core names none.
 
-  Stage I1, written before the code. Everything goes through the public write
-  path and boot; no test names the module that will implement the port.
+  Stage I1: P1-P10 were written before the code and go through the public write
+  path and boot, so none names the module that implements the port.
   """
   use CoopSubstrate.LogCase, async: false
 
-  alias CoopSubstrate.Log
+  alias CoopSubstrate.{KeyFence, Log, RestaurantKeyAudit}
   alias CoopSubstrate.Protocol.Envelope
 
   @ch "chapter-genesis"
@@ -203,6 +203,54 @@ defmodule CoopSubstrate.DomainPortTest do
     end
   end
 
+  describe "the key audit" do
+    test "covers a domain's keys, classed and judged live by the domain", ctx do
+      %{gov: gov, baker: baker} = ctx
+      bakery!(ctx)
+
+      # A steward key on the baker's seed, as an appender without the fence took it.
+      claim = signed_event(gov, "RoleKeyDeclared", Map.put(key(baker), "role", "steward"))
+      gate = Log.gate()
+
+      assert [{:holder_key_reuse, {:domain, :ovens, key_id}}] = KeyFence.conflicts(claim, gate)
+      assert key_id == baker.signer.key_id
+      assert KeyFence.live?(gate, @ch, baker.signer.pubkey, {:domain, :ovens, key_id})
+      refute KeyFence.live?(gate, @ch, gov.signer.pubkey, {:domain, :ovens, key_id})
+      refute KeyFence.live?(gate, @ch, baker.signer.pubkey, {:domain, :ovens, "other"})
+
+      {:ok, history} = Log.read_all()
+
+      audit =
+        Enum.reduce(
+          history ++ [assigned(claim)],
+          RestaurantKeyAudit.init(),
+          &RestaurantKeyAudit.handle_event/2
+        )
+
+      report = RestaurantKeyAudit.report(audit, %{global_seq: 3, global_hash: nil})
+
+      assert [%{open: true, id: id, remediation: remediation, earlier_events: [earlier]}] =
+               report.historical_violations
+
+      assert earlier.class == :ovens
+      assert remediation.ovens =~ "its own domain's event"
+      # Its owner can revoke it, so it cannot be waved through.
+      assert {:error, {:not_acceptable, ^id}} = RestaurantKeyAudit.accept(report, [id])
+    end
+  end
+
+  defp assigned(env) do
+    {:ok, stream} = Envelope.stream_id(env)
+
+    Envelope.with_log_assignment(env, %{
+      stream_id: stream,
+      stream_seq: 1,
+      global_seq: 3,
+      prev_stream_hash: nil,
+      prev_global_hash: nil
+    })
+  end
+
   # Domains that must not boot, each differing from OvenDomain in one way.
   defmodule Overrides do
     def event_types, do: %{"RoleKeyDeclared" => OvenDomain.event_types()["OvenSlotReservedV1"]}
@@ -229,9 +277,9 @@ defmodule CoopSubstrate.DomainPortTest do
           {"a type the core declares", [bad: Overrides], "RoleKeyDeclared"},
           {"a type another domain declares", [ovens: OvenDomain, bad: OvenDomain],
            "OvenKeyGrantedV1"},
-          {"a slot the gate already uses", [members: OvenDomain], ":members"},
-          {"a slot registered twice", [ovens: OvenDomain, ovens: OvenDomain], ":ovens"},
-          {"a module that is not there", [bad: NoSuchDomain], "NoSuchDomain"},
+          {"a slot the gate already uses", [members: OvenDomain], "slot :members"},
+          {"a slot registered twice", [ovens: OvenDomain, ovens: OvenDomain], "slot :ovens"},
+          {"a module that is not there", [bad: NoSuchDomain], "NoSuchDomain is not in"},
           {"a domain with no check/2", [bad: NoRule], "check/2"},
           {"a key-binding type outside the key fence", [bad: UnfencedKey], "key_claim/1"}
         ] do
@@ -253,6 +301,22 @@ defmodule CoopSubstrate.DomainPortTest do
       # Nothing was lost: with its domain back, the same ledger boots.
       boot!(ovens: OvenDomain)
       assert slots() == %{{@ch, "o1", "09:00"} => "bread"}
+    end
+
+    @tag :tampers_ledger
+    test "a broken chain is still reported as one", %{baker: baker} = ctx do
+      bakery!(ctx)
+
+      for {slot, order} <- [{"09:00", "bread"}, {"10:00", "cake"}],
+          do: assert({:ok, _} = reserve(baker, slot, order))
+
+      # The grant before the gap is only undeclared; the event after it is out of chain.
+      with_delete_bypass(fn conn ->
+        Postgrex.query!(conn, "DELETE FROM stream_events WHERE stream_version = 3", [])
+      end)
+
+      assert {:error, {{:badmatch, {:error, breaks}}, _stack}} = boot([])
+      assert inspect(breaks) =~ "global_chain_break"
     end
   end
 

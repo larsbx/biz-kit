@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "sources": ["TaskCore.Admission","RestaurantCore.Admission","DispatchCore.Admission","CoopSubstrate.GroupBuys","CoopSubstrate.FederationAuthority","CoopSubstrate.CommercialAdmission","CoopSubstrate.CommercialSetoffAdmission","CoopSubstrate.WriterFence","CoopSubstrate.HistoryArchive","CoopSubstrate.Derivations"],
+  "sources": ["TaskCore.Admission","RestaurantCore.Admission","CoopSubstrate.GroupBuys","CoopSubstrate.FederationAuthority","CoopSubstrate.CommercialAdmission","CoopSubstrate.CommercialSetoffAdmission","CoopSubstrate.WriterFence","CoopSubstrate.HistoryArchive","CoopSubstrate.Derivations","DispatchCore.Admission"],
   "event_types": [
     {
       "type": "AccrualRuleActivated",

@@ -1781,7 +1781,7 @@
     },
     "coop_substrate.domain_port": {
       "app": "coop_substrate",
-      "stage": "I0",
+      "stage": "I1",
       "kind": "quint",
       "decision": "docs/architecture/2026-12-22-domain-port.md",
       "contract_tests": [

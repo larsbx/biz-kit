@@ -22,8 +22,11 @@ defmodule DispatchCore.Admission do
   the ledger yet. The trusted context is the grant, never the payload.
 
   A dispatcher grant is never revoked. Keeping its key apart from the
-  chapter's other keys is the host's chapter key fence, which reads the
-  grants of a key with `grants/3`; `check/2` keeps a tenant's key IDs unique.
+  chapter's other keys is the host's chapter key fence, which asks
+  `key_claim/1` and `key_holdings/3`; `check/2` keeps a tenant's key IDs unique.
+
+  It joins a ledger as a domain in the slot `:dispatch`
+  (docs/architecture/2026-12-22-domain-port.md), and names nothing of the core.
   """
 
   @grant "DispatchDispatcherGrantedV1"
@@ -98,6 +101,19 @@ defmodule DispatchCore.Admission do
 
     Enum.sort(grants)
   end
+
+  @doc "Whom a grant binds its key for, as `{holder, holding}`: each grant is its own holder."
+  def key_claim(%{type: @grant, payload: %{"tenant_id" => tenant, "key_id" => key_id}}),
+    do: {{tenant, key_id}, {tenant, key_id}}
+
+  def key_claim(_), do: nil
+
+  @doc "The grants of `pubkey` in `chapter`, as `{holder, holding, live?}`; all are live."
+  def key_holdings(state, chapter, pubkey),
+    do: for(grant <- grants(state, chapter, pubkey), do: {grant, grant, true})
+
+  @doc "The key audit's class of a grant: no event revokes one."
+  def key_class, do: {:dispatcher, :irrevocable}
 
   @doc "A tenant's assignments by id."
   def assignments(state, chapter, tenant),

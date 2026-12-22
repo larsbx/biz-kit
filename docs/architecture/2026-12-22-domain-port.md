@@ -1,19 +1,19 @@
 # Domain port: a domain joins the ledger by configuration, and the core names none
 
-Refs #225, #161. Stage: I0 of [module induction](../../formal/link/README.md)
-(`coop_substrate.domain_port`). Status: **proposed**. The contract tests are
-written and fail; no production code is delivered by this record.
+Refs #225, #161. Stage: I1 of [module induction](../../formal/link/README.md)
+(`coop_substrate.domain_port`). Status: **accepted; step 1 delivered**. The
+port is `CoopSubstrate.Domains`, and Dispatch is the first domain on it.
 
 ## Why
 
-The platform's goal is that anyone can add business logic to the core. Today
-the core has to be edited for each domain: `coop_substrate` depends on
+The platform's goal is that anyone can add business logic to the core. Before
+this, the core had to be edited for each domain: `coop_substrate` depends on
 `restaurant_core`, `dispatch_core`, `scf_core`, `group_buy_core` and
 `inventory_core`, and names their modules in its type registry, validity check,
 gate fold, key fence and appender.
 
 Part of a way in exists: `TypeRegistry.register_extra!/2` adds event types. It
-adds no rule and no state. Tried on the current code, that gives:
+adds no rule and no state. Tried on the code before the port, that gave:
 
 | What was done | What happened |
 | --- | --- |
@@ -47,11 +47,21 @@ fold(env, view)                     # the next state of this domain only
 # Required of a domain with an event that carries a :pubkey
 key_claim(env)                      # {holder, holding} | nil
 key_holdings(state, chapter, key)   # [{holder, holding, live?}]
+
+# Optional: how the key audit classes those keys
+key_class()                         # {class, :revocable | :irrevocable}
 ```
 
-`view` is `%{slot => state, role_keys: keys_of_this_chapter}`. The core puts the
-slot in front of `holder`, so a domain cannot pass as another's. `live?` is for
-the key audit; the fence ignores it, as `KeyFence.live?/4` does now.
+`view` is `%{slot => state, role_keys: keys_of_this_chapter}`. The core
+names both `holder` and `holding` as `{:domain, slot, …}`, so a domain cannot
+pass as another's. `live?` is for the key audit; the fence ignores it. The
+audit accepts a finding only if every live key in it is `:irrevocable`, as
+Dispatch's are; the default is `{slot, :revocable}`.
+
+The list is in the umbrella's `config/config.exs`, once for every release. Each
+host that opens a ledger depends on the domains listed; the core has them only
+in `:dev` and `:test`. Every node registers them when the application starts,
+because any node may read events or preflight a command.
 
 ## Flow
 
@@ -87,21 +97,25 @@ P10 is a ratchet: its list starts at five (`commerce_core`, `group_buy_core`,
 `inventory_core`, `restaurant_core`, `scf_core`), each migration removes an
 entry, and nothing adds one.
 
-## Evidence so far
+## Evidence
 
-- On the current code 21 of the 22 tests fail. The one that passes is P1's
-  control: an unconfigured domain's event is an unknown type.
-- To check that the contract can be met and that its tests bite, a throwaway
-  implementation was written, with Dispatch moved onto it. All 22 passed.
-  18 mutants of it, at least one per rule, were each caught by the rule they break.
-  It is not in the tree and has had no review.
+- The contract tests were written first: 21 of 22 failed on the code before the
+  port, the exception being P1's control. All pass now, with two added: a broken
+  chain is still reported as one when a domain is also missing, and the key
+  audit covers a domain's keys.
+- 23 mutants of the port, at least one per rule, were each caught by
+  `domain_port_test.exs`. Four survived the first run, three in P8 and P9 and
+  one in the audit; their tests were tightened. The mutants are not in the tree:
+  committing them is stage I4.
+- Dispatch's own ledger tests and the key audit's pass unchanged. In
+  `key_fence_test.exs` three assertions changed a dispatcher holding's name,
+  from `{:dispatcher, tenant, key_id}` to `{:domain, :dispatch, {tenant, key_id}}`.
+- The exported event schema (165 types) is unchanged, apart from the order of
+  its sources.
 
 ## Migration
 
-1. **Port and `dispatch_core`.** Turns the 22 tests green. Three assertions in
-   `key_fence_test.exs` pin the name `{:dispatcher, tenant, key_id}` for a
-   holding. Either they change with the name, or the core maps the old one. The
-   linked obligation `coop_substrate.key_fence` must be replayed either way.
+1. **Port and `dispatch_core`.** Done.
 2. **`restaurant_core`.** Adds an optional `live_check/3` for the stock clock
    fence, and moves the rules between device, Dispatch and role keys.
    Procurement also uses `RestaurantCore.Delivery`, which moves out first.
@@ -130,20 +144,18 @@ Steps 2 and 3 add optional functions only when a domain needs them.
   the likely place.
 - Turning a domain on for one chapter, by a signed event, is #225. This port is
   what it would switch.
-- The UI schema snapshot covers compiled types only, so it will need the
-  configured domains as a source.
+- A domain failure is logged by exception and function only, never its message
+  or arguments, which can hold the event's payload.
 
-## For the owner to decide
+## Decided by the owner, 2026-12-22
 
-1. Must every release that opens a shared store list the same domains? P9
-   implies yes, and the `scf`, `restaurant` and `procurement` releases would
-   then list all of them. The alternative is one store per release.
-2. Is reviewed, compiled-in code acceptable for the first marketplace modules,
-   or must isolation come first?
+1. Every release that opens a shared store lists the same domains.
+2. Reviewed, compiled-in code is acceptable for the first marketplace modules;
+   isolation does not have to come first.
 
 ## Verify
 
 ```sh
-cd apps/coop_substrate && mix test test/domain_port_test.exs   # 21 of 22 fail until step 1
+cd apps/coop_substrate && mix test test/domain_port_test.exs
 python3 -I formal/link/link.py check
 ```
