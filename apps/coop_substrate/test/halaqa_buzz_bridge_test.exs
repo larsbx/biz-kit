@@ -190,4 +190,102 @@ defmodule CoopSubstrate.Halaqa.BuzzBridgeTest do
                "signatures" => ["sig-1", "sig-2"]
              })
   end
+
+  describe "absent or malformed facts never admit" do
+    @required [
+      ["event_id"],
+      ["author_signature_valid"],
+      ["member"],
+      ["halaqa_id"],
+      ["charter_hash"],
+      ["epoch"],
+      ["capability"],
+      ["tool_sort"],
+      ["evidence_grade"],
+      ["effect"],
+      ["attestation"],
+      ["attestation", "type"],
+      ["delegation"],
+      ["delegation", "id"],
+      ["delegation", "basis"],
+      ["delegation", "active"],
+      ["delegation", "revoked"],
+      ["delegation", "capabilities"],
+      ["delegation", "tools"],
+      ["delegation", "recipient_classes"],
+      ["delegation", "delegate_class"],
+      ["delegation", "purpose"],
+      ["delegation", "parent_purpose"],
+      ["policy"],
+      ["policy", "min_evidence"],
+      ["policy", "allowed_tools"],
+      ["policy", "current_charter_hash"],
+      ["policy", "current_epoch"]
+    ]
+
+    defp without(input, path), do: input |> pop_in(path) |> elem(1)
+
+    test "the baseline is admitted, so every refusal below has one cause" do
+      assert {:admitted, _, _} = BuzzBridge.resolve(base())
+    end
+
+    for path <- @required do
+      test "#{Enum.join(path, ".")} is required" do
+        path = unquote(path)
+        assert {:refused, _, _} = BuzzBridge.resolve(without(base(), path))
+
+        for junk <- [nil, "", 3.5, [], [nil]] do
+          assert {:refused, _, _} = BuzzBridge.resolve(put_in(base(), path, junk))
+        end
+      end
+    end
+
+    test "a fact missing on both sides of a comparison is not a match" do
+      for pair <- [
+            [["charter_hash"], ["policy", "current_charter_hash"]],
+            [["epoch"], ["policy", "current_epoch"]],
+            [["evidence_grade"], ["policy", "min_evidence"]],
+            [["delegation", "purpose"], ["delegation", "parent_purpose"]]
+          ] do
+        assert {:refused, _, _} = BuzzBridge.resolve(Enum.reduce(pair, base(), &without(&2, &1)))
+      end
+
+      for {fact, list} <- [
+            {["capability"], ["delegation", "capabilities"]},
+            {["delegation", "delegate_class"], ["delegation", "recipient_classes"]}
+          ] do
+        input = base() |> put_in(fact, nil) |> put_in(list, [nil])
+        assert {:refused, _, _} = BuzzBridge.resolve(input)
+      end
+    end
+
+    test "an unknown fact is reported apart from a known failure" do
+      for {path, known, unknown, failed, unresolved} <- [
+            {["evidence_grade"], 1, "3", :insufficient_evidence, :evidence_unresolved},
+            {["delegation", "revoked"], true, "unknown", :delegation_revoked,
+             :revocation_unresolved}
+          ] do
+        assert {:refused, ^failed, _} = BuzzBridge.resolve(put_in(base(), path, known))
+        assert {:refused, ^unresolved, card} = BuzzBridge.resolve(put_in(base(), path, unknown))
+        assert {:refused, ^unresolved, _} = BuzzBridge.resolve(without(base(), path))
+        assert card["reason"] == Atom.to_string(unresolved)
+      end
+    end
+
+    test "an unrecognised basis cannot skip the office and purpose checks" do
+      input = put_in(base(), ["delegation", "basis"], "ambient")
+      assert {:refused, :unknown_delegation_basis, _} = BuzzBridge.resolve(input)
+    end
+
+    test "a constitutive delegation with its office on record is admitted" do
+      input =
+        update_in(
+          base(),
+          ["delegation"],
+          &Map.merge(&1, %{"basis" => "constitutive", "office_ref" => "office-1"})
+        )
+
+      assert {:admitted, _, _} = BuzzBridge.resolve(input)
+    end
+  end
 end

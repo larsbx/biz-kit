@@ -6,6 +6,11 @@ defmodule CoopSubstrate.Halaqa.BuzzBridge do
   This module is deliberately transport-neutral. Buzz supplies the signed
   collaboration input; this boundary derives a deterministic certificate and
   requires a durable pre-effect append before an adapter may execute.
+
+  Silence is not permission: a fact that is absent or malformed refuses the
+  proposal. Evidence and revocation facts that are merely unknown are reported
+  as `:evidence_unresolved` and `:revocation_unresolved`, apart from facts known
+  to fail (`:insufficient_evidence`, `:delegation_revoked`).
   """
 
   alias CoopSubstrate.Canonical
@@ -108,7 +113,7 @@ defmodule CoopSubstrate.Halaqa.BuzzBridge do
 
   defp validate(input) do
     delegation = input["delegation"]
-    policy = input["policy"] || %{}
+    policy = if is_map(input["policy"]), do: input["policy"], else: %{}
 
     cond do
       input["author_signature_valid"] != true ->
@@ -120,7 +125,7 @@ defmodule CoopSubstrate.Halaqa.BuzzBridge do
       not is_map(delegation) ->
         {:error, :missing_delegation}
 
-      get_in(input, ["attestation", "type"]) != "TypedAttestation" ->
+      not match?(%{"attestation" => %{"type" => "TypedAttestation"}}, input) ->
         {:error, :invalid_attestation}
 
       delegation["active"] != true ->
@@ -129,30 +134,42 @@ defmodule CoopSubstrate.Halaqa.BuzzBridge do
       delegation["revoked"] == true ->
         {:error, :delegation_revoked}
 
-      input["capability"] not in (delegation["capabilities"] || []) ->
+      delegation["revoked"] != false ->
+        {:error, :revocation_unresolved}
+
+      not listed?(input["capability"], delegation["capabilities"]) ->
         {:error, :capability_not_delegated}
 
       context_mismatch?(input, policy) ->
         {:error, :context_mismatch}
 
+      not (is_integer(input["evidence_grade"]) and is_integer(policy["min_evidence"])) ->
+        {:error, :evidence_unresolved}
+
       input["evidence_grade"] < policy["min_evidence"] ->
         {:error, :insufficient_evidence}
 
-      input["tool_sort"] not in policy["allowed_tools"] ->
+      not listed?(input["tool_sort"], policy["allowed_tools"]) ->
         {:error, :tool_not_allowed}
 
-      input["tool_sort"] not in (delegation["tools"] || []) ->
+      not listed?(input["tool_sort"], delegation["tools"]) ->
         {:error, :tool_not_delegated}
 
-      delegation["delegate_class"] not in (delegation["recipient_classes"] || []) ->
+      not listed?(delegation["delegate_class"], delegation["recipient_classes"]) ->
         {:error, :recipient_class_not_allowed}
 
-      delegation["basis"] == "constitutive" and blank?(delegation["office_ref"]) ->
+      delegation["basis"] not in ["constitutive", "inherited"] ->
+        {:error, :unknown_delegation_basis}
+
+      delegation["basis"] == "constitutive" and not text?(delegation["office_ref"]) ->
         {:error, :missing_office_provenance}
 
       delegation["basis"] == "inherited" and
           not purpose_within?(delegation["purpose"], delegation["parent_purpose"]) ->
         {:error, :purpose_amplification}
+
+      not (text?(input["event_id"]) and text?(delegation["id"]) and is_map(input["effect"])) ->
+        {:error, :incomplete_proposal}
 
       true ->
         :ok
@@ -160,8 +177,10 @@ defmodule CoopSubstrate.Halaqa.BuzzBridge do
   end
 
   defp context_mismatch?(input, policy) do
-    input["charter_hash"] != policy["current_charter_hash"] or
-      input["epoch"] != policy["current_epoch"] or blank?(input["halaqa_id"])
+    not (text?(input["halaqa_id"]) and text?(input["charter_hash"]) and
+           is_integer(input["epoch"]) and
+           input["charter_hash"] == policy["current_charter_hash"] and
+           input["epoch"] === policy["current_epoch"])
   end
 
   defp admit(input) do
@@ -207,7 +226,7 @@ defmodule CoopSubstrate.Halaqa.BuzzBridge do
     }
   end
 
-  defp purpose_within?(child, parent) when child == parent, do: true
+  defp purpose_within?(same, same), do: text?(same)
 
   defp purpose_within?(child, parent) when is_binary(child) and is_binary(parent) do
     case String.split(parent, "*", parts: 2) do
@@ -217,5 +236,6 @@ defmodule CoopSubstrate.Halaqa.BuzzBridge do
   end
 
   defp purpose_within?(_, _), do: false
-  defp blank?(value), do: value in [nil, ""]
+  defp listed?(value, allowed), do: text?(value) and is_list(allowed) and value in allowed
+  defp text?(value), do: is_binary(value) and value != ""
 end
