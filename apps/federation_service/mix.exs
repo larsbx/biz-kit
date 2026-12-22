@@ -15,7 +15,7 @@ defmodule FederationService.MixProject do
         {:federation_core, in_umbrella: true},
         {:jason, "~> 1.4"},
         {:plug, "~> 1.18"},
-        {:bandit, "~> 1.15.0"}
+        {:bandit, "~> 1.16.0"}
       ]
     ]
   end
