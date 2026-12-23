@@ -42,9 +42,7 @@
       "auctions_negotiation"
     ]
   },
-  "known_gaps": {
-    "cooperative_equity": "No reusable open dataset or simulator found for producer cooperatives, pooled member capital or profit-and-loss-sharing buyouts. Searches returned papers only; this needs an original model."
-  },
+  "known_gaps": {},
   "entries": [
     {
       "id": "adb_mrio",
@@ -1293,6 +1291,25 @@
       ]
     },
     {
+      "id": "abcvoting",
+      "kind": "framework",
+      "name": "abcvoting",
+      "runtime": "python",
+      "dimensions": [
+        "cooperative_equity"
+      ],
+      "license": "MIT",
+      "license_class": "permissive",
+      "version": "2.19.2",
+      "released": "2026-05-30",
+      "url": "https://pypi.org/project/abcvoting/",
+      "status": "reference",
+      "use": "Approval-based committee elections, for member governance.",
+      "limits": [
+        "Registry metadata only; not installed or run here."
+      ]
+    },
+    {
       "id": "abides",
       "kind": "framework",
       "name": "ABIDES",
@@ -1390,6 +1407,25 @@
       ]
     },
     {
+      "id": "agentscope",
+      "kind": "framework",
+      "name": "agentscope",
+      "runtime": "python",
+      "dimensions": [
+        "agentic_llm"
+      ],
+      "license": "Apache-2.0",
+      "license_class": "permissive",
+      "version": "2.0.13",
+      "released": "2026-12-08",
+      "url": "https://pypi.org/project/agentscope/",
+      "status": "reference",
+      "use": "Multi-agent language-model applications.",
+      "limits": [
+        "Registry metadata only; not installed or run here."
+      ]
+    },
+    {
       "id": "ai-economist",
       "kind": "framework",
       "name": "ai-economist",
@@ -1467,6 +1503,24 @@
       ]
     },
     {
+      "id": "aquacrop",
+      "kind": "framework",
+      "name": "aquacrop",
+      "runtime": "python",
+      "dimensions": [
+        "commodities",
+        "inventory_production"
+      ],
+      "license": "Apache-2.0",
+      "license_class": "permissive",
+      "version": "3.1.2",
+      "released": "2026-11-16",
+      "url": "https://pypi.org/project/aquacrop/",
+      "status": "adapter",
+      "use": "Crop yield limited by water.",
+      "limits": []
+    },
+    {
       "id": "assume-framework",
       "kind": "framework",
       "name": "assume-framework",
@@ -1484,6 +1538,25 @@
       "use": "Agent-based electricity-market simulation.",
       "limits": [
         "Heavy learning extras."
+      ]
+    },
+    {
+      "id": "axelrod",
+      "kind": "framework",
+      "name": "axelrod",
+      "runtime": "python",
+      "dimensions": [
+        "auctions_negotiation"
+      ],
+      "license": "MIT",
+      "license_class": "permissive",
+      "version": "4.14.0",
+      "released": "2025-06-13",
+      "url": "https://pypi.org/project/axelrod/",
+      "status": "reference",
+      "use": "Repeated-game tournaments between fixed kinds of conduct.",
+      "limits": [
+        "Ran here in a trial install, but its PyTorch dependency adds about 5 GB, so it is not an adapter."
       ]
     },
     {
@@ -1549,6 +1622,24 @@
       ]
     },
     {
+      "id": "boario",
+      "kind": "framework",
+      "name": "boario",
+      "runtime": "python",
+      "dimensions": [
+        "hazards_infrastructure",
+        "input_output"
+      ],
+      "license": "GPL-3.0-or-later",
+      "license_class": "copyleft",
+      "version": "0.7.5",
+      "released": "2026-12-23",
+      "url": "https://pypi.org/project/boario/",
+      "status": "adapter",
+      "use": "Production losses and recovery after a disruption, with inventories.",
+      "limits": []
+    },
+    {
       "id": "bptk-py",
       "kind": "framework",
       "name": "bptk-py",
@@ -1565,6 +1656,25 @@
       "use": "System dynamics combined with agent-based models.",
       "limits": [
         "Needs Python 3.13, outside this package's 3.12 pin."
+      ]
+    },
+    {
+      "id": "bw2calc",
+      "kind": "framework",
+      "name": "bw2calc",
+      "runtime": "python",
+      "dimensions": [
+        "input_output"
+      ],
+      "license": "BSD-3-Clause",
+      "license_class": "permissive",
+      "version": "4.2.0",
+      "released": "2026-11-30",
+      "url": "https://pypi.org/project/bw2calc/",
+      "status": "reference",
+      "use": "Life-cycle assessment calculations.",
+      "limits": [
+        "Registry metadata only; not installed or run here."
       ]
     },
     {
@@ -1607,6 +1717,63 @@
       ]
     },
     {
+      "id": "camel-oasis",
+      "kind": "framework",
+      "name": "camel-oasis",
+      "runtime": "python",
+      "dimensions": [
+        "agentic_llm"
+      ],
+      "license": "Apache-2.0",
+      "license_class": "permissive",
+      "version": "0.2.6",
+      "released": "2026-11-02",
+      "url": "https://pypi.org/project/camel-oasis/",
+      "status": "reference",
+      "use": "Large social simulations of language-model agents.",
+      "limits": [
+        "Registry metadata only; not installed or run here."
+      ]
+    },
+    {
+      "id": "causalml",
+      "kind": "framework",
+      "name": "causalml",
+      "runtime": "python",
+      "dimensions": [
+        "methods"
+      ],
+      "license": "Apache-2.0",
+      "license_class": "permissive",
+      "version": "0.18.0",
+      "released": "2026-10-12",
+      "url": "https://pypi.org/project/causalml/",
+      "status": "reference",
+      "use": "Treatment-effect estimation.",
+      "limits": [
+        "Registry metadata only; not installed or run here."
+      ]
+    },
+    {
+      "id": "citylearn",
+      "kind": "framework",
+      "name": "citylearn",
+      "runtime": "python",
+      "dimensions": [
+        "energy"
+      ],
+      "license": "MIT",
+      "license_class": "permissive",
+      "version": "3.10.3",
+      "released": "2026-12-21",
+      "url": "https://pypi.org/project/citylearn/",
+      "status": "reference",
+      "use": "Building energy demand and storage control.",
+      "limits": [
+        "Registry metadata only; not installed or run here."
+      ]
+    },
+    {
       "id": "ciw",
       "kind": "framework",
       "name": "Ciw",
@@ -1626,6 +1793,45 @@
       ]
     },
     {
+      "id": "climada",
+      "kind": "framework",
+      "name": "climada",
+      "runtime": "python",
+      "dimensions": [
+        "hazards_infrastructure"
+      ],
+      "license": "GPL-3.0",
+      "license_class": "copyleft",
+      "version": "6.2.0",
+      "released": "2026-11-06",
+      "url": "https://pypi.org/project/climada/",
+      "status": "reference",
+      "use": "Climate hazard, exposure and damage risk.",
+      "limits": [
+        "Registry metadata only; not installed or run here."
+      ]
+    },
+    {
+      "id": "covasim",
+      "kind": "framework",
+      "name": "covasim",
+      "runtime": "python",
+      "dimensions": [
+        "spatial_population",
+        "hazards_infrastructure"
+      ],
+      "license": "MIT",
+      "license_class": "permissive",
+      "version": "4.1.0",
+      "released": "2026-12-14",
+      "url": "https://pypi.org/project/covasim/",
+      "status": "reference",
+      "use": "Agent-based COVID-19 scenarios.",
+      "limits": [
+        "Registry metadata only; not installed or run here."
+      ]
+    },
+    {
       "id": "dbnomics",
       "kind": "framework",
       "name": "dbnomics",
@@ -1642,6 +1848,45 @@
       "use": "Client for the DBnomics aggregator.",
       "limits": [
         "Network copyleft; the JSON API needs no client."
+      ]
+    },
+    {
+      "id": "disruptsc",
+      "kind": "framework",
+      "name": "disruptsc",
+      "runtime": "python",
+      "dimensions": [
+        "hazards_infrastructure",
+        "freight_trade"
+      ],
+      "license": "CC-BY-NC-ND-4.0",
+      "license_class": "restricted",
+      "version": "1.0.6",
+      "released": "2024-10-31",
+      "url": "https://pypi.org/project/disruptsc/",
+      "status": "reference",
+      "use": "Spatial supply-chain disruption.",
+      "limits": [
+        "Registry metadata only; not installed or run here."
+      ]
+    },
+    {
+      "id": "dolo",
+      "kind": "framework",
+      "name": "dolo",
+      "runtime": "python",
+      "dimensions": [
+        "macro_monetary"
+      ],
+      "license": "BSD-2-Clause",
+      "license_class": "permissive",
+      "version": "0.4.9.20",
+      "released": "2024-11-07",
+      "url": "https://pypi.org/project/dolo/",
+      "status": "reference",
+      "use": "Nonlinear rational-expectations models.",
+      "limits": [
+        "Registry metadata only; not installed or run here."
       ]
     },
     {
@@ -1700,6 +1945,26 @@
       "use": "Microscopic multimodal traffic simulation.",
       "limits": [
         "Large install; needs a built network."
+      ]
+    },
+    {
+      "id": "econ-ark",
+      "kind": "framework",
+      "name": "econ-ark",
+      "runtime": "python",
+      "dimensions": [
+        "labour_household",
+        "macro_monetary"
+      ],
+      "license": "Apache-2.0",
+      "license_class": "permissive",
+      "version": "0.17.2",
+      "released": "2026-05-01",
+      "url": "https://pypi.org/project/econ-ark/",
+      "status": "adapter",
+      "use": "Heterogeneous-agent consumption and saving.",
+      "limits": [
+        "US-style household calibration by default."
       ]
     },
     {
@@ -1762,6 +2027,65 @@
       ]
     },
     {
+      "id": "econpizza",
+      "kind": "framework",
+      "name": "econpizza",
+      "runtime": "python",
+      "dimensions": [
+        "macro_monetary",
+        "labour_household"
+      ],
+      "license": "MIT",
+      "license_class": "permissive",
+      "version": "0.6.10",
+      "released": "2026-06-22",
+      "url": "https://pypi.org/project/econpizza/",
+      "status": "reference",
+      "use": "Nonlinear heterogeneous-agent macro models.",
+      "limits": [
+        "Registry metadata only; not installed or run here."
+      ]
+    },
+    {
+      "id": "egttools",
+      "kind": "framework",
+      "name": "egttools",
+      "runtime": "python",
+      "dimensions": [
+        "auctions_negotiation"
+      ],
+      "license": "GPL-3.0-or-later",
+      "license_class": "copyleft",
+      "version": "0.2.1",
+      "released": "2026-11-20",
+      "url": "https://pypi.org/project/egttools/",
+      "status": "reference",
+      "use": "Evolution of strategies in finite populations.",
+      "limits": [
+        "Registry metadata only; not installed or run here."
+      ]
+    },
+    {
+      "id": "ema-workbench",
+      "kind": "framework",
+      "name": "ema-workbench",
+      "runtime": "python",
+      "dimensions": [
+        "methods"
+      ],
+      "license": "unverified",
+      "license_class": "unverified",
+      "version": "3.1.0",
+      "released": "2026-11-19",
+      "url": "https://pypi.org/project/ema-workbench/",
+      "status": "reference",
+      "use": "Exploratory modelling and robust decisions.",
+      "limits": [
+        "Registry metadata only; not installed or run here.",
+        "The package metadata states no clear licence."
+      ]
+    },
+    {
       "id": "esl",
       "kind": "framework",
       "name": "Economic Simulation Library",
@@ -1779,6 +2103,65 @@
       "use": "Large-scale economic simulation library from INET Oxford.",
       "limits": [
         "C++ build."
+      ]
+    },
+    {
+      "id": "fair",
+      "kind": "framework",
+      "name": "fair",
+      "runtime": "python",
+      "dimensions": [
+        "hazards_infrastructure",
+        "geopolitics_policy"
+      ],
+      "license": "Apache-2.0",
+      "license_class": "permissive",
+      "version": "2.2.5",
+      "released": "2026-10-15",
+      "url": "https://pypi.org/project/fair/",
+      "status": "reference",
+      "use": "Reduced-complexity climate model.",
+      "limits": [
+        "Registry metadata only; not installed or run here."
+      ]
+    },
+    {
+      "id": "flexmeasures",
+      "kind": "framework",
+      "name": "flexmeasures",
+      "runtime": "python",
+      "dimensions": [
+        "energy"
+      ],
+      "license": "Apache-2.0",
+      "license_class": "permissive",
+      "version": "1.2.1",
+      "released": "2026-12-21",
+      "url": "https://pypi.org/project/flexmeasures/",
+      "status": "reference",
+      "use": "Scheduling flexible energy use.",
+      "limits": [
+        "Registry metadata only; not installed or run here."
+      ]
+    },
+    {
+      "id": "gcamreader",
+      "kind": "framework",
+      "name": "gcamreader",
+      "runtime": "python",
+      "dimensions": [
+        "energy",
+        "geopolitics_policy"
+      ],
+      "license": "BSD",
+      "license_class": "permissive",
+      "version": "1.5.0",
+      "released": "2026-07-04",
+      "url": "https://pypi.org/project/gcamreader/",
+      "status": "reference",
+      "use": "Reads results of the GCAM integrated assessment model.",
+      "limits": [
+        "Registry metadata only; not installed or run here."
       ]
     },
     {
@@ -1836,7 +2219,28 @@
       "status": "reference",
       "use": "General-equilibrium gravity model for tariffs and trade costs.",
       "limits": [
-        "Needs a bilateral trade panel."
+        "Needs a bilateral trade panel.",
+        "Installed and tried on 2026-12-23 with a symmetric three-place example: after a cost change, exports did not add up to the reported output, although the solver reported convergence. Cause not found; the built-in trade model is used instead."
+      ]
+    },
+    {
+      "id": "gettsim",
+      "kind": "framework",
+      "name": "gettsim",
+      "runtime": "python",
+      "dimensions": [
+        "labour_household",
+        "geopolitics_policy"
+      ],
+      "license": "AGPL-3.0-or-later",
+      "license_class": "copyleft",
+      "version": "1.4.0",
+      "released": "2026-11-26",
+      "url": "https://pypi.org/project/gettsim/",
+      "status": "reference",
+      "use": "German taxes and transfers.",
+      "limits": [
+        "Registry metadata only; not installed or run here."
       ]
     },
     {
@@ -1897,23 +2301,43 @@
       ]
     },
     {
-      "id": "hark",
+      "id": "grid2op",
       "kind": "framework",
-      "name": "econ-ark",
+      "name": "grid2op",
       "runtime": "python",
       "dimensions": [
-        "labour_household",
-        "macro_monetary"
+        "energy",
+        "hazards_infrastructure"
       ],
-      "license": "Apache-2.0",
-      "license_class": "permissive",
-      "version": "0.17.2",
-      "released": "2026-05-01",
-      "url": "https://pypi.org/project/econ-ark/",
+      "license": "MPL-2.0",
+      "license_class": "copyleft",
+      "version": "1.13.0",
+      "released": "2026-12-16",
+      "url": "https://pypi.org/project/grid2op/",
       "status": "reference",
-      "use": "Heterogeneous-agent consumption and saving.",
+      "use": "Sequential power-grid operation.",
       "limits": [
-        "US-style household calibration by default."
+        "Registry metadata only; not installed or run here."
+      ]
+    },
+    {
+      "id": "gtfs-kit",
+      "kind": "framework",
+      "name": "gtfs-kit",
+      "runtime": "python",
+      "dimensions": [
+        "logistics_routing",
+        "spatial_population"
+      ],
+      "license": "MIT",
+      "license_class": "permissive",
+      "version": "14.3.0",
+      "released": "2026-12-01",
+      "url": "https://pypi.org/project/gtfs-kit/",
+      "status": "reference",
+      "use": "Public-transport timetable analysis.",
+      "limits": [
+        "Registry metadata only; not installed or run here."
       ]
     },
     {
@@ -1934,6 +2358,25 @@
       "use": "UK housing-market agent-based model.",
       "limits": [
         "Java runtime; mortgage structure differs from diminishing equity."
+      ]
+    },
+    {
+      "id": "job-shop-lib",
+      "kind": "framework",
+      "name": "job-shop-lib",
+      "runtime": "python",
+      "dimensions": [
+        "inventory_production"
+      ],
+      "license": "MIT",
+      "license_class": "permissive",
+      "version": "1.7.2",
+      "released": "2026-10-08",
+      "url": "https://pypi.org/project/job-shop-lib/",
+      "status": "reference",
+      "use": "Job-shop scheduling and dispatch rules.",
+      "limits": [
+        "Registry metadata only; not installed or run here."
       ]
     },
     {
@@ -1995,6 +2438,42 @@
       ]
     },
     {
+      "id": "linearmodels",
+      "kind": "framework",
+      "name": "linearmodels",
+      "runtime": "python",
+      "dimensions": [
+        "methods"
+      ],
+      "license": "NCSA",
+      "license_class": "permissive",
+      "version": "7.1",
+      "released": "2026-10-16",
+      "url": "https://pypi.org/project/linearmodels/",
+      "status": "reference",
+      "use": "Panel and instrumental-variable estimation.",
+      "limits": [
+        "Registry metadata only; not installed or run here."
+      ]
+    },
+    {
+      "id": "linearsolve",
+      "kind": "framework",
+      "name": "linearsolve",
+      "runtime": "python",
+      "dimensions": [
+        "macro_monetary"
+      ],
+      "license": "MIT",
+      "license_class": "permissive",
+      "version": "3.6.3",
+      "released": "2025-11-06",
+      "url": "https://pypi.org/project/linearsolve/",
+      "status": "adapter",
+      "use": "Linearised DSGE models.",
+      "limits": []
+    },
+    {
       "id": "lsd",
       "kind": "framework",
       "name": "LSD",
@@ -2033,6 +2512,25 @@
       "use": "Buyer and seller agents that search, negotiate and transact.",
       "limits": [
         "Paid model calls; not reproducible by seed."
+      ]
+    },
+    {
+      "id": "mariopy",
+      "kind": "framework",
+      "name": "mariopy",
+      "runtime": "python",
+      "dimensions": [
+        "input_output"
+      ],
+      "license": "GPL-3.0",
+      "license_class": "copyleft",
+      "version": "1.3.8",
+      "released": "2026-12-22",
+      "url": "https://pypi.org/project/mariopy/",
+      "status": "reference",
+      "use": "Input-output and supply-use table analysis.",
+      "limits": [
+        "Registry metadata only; not installed or run here."
       ]
     },
     {
@@ -2134,6 +2632,45 @@
       ]
     },
     {
+      "id": "mesa-frames",
+      "kind": "framework",
+      "name": "mesa-frames",
+      "runtime": "python",
+      "dimensions": [
+        "spatial_population",
+        "methods"
+      ],
+      "license": "MIT",
+      "license_class": "permissive",
+      "version": "0.1.0a0",
+      "released": "2024-08-28",
+      "url": "https://pypi.org/project/mesa-frames/",
+      "status": "reference",
+      "use": "Vectorised agents for large Mesa models.",
+      "limits": [
+        "Registry metadata only; not installed or run here."
+      ]
+    },
+    {
+      "id": "mesa-geo",
+      "kind": "framework",
+      "name": "mesa-geo",
+      "runtime": "python",
+      "dimensions": [
+        "spatial_population"
+      ],
+      "license": "Apache-2.0",
+      "license_class": "permissive",
+      "version": "0.9.3",
+      "released": "2026-02-17",
+      "url": "https://pypi.org/project/mesa-geo/",
+      "status": "reference",
+      "use": "Geographic agents for Mesa.",
+      "limits": [
+        "Registry metadata only; not installed or run here."
+      ]
+    },
+    {
       "id": "message-ix",
       "kind": "framework",
       "name": "message_ix",
@@ -2155,6 +2692,26 @@
       ]
     },
     {
+      "id": "message-ix-models",
+      "kind": "framework",
+      "name": "message-ix-models",
+      "runtime": "python",
+      "dimensions": [
+        "energy",
+        "geopolitics_policy"
+      ],
+      "license": "Apache-2.0",
+      "license_class": "permissive",
+      "version": "2026.4.17",
+      "released": "2026-04-17",
+      "url": "https://pypi.org/project/message-ix-models/",
+      "status": "reference",
+      "use": "Global models built on MESSAGEix.",
+      "limits": [
+        "Registry metadata only; not installed or run here."
+      ]
+    },
+    {
       "id": "nashpy",
       "kind": "framework",
       "name": "nashpy",
@@ -2167,10 +2724,49 @@
       "version": "0.0.43",
       "released": "2025-11-06",
       "url": "https://pypi.org/project/nashpy/",
-      "status": "reference",
+      "status": "adapter",
       "use": "Two-player equilibrium computation.",
       "limits": [
         "Two players."
+      ]
+    },
+    {
+      "id": "nautilus-trader",
+      "kind": "framework",
+      "name": "nautilus-trader",
+      "runtime": "python",
+      "dimensions": [
+        "finance_markets"
+      ],
+      "license": "LGPL-3.0",
+      "license_class": "copyleft",
+      "version": "1.231.0",
+      "released": "2026-08-02",
+      "url": "https://pypi.org/project/nautilus-trader/",
+      "status": "reference",
+      "use": "Event-driven market simulation and backtesting.",
+      "limits": [
+        "Registry metadata only; not installed or run here."
+      ]
+    },
+    {
+      "id": "nemtropy",
+      "kind": "framework",
+      "name": "nemtropy",
+      "runtime": "python",
+      "dimensions": [
+        "credit_clearing",
+        "input_output"
+      ],
+      "license": "GPL-3.0",
+      "license_class": "copyleft",
+      "version": "4.0.0",
+      "released": "2026-07-08",
+      "url": "https://pypi.org/project/nemtropy/",
+      "status": "reference",
+      "use": "Maximum-entropy network reconstruction and testing.",
+      "limits": [
+        "Registry metadata only; not installed or run here."
       ]
     },
     {
@@ -2294,6 +2890,45 @@
       ]
     },
     {
+      "id": "openfisca-france",
+      "kind": "framework",
+      "name": "openfisca-france",
+      "runtime": "python",
+      "dimensions": [
+        "labour_household",
+        "geopolitics_policy"
+      ],
+      "license": "AGPL-3.0",
+      "license_class": "copyleft",
+      "version": "177.1.9",
+      "released": "2026-12-15",
+      "url": "https://pypi.org/project/openfisca-france/",
+      "status": "reference",
+      "use": "French taxes and benefits.",
+      "limits": [
+        "Registry metadata only; not installed or run here."
+      ]
+    },
+    {
+      "id": "openturns",
+      "kind": "framework",
+      "name": "openturns",
+      "runtime": "python",
+      "dimensions": [
+        "methods"
+      ],
+      "license": "LGPL-3.0",
+      "license_class": "copyleft",
+      "version": "1.28",
+      "released": "2026-11-19",
+      "url": "https://pypi.org/project/openturns/",
+      "status": "reference",
+      "use": "Uncertainty propagation and sensitivity.",
+      "limits": [
+        "Registry metadata only; not installed or run here."
+      ]
+    },
+    {
       "id": "or-gym",
       "kind": "framework",
       "name": "or-gym",
@@ -2354,6 +2989,106 @@
       ]
     },
     {
+      "id": "pabutools",
+      "kind": "framework",
+      "name": "pabutools",
+      "runtime": "python",
+      "dimensions": [
+        "cooperative_equity"
+      ],
+      "license": "GPL-3.0-or-later",
+      "license_class": "copyleft",
+      "version": "1.2.3",
+      "released": "2025-10-15",
+      "url": "https://pypi.org/project/pabutools/",
+      "status": "reference",
+      "use": "Participatory budgeting rules for pooled funds.",
+      "limits": [
+        "Registry metadata only; not installed or run here."
+      ]
+    },
+    {
+      "id": "pandapipes",
+      "kind": "framework",
+      "name": "pandapipes",
+      "runtime": "python",
+      "dimensions": [
+        "energy",
+        "hazards_infrastructure"
+      ],
+      "license": "BSD-3-Clause",
+      "license_class": "permissive",
+      "version": "0.19.0",
+      "released": "2026-12-21",
+      "url": "https://pypi.org/project/pandapipes/",
+      "status": "reference",
+      "use": "Gas, heat and water pipe networks.",
+      "limits": [
+        "Registry metadata only; not installed or run here."
+      ]
+    },
+    {
+      "id": "pandapower",
+      "kind": "framework",
+      "name": "pandapower",
+      "runtime": "python",
+      "dimensions": [
+        "energy",
+        "hazards_infrastructure"
+      ],
+      "license": "BSD-3-Clause",
+      "license_class": "permissive",
+      "version": "3.5.6",
+      "released": "2026-10-07",
+      "url": "https://pypi.org/project/pandapower/",
+      "status": "reference",
+      "use": "Electric power-flow and network analysis.",
+      "limits": [
+        "Registry metadata only; not installed or run here."
+      ]
+    },
+    {
+      "id": "pcse",
+      "kind": "framework",
+      "name": "pcse",
+      "runtime": "python",
+      "dimensions": [
+        "commodities",
+        "inventory_production"
+      ],
+      "license": "unverified",
+      "license_class": "unverified",
+      "version": "6.1.1",
+      "released": "2026-12-09",
+      "url": "https://pypi.org/project/pcse/",
+      "status": "reference",
+      "use": "WOFOST crop growth.",
+      "limits": [
+        "Registry metadata only; not installed or run here.",
+        "The package metadata states no clear licence."
+      ]
+    },
+    {
+      "id": "policyengine-uk",
+      "kind": "framework",
+      "name": "policyengine-uk",
+      "runtime": "python",
+      "dimensions": [
+        "labour_household",
+        "geopolitics_policy"
+      ],
+      "license": "AGPL-3.0",
+      "license_class": "copyleft",
+      "version": "3.16.1",
+      "released": "2026-12-23",
+      "url": "https://pypi.org/project/policyengine-uk/",
+      "status": "reference",
+      "use": "UK taxes and benefits.",
+      "limits": [
+        "Registry metadata only; not installed or run here."
+      ]
+    },
+    {
       "id": "policyengine-us",
       "kind": "framework",
       "name": "policyengine-us",
@@ -2374,6 +3109,64 @@
       ]
     },
     {
+      "id": "populationsim",
+      "kind": "framework",
+      "name": "populationsim",
+      "runtime": "python",
+      "dimensions": [
+        "spatial_population"
+      ],
+      "license": "unverified",
+      "license_class": "unverified",
+      "version": "0.10.0",
+      "released": "2025-11-03",
+      "url": "https://pypi.org/project/populationsim/",
+      "status": "reference",
+      "use": "Synthetic population generation.",
+      "limits": [
+        "Registry metadata only; not installed or run here.",
+        "The package metadata states no clear licence."
+      ]
+    },
+    {
+      "id": "pref-voting",
+      "kind": "framework",
+      "name": "pref-voting",
+      "runtime": "python",
+      "dimensions": [
+        "cooperative_equity"
+      ],
+      "license": "MIT",
+      "license_class": "permissive",
+      "version": "1.20.1",
+      "released": "2026-12-15",
+      "url": "https://pypi.org/project/pref-voting/",
+      "status": "reference",
+      "use": "Voting rules and their properties, for member governance.",
+      "limits": [
+        "Registry metadata only; not installed or run here."
+      ]
+    },
+    {
+      "id": "pyabc",
+      "kind": "framework",
+      "name": "pyabc",
+      "runtime": "python",
+      "dimensions": [
+        "methods"
+      ],
+      "license": "BSD-3-Clause",
+      "license_class": "permissive",
+      "version": "0.13.1",
+      "released": "2026-10-28",
+      "url": "https://pypi.org/project/pyabc/",
+      "status": "reference",
+      "use": "Simulation-based Bayesian calibration.",
+      "limits": [
+        "Registry metadata only; not installed or run here."
+      ]
+    },
+    {
       "id": "pyblp",
       "kind": "framework",
       "name": "pyblp",
@@ -2391,6 +3184,25 @@
       "use": "Differentiated-product demand estimation.",
       "limits": [
         "Needs market-share data the pilot does not yet have."
+      ]
+    },
+    {
+      "id": "pydsge",
+      "kind": "framework",
+      "name": "pydsge",
+      "runtime": "python",
+      "dimensions": [
+        "macro_monetary"
+      ],
+      "license": "MIT",
+      "license_class": "permissive",
+      "version": "0.2.6",
+      "released": "2025-04-28",
+      "url": "https://pypi.org/project/pydsge/",
+      "status": "reference",
+      "use": "DSGE models with occasionally binding limits.",
+      "limits": [
+        "Registry metadata only; not installed or run here."
       ]
     },
     {
@@ -2433,6 +3245,25 @@
       ]
     },
     {
+      "id": "pyjobshop",
+      "kind": "framework",
+      "name": "pyjobshop",
+      "runtime": "python",
+      "dimensions": [
+        "inventory_production"
+      ],
+      "license": "MIT",
+      "license_class": "permissive",
+      "version": "0.0.9",
+      "released": "2026-03-27",
+      "url": "https://pypi.org/project/pyjobshop/",
+      "status": "reference",
+      "use": "Job-shop and project scheduling.",
+      "limits": [
+        "Registry metadata only; not installed or run here."
+      ]
+    },
+    {
       "id": "pymrio",
       "kind": "framework",
       "name": "pymrio",
@@ -2462,10 +3293,10 @@
       ],
       "license": "MIT",
       "license_class": "permissive",
-      "version": "1.4.0",
-      "released": "2026-10-09",
+      "version": "1.2.4",
+      "released": "2026-06-27",
       "url": "https://pypi.org/project/pypsa/",
-      "status": "reference",
+      "status": "adapter",
       "use": "Power-system operation and investment optimisation.",
       "limits": [
         "Needs a network dataset."
@@ -2549,6 +3380,26 @@
       ]
     },
     {
+      "id": "pywr",
+      "kind": "framework",
+      "name": "pywr",
+      "runtime": "python",
+      "dimensions": [
+        "hazards_infrastructure"
+      ],
+      "license": "unverified",
+      "license_class": "unverified",
+      "version": "1.32.0",
+      "released": "2026-11-17",
+      "url": "https://pypi.org/project/pywr/",
+      "status": "reference",
+      "use": "Water-resource allocation networks.",
+      "limits": [
+        "Registry metadata only; not installed or run here.",
+        "The package metadata states no clear licence."
+      ]
+    },
+    {
       "id": "quantecon",
       "kind": "framework",
       "name": "quantecon",
@@ -2569,6 +3420,46 @@
       ]
     },
     {
+      "id": "quantlib",
+      "kind": "framework",
+      "name": "quantlib",
+      "runtime": "python",
+      "dimensions": [
+        "finance_markets"
+      ],
+      "license": "BSD-3-Clause",
+      "license_class": "permissive",
+      "version": "1.44.1",
+      "released": "2026-12-17",
+      "url": "https://pypi.org/project/quantlib/",
+      "status": "reference",
+      "use": "Pricing and risk of financial contracts.",
+      "limits": [
+        "Registry metadata only; not installed or run here."
+      ]
+    },
+    {
+      "id": "radcad",
+      "kind": "framework",
+      "name": "radcad",
+      "runtime": "python",
+      "dimensions": [
+        "credit_clearing",
+        "methods"
+      ],
+      "license": "unverified",
+      "license_class": "unverified",
+      "version": "0.14.0",
+      "released": "2024-09-05",
+      "url": "https://pypi.org/project/radcad/",
+      "status": "reference",
+      "use": "cadCAD-compatible dynamic system simulation.",
+      "limits": [
+        "Registry metadata only; not installed or run here.",
+        "The package metadata states no clear licence."
+      ]
+    },
+    {
       "id": "repast4py",
       "kind": "framework",
       "name": "repast4py",
@@ -2585,6 +3476,25 @@
       "use": "Distributed agent-based modelling over MPI.",
       "limits": [
         "Needs an MPI runtime."
+      ]
+    },
+    {
+      "id": "ridepy",
+      "kind": "framework",
+      "name": "ridepy",
+      "runtime": "python",
+      "dimensions": [
+        "logistics_routing"
+      ],
+      "license": "MIT",
+      "license_class": "permissive",
+      "version": "2.10.1",
+      "released": "2024-08-20",
+      "url": "https://pypi.org/project/ridepy/",
+      "status": "reference",
+      "use": "Shared-ride dispatch.",
+      "limits": [
+        "Registry metadata only; not installed or run here."
       ]
     },
     {
@@ -2626,6 +3536,25 @@
       ]
     },
     {
+      "id": "sbi",
+      "kind": "framework",
+      "name": "sbi",
+      "runtime": "python",
+      "dimensions": [
+        "methods"
+      ],
+      "license": "Apache-2.0",
+      "license_class": "permissive",
+      "version": "0.28.1",
+      "released": "2026-12-19",
+      "url": "https://pypi.org/project/sbi/",
+      "status": "reference",
+      "use": "Neural simulation-based inference.",
+      "limits": [
+        "Registry metadata only; not installed or run here."
+      ]
+    },
+    {
       "id": "sdmx1",
       "kind": "framework",
       "name": "sdmx1",
@@ -2643,6 +3572,25 @@
       "use": "Reads ECB, OECD, IMF, BIS and Eurostat SDMX services.",
       "limits": [
         "Data terms vary by provider."
+      ]
+    },
+    {
+      "id": "searoute",
+      "kind": "framework",
+      "name": "searoute",
+      "runtime": "python",
+      "dimensions": [
+        "freight_trade"
+      ],
+      "license": "Apache-2.0",
+      "license_class": "permissive",
+      "version": "1.7.1",
+      "released": "2026-12-21",
+      "url": "https://pypi.org/project/searoute/",
+      "status": "reference",
+      "use": "Approximate shortest sea routes.",
+      "limits": [
+        "Registry metadata only; not installed or run here."
       ]
     },
     {
@@ -2744,6 +3692,26 @@
       ]
     },
     {
+      "id": "starsim",
+      "kind": "framework",
+      "name": "starsim",
+      "runtime": "python",
+      "dimensions": [
+        "spatial_population",
+        "hazards_infrastructure"
+      ],
+      "license": "MIT",
+      "license_class": "permissive",
+      "version": "4.0.6",
+      "released": "2026-12-22",
+      "url": "https://pypi.org/project/starsim/",
+      "status": "reference",
+      "use": "Agent-based disease spread.",
+      "limits": [
+        "Registry metadata only; not installed or run here."
+      ]
+    },
+    {
       "id": "statsmodels",
       "kind": "framework",
       "name": "statsmodels",
@@ -2783,6 +3751,26 @@
       ]
     },
     {
+      "id": "supplynetpy",
+      "kind": "framework",
+      "name": "supplynetpy",
+      "runtime": "python",
+      "dimensions": [
+        "inventory_production",
+        "logistics_routing"
+      ],
+      "license": "MIT",
+      "license_class": "permissive",
+      "version": "0.5.1",
+      "released": "2026-10-27",
+      "url": "https://pypi.org/project/supplynetpy/",
+      "status": "reference",
+      "use": "Discrete-event supply networks.",
+      "limits": [
+        "Registry metadata only; not installed or run here."
+      ]
+    },
+    {
       "id": "supplysim",
       "kind": "framework",
       "name": "SupplySim",
@@ -2800,6 +3788,25 @@
       "use": "Synthetic firm-level supply-chain transactions and production functions.",
       "limits": [
         "No licence declared: not reusable as published."
+      ]
+    },
+    {
+      "id": "switch-model",
+      "kind": "framework",
+      "name": "switch-model",
+      "runtime": "python",
+      "dimensions": [
+        "energy"
+      ],
+      "license": "Apache-2.0",
+      "license_class": "permissive",
+      "version": "2.0.9.post0",
+      "released": "2025-03-30",
+      "url": "https://pypi.org/project/switch-model/",
+      "status": "reference",
+      "use": "Power-system planning.",
+      "limits": [
+        "Registry metadata only; not installed or run here."
       ]
     },
     {
@@ -2823,6 +3830,45 @@
       ]
     },
     {
+      "id": "temoa",
+      "kind": "framework",
+      "name": "temoa",
+      "runtime": "python",
+      "dimensions": [
+        "energy"
+      ],
+      "license": "MIT",
+      "license_class": "permissive",
+      "version": "4.1.0",
+      "released": "2026-10-02",
+      "url": "https://pypi.org/project/temoa/",
+      "status": "reference",
+      "use": "Energy-system capacity expansion.",
+      "limits": [
+        "Registry metadata only; not installed or run here."
+      ]
+    },
+    {
+      "id": "urbansim",
+      "kind": "framework",
+      "name": "urbansim",
+      "runtime": "python",
+      "dimensions": [
+        "spatial_population",
+        "firm_dynamics"
+      ],
+      "license": "BSD-3-Clause",
+      "license_class": "permissive",
+      "version": "3.3",
+      "released": "2026-09-16",
+      "url": "https://pypi.org/project/urbansim/",
+      "status": "reference",
+      "use": "Land-use and location choice.",
+      "limits": [
+        "Registry metadata only; not installed or run here."
+      ]
+    },
+    {
       "id": "uxsim",
       "kind": "framework",
       "name": "uxsim",
@@ -2836,7 +3882,7 @@
       "version": "1.16.0",
       "released": "2026-12-12",
       "url": "https://pypi.org/project/uxsim/",
-      "status": "reference",
+      "status": "adapter",
       "use": "Mesoscopic traffic simulation in Python.",
       "limits": [
         "Not freight-specific."
@@ -2879,6 +3925,45 @@
       "use": "World Bank indicators client.",
       "limits": [
         "Data terms are separate."
+      ]
+    },
+    {
+      "id": "wntr",
+      "kind": "framework",
+      "name": "wntr",
+      "runtime": "python",
+      "dimensions": [
+        "hazards_infrastructure"
+      ],
+      "license": "BSD-3-Clause",
+      "license_class": "permissive",
+      "version": "1.5.0",
+      "released": "2026-07-01",
+      "url": "https://pypi.org/project/wntr/",
+      "status": "reference",
+      "use": "Water-network disruption and resilience.",
+      "limits": [
+        "Registry metadata only; not installed or run here."
+      ]
+    },
+    {
+      "id": "zipline-reloaded",
+      "kind": "framework",
+      "name": "zipline-reloaded",
+      "runtime": "python",
+      "dimensions": [
+        "finance_markets",
+        "commodities"
+      ],
+      "license": "Apache-2.0",
+      "license_class": "permissive",
+      "version": "3.2.1",
+      "released": "2026-10-25",
+      "url": "https://pypi.org/project/zipline-reloaded/",
+      "status": "reference",
+      "use": "Historical trading-strategy backtests.",
+      "limits": [
+        "Registry metadata only; not installed or run here."
       ]
     }
   ],

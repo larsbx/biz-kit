@@ -75,7 +75,7 @@ def record(adapter, framework, parameters, result, assumptions, drives_core=Fals
     }
 
 
-def require_runtime(module: str, expected: str, extra: str):
+def require_runtime(module: str, expected: str, extra: str, import_name=None):
     install = f"uv sync --frozen --extra {extra} --python 3.12"
     try:
         installed = importlib.metadata.version(module)
@@ -89,4 +89,4 @@ def require_runtime(module: str, expected: str, extra: str):
             f"Expected reviewed runtime {module}=={expected}; found {installed}. "
             f"Run `{install}` from experiments/economic_simulation."
         )
-    return importlib.import_module(module)
+    return importlib.import_module(import_name or module)

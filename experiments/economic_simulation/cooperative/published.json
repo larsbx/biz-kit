@@ -1,0 +1,262 @@
+{
+  "schema_version": "cooperative-published-v1",
+  "sources": [
+    "https://github.com/larsbx/biz-kit/issues/308",
+    "https://github.com/larsbx/biz-kit/issues/328",
+    "docs/architecture/2026-11-07-diminishing-producer-equity.md",
+    "docs/architecture/2026-11-07-producer-coop-at-cost-capital-pooling.md"
+  ],
+  "note": "Means reported for the original synthetic runs, whose code was never committed. 'fitted' targets were used to choose unpublished assumptions; 'check' targets were not. Per-sale margin and return cost were inferred from the published net figures together, so every 'net' is fitted.",
+  "models": {
+    "platform": {
+      "baseline": {
+        "match_rate": {
+          "value": 0.413,
+          "role": "fitted"
+        },
+        "kept_sales": {
+          "value": 17.0,
+          "role": "fitted"
+        },
+        "net": {
+          "value": -4116,
+          "role": "fitted"
+        }
+      },
+      "four_merchants": {
+        "match_rate": {
+          "value": 0.252,
+          "role": "check"
+        },
+        "kept_sales": {
+          "value": 10.3,
+          "role": "check"
+        },
+        "net": {
+          "value": -4392,
+          "role": "fitted"
+        }
+      },
+      "sixteen_merchants": {
+        "match_rate": {
+          "value": 0.607,
+          "role": "check"
+        },
+        "kept_sales": {
+          "value": 26.0,
+          "role": "check"
+        },
+        "net": {
+          "value": -3782,
+          "role": "fitted"
+        }
+      },
+      "required_pickup": {
+        "match_rate": {
+          "value": 0.198,
+          "role": "fitted"
+        },
+        "kept_sales": {
+          "value": 7.2,
+          "role": "check"
+        },
+        "net": {
+          "value": -4483,
+          "role": "fitted"
+        }
+      },
+      "high_demand": {
+        "match_rate": {
+          "value": 0.311,
+          "role": "fitted"
+        },
+        "kept_sales": {
+          "value": 179.4,
+          "role": "fitted"
+        },
+        "net": {
+          "value": -1447,
+          "role": "fitted"
+        }
+      },
+      "high_demand_sixteen": {
+        "match_rate": {
+          "value": 0.538,
+          "role": "check"
+        },
+        "kept_sales": {
+          "value": 318.6,
+          "role": "check"
+        },
+        "net": {
+          "value": 3858,
+          "role": "fitted"
+        }
+      },
+      "low_fixed_cost": {
+        "match_rate": {
+          "value": 0.413,
+          "role": "check"
+        },
+        "kept_sales": {
+          "value": 68.7,
+          "role": "check"
+        },
+        "net": {
+          "value": 38,
+          "role": "fitted"
+        }
+      }
+    },
+    "annual_cooperative": {
+      "baseline": {
+        "kept_sales": {
+          "value": 1252,
+          "role": "fitted"
+        },
+        "net": {
+          "value": -6285,
+          "role": "fitted"
+        },
+        "members_covering_dues": {
+          "value": 0.47,
+          "role": "check"
+        }
+      },
+      "eight_members": {
+        "kept_sales": {
+          "value": 136,
+          "role": "fitted"
+        },
+        "net": {
+          "value": -18395,
+          "role": "fitted"
+        },
+        "members_covering_dues": {
+          "value": 0.71,
+          "role": "check"
+        }
+      },
+      "low_demand": {
+        "kept_sales": {
+          "value": 208,
+          "role": "check"
+        },
+        "net": {
+          "value": 8957,
+          "role": "fitted"
+        },
+        "members_covering_dues": {
+          "value": 0.02,
+          "role": "check"
+        }
+      },
+      "cost_recovery": {
+        "kept_sales": {
+          "value": 1317,
+          "role": "check"
+        },
+        "net": {
+          "value": 2351,
+          "role": "fitted"
+        },
+        "members_covering_dues": {
+          "value": 0.74,
+          "role": "check"
+        }
+      },
+      "subsidy": {
+        "kept_sales": {
+          "value": 1303,
+          "role": "check"
+        },
+        "net": {
+          "value": -32787,
+          "role": "fitted"
+        },
+        "members_covering_dues": {
+          "value": 0.49,
+          "role": "check"
+        }
+      },
+      "paid_acquisition": {
+        "kept_sales": {
+          "value": 1252,
+          "role": "check"
+        },
+        "net": {
+          "value": -31442,
+          "role": "fitted"
+        },
+        "members_covering_dues": {
+          "value": 0.47,
+          "role": "check"
+        }
+      }
+    },
+    "capital_pool": {
+      "baseline": {
+        "dues": {
+          "value": 1326000,
+          "role": "check"
+        },
+        "cash": {
+          "value": 826000,
+          "role": "check"
+        },
+        "reserve": {
+          "value": 121000,
+          "role": "check"
+        },
+        "capex": {
+          "value": 250000,
+          "role": "fitted"
+        },
+        "loans_outstanding": {
+          "value": 355000,
+          "role": "fitted"
+        }
+      }
+    },
+    "shared_assets": {
+      "baseline": {
+        "contributions": {
+          "value": 1326000,
+          "role": "check"
+        },
+        "nav": {
+          "value": 1429000,
+          "role": "check"
+        },
+        "gain": {
+          "value": 104000,
+          "role": "check"
+        },
+        "projects": {
+          "value": 25.2,
+          "role": "fitted"
+        },
+        "buyout_cash": {
+          "value": 123000,
+          "role": "fitted"
+        },
+        "below_contributions": {
+          "value": 0.03,
+          "role": "fitted"
+        }
+      },
+      "weak_profit": {
+        "below_contributions": {
+          "value": 0.99,
+          "role": "check"
+        }
+      },
+      "recession": {
+        "below_contributions": {
+          "value": 1.0,
+          "role": "check"
+        }
+      }
+    }
+  }
+}

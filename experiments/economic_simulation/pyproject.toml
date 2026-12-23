@@ -10,18 +10,28 @@ dependencies = []
 mesa = ["mesa==3.5.2"]
 # NegMAS is AGPL-3.0-or-later; keep this opt-in extra separate from core use.
 negmas = ["negmas==0.17.0"]
-# Pymrio is LGPL-3.0; the remaining packages below are MIT, BSD or Apache licensed.
+# BoARIO is GPL-3.0-or-later and Pymrio LGPL-3.0; the remaining packages below are
+# MIT, BSD or Apache licensed.
+crops = ["aquacrop==3.1.2"]
 dispatch = ["simpy==4.1.2"]
+disruption = ["boario==0.7.5"]
+energy = ["pypsa==1.2.4"]
+games = ["nashpy==0.0.43"]
+household = ["econ-ark==0.17.2"]
 input-output = ["pymrio==0.8.0"]
 inventory = ["stockpyl==1.0.2"]
 macro = ["bamengine==0.10.2"]
+monetary = ["linearsolve==3.6.3"]
 routing = ["pyvrp==0.14.1"]
 sensitivity = ["salib==1.6.0"]
 setoff = ["networkx==3.7"]
 stock-flow = ["pysolve==0.2.0"]
+traffic = ["uxsim==1.16.0"]
 research = [
     "biz-kit-economic-simulation[mesa,negmas,dispatch,input-output,inventory]",
     "biz-kit-economic-simulation[macro,routing,sensitivity,setoff,stock-flow]",
+    "biz-kit-economic-simulation[crops,disruption,energy]",
+    "biz-kit-economic-simulation[games,household,monetary,traffic]",
 ]
 
 [dependency-groups]

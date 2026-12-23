@@ -15,14 +15,21 @@ from experiments.economic_simulation.adapters import (
     AdapterDependencyError,
     sensitivity,
 )
+from experiments.economic_simulation.adapters.crops import run_crops
 from experiments.economic_simulation.adapters.dispatch import run_dispatch
+from experiments.economic_simulation.adapters.disruption import run_disruption
+from experiments.economic_simulation.adapters.energy import run_energy
+from experiments.economic_simulation.adapters.games import run_games
+from experiments.economic_simulation.adapters.household import run_household
 from experiments.economic_simulation.adapters.input_output import run_input_output
 from experiments.economic_simulation.adapters.inventory import run_inventory
 from experiments.economic_simulation.adapters.macro import run_macro
+from experiments.economic_simulation.adapters.monetary import run_monetary
 from experiments.economic_simulation.adapters.routing import run_routing
 from experiments.economic_simulation.adapters.sensitivity import run_sensitivity
 from experiments.economic_simulation.adapters.setoff import run_setoff
 from experiments.economic_simulation.adapters.stock_flow import run_stock_flow
+from experiments.economic_simulation.adapters.traffic import run_traffic
 from experiments.economic_simulation.cli import main
 from experiments.economic_simulation.generator import generate_market
 
@@ -50,6 +57,141 @@ class CommandTests(unittest.TestCase):
                 self.assertNotEqual(main([*command, "--steps", "2"]), 0)
                 self.assertNotEqual(main([*command, "--agents", "2"]), 0)
         self.assertEqual(received, [(3, 5)])
+
+
+class EnergyTests(unittest.TestCase):
+    @needs("energy")
+    def test_line_limit_sets_dispatch_price_and_cost(self):
+        result = run_energy()["result"]
+        # The 40-unit line fills first; the local plant then sets the price.
+        self.assertEqual(result["generation"]["hydro"], [30, 40, 40])
+        self.assertEqual(result["generation"]["gas"], [0, 20, 50])
+        self.assertEqual(result["price"], [20, 80, 80])
+        self.assertAlmostEqual(result["generation_cost"], 110 * 20 + 70 * 80)
+
+    @needs("energy")
+    def test_shortage_is_reported_as_unserved_demand(self):
+        result = run_energy(demand=[200])["result"]
+        self.assertAlmostEqual(result["unserved"][0], 60)
+
+    def test_duplicate_generators_fail_before_import(self):
+        plant = {"id": "x", "area": "a", "capacity": 1, "cost": 1}
+        with self.assertRaises(ValueError):
+            run_energy([plant, plant])
+
+
+class TrafficTests(unittest.TestCase):
+    @needs("traffic")
+    def test_free_road_has_no_delay(self):
+        result = run_traffic()["result"]
+        self.assertEqual(result["vehicles"], result["completed"])
+        self.assertAlmostEqual(result["average_travel_seconds"], 500, delta=5)
+
+    @needs("traffic")
+    def test_bottleneck_delay_matches_a_deterministic_queue(self):
+        # One lane at 20 m/s passes 0.8 vehicles a second; one a second arrives for
+        # 1,800 s, so delay rises from zero to 1800 / 0.8 - 1800 = 450 s.
+        result = run_traffic(vehicles_per_hour=3600)["result"]
+        self.assertEqual(result["vehicles"], result["completed"])
+        self.assertAlmostEqual(result["average_delay_seconds"], 225, delta=15)
+
+
+class DisruptionTests(unittest.TestCase):
+    @needs("disruption")
+    def test_no_loss_changes_nothing(self):
+        result = run_disruption(capacity_loss=0, horizon_days=30)["result"]
+        for change in result["output_change"].values():
+            self.assertAlmostEqual(change, 0, places=6)
+
+    @needs("disruption")
+    def test_loss_hits_its_sector_and_larger_losses_cost_more(self):
+        mild, severe = (
+            run_disruption(capacity_loss=loss, horizon_days=90)["result"]
+            for loss in (0.3, 0.6)
+        )
+        self.assertAlmostEqual(mild["lowest_output_share"]["home/goods"], 0.7)
+        self.assertAlmostEqual(severe["lowest_output_share"]["home/goods"], 0.4)
+        self.assertLess(
+            severe["output_change"]["home/goods"], mild["output_change"]["home/goods"]
+        )
+        self.assertGreater(severe["unmet_final_demand"], mild["unmet_final_demand"])
+
+
+class GameTests(unittest.TestCase):
+    @needs("games")
+    def test_one_off_free_riding_is_the_only_equilibrium(self):
+        result = run_games()["result"]
+        self.assertEqual([e["payoffs"] for e in result["equilibria"]], [[1, 1]])
+        self.assertEqual(result["best_joint_payoff"], 6)
+
+    @needs("games")
+    def test_matching_pennies_mixes_evenly(self):
+        (only,) = run_games([[1, -1], [-1, 1]], [[-1, 1], [1, -1]])["result"][
+            "equilibria"
+        ]
+        self.assertEqual((only["row"], only["column"]), ([0.5, 0.5], [0.5, 0.5]))
+
+    def test_mismatched_payoffs_fail_before_import(self):
+        with self.assertRaises(ValueError):
+            run_games([[1, 2]], [[1], [2]])
+
+
+class MonetaryTests(unittest.TestCase):
+    @needs("monetary")
+    def test_response_matches_the_textbook_closed_form(self):
+        b, s, k, fp, fy, r = 0.98, 2.0, 0.2, 1.7, 0.3, 0.6
+        result = run_monetary(
+            persistence=r,
+            discount=b,
+            risk_aversion=s,
+            price_slope=k,
+            inflation_response=fp,
+            output_response=fy,
+            periods=6,
+        )["result"]
+        scale = 1 / ((1 - b * r) * (s * (1 - r) + fy) + k * (fp - r))
+        for period in range(6):
+            decay = r**period
+            self.assertAlmostEqual(
+                result["output_gap"][period], -(1 - b * r) * scale * decay
+            )
+            self.assertAlmostEqual(result["inflation"][period], -k * scale * decay)
+
+    def test_indeterminate_policy_is_rejected_before_import(self):
+        with self.assertRaises(ValueError):
+            run_monetary(inflation_response=0.5, output_response=0)
+
+
+class HouseholdTests(unittest.TestCase):
+    @needs("household")
+    def test_long_run_spending_equals_income_at_zero_return(self):
+        result = run_household(households=2000, periods=200)["result"]
+        # With no return on savings, stationary spending equals mean income of one.
+        self.assertAlmostEqual(result["mean_spending"], 1, delta=0.02)
+
+    @needs("household")
+    def test_risk_raises_saving_and_nobody_spends_more_than_they_hold(self):
+        calm, risky = (
+            run_household(income_risk=risk)["result"] for risk in (0.05, 0.4)
+        )
+        self.assertGreater(risky["mean_savings"], calm["mean_savings"])
+        for cash, spent in risky["spending_rule"].items():
+            self.assertLessEqual(spent, float(cash))
+
+
+class CropTests(unittest.TestCase):
+    @needs("crops")
+    def test_yield_rises_with_water(self):
+        def grow(**options):
+            return run_crops(**options)["result"]
+
+        dry, rainfed = grow(rain_mm_per_day=0.0), grow()
+        irrigated = grow(irrigation_trigger=70)
+        grown = [r["dry_yield_tonnes_per_hectare"] for r in (dry, rainfed, irrigated)]
+        self.assertEqual(grown, sorted(grown))
+        self.assertGreater(grown[2], grown[0] + 1)
+        self.assertEqual(rainfed["irrigation_mm"], 0)
+        self.assertGreater(irrigated["irrigation_mm"], 0)
 
 
 class BoundaryTests(unittest.TestCase):

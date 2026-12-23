@@ -157,7 +157,7 @@ Resource controls are part of the scenario: `max_events`, `max_candidate_pairs`,
 
 ## Find frameworks and datasets
 
-[catalog.json](catalog.json) indexes 122 open frameworks and datasets by analytical dimension, licence and integration status; five of them are read from [sources.json](sources.json). Versions, file sizes and checksums came from the publishing registries on 2026-12-23.
+[catalog.json](catalog.json) indexes 178 open frameworks and datasets by analytical dimension, licence and integration status; five of them are read from [sources.json](sources.json). Versions, file sizes and checksums came from the publishing registries on 2026-12-23.
 
 ```sh
 python -m experiments.economic_simulation catalog --coverage
@@ -174,7 +174,7 @@ python -m experiments.economic_simulation catalog --license-class unverified
 
 `license_class` sorts entries for review and is not legal advice. `unverified` means that no clear licence was found, or that the provider's own terms still need reading. `restricted` means that the terms limit commercial use. The catalog also lists sources that were examined and turned down, with the reason: two hold personal delivery details, and four "datasets" are only a paper.
 
-`cooperative_equity` is a declared gap. Searches found no reusable dataset or simulator for producer cooperatives, pooled member capital or diminishing equity.
+For `cooperative_equity` the external entries cover only voting and shared budgeting. Searches found no reusable dataset or simulator for producer cooperatives, pooled member capital or diminishing equity; the [cooperative models](#cooperative-models) here fill that place.
 
 ### Download and read a dataset
 
@@ -206,6 +206,51 @@ python -m experiments.economic_simulation adapter routing \
 
 Real input does not calibrate a model: the adapter's own assumptions still apply. Sarafu transfers have no bridge to `setoff`, because a voucher transfer is not evidence of an unpaid invoice.
 
+## Cooperative models
+
+Four models with no dependencies cover the cooperative's own economics:
+
+```sh
+python -m experiments.economic_simulation cooperative shared_assets --replicates 200
+python -m experiments.economic_simulation cooperative capital_pool --scenarios baseline,high_defaults
+```
+
+| Model | Question | Scenarios |
+| --- | --- | --- |
+| `platform` | Does an 8% fee marketplace cover its cost over 90 days? | 7 |
+| `annual_cooperative` | Do $250 annual dues cover an at-cost cooperative, and do members gain that much? | 6 |
+| `capital_pool` | What do pooled dues fund over five years: shared modules, a replacement reserve and interest-free loans? | 12 |
+| `shared_assets` | What happens to member equity in equipment that producers buy back at current value? | 10 |
+
+They are rebuilt from simulations reported in issues [#308](https://github.com/larsbx/biz-kit/issues/308) and [#328](https://github.com/larsbx/biz-kit/issues/328), whose code was never committed. This is not a recovery of that code. Many of its assumptions were not published, so the defaults here fill them in. Some published figures were used to choose those defaults (`fitted`); the rest were not (`check`). Every result lists both next to the rebuilt figure, from [published.json](cooperative/published.json). Scenarios without a published figure use names and values chosen here.
+
+Known differences from the published means, at 200 replicates:
+
+| Scenario | Figure | Published | Rebuilt |
+| --- | --- | ---: | ---: |
+| `platform`, 1,400 wants and 16 merchants | Result after fixed cost | $3,858 | $2,314 |
+| `platform`, 1,400 wants and 16 merchants | Requests with an offer | 53.8% | 48.2% |
+| `platform`, 1,400 wants and 16 merchants | Sales kept | 318.6 | 276.5 |
+| `platform`, required pickup | Sales kept | 7.2 | 8.4 |
+| `annual_cooperative`, eight members | Members gaining $250 or more | 71% | 65% |
+| `capital_pool`, baseline | Replacement reserve | $121,000 | $107,143 |
+| `shared_assets`, baseline | Value above contributions | $104,000 | $87,000 |
+| `shared_assets`, weak profit | Runs worth less than contributions | 99% | 86% |
+
+The remaining means are within about 7% of the published ones, or 4 percentage points, except the near-zero $38 result in the low-fixed-cost case ($77 here).
+
+The original merchant profit and loss figures are not rebuilt, because the merchants' costs were not published. In `shared_assets` a producer buys units at current value from the cooperative and direct investors in proportion to their holdings; no units are created, no repurchase price is guaranteed and losses reduce every owner's value. None of these results is evidence of demand, returns or renewal.
+
+## Trade costs
+
+`trade` raises the cost of one trade direction and returns new trade flows and real incomes for every place. It is a one-sector Armington model solved in exact changes, with fixed production:
+
+```sh
+python -m experiments.economic_simulation trade --params trade.json
+```
+
+`trade.json` may set `flows` (rows of `exporter`, `importer` and `value`, including domestic sales), `exporter`, `importer`, `cost_increase` and `elasticity`.
+
 ## Optional research runtimes
 
 [sources.json](sources.json) records source links, reviewed versions, licenses, and what is actually integrated. The standard-library engine imports none of these runtimes.
@@ -220,6 +265,13 @@ Real input does not calibrate a model: the adapter's own assumptions still apply
 | `inventory` | `stockpyl==1.0.2`, MIT | Serial multi-stage base-stock simulation with Poisson demand. |
 | `input_output` | `pymrio==0.8.0`, LGPL-3.0 | Inter-industry effect of a change in final demand. |
 | `macro` | `bamengine==0.10.2`, MIT | Agent-based economy of firms, households and banks, with interest-bearing credit as an external condition. |
+| `crops` | `aquacrop==3.1.2`, Apache-2.0 | Water-limited yield of one crop under constant weather. |
+| `disruption` | `boario==0.7.5`, GPL-3.0-or-later | Output lost and recovered after one sector is disrupted, with inventories. |
+| `energy` | `pypsa==1.2.4`, MIT | Least-cost hourly electricity dispatch over limited lines. |
+| `games` | `nashpy==0.0.43`, MIT | Equilibria of a two-party incentive problem. |
+| `household` | `econ-ark==0.17.2`, Apache-2.0 | Household saving under income risk. |
+| `monetary` | `linearsolve==3.6.3`, MIT | New Keynesian response to a policy-rate shock, as an external condition. |
+| `traffic` | `uxsim==1.16.0`, MIT | Delay on a road corridor with a bottleneck. |
 | `stock_flow` | `pysolve==0.2.0`, MIT | Godley and Lavoie's SIM model, whose accounts balance in every period. |
 | `sensitivity` | `salib==1.6.0`, MIT | Morris screening of the core simulator: which supplier assumptions move a chosen rate. |
 
@@ -238,7 +290,7 @@ uv run --project experiments/economic_simulation --frozen --extra research \
   --seed 0 --buyer-limit 120 --seller-floor 80 --max-rounds 20
 ```
 
-Each adapter has an extra of the same name, with a hyphen for an underscore. `research` installs all of them, including NegMAS's AGPL dependency. Apart from Mesa and NegMAS, adapters take their arguments from a JSON object: `adapter setoff --params obligations.json`. Without it they run a small built-in example. No third-party implementation is vendored. `sensitivity` runs the core engine; the other adapters return independent JSON records. Their output contract is separate from the core scenario/result schemas.
+Each adapter has an extra of the same name, with a hyphen for an underscore. `research` installs all of them, including NegMAS (AGPL) and BoARIO (GPL). Apart from Mesa and NegMAS, adapters take their arguments from a JSON object: `adapter setoff --params obligations.json`. Without it they run a small built-in example. No third-party implementation is vendored. `sensitivity` runs the core engine; the other adapters return independent JSON records. Their output contract is separate from the core scenario/result schemas.
 
 NegMAS's own runtime consumes unused global random draws even when random termination is disabled. The adapter's economic decisions use private seeded streams and deterministic round counters, so unrelated draws do not affect its result. Use separate process workers for concurrent NegMAS jobs; this wrapper does not swap shared global RNG state. Neither the Mesa nor the NegMAS adapter models physical delivery. SCML, KEPSurvey, and PyMarket remain source references, not installed integrations or reproduced experiments.
 

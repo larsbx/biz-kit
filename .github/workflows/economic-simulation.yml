@@ -37,6 +37,7 @@ jobs:
           python -m unittest discover -s experiments/economic_simulation/tests -p test_pilot.py -v
           python -m unittest discover -s experiments/economic_simulation/tests -p test_catalog.py -v
           python -m unittest discover -s experiments/economic_simulation/tests -p test_datasets.py -v
+          python -m unittest discover -s experiments/economic_simulation/tests -p test_cooperative.py -v
           python -m experiments.economic_simulation.schemas.generate --check
   research-and-contract:
     runs-on: ubuntu-latest

@@ -18,12 +18,14 @@ from .catalog import (
     select,
 )
 from .comparison import compare
+from .cooperative import MODELS, run_cooperative
 from .datasets import fetch, preview
 from .engine import SimulationLimitError, simulate
 from .generator import generate_market
 from .matching import MatchingBudgetExceeded
 from .pilot import export_pilot_snapshot
 from .scenario import ScenarioError, load_json
+from .trade import simulate_trade
 
 
 _PACKAGE = Path(__file__).parent
@@ -42,6 +44,14 @@ def _installed(distribution):
         return importlib.metadata.version(distribution)
     except importlib.metadata.PackageNotFoundError:
         return None
+
+
+def _run_trade(args):
+    supplied = load_json(args.params) if args.params else {}
+    accepted = inspect.signature(simulate_trade).parameters
+    if not isinstance(supplied, dict) or not supplied.keys() <= accepted.keys():
+        raise ScenarioError(f"trade params accept {sorted(accepted)}")
+    return simulate_trade(**supplied)
 
 
 def _run_adapter(args):
@@ -115,6 +125,17 @@ def _parser():
     ):
         adapter.add_argument("--" + flag, type=int)
     adapter.add_argument("--output")
+    cooperative = sub.add_parser(
+        "cooperative", help="run seeded cooperative-economics scenarios"
+    )
+    cooperative.add_argument("name", choices=sorted(MODELS))
+    cooperative.add_argument("--scenarios", help="comma-separated; default is all")
+    cooperative.add_argument("--replicates", type=int, default=40)
+    cooperative.add_argument("--seed", type=int, default=0)
+    cooperative.add_argument("--output")
+    trade = sub.add_parser("trade", help="change one bilateral trade cost")
+    trade.add_argument("--params", help="JSON object of model arguments")
+    trade.add_argument("--output")
     catalog = sub.add_parser("catalog", help="list reviewed frameworks and datasets")
     catalog.add_argument("--dimension")
     catalog.add_argument("--kind", choices=KINDS)
@@ -165,6 +186,16 @@ def main(argv=None):
                     *(
                         {
                             "id": name,
+                            "available": True,
+                            "scenarios": list(scenarios),
+                            "calibrated": False,
+                        }
+                        for name, (_, _, scenarios) in MODELS.items()
+                    ),
+                    {"id": "trade", "available": True, "calibrated": False},
+                    *(
+                        {
+                            "id": name,
                             "available": _installed(distribution) is not None,
                             "extra": extra,
                             "fulfillment_modeled": name == "sensitivity",
@@ -209,6 +240,11 @@ def main(argv=None):
             if not isinstance(result, dict):
                 raise ScenarioError("pilot input must be a simulation result object")
             result = export_pilot_snapshot(result["scenario"], result)
+        elif args.command == "cooperative":
+            names = args.scenarios.split(",") if args.scenarios else None
+            result = run_cooperative(args.name, names, args.replicates, args.seed)
+        elif args.command == "trade":
+            result = _run_trade(args)
         elif args.command == "catalog":
             index = load_catalog()
             filters = (args.dimension, args.kind, args.status, args.license_class)
