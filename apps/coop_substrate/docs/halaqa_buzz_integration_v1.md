@@ -25,8 +25,15 @@ A delegation is bound to one recipient, one circle and one period:
 | `not_before`, `expires_at` | `not_before <= policy.now < expires_at` | `delegation_not_in_force` |
 
 Times are whole Unix seconds. `policy.now` must come from the caller's trusted
-clock, never from the proposal. The period is checked at resolution, so a
-certificate executed later is not checked again.
+clock, never from the proposal.
+
+Authority is checked twice: in `resolve/1`, and in `commit_and_execute/4` from
+facts read immediately before the durable append. A delegation revoked,
+deactivated or expired in between, or a changed charter or epoch, blocks the
+effect: nothing is appended and no adapter runs. Two limits remain. A change to
+the delegated capabilities, tools or evidence threshold is not checked again,
+because the certificate does not record them. The append must itself reject a
+commitment whose authority changed after the read.
 
 The first slice is cooperative dispatch assignment. The bridge derives a
 canonical resolution and effect hash, emits an admitted or refused card, and

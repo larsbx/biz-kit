@@ -45,6 +45,9 @@ defmodule CoopSubstrate.Halaqa.BuzzBridgeTest do
     }
   end
 
+  # The authority state as it stands when an effect is committed.
+  defp authority(input \\ base()), do: fn "del-1" -> Map.take(input, ["delegation", "policy"]) end
+
   test "P1 valid authorship is not authority" do
     assert {:refused, :missing_delegation, _} =
              BuzzBridge.resolve(Map.delete(base(), "delegation"))
@@ -91,7 +94,9 @@ defmodule CoopSubstrate.Halaqa.BuzzBridgeTest do
       {:ok, "receipt-1"}
     end
 
-    assert {:ok, _receipt} = BuzzBridge.commit_and_execute(certificate, append, execute)
+    assert {:ok, _receipt} =
+             BuzzBridge.commit_and_execute(certificate, authority(), append, execute)
+
     assert_receive {:append, %{kind: :pre_effect}}
     assert_receive {:execute, _}
   end
@@ -103,6 +108,7 @@ defmodule CoopSubstrate.Halaqa.BuzzBridgeTest do
     assert {:error, :durable_append_failed} =
              BuzzBridge.commit_and_execute(
                certificate,
+               authority(),
                fn _ -> {:error, :durable_append_failed} end,
                fn _ -> send(parent, :forbidden_effect) end
              )
@@ -340,6 +346,87 @@ defmodule CoopSubstrate.Halaqa.BuzzBridgeTest do
         assert {:refused, :delegation_period_unresolved, _} =
                  BuzzBridge.resolve(without(base(), path))
       end
+    end
+  end
+
+  describe "authority is checked again at commitment" do
+    defp commit(current) do
+      {:admitted, certificate, _} = BuzzBridge.resolve(base())
+      parent = self()
+
+      BuzzBridge.commit_and_execute(
+        certificate,
+        fn id ->
+          send(parent, {:read, id})
+          current
+        end,
+        fn _ ->
+          send(parent, :appended)
+          :ok
+        end,
+        fn _ ->
+          send(parent, :executed)
+          {:ok, "receipt-1"}
+        end
+      )
+    end
+
+    defp assert_blocked(reason, current) do
+      assert {:error, ^reason} = commit(current)
+      refute_received :appended
+      refute_received :executed
+    end
+
+    test "standing authority is read once, then appended, then executed" do
+      assert {:ok, "receipt-1"} = commit(base())
+
+      assert {:messages, [{:read, "del-1"}, :appended, :executed]} =
+               Process.info(self(), :messages)
+    end
+
+    test "a change after resolution blocks the effect" do
+      for {path, value, reason} <- [
+            {["delegation", "revoked"], true, :delegation_revoked},
+            {["delegation", "revoked"], "unknown", :revocation_unresolved},
+            {["delegation", "active"], false, :inactive_delegation},
+            {["policy", "now"], 2_000, :delegation_not_in_force},
+            {["policy", "now"], 999, :delegation_not_in_force},
+            {["delegation", "expires_at"], 1_500, :delegation_not_in_force},
+            {["policy", "current_epoch"], 8, :context_mismatch},
+            {["policy", "current_charter_hash"], "charter-v2", :context_mismatch},
+            {["delegation", "id"], "del-2", :delegation_mismatch},
+            {["delegation", "halaqa_id"], "dispatch-2", :delegation_context_mismatch}
+          ] do
+        assert_blocked(reason, put_in(base(), path, value))
+      end
+    end
+
+    test "an absent or malformed fact blocks the effect" do
+      for path <- [
+            ["delegation"],
+            ["delegation", "id"],
+            ["delegation", "halaqa_id"],
+            ["delegation", "active"],
+            ["delegation", "revoked"],
+            ["delegation", "not_before"],
+            ["delegation", "expires_at"],
+            ["policy"],
+            ["policy", "now"],
+            ["policy", "current_epoch"],
+            ["policy", "current_charter_hash"]
+          ],
+          current <- [
+            without(base(), path) | Enum.map([nil, "", 3.5, []], &put_in(base(), path, &1))
+          ] do
+        assert {:error, _} = commit(current)
+        refute_received :appended
+        refute_received :executed
+      end
+    end
+
+    test "authority that cannot be read blocks the effect" do
+      for current <- [nil, :error, {:error, :unavailable}, %{}],
+          do: assert_blocked(:missing_delegation, current)
     end
   end
 end
