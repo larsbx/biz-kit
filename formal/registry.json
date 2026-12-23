@@ -472,7 +472,7 @@
           "RestaurantMenuPublishedV1",
           "ProcurementBusinessEnrolledV1"
         ],
-        "types_reviewed_sha256": "13230e2cc88cde6190f94b6418e975629223a7894e895cdf2207969b588e8a39",
+        "types_reviewed_sha256": "d8a6c34cbc726fc89b64656a425ddde051d570d60b752d9aab2a2879f3a26111",
         "min": {
           "vectors": 1300,
           "steps": 8500,
@@ -575,6 +575,59 @@
         "refinement: the model states and checks the obligation; no artifact links the Elixir implementation to the model",
         "the PostgreSQL partial unique indexes themselves; Dispatch Board does not use the ledger path (DispatchCore.Admission)",
         "trailers follow the vehicle rule and are not modelled separately; the mixed-profile E2/E3 rules"
+      ]
+    },
+    "dispatch_core.assignments": {
+      "app": "dispatch_core",
+      "catalog_role": "additional",
+      "statement": "DispatchCore.Admission admits an activation only while its operator, vehicle and trailer are on no other ACTIVE assignment of the tenant, admits a plan or move only from a key governance granted for that tenant, and moves an assignment only PLANNED to ACTIVE to COMPLETED, or to CANCELLED from either, at the expected version.",
+      "level": "dual",
+      "model_fit": "abstracted",
+      "quint": {
+        "file": "formal/quint/obligations/dispatch_core_assignments.qnt",
+        "spec": "dispatch_core_assignments_spec",
+        "main": "dispatch_core_assignments",
+        "control": "dispatch_core_assignments_control",
+        "invariant": "obligation",
+        "witnesses": [
+          "obligationWitness"
+        ],
+        "max_steps": 6,
+        "witness_max_steps": 6,
+        "run": {
+          "samples": 10000,
+          "steps": 25
+        }
+      },
+      "lean": {
+        "modules": [
+          "BizKitDispatchCoreAssignments"
+        ],
+        "model_theorem": {
+          "name": "BizKitDispatchCoreAssignments.reachable_obligation",
+          "statement": "∀ {s : BizKitDispatchCoreAssignments.State}, BizKitDomainSpec.Domain.Reachable (BizKitDispatchCoreAssignments.domain true) s → BizKitDispatchCoreAssignments.Obligation s"
+        },
+        "also": [
+          "BizKitDispatchCoreAssignments.step_preserves",
+          "BizKitDispatchCoreAssignments.only_governance_grants",
+          "BizKitDispatchCoreAssignments.only_dispatchers_act",
+          "BizKitDispatchCoreAssignments.grant_stays",
+          "BizKitDispatchCoreAssignments.finished_stays",
+          "BizKitDispatchCoreAssignments.tenants_apart",
+          "BizKitDispatchCoreAssignments.indexed_check",
+          "BizKitDispatchCoreAssignments.indexed_step",
+          "BizKitDispatchCoreAssignments.indexed_obligation"
+        ],
+        "witnesses": {
+          "obligationWitness": "BizKitDispatchCoreAssignments.Instances.witness_reachable"
+        },
+        "control": "BizKitDispatchCoreAssignments.Instances.control_violates"
+      },
+      "vacuous_conjuncts": [],
+      "not_established": [
+        "refinement by the Elixir code for all histories: BizKitDispatchCoreAssignments proves that `indexed`, a hand transcription of DispatchCore.Admission with its index, satisfies the domain for every history, and formal/link (dispatch_core.assignments, I6) drives the real module through the committed traces; nothing proves the transcription is the Elixir code",
+        "that role_keys holds the chapter's declared governance and that signatures verify: the substrate's",
+        "the model has one chapter and one dispatcher key; load_id and dispatcher_id are carried and never read; the order in which refusals are reported is checked by the replay, not specified in Lean"
       ]
     },
     "dispatch_core.last_mile": {
@@ -2029,6 +2082,37 @@
         "V1 (sellable/5) is not a Quint state variable: recomputing it every step made Apalache's depth-4 check several times slower, so Quint's obligation is S and C1, Lean proves V1 of every model state, and the replays check it of the code on the traces' states only",
         "the clock fence: the Lean theorems take as premises that the appender's clock is monotone and right, and that every admitted stock event passed live_check/3; apps/coop_substrate/test/formal/restaurant_stock_fence_test.exs checks live_check/3 against the model's predicate |ts - now| <= skew on generated envelopes, not that CoopSubstrate.Log runs it on every append (CoopSubstrate.RestaurantStockTest covers that), and history admitted before the fence replays unfenced",
         "the model has one merchant, two stock items at a kitchen and a store, three dishes whose third (the toast) has four recipe variants, three order ids, timestamps 1..5 in half-hold units, quantities 1..2 and integer per-unit quantities; device commands name the current version unless resent, the toast's unit mismatch is modelled as one variant (a bun in grams), and concurrency (the single appender's serialization) is not modelled"
+      ]
+    },
+    "biz_kit_console.session_binding": {
+      "app": "biz_kit_console",
+      "catalog_role": "first_formal_obligation",
+      "catalog_obligation_sha256": "c07cd32096329f8fa1e9af6261c88b046f0527bd02a02f74f0a7a9f2ed8f04bc",
+      "statement": "BizKit.Console.Session.check/5 answers {:ok, expires} only while the session entry's grant and credential equal the host's current ones and the clock is before its expiry, so every request the SCF and procurement consoles admit was made under the then-current grant and credential; after close/1 nothing is admitted until the next open/5; and Credential.matches?/2 admits a token only when its digest is the stored one.",
+      "level": "modeled",
+      "model_fit": "abstracted",
+      "lean": {
+        "modules": [
+          "BizKitConsoleSession"
+        ],
+        "model_theorem": {
+          "name": "BizKitConsoleSession.obligation",
+          "statement": "(∀ {s : BizKitConsoleSession.State}, BizKitConsoleSession.Reachable true s → BizKitConsoleSession.Obligation s) ∧ ∀ (s : BizKitConsoleSession.State) (now : Nat), BizKitConsoleSession.step (BizKitConsoleSession.step s true BizKitConsoleSession.Step.close) true (BizKitConsoleSession.Step.request now) = BizKitConsoleSession.step s true BizKitConsoleSession.Step.close"
+        },
+        "also": [
+          "BizKitConsoleSession.step_preserves",
+          "BizKitConsoleSession.close_denies",
+          "BizKitConsoleSession.rotate_denies",
+          "BizKitConsoleSession.matches_only",
+          "BizKitConsoleSession.Instances.witness_reachable",
+          "BizKitConsoleSession.Instances.control_violates"
+        ],
+        "witnesses": {}
+      },
+      "vacuous_conjuncts": [],
+      "not_established": [
+        "refinement: the model states and checks the obligation; no artifact links BizKit.Console.Session or Credential to the model",
+        "cookie signing and encryption, CSRF protection, the constant-time comparison, the clock, and SHA-256 collision resistance (assumed in matches_only, not proved)"
       ]
     }
   },

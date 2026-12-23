@@ -7,6 +7,7 @@ defmodule ScfHost.Auth do
   sign-in, read and write is re-checked against it inside the Log.
   """
   import Plug.Conn
+  alias BizKit.Console.{Credential, Session}
   alias CoopSubstrate.{Log, Scf}
 
   @session_ms 14_400_000
@@ -27,22 +28,21 @@ defmodule ScfHost.Auth do
         b32 -> Base.decode32!(b32, padding: false)
       end
 
-    if byte_size(seed) != 32 or byte_size(login) != 32 or (api && byte_size(api) != 32) or
-         byte_size(secret) < 64 or (totp && byte_size(totp) < 20),
-       do: raise("invalid SCF secret lengths")
-
-    %{
-      chapter_id: fetch.("SCF_CHAPTER"),
-      entity_id: fetch.("SCF_ENTITY"),
-      accountant_id: fetch.("SCF_ACCOUNTANT"),
-      key_id: fetch.("SCF_KEY_ID"),
-      grant_version: String.to_integer(fetch.("SCF_GRANT_VERSION")),
-      seed: seed,
-      login_digest: login,
-      api_digest: api,
-      totp_secret: totp,
-      secret_key_base: secret
-    }
+    Credential.validate!(
+      %{
+        chapter_id: fetch.("SCF_CHAPTER"),
+        entity_id: fetch.("SCF_ENTITY"),
+        accountant_id: fetch.("SCF_ACCOUNTANT"),
+        key_id: fetch.("SCF_KEY_ID"),
+        grant_version: String.to_integer(fetch.("SCF_GRANT_VERSION")),
+        seed: seed,
+        login_digest: login,
+        api_digest: api,
+        totp_secret: totp,
+        secret_key_base: secret
+      },
+      "SCF"
+    )
   end
 
   def settings, do: Application.fetch_env!(:scf_host, :settings)
@@ -59,17 +59,7 @@ defmodule ScfHost.Auth do
 
     with :ok <- authenticate(config, input),
          {:ok, _} <- Scf.book(context(config, expires), server()) do
-      Plug.CSRFProtection.delete_csrf_token()
-
-      {:ok,
-       conn
-       |> clear_session()
-       |> configure_session(renew: true)
-       |> put_session("accountant", %{
-         "grant" => config.grant_version,
-         "expires" => expires,
-         "credential" => credential(config)
-       })}
+      {:ok, Session.open(conn, "accountant", config.grant_version, expires, credential(config))}
     else
       {:error, :totp_locked} -> {:error, :totp_locked}
       _ -> {:error, :invalid_credentials}
@@ -88,7 +78,7 @@ defmodule ScfHost.Auth do
           else: {:error, :invalid}
 
       _ ->
-        if matches?(input, config.login_digest), do: :ok, else: {:error, :invalid}
+        if Credential.matches?(input, config.login_digest), do: :ok, else: {:error, :invalid}
     end
   end
 
@@ -106,17 +96,15 @@ defmodule ScfHost.Auth do
   def session_context(conn) do
     config = settings()
 
-    case get_session(conn, "accountant") do
-      %{"grant" => grant, "expires" => expires, "credential" => credential}
-      when is_integer(expires) ->
-        if grant == config.grant_version and expires > Scf.clock_ms() and
-             credential == credential(config),
-           do: {:ok, context(config, expires)},
-           else: {:error, :session_expired}
-
-      _ ->
-        {:error, :authentication_required}
-    end
+    with {:ok, expires} <-
+           Session.check(
+             conn,
+             "accountant",
+             config.grant_version,
+             credential(config),
+             Scf.clock_ms()
+           ),
+         do: {:ok, context(config, expires)}
   end
 
   @doc "The signing context of an API call (`Authorization: Bearer <token>`)."
@@ -125,7 +113,7 @@ defmodule ScfHost.Auth do
 
     with %{api_digest: digest} when digest != nil <- config,
          ["Bearer " <> token] <- get_req_header(conn, "authorization"),
-         true <- matches?(token, digest) do
+         true <- Credential.matches?(token, digest) do
       {:ok, context(config, Scf.clock_ms() + @api_ms)}
     else
       _ -> {:error, :authentication_required}
@@ -137,9 +125,4 @@ defmodule ScfHost.Auth do
       config
       |> Map.take(~w(chapter_id entity_id accountant_id key_id seed grant_version)a)
       |> Map.put(:session_expires_at_ms, expires)
-
-  defp matches?(token, digest) when is_binary(token) and byte_size(token) in 43..256,
-    do: Plug.Crypto.secure_compare(:crypto.hash(:sha256, token), digest)
-
-  defp matches?(_, _), do: false
 end

@@ -12,6 +12,7 @@ defmodule TaskHost.Web.Requests do
 
   require Logger
 
+  alias CoopSubstrate.Commands.Wire
   alias CoopSubstrate.Governance.{Authorization, Read}
 
   # The endpoint's parsers have usually read the body already; the router
@@ -45,16 +46,9 @@ defmodule TaskHost.Web.Requests do
     end)
   end
 
-  def bytes(value) do
-    with {:ok, text} <- string(value),
-         {:ok, bytes} <- Base.url_decode64(text, padding: false) do
-      {:ok, bytes}
-    else
-      _ -> {:error, :bad_request}
-    end
-  end
+  def bytes(value), do: Wire.decode(value)
 
-  def encode(bytes), do: Base.url_encode64(bytes, padding: false)
+  defdelegate encode(bytes), to: Wire
 
   @doc "A query parameter, whether or not the endpoint's parsers have run."
   def query(conn, name), do: fetch_query_params(conn).query_params[name]
@@ -63,13 +57,7 @@ defmodule TaskHost.Web.Requests do
   def held(conn, pending) do
     conn
     |> put_status(201)
-    |> json(%{
-      id: pending.id,
-      type: pending.type,
-      payload: json_safe(pending.payload),
-      signing_bytes: encode(pending.signing_bytes),
-      expires_at: pending.expires_at
-    })
+    |> json(Map.put(Wire.held(pending), :payload, json_safe(pending.payload)))
   end
 
   @doc "A batch held as one (`Commands.hold_batch/4`): each command to sign, in order."
@@ -91,14 +79,8 @@ defmodule TaskHost.Web.Requests do
     })
   end
 
-  def appended(conn, [_ | _] = envs),
-    do:
-      conn
-      |> put_status(201)
-      |> json(%{events: Enum.map(envs, &%{event_id: &1.event_id, global_seq: &1.global_seq})})
-
-  def appended(conn, env),
-    do: conn |> put_status(201) |> json(%{event_id: env.event_id, global_seq: env.global_seq})
+  def appended(conn, env_or_envs),
+    do: conn |> put_status(201) |> json(Wire.appended(env_or_envs))
 
   defp json_safe({:bytes, bytes}), do: encode(bytes)
   defp json_safe(%{} = map), do: Map.new(map, fn {k, v} -> {k, json_safe(v)} end)
@@ -119,7 +101,9 @@ defmodule TaskHost.Web.Requests do
     :missing_input,
     :operator_device_required,
     :unnecessary_operator_device,
-    :invalid_successors
+    :invalid_successors,
+    :malformed_specification,
+    :unknown_specification_action
   ]
   @not_found [
     :unknown_command,
@@ -128,7 +112,8 @@ defmodule TaskHost.Web.Requests do
     :unknown_device,
     :unknown_grant,
     :unknown_receipt,
-    :unknown_legacy_project
+    :unknown_legacy_project,
+    :unknown_specification
   ]
   @unprocessable [
     :bad_proof,
