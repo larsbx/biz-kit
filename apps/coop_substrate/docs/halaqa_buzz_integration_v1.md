@@ -27,13 +27,24 @@ A delegation is bound to one recipient, one circle and one period:
 Times are whole Unix seconds. `policy.now` must come from the caller's trusted
 clock, never from the proposal.
 
-Authority is checked twice: in `resolve/1`, and in `commit_and_execute/4` from
-facts read immediately before the durable append. A delegation revoked,
-deactivated or expired in between, or a changed charter or epoch, blocks the
-effect: nothing is appended and no adapter runs. Two limits remain. A change to
-the delegated capabilities, tools or evidence threshold is not checked again,
-because the certificate does not record them. The append must itself reject a
-commitment whose authority changed after the read.
+The certificate records what the approval relied on: author, circle, charter,
+epoch, capability, tool, evidence grade, the evidence threshold in force, and
+the delegation ID. `resolution_hash` covers all of them and the effect hash. It
+is unkeyed, so it detects altered fields but does not authenticate the
+certificate. A proposal whose facts cannot be canonically encoded is refused as
+`unencodable_proposal`.
+
+Authority is checked twice, by the same function: in `resolve/1` against the
+proposal, and in `commit_and_execute/4` against the certificate, using the
+delegation and policy read immediately before the durable append. If they no
+longer authorize what the certificate records, nothing is appended and no
+adapter runs. Three limits remain:
+
+- The append must itself reject a commitment whose authority changed after the
+  read.
+- The bridge receives an evidence grade, not the evidence. It cannot name the
+  evidence or notice that it was withdrawn.
+- The clock reading used at resolution is not recorded.
 
 The first slice is cooperative dispatch assignment. The bridge derives a
 canonical resolution and effect hash, emits an admitted or refused card, and

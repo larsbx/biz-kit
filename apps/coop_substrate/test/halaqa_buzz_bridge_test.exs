@@ -395,7 +395,13 @@ defmodule CoopSubstrate.Halaqa.BuzzBridgeTest do
             {["policy", "current_epoch"], 8, :context_mismatch},
             {["policy", "current_charter_hash"], "charter-v2", :context_mismatch},
             {["delegation", "id"], "del-2", :delegation_mismatch},
-            {["delegation", "halaqa_id"], "dispatch-2", :delegation_context_mismatch}
+            {["delegation", "halaqa_id"], "dispatch-2", :delegation_context_mismatch},
+            {["delegation", "to"], "worker-2", :delegate_mismatch},
+            {["delegation", "capabilities"], ["other"], :capability_not_delegated},
+            {["delegation", "tools"], ["other"], :tool_not_delegated},
+            {["policy", "allowed_tools"], ["other"], :tool_not_allowed},
+            {["policy", "min_evidence"], 4, :insufficient_evidence},
+            {["delegation", "purpose"], "finance:*", :purpose_amplification}
           ] do
         assert_blocked(reason, put_in(base(), path, value))
       end
@@ -405,6 +411,10 @@ defmodule CoopSubstrate.Halaqa.BuzzBridgeTest do
       for path <- [
             ["delegation"],
             ["delegation", "id"],
+            ["delegation", "to"],
+            ["delegation", "capabilities"],
+            ["delegation", "tools"],
+            ["delegation", "basis"],
             ["delegation", "halaqa_id"],
             ["delegation", "active"],
             ["delegation", "revoked"],
@@ -412,6 +422,8 @@ defmodule CoopSubstrate.Halaqa.BuzzBridgeTest do
             ["delegation", "expires_at"],
             ["policy"],
             ["policy", "now"],
+            ["policy", "min_evidence"],
+            ["policy", "allowed_tools"],
             ["policy", "current_epoch"],
             ["policy", "current_charter_hash"]
           ],
@@ -427,6 +439,68 @@ defmodule CoopSubstrate.Halaqa.BuzzBridgeTest do
     test "authority that cannot be read blocks the effect" do
       for current <- [nil, :error, {:error, :unavailable}, %{}],
           do: assert_blocked(:missing_delegation, current)
+    end
+  end
+
+  describe "the certificate records what the approval relied on" do
+    # Each change keeps the proposal admissible.
+    @relied_on [
+      author: [{["author"], "worker-2"}, {["delegation", "to"], "worker-2"}],
+      capability: [{["capability"], "c2"}, {["delegation", "capabilities"], ["c2"]}],
+      tool_sort: [
+        {["tool_sort"], "t2"},
+        {["delegation", "tools"], ["t2"]},
+        {["policy", "allowed_tools"], ["t2"]}
+      ],
+      evidence_grade: [{["evidence_grade"], 9}],
+      min_evidence: [{["policy", "min_evidence"], 0}]
+    ]
+
+    defp certificate(changes \\ []) do
+      input = Enum.reduce(changes, base(), fn {path, value}, acc -> put_in(acc, path, value) end)
+      {:admitted, certificate, _} = BuzzBridge.resolve(input)
+      certificate
+    end
+
+    test "approvals that relied on different facts have different hashes" do
+      certificates = [certificate() | Enum.map(@relied_on, fn {_, c} -> certificate(c) end)]
+      assert certificates |> Enum.uniq_by(& &1.resolution_hash) |> length() == 6
+    end
+
+    test "each fact is readable from the certificate" do
+      for {field, [{_, value} | _] = changes} <- @relied_on,
+          do: assert(Map.fetch!(certificate(changes), field) == value)
+    end
+
+    test "a later clock reading does not change the hash" do
+      assert certificate() == certificate([{["policy", "now"], 1_600}])
+    end
+
+    test "a certificate altered after approval cannot be committed" do
+      for {field, value} <- [author: "worker-2", evidence_grade: 9, tool_sort: "t2", epoch: 8] do
+        altered = Map.replace!(certificate(), field, value)
+        fail = fn _ -> flunk("must not run") end
+
+        assert {:error, :resolution_hash_mismatch} =
+                 BuzzBridge.commit_and_execute(altered, fail, fail, fail)
+      end
+    end
+
+    test "a fact that cannot be hashed refuses instead of raising" do
+      big = 0x8000000000000000
+
+      for changes <- [
+            [{["effect"], %{"weight" => 1.5}}],
+            [{["effect"], %{"n" => big}}],
+            [{["evidence_grade"], big}],
+            [{["epoch"], big}, {["policy", "current_epoch"], big}],
+            [{["author"], <<255>>}, {["delegation", "to"], <<255>>}]
+          ] do
+        input =
+          Enum.reduce(changes, base(), fn {path, value}, acc -> put_in(acc, path, value) end)
+
+        assert {:refused, :unencodable_proposal, _} = BuzzBridge.resolve(input)
+      end
     end
   end
 end

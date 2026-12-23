@@ -17,25 +17,47 @@ defmodule CoopSubstrate.Halaqa.BuzzBridge do
   given for (`halaqa_id`), while `not_before <= now < expires_at`. Times are
   whole Unix seconds and `policy.now` is the caller's trusted clock, so
   resolution stays pure.
+
+  A certificate records the facts the approval relied on, and its
+  `resolution_hash` covers them. The hash is unkeyed: it detects a certificate
+  whose fields no longer agree, not one forged as a whole.
   """
 
   alias CoopSubstrate.Canonical
+
+  # What the approval relied on, apart from the delegation itself.
+  @claim [
+    :author,
+    :halaqa_id,
+    :charter_hash,
+    :epoch,
+    :capability,
+    :tool_sort,
+    :evidence_grade
+  ]
 
   @type certificate :: %{
           effect_id: String.t(),
           effect: map(),
           effect_hash: binary(),
           resolution_hash: binary(),
+          author: String.t(),
           halaqa_id: String.t(),
           charter_hash: String.t(),
-          epoch: non_neg_integer(),
+          epoch: integer(),
+          capability: String.t(),
+          tool_sort: String.t(),
+          evidence_grade: integer(),
+          min_evidence: integer(),
           delegation_id: String.t()
         }
 
   @spec resolve(map()) :: {:admitted, certificate(), map()} | {:refused, atom(), map()}
   def resolve(input) when is_map(input) do
-    case validate(input) do
-      :ok -> admit(input)
+    with :ok <- validate(input),
+         {:ok, certificate} <- certify(input) do
+      {:admitted, certificate, admitted_card(certificate)}
+    else
       {:error, reason} -> {:refused, reason, refusal_card(input, reason)}
     end
   end
@@ -52,8 +74,9 @@ defmodule CoopSubstrate.Halaqa.BuzzBridge do
 
   `authority` receives the delegation ID and returns the current
   `%{"delegation" => _, "policy" => _}`. It is read once, immediately before the
-  append, so a delegation that expired or was revoked after `resolve/1` blocks
-  the effect. Closing the window between that read and the append is the ledger's
+  append, and must still authorize everything the certificate records, so a
+  delegation narrowed, expired or revoked after `resolve/1` blocks the effect.
+  Closing the window between that read and the append is the ledger's
   job: `append` must reject a commitment whose authority changed in between.
   """
   @spec commit_and_execute(
@@ -65,21 +88,22 @@ defmodule CoopSubstrate.Halaqa.BuzzBridge do
   def commit_and_execute(certificate, authority, append, execute)
       when is_function(authority, 1) and is_function(append, 1) and is_function(execute, 1) do
     with :ok <- verify_effect(certificate, certificate.effect),
+         :ok <- verify_resolution(certificate),
          :ok <- reauthorize(certificate, authority.(certificate.delegation_id)),
          :ok <- append.(%{kind: :pre_effect, certificate: certificate}) do
       execute.(certificate.effect)
     end
   end
 
-  defp reauthorize(certificate, %{"delegation" => %{} = delegation} = current) do
-    claim = %{
-      "halaqa_id" => certificate.halaqa_id,
-      "charter_hash" => certificate.charter_hash,
-      "epoch" => certificate.epoch
-    }
+  defp verify_resolution(certificate) do
+    if resolution_hash(certificate) == {:ok, certificate.resolution_hash},
+      do: :ok,
+      else: {:error, :resolution_hash_mismatch}
+  end
 
+  defp reauthorize(certificate, %{"delegation" => %{} = delegation} = current) do
     if same_text?(certificate.delegation_id, delegation["id"]),
-      do: standing(claim, delegation, policy(current)),
+      do: authorize(facts(certificate, @claim), delegation, policy(current)),
       else: {:error, :delegation_mismatch}
   end
 
@@ -147,8 +171,14 @@ defmodule CoopSubstrate.Halaqa.BuzzBridge do
 
   defp validate(input) do
     with :ok <- identity(input),
-         :ok <- standing(input, input["delegation"], policy(input)),
-         do: scope(input, input["delegation"], policy(input))
+         :ok <- authorize(input, input["delegation"], policy(input)),
+         do: complete(input)
+  end
+
+  # Whether the delegation and policy authorize the claim. Checked at resolution
+  # against the proposal, and at commitment against the certificate.
+  defp authorize(claim, delegation, policy) do
+    with :ok <- standing(claim, delegation, policy), do: scope(claim, delegation, policy)
   end
 
   defp policy(%{"policy" => %{} = policy}), do: policy
@@ -169,17 +199,17 @@ defmodule CoopSubstrate.Halaqa.BuzzBridge do
       not match?(%{"attestation" => %{"type" => "TypedAttestation"}}, input) ->
         {:error, :invalid_attestation}
 
-      not same_text?(input["author"], input["delegation"]["to"]) ->
-        {:error, :delegate_mismatch}
-
       true ->
         :ok
     end
   end
 
-  # What can change after resolution, so it is checked there and at commitment.
+  # The delegation is the author's, and in force here and now.
   defp standing(claim, delegation, policy) do
     cond do
+      not same_text?(claim["author"], delegation["to"]) ->
+        {:error, :delegate_mismatch}
+
       delegation["active"] != true ->
         {:error, :inactive_delegation}
 
@@ -206,22 +236,22 @@ defmodule CoopSubstrate.Halaqa.BuzzBridge do
     end
   end
 
-  # What the delegation and policy allow for this exact proposal.
-  defp scope(input, delegation, policy) do
+  # What the delegation and policy allow.
+  defp scope(claim, delegation, policy) do
     cond do
-      not listed?(input["capability"], delegation["capabilities"]) ->
+      not listed?(claim["capability"], delegation["capabilities"]) ->
         {:error, :capability_not_delegated}
 
-      not (is_integer(input["evidence_grade"]) and is_integer(policy["min_evidence"])) ->
+      not (is_integer(claim["evidence_grade"]) and is_integer(policy["min_evidence"])) ->
         {:error, :evidence_unresolved}
 
-      input["evidence_grade"] < policy["min_evidence"] ->
+      claim["evidence_grade"] < policy["min_evidence"] ->
         {:error, :insufficient_evidence}
 
-      not listed?(input["tool_sort"], policy["allowed_tools"]) ->
+      not listed?(claim["tool_sort"], policy["allowed_tools"]) ->
         {:error, :tool_not_allowed}
 
-      not listed?(input["tool_sort"], delegation["tools"]) ->
+      not listed?(claim["tool_sort"], delegation["tools"]) ->
         {:error, :tool_not_delegated}
 
       not listed?(delegation["delegate_class"], delegation["recipient_classes"]) ->
@@ -237,19 +267,22 @@ defmodule CoopSubstrate.Halaqa.BuzzBridge do
           not purpose_within?(delegation["purpose"], delegation["parent_purpose"]) ->
         {:error, :purpose_amplification}
 
-      not (text?(input["event_id"]) and text?(delegation["id"]) and is_map(input["effect"])) ->
-        {:error, :incomplete_proposal}
-
       true ->
         :ok
     end
   end
 
-  defp context_mismatch?(input, policy) do
-    not (text?(input["halaqa_id"]) and text?(input["charter_hash"]) and
-           is_integer(input["epoch"]) and
-           input["charter_hash"] == policy["current_charter_hash"] and
-           input["epoch"] === policy["current_epoch"])
+  defp complete(input) do
+    if text?(input["event_id"]) and text?(input["delegation"]["id"]) and is_map(input["effect"]),
+      do: :ok,
+      else: {:error, :incomplete_proposal}
+  end
+
+  defp context_mismatch?(claim, policy) do
+    not (text?(claim["halaqa_id"]) and text?(claim["charter_hash"]) and
+           is_integer(claim["epoch"]) and
+           claim["charter_hash"] == policy["current_charter_hash"] and
+           claim["epoch"] === policy["current_epoch"])
   end
 
   defp period(delegation, policy),
@@ -257,38 +290,43 @@ defmodule CoopSubstrate.Halaqa.BuzzBridge do
 
   defp in_force?([not_before, now, expires_at]), do: not_before <= now and now < expires_at
 
-  defp admit(input) do
-    effect_hash = Canonical.hash!(input["effect"])
+  defp certify(input) do
+    claim = Map.new(@claim, &{&1, input[Atom.to_string(&1)]})
 
-    context = %{
-      "halaqa_id" => input["halaqa_id"],
-      "charter_hash" => input["charter_hash"],
-      "epoch" => input["epoch"],
-      "event_id" => input["event_id"],
-      "delegation_id" => input["delegation"]["id"],
-      "effect_hash" => {:bytes, effect_hash}
-    }
+    with {:ok, effect_hash} <- Canonical.hash(input["effect"]),
+         certificate =
+           Map.merge(claim, %{
+             effect_id: input["event_id"],
+             effect: input["effect"],
+             effect_hash: effect_hash,
+             min_evidence: input["policy"]["min_evidence"],
+             delegation_id: input["delegation"]["id"]
+           }),
+         {:ok, resolution_hash} <- resolution_hash(certificate) do
+      {:ok, Map.put(certificate, :resolution_hash, resolution_hash)}
+    else
+      {:error, _} -> {:error, :unencodable_proposal}
+    end
+  end
 
-    certificate = %{
-      effect_id: input["event_id"],
-      effect: input["effect"],
-      effect_hash: effect_hash,
-      resolution_hash: Canonical.hash!(context),
-      halaqa_id: input["halaqa_id"],
-      charter_hash: input["charter_hash"],
-      epoch: input["epoch"],
-      delegation_id: input["delegation"]["id"]
-    }
+  defp resolution_hash(certificate) do
+    certificate
+    |> facts([:effect_id, :min_evidence, :delegation_id | @claim])
+    |> Map.put("effect_hash", {:bytes, certificate.effect_hash})
+    |> Canonical.hash()
+  end
 
-    card = %{
+  defp facts(certificate, fields),
+    do: Map.new(fields, &{Atom.to_string(&1), Map.fetch!(certificate, &1)})
+
+  defp admitted_card(certificate) do
+    %{
       "kind" => "admitted",
-      "event_id" => input["event_id"],
-      "halaqa_id" => input["halaqa_id"],
+      "event_id" => certificate.effect_id,
+      "halaqa_id" => certificate.halaqa_id,
       "resolution_hash" => Base.encode16(certificate.resolution_hash, case: :lower),
-      "effect_hash" => Base.encode16(effect_hash, case: :lower)
+      "effect_hash" => Base.encode16(certificate.effect_hash, case: :lower)
     }
-
-    {:admitted, certificate, card}
   end
 
   defp refusal_card(input, reason) do
