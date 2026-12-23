@@ -47,15 +47,43 @@ defmodule CoopSubstrate.Halaqa.BuzzBridge do
       else: {:error, :effect_hash_mismatch}
   end
 
-  @doc "Append the authorization commitment before invoking the adapter."
-  @spec commit_and_execute(certificate(), (map() -> term()), (map() -> term())) :: term()
-  def commit_and_execute(certificate, append, execute)
-      when is_function(append, 1) and is_function(execute, 1) do
+  @doc """
+  Check authority again, append the authorization commitment, then invoke the adapter.
+
+  `authority` receives the delegation ID and returns the current
+  `%{"delegation" => _, "policy" => _}`. It is read once, immediately before the
+  append, so a delegation that expired or was revoked after `resolve/1` blocks
+  the effect. Closing the window between that read and the append is the ledger's
+  job: `append` must reject a commitment whose authority changed in between.
+  """
+  @spec commit_and_execute(
+          certificate(),
+          (String.t() -> map() | term()),
+          (map() -> term()),
+          (map() -> term())
+        ) :: term()
+  def commit_and_execute(certificate, authority, append, execute)
+      when is_function(authority, 1) and is_function(append, 1) and is_function(execute, 1) do
     with :ok <- verify_effect(certificate, certificate.effect),
+         :ok <- reauthorize(certificate, authority.(certificate.delegation_id)),
          :ok <- append.(%{kind: :pre_effect, certificate: certificate}) do
       execute.(certificate.effect)
     end
   end
+
+  defp reauthorize(certificate, %{"delegation" => %{} = delegation} = current) do
+    claim = %{
+      "halaqa_id" => certificate.halaqa_id,
+      "charter_hash" => certificate.charter_hash,
+      "epoch" => certificate.epoch
+    }
+
+    if same_text?(certificate.delegation_id, delegation["id"]),
+      do: standing(claim, delegation, policy(current)),
+      else: {:error, :delegation_mismatch}
+  end
+
+  defp reauthorize(_certificate, _current), do: {:error, :missing_delegation}
 
   @doc "Reserve one effect identity, rejecting same-id/different-byte replay."
   @spec reserve(certificate(), map()) :: {:execute | :duplicate, map()} | {:error, atom()}
@@ -118,9 +146,16 @@ defmodule CoopSubstrate.Halaqa.BuzzBridge do
   def invoke(_), do: {:error, :independent_signatures_required}
 
   defp validate(input) do
-    delegation = input["delegation"]
-    policy = if is_map(input["policy"]), do: input["policy"], else: %{}
+    with :ok <- identity(input),
+         :ok <- standing(input, input["delegation"], policy(input)),
+         do: scope(input, input["delegation"], policy(input))
+  end
 
+  defp policy(%{"policy" => %{} = policy}), do: policy
+  defp policy(_), do: %{}
+
+  # Who proposes, and under whose delegation.
+  defp identity(input) do
     cond do
       input["author_signature_valid"] != true ->
         {:error, :invalid_author_signature}
@@ -128,15 +163,23 @@ defmodule CoopSubstrate.Halaqa.BuzzBridge do
       input["member"] != true ->
         {:error, :not_member}
 
-      not is_map(delegation) ->
+      not is_map(input["delegation"]) ->
         {:error, :missing_delegation}
 
       not match?(%{"attestation" => %{"type" => "TypedAttestation"}}, input) ->
         {:error, :invalid_attestation}
 
-      not same_text?(input["author"], delegation["to"]) ->
+      not same_text?(input["author"], input["delegation"]["to"]) ->
         {:error, :delegate_mismatch}
 
+      true ->
+        :ok
+    end
+  end
+
+  # What can change after resolution, so it is checked there and at commitment.
+  defp standing(claim, delegation, policy) do
+    cond do
       delegation["active"] != true ->
         {:error, :inactive_delegation}
 
@@ -146,13 +189,10 @@ defmodule CoopSubstrate.Halaqa.BuzzBridge do
       delegation["revoked"] != false ->
         {:error, :revocation_unresolved}
 
-      not listed?(input["capability"], delegation["capabilities"]) ->
-        {:error, :capability_not_delegated}
-
-      context_mismatch?(input, policy) ->
+      context_mismatch?(claim, policy) ->
         {:error, :context_mismatch}
 
-      not same_text?(input["halaqa_id"], delegation["halaqa_id"]) ->
+      not same_text?(claim["halaqa_id"], delegation["halaqa_id"]) ->
         {:error, :delegation_context_mismatch}
 
       not Enum.all?(period(delegation, policy), &is_integer/1) ->
@@ -160,6 +200,17 @@ defmodule CoopSubstrate.Halaqa.BuzzBridge do
 
       not in_force?(period(delegation, policy)) ->
         {:error, :delegation_not_in_force}
+
+      true ->
+        :ok
+    end
+  end
+
+  # What the delegation and policy allow for this exact proposal.
+  defp scope(input, delegation, policy) do
+    cond do
+      not listed?(input["capability"], delegation["capabilities"]) ->
+        {:error, :capability_not_delegated}
 
       not (is_integer(input["evidence_grade"]) and is_integer(policy["min_evidence"])) ->
         {:error, :evidence_unresolved}
