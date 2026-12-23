@@ -36,6 +36,7 @@ propose ──> PROPOSED ──approve──> APPROVED ──revoke──> REVOK
 | Who may approve? | A governance key of the chapter. An agent holds none, so it cannot approve its own proposal. Losing the key's role ends its authority at once; what it approved stands until revoked |
 | How does a new revision replace the old? | One signed batch: revoke the old, approve the new. All or nothing, so there is never a moment with two approved texts, or with none |
 | What if a later parser is stricter? | A document is judged when it is proposed and when it is about to be approved, not on replay. Old ones stay readable and revocable |
+| Does it touch the key fence? | No. Neither event has a `:pubkey` field: a signer is only looked up among declared governance keys, and no key is bound. The reviewed type inventory hash of `coop_substrate.key_fence` is re-pinned in `formal/registry.json` for exactly these two added types |
 | What does the signer trust? | Only documents and statuses come from the server. The administrator's side recomputes digests, renders the text itself, and signs only the exact commands that follow from what it showed |
 
 ## Use
