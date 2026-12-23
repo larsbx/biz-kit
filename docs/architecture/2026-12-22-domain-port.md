@@ -2,7 +2,8 @@
 
 Refs #225, #161. Stage: I1 of [module induction](../../formal/link/README.md)
 (`coop_substrate.domain_port`). Status: **accepted; step 1 delivered**. The
-port is `CoopSubstrate.Domains`, and Dispatch is the first domain on it.
+port is `CoopSubstrate.Domains`. Dispatch is the first domain on it, and
+[specification approvals](2026-12-23-specification-approvals.md) the second.
 
 ## Why
 

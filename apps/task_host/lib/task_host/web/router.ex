@@ -66,6 +66,15 @@ defmodule TaskHost.Web.Router do
       :offboard_chapter
     )
 
+    # A tenant's written specifications, decided on by the chapter's governance.
+    scope "/api/v1/chapters/:chapter_id/tenants/:tenant_id/specifications" do
+      get("/", SpecificationController, :index)
+      post("/", SpecificationController, :prepare)
+      post("/:held_id", SpecificationController, :submit)
+      post("/:digest/:action", SpecificationController, :prepare)
+      post("/:digest/:action/:held_id", SpecificationController, :submit)
+    end
+
     get("/api/v1/chapters/:chapter_id/administrators", AdministratorController, :index)
     get("/api/v1/chapters/:chapter_id/projects", AdministratorController, :projects)
 

@@ -36,6 +36,10 @@ defmodule ProofBankCore.DomainSpec do
 
   def parse(_), do: {:error, {"", :not_a_document}}
 
+  @doc "Reads a document `parse/1` accepted before, without judging it again."
+  @spec read(binary()) :: t()
+  def read(json), do: decode(json)
+
   @doc "The document's one spelling: sorted keys, no spaces. The order of lists is part of it."
   @spec canonical(t()) :: binary()
   def canonical(spec), do: spec |> encode() |> IO.iodata_to_binary()

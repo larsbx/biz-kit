@@ -4,6 +4,7 @@ on:
     paths:
       - 'apps/dispatch/**'
       - 'apps/dispatch_core/**'
+      - 'apps/proof_bank_core/**'
       - 'apps/procurement_host/**'
       - 'apps/restaurant_host/**'
       - 'apps/coop_substrate/**'

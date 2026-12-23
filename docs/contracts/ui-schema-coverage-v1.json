@@ -1,6 +1,6 @@
 {
  "version": 1,
- "event_schema_snapshot_sha256": "0bcc1e4fe03e494275d4f31bf632be62d841f417d56fa95664600a0816082fdd",
+ "event_schema_snapshot_sha256": "bb96fb333d53b43c5edc0c02b6738b1fef90539201235029024859e07d7a0065",
  "event_types": [
   {
    "type": "AccrualRuleActivated",
@@ -2565,6 +2565,44 @@
     },
     {
      "name": "spec_hash",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "SpecificationDecidedV1",
+   "app": "proof_bank_core",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "action",
+     "status": "pending"
+    },
+    {
+     "name": "digest",
+     "status": "pending"
+    },
+    {
+     "name": "expected_version",
+     "status": "pending"
+    },
+    {
+     "name": "tenant_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "SpecificationProposedV1",
+   "app": "proof_bank_core",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "document",
+     "status": "pending"
+    },
+    {
+     "name": "tenant_id",
      "status": "pending"
     }
    ]
@@ -6359,10 +6397,6 @@
   },
   {
    "app": "procurement_host",
-   "status": "pending"
-  },
-  {
-   "app": "proof_bank_core",
    "status": "pending"
   },
   {

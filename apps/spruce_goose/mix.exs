@@ -55,6 +55,7 @@ defmodule SpruceGoose.MixProject do
       {:coop_substrate, in_umbrella: true},
       # On the shared ledger (`:domains`, config/config.exs).
       {:dispatch_core, in_umbrella: true},
+      {:proof_bank_core, in_umbrella: true},
       # Who a person is: sign-in through a replaceable provider, sessions.
       {:biz_kit_identity, in_umbrella: true},
       # Blueprint source verifiers, shared until SpruceGoose retires; the host

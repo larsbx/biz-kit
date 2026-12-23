@@ -74,6 +74,7 @@ defmodule Dispatch.MixProject do
       {:coop_substrate, in_umbrella: true, runtime: false},
       # On the ledger its tests start (`:domains`, config/config.exs).
       {:dispatch_core, in_umbrella: true, runtime: false},
+      {:proof_bank_core, in_umbrella: true, runtime: false},
 
       # Sign-in for the field app: a biz-kit session is accepted as the `/v1`
       # bearer token (`Dispatch.Identity.Tokens.BizKitSession`). Started, since
