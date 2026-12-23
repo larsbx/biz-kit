@@ -69,6 +69,10 @@ See [the decision](../../docs/architecture/2026-12-22-domain-spec-v1.md).
 pure: signatures, storage and authority are the host's. See
 [the decision](../../docs/architecture/2026-12-23-specification-approvals.md).
 
+`ProofBankCore.Activations` is governance's signed decision on which release of an extension
+runs for a tenant, which needs an approved specification. See
+[the decision](../../docs/architecture/2026-12-23-extension-activation.md).
+
 ## First-party Dispatch correspondence pilot (proposal)
 
 The first applied Proof Bank review packet is

@@ -77,7 +77,8 @@ To hold *while* something is written, ask inside the append (`Log.append_if/3`),
 
 - **An approval says that a key signed, not that a person understood.** Nor does it say the
   specification is right, or that any code satisfies it.
-- **Nothing consults it yet.** Extension activation (#225) is what should.
+- One thing consults it: [enabling an extension](2026-12-23-extension-activation.md). Revoking
+  an approval does not stop an extension already enabled.
 - The proposer and the approver may be the same key. Requiring two people needs a rule the
   format cannot state.
 - Revision numbers need not increase; they are only never reused.

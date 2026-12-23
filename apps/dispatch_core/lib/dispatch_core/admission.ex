@@ -34,6 +34,9 @@ defmodule DispatchCore.Admission do
   @transition "DispatchAssignmentTransitionV1"
   @dispatcher "dispatch_dispatcher"
 
+  # The digest of priv/spec/assignments.json; its test keeps them equal.
+  @specification "c42f009b2d41dce73b42b475250663b1e340ce5cd98c1c37eb68230380d7ba7f"
+
   @moves %{
     "activate" => {[:PLANNED], :ACTIVE},
     "complete" => {[:ACTIVE], :COMPLETED},
@@ -114,6 +117,16 @@ defmodule DispatchCore.Admission do
 
   @doc "The key audit's class of a grant: no event revokes one."
   def key_class, do: {:dispatcher, :irrevocable}
+
+  @doc "The release this is, where the domain is switched. Change `version` with the rules."
+  def extension,
+    do: %{id: "dispatch", version: "0.1.0", specification: @specification, requires: []}
+
+  @doc "Switched off, open assignments can still be completed or cancelled, not begun."
+  def winds_down?(%{type: @transition, payload: %{"action" => action}}),
+    do: action in ~w(complete cancel)
+
+  def winds_down?(_), do: false
 
   @doc "A tenant's assignments by id."
   def assignments(state, chapter, tenant),

@@ -1,6 +1,6 @@
 {
  "version": 1,
- "event_schema_snapshot_sha256": "bb96fb333d53b43c5edc0c02b6738b1fef90539201235029024859e07d7a0065",
+ "event_schema_snapshot_sha256": "b2c8e0dbb318dd5397dfce69f0bf1aa953a2932dacc8f68a07585902ae963eba",
  "event_types": [
   {
    "type": "AccrualRuleActivated",
@@ -798,6 +798,56 @@
     },
     {
      "name": "verdict",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "ExtensionDisabledV1",
+   "app": "proof_bank_core",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "expected_version",
+     "status": "pending"
+    },
+    {
+     "name": "extension_id",
+     "status": "pending"
+    },
+    {
+     "name": "tenant_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "ExtensionEnabledV1",
+   "app": "proof_bank_core",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "expected_version",
+     "status": "pending"
+    },
+    {
+     "name": "extension_id",
+     "status": "pending"
+    },
+    {
+     "name": "release",
+     "status": "pending"
+    },
+    {
+     "name": "requires",
+     "status": "pending"
+    },
+    {
+     "name": "specification",
+     "status": "pending"
+    },
+    {
+     "name": "tenant_id",
      "status": "pending"
     }
    ]

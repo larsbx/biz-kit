@@ -66,6 +66,13 @@ defmodule TaskHost.Web.Router do
       :offboard_chapter
     )
 
+    # Which extension releases run for a tenant, decided on by the chapter's governance.
+    scope "/api/v1/chapters/:chapter_id/tenants/:tenant_id/extensions" do
+      get("/", ExtensionController, :index)
+      post("/:extension_id/:action", ExtensionController, :prepare)
+      post("/:extension_id/:action/:held_id", ExtensionController, :submit)
+    end
+
     # A tenant's written specifications, decided on by the chapter's governance.
     scope "/api/v1/chapters/:chapter_id/tenants/:tenant_id/specifications" do
       get("/", SpecificationController, :index)

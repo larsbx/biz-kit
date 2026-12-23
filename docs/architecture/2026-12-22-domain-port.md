@@ -4,6 +4,7 @@ Refs #225, #161. Stage: I1 of [module induction](../../formal/link/README.md)
 (`coop_substrate.domain_port`). Status: **accepted; step 1 delivered**. The
 port is `CoopSubstrate.Domains`. Dispatch is the first domain on it, and
 [specification approvals](2026-12-23-specification-approvals.md) the second.
+[Extension activation](2026-12-23-extension-activation.md) is the third, and switches others.
 
 ## Why
 
@@ -51,6 +52,12 @@ key_holdings(state, chapter, key)   # [{holder, holding, live?}]
 
 # Optional: how the key audit classes those keys
 key_class()                         # {class, :revocable | :irrevocable}
+
+# Optional: other slots to see, and what a domain needs to be switched or to switch
+reads()                             # [slot]
+extension()                         # %{id: …, …}, the release this is
+winds_down?(env)                    # taken even while off
+enabled?(state, env, extension)     # the switch's answer
 ```
 
 `view` is `%{slot => state, role_keys: keys_of_this_chapter}`. The core
@@ -87,12 +94,14 @@ is one the core has never heard of.
 | P2 rule | The domain's refusal is the append's refusal, and nothing is written |
 | P3 order | Events are judged one at a time against the advancing state, within a batch and between concurrent writers |
 | P4 replay | A restart rebuilds the domain's state from the ledger alone |
-| P5 view | A domain sees its own state and its chapter's role keys, and nothing else |
+| P5 view | A domain sees its own state and its chapter's role keys, and nothing else but what P12 allows |
 | P6 failure | A raise or a malformed answer refuses that event. The ledger and the appender are unaffected |
 | P7 keys | The chapter key fence holds in both directions between a domain's keys and every other holder's |
 | P8 boot | A bad registration stops boot and names the offender: a type already declared, a slot in use or repeated, a missing module or function, a key-binding type without key functions |
 | P9 completeness | A ledger holding events of an absent domain does not boot. The error names the type, and does not read as tampering |
 | P10 direction | The core's source names no domain kernel beyond those still to migrate |
+| P11 switch | A switched domain's event is admitted only while the switch says its running release is enabled, or if it only winds work down |
+| P12 reads | A domain sees another's state only by naming its slot, which must be listed |
 
 P10 is a ratchet: its list starts at five (`commerce_core`, `group_buy_core`,
 `inventory_core`, `restaurant_core`, `scf_core`), each migration removes an
@@ -143,8 +152,8 @@ Steps 2 and 3 add optional functions only when a domain needs them.
 - A domain that tightens `check/2` or `fold/2` can make its own history
   unreadable. Versioning a domain's rules is open; the release lock (#225) is
   the likely place.
-- Turning a domain on for one chapter, by a signed event, is #225. This port is
-  what it would switch.
+- Turning a domain on for a tenant, by a signed event, is
+  [extension activation](2026-12-23-extension-activation.md) (P11, P12).
 - A domain failure is logged by exception and function only, never its message
   or arguments, which can hold the event's payload.
 
