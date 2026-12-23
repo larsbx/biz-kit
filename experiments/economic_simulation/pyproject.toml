@@ -6,11 +6,23 @@ requires-python = ">=3.12,<3.13"
 dependencies = []
 
 [project.optional-dependencies]
-# Optional research runtimes. The dependency-free engine imports neither package.
+# Optional research runtimes. The dependency-free engine imports none of them.
 mesa = ["mesa==3.5.2"]
 # NegMAS is AGPL-3.0-or-later; keep this opt-in extra separate from core use.
 negmas = ["negmas==0.17.0"]
-research = ["mesa==3.5.2", "negmas==0.17.0"]
+# Pymrio is LGPL-3.0; the remaining packages below are MIT, BSD or Apache licensed.
+dispatch = ["simpy==4.1.2"]
+input-output = ["pymrio==0.8.0"]
+inventory = ["stockpyl==1.0.2"]
+macro = ["bamengine==0.10.2"]
+routing = ["pyvrp==0.14.1"]
+sensitivity = ["salib==1.6.0"]
+setoff = ["networkx==3.7"]
+stock-flow = ["pysolve==0.2.0"]
+research = [
+    "biz-kit-economic-simulation[mesa,negmas,dispatch,input-output,inventory]",
+    "biz-kit-economic-simulation[macro,routing,sensitivity,setoff,stock-flow]",
+]
 
 [dependency-groups]
 dev = ["jsonschema==4.23.0"]

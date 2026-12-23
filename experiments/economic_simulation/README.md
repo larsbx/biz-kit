@@ -1,6 +1,6 @@
 # Economic simulation experiments
 
-This package provides a synthetic B2B marketplace simulator, exact barter-cycle matching, paired policy comparisons, and optional Mesa and NegMAS demonstrations. Its Python functions and JSON CLI are the boundary for a future testing interface. The core uses Python 3.12 and the standard library. There is no HTTP endpoint or user interface in this package.
+This package provides a synthetic B2B marketplace simulator, exact barter-cycle matching, paired policy comparisons, ten optional research adapters, and a [catalog of open frameworks and datasets](#find-frameworks-and-datasets) with verified downloads. Its Python functions and JSON CLI are the boundary for a future testing interface. The core uses Python 3.12 and the standard library. There is no HTTP endpoint or user interface in this package. Only the `fetch` command uses the network.
 
 The implemented models separate invitations, actionable quotes, mutual commitments, exclusive stock reservations, physical delivery, and buyer receipt. They are original experiments with inspectable assumptions. They are not calibrated forecasts or replications of the papers in [sources.json](sources.json), and they do not execute commerce, payments, or settlement.
 
@@ -155,14 +155,73 @@ Useful initial sensitivity tests are one versus two versus several feasible supp
 
 Resource controls are part of the scenario: `max_events`, `max_candidate_pairs`, and `solver_work_budget`. Their defaults are 100,000, 50,000, and 1,000,000 respectively. Solver work units are deterministic counters, not elapsed seconds or a memory bound. Raising them changes the allowed computation, not the empirical credibility of a scenario.
 
+## Find frameworks and datasets
+
+[catalog.json](catalog.json) indexes 122 open frameworks and datasets by analytical dimension, licence and integration status; five of them are read from [sources.json](sources.json). Versions, file sizes and checksums came from the publishing registries on 2026-12-23.
+
+```sh
+python -m experiments.economic_simulation catalog --coverage
+python -m experiments.economic_simulation catalog --dimension credit_clearing --kind dataset
+python -m experiments.economic_simulation catalog --license-class unverified
+```
+
+| Status | Meaning |
+| --- | --- |
+| `adapter` | A framework with a pinned version, a wrapper here and tests of its results. |
+| `reference` | A framework reviewed from registry metadata only. It has not been installed or run here unless its limits say so. |
+| `pinned` | A dataset whose files must match the publisher's size and MD5 checksum. |
+| `live` | A dataset its publisher revises in place. The receipt records what was retrieved and when. |
+
+`license_class` sorts entries for review and is not legal advice. `unverified` means that no clear licence was found, or that the provider's own terms still need reading. `restricted` means that the terms limit commercial use. The catalog also lists sources that were examined and turned down, with the reason: two hold personal delivery details, and four "datasets" are only a paper.
+
+`cooperative_equity` is a declared gap. Searches found no reusable dataset or simulator for producer cooperatives, pooled member capital or diminishing equity.
+
+### Download and read a dataset
+
+```sh
+python -m experiments.economic_simulation fetch budapest_parcels
+python -m experiments.economic_simulation rows \
+  experiments/economic_simulation/out/data/budapest_parcels/Budapest_dataset.xlsx --limit 3
+```
+
+Files go to `out/data/<dataset>/`, which Git ignores, next to a `receipt.json` with the SHA-256 of the exact bytes, the licence, the retrieval time and the dataset's limits. A download that fails its checks leaves any earlier file in place. The limit is 100 MB per dataset; raise it with `--max-megabytes`. No third-party data is committed to this repository.
+
+`rows` reads CSV, XLSX and SQLite files, and CSV or XLSX files inside a ZIP (`--member`). `--sheet` names an XLSX sheet or a SQLite table. Values are returned as stored. Archives are never extracted to disk and their code is never run. JSON files need only a JSON parser; `.xls`, MATLAB, R and Julia files have no reader here.
+
+### Use a dataset in a model
+
+```sh
+python -m experiments.economic_simulation bridge budapest_routing \
+  experiments/economic_simulation/out/data/budapest_parcels/Budapest_dataset.xlsx \
+  --output experiments/economic_simulation/out/routing.params.json
+
+python -m experiments.economic_simulation adapter routing \
+  --params experiments/economic_simulation/out/routing.params.json
+```
+
+| Bridge | Dataset | Adapter | Assumption added |
+| --- | --- | --- | --- |
+| `budapest_routing` | `budapest_parcels` | `routing` | The depot is the centre of the delivery points, with four vehicles of 30 parcels. |
+| `german_input_output` | `german_sam` | `input_output` | All final demand is combined; motor-vehicle demand falls by 10%. |
+
+Real input does not calibrate a model: the adapter's own assumptions still apply. Sarafu transfers have no bridge to `setoff`, because a voucher transfer is not evidence of an unpaid invoice.
+
 ## Optional research runtimes
 
-[sources.json](sources.json) records source links, reviewed versions, licenses, and what is actually integrated. The standard-library engine imports neither runtime.
+[sources.json](sources.json) records source links, reviewed versions, licenses, and what is actually integrated. The standard-library engine imports none of these runtimes.
 
 | Adapter | Pin and license | Implemented scope |
 | --- | --- | --- |
 | Mesa | `mesa==3.5.2`, Apache-2.0 | Actual `Model`/`Agent` participation and response demonstration with stable activation and seeded randomness. A response is not a qualified quote. |
 | NegMAS | `negmas==0.17.0`, AGPL-3.0-or-later | Actual bilateral SAO integer-price negotiation with original bounded concession strategies. Agreement does not imply fulfillment. |
+| `setoff` | `networkx==3.7`, BSD-3-Clause | Largest multilateral setoff that leaves every net position unchanged, in exact integers. A preview: it discharges nothing. |
+| `dispatch` | `simpy==4.1.2`, MIT | First-come queue for a fleet of identical vehicles. |
+| `routing` | `pyvrp==0.14.1`, MIT | Capacitated routing from one depot over straight-line distances. |
+| `inventory` | `stockpyl==1.0.2`, MIT | Serial multi-stage base-stock simulation with Poisson demand. |
+| `input_output` | `pymrio==0.8.0`, LGPL-3.0 | Inter-industry effect of a change in final demand. |
+| `macro` | `bamengine==0.10.2`, MIT | Agent-based economy of firms, households and banks, with interest-bearing credit as an external condition. |
+| `stock_flow` | `pysolve==0.2.0`, MIT | Godley and Lavoie's SIM model, whose accounts balance in every period. |
+| `sensitivity` | `salib==1.6.0`, MIT | Morris screening of the core simulator: which supplier assumptions move a chosen rate. |
 
 Install the reviewed versions and transitive dependencies from `uv.lock`, using uv 0.13.6. The default development group includes `jsonschema==4.23.0` for interface-contract tests; it is not a core runtime dependency. These commands also run from the repository root, so Python can import `experiments.economic_simulation`:
 
@@ -179,9 +238,9 @@ uv run --project experiments/economic_simulation --frozen --extra research \
   --seed 0 --buyer-limit 120 --seller-floor 80 --max-rounds 20
 ```
 
-Use the `mesa` or `negmas` extra to install just that runtime. `research` opts into both, including NegMAS's AGPL dependency. No third-party implementation is vendored. Both adapters return independent JSON demonstrations; they do not drive the core engine, and their output contract is separate from the core scenario/result schemas.
+Each adapter has an extra of the same name, with a hyphen for an underscore. `research` installs all of them, including NegMAS's AGPL dependency. Apart from Mesa and NegMAS, adapters take their arguments from a JSON object: `adapter setoff --params obligations.json`. Without it they run a small built-in example. No third-party implementation is vendored. `sensitivity` runs the core engine; the other adapters return independent JSON records. Their output contract is separate from the core scenario/result schemas.
 
-NegMAS's own runtime consumes unused global random draws even when random termination is disabled. The adapter's economic decisions use private seeded streams and deterministic round counters, so unrelated draws do not affect its result. Use separate process workers for concurrent NegMAS jobs; this wrapper does not swap shared global RNG state. Neither adapter models physical delivery. SCML, KEPSurvey, and PyMarket remain source references, not installed integrations or reproduced experiments.
+NegMAS's own runtime consumes unused global random draws even when random termination is disabled. The adapter's economic decisions use private seeded streams and deterministic round counters, so unrelated draws do not affect its result. Use separate process workers for concurrent NegMAS jobs; this wrapper does not swap shared global RNG state. Neither the Mesa nor the NegMAS adapter models physical delivery. SCML, KEPSurvey, and PyMarket remain source references, not installed integrations or reproduced experiments.
 
 ## Python and JSON interface
 
@@ -218,7 +277,7 @@ Run the core and adapter validation tests without adding research dependencies:
 python -m unittest discover -s experiments/economic_simulation/tests -v
 ```
 
-Optional runtime tests report explicit skips when their library is absent. For an integration check, assert both installed versions and run the suite in the frozen environment:
+Optional runtime tests report explicit skips when their library is absent. For an integration check, assert the installed versions and run the suite in the frozen environment:
 
 ```sh
 uv run --project experiments/economic_simulation --frozen --extra research \

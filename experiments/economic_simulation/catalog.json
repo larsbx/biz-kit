@@ -1,0 +1,2942 @@
+{
+  "schema_version": "economic-catalog-v1",
+  "reviewed_on": "2026-12-23",
+  "purpose": "Index open frameworks and datasets by analytical dimension, licence and integration status. Inclusion is not calibration, endorsement or legal clearance.",
+  "dimensions": {
+    "matching_exchange": "Demand matching, barter cycles and exchange pools",
+    "auctions_negotiation": "Auctions, bargaining and contract design",
+    "credit_clearing": "Trade credit, setoff, mutual credit and contagion",
+    "inventory_production": "Stock, production and multi-echelon supply",
+    "logistics_routing": "Dispatch, routing, queues and last mile",
+    "freight_trade": "Multimodal freight and international trade",
+    "energy": "Fuel, power and energy systems",
+    "commodities": "Agricultural, metal and mineral commodities",
+    "macro_monetary": "Macro-economy, prices, currency and central banks",
+    "input_output": "Inter-industry structure and shock propagation",
+    "firm_dynamics": "Firm entry, growth, exit and location",
+    "labour_household": "Households, labour, tax and distribution",
+    "finance_markets": "Financial markets and banking",
+    "geopolitics_policy": "Geopolitics, trade policy and regulation",
+    "hazards_infrastructure": "Disruption, hazards and infrastructure",
+    "spatial_population": "Geography, mobility and populations",
+    "agentic_llm": "Language-model agents in economic settings",
+    "cooperative_equity": "Producer cooperatives, pooled capital and diminishing equity",
+    "methods": "Calibration, sensitivity, forecasting and causal methods"
+  },
+  "source_record_dimensions": {
+    "mesa": [
+      "methods",
+      "matching_exchange"
+    ],
+    "negmas": [
+      "auctions_negotiation"
+    ],
+    "scml": [
+      "auctions_negotiation",
+      "inventory_production"
+    ],
+    "kep_survey": [
+      "matching_exchange"
+    ],
+    "pymarket": [
+      "auctions_negotiation"
+    ]
+  },
+  "known_gaps": {
+    "cooperative_equity": "No reusable open dataset or simulator found for producer cooperatives, pooled member capital or profit-and-loss-sharing buyouts. Searches returned papers only; this needs an original model."
+  },
+  "entries": [
+    {
+      "id": "adb_mrio",
+      "kind": "dataset",
+      "name": "ADB MRIO Panel Data (2000-2023) for adbmrio R Package",
+      "origin": "observed",
+      "dimensions": [
+        "input_output",
+        "freight_trade"
+      ],
+      "license": "CC-BY-4.0",
+      "license_class": "permissive",
+      "version": "10.5281/zenodo.17671302",
+      "released": "2025-11-19",
+      "url": "https://zenodo.org/records/17671302",
+      "status": "pinned",
+      "files": [
+        {
+          "name": "ADB_MRIO_Merged_Panel_2000_2023.rds",
+          "url": "https://zenodo.org/api/records/17671302/files/ADB_MRIO_Merged_Panel_2000_2023.rds/content",
+          "bytes": 2247044726,
+          "md5": "0a7c49440a90642e5404d4b0f0ec892d"
+        }
+      ],
+      "use": "ADB multi-regional input-output panel, 2000 to 2023.",
+      "limits": [
+        "About 2.2 GB; R format."
+      ]
+    },
+    {
+      "id": "aviation_spares",
+      "kind": "dataset",
+      "name": "Synthetic Aviation Spare Parts Demand, Inventory, and Stockout Dataset for Supply Chain Analytics and Digital Twin Research (2018–2026)",
+      "origin": "synthetic",
+      "dimensions": [
+        "inventory_production"
+      ],
+      "license": "CC-BY-4.0",
+      "license_class": "permissive",
+      "version": "10.5281/zenodo.20551017",
+      "released": "2026-06-05",
+      "url": "https://zenodo.org/records/20551017",
+      "status": "pinned",
+      "files": [
+        {
+          "name": "obj1_synthetic_demand.csv",
+          "url": "https://zenodo.org/api/records/20551017/files/obj1_synthetic_demand.csv/content",
+          "bytes": 840510,
+          "md5": "f6679e0ee492db3dcd6ab7494df1fda2"
+        }
+      ],
+      "use": "Intermittent spare-part demand, stockouts and lead times.",
+      "limits": [
+        "Synthetic; monthly buckets."
+      ]
+    },
+    {
+      "id": "beforeit_calibration",
+      "kind": "dataset",
+      "name": "EuroStat Tables for BeforeIT Calibration",
+      "origin": "observed",
+      "dimensions": [
+        "macro_monetary",
+        "firm_dynamics",
+        "input_output"
+      ],
+      "license": "CC-BY-4.0",
+      "license_class": "permissive",
+      "version": "10.5281/zenodo.18698434",
+      "released": "2026-02-19",
+      "url": "https://zenodo.org/records/18698434",
+      "status": "pinned",
+      "files": [
+        {
+          "name": "AT_calibration_object.jld2",
+          "url": "https://zenodo.org/api/records/18698434/files/AT_calibration_object.jld2/content",
+          "bytes": 931374,
+          "md5": "9ff86ff6f8767e0924298f084d93fdf6"
+        },
+        {
+          "name": "BE_calibration_object.jld2",
+          "url": "https://zenodo.org/api/records/18698434/files/BE_calibration_object.jld2/content",
+          "bytes": 953694,
+          "md5": "b9703616ca80ee89c78be9bc86a1e11d"
+        },
+        {
+          "name": "BG_calibration_object.jld2",
+          "url": "https://zenodo.org/api/records/18698434/files/BG_calibration_object.jld2/content",
+          "bytes": 939238,
+          "md5": "f62f5bf2d6afdba5c1bd6d18e3e0af71"
+        },
+        {
+          "name": "CY_calibration_object.jld2",
+          "url": "https://zenodo.org/api/records/18698434/files/CY_calibration_object.jld2/content",
+          "bytes": 959790,
+          "md5": "fe9e28e27808b0ffcdf785e4b16144c2"
+        },
+        {
+          "name": "CZ_calibration_object.jld2",
+          "url": "https://zenodo.org/api/records/18698434/files/CZ_calibration_object.jld2/content",
+          "bytes": 931510,
+          "md5": "cd921916cfbac5d4d425a9458553eb92"
+        },
+        {
+          "name": "DE_calibration_object.jld2",
+          "url": "https://zenodo.org/api/records/18698434/files/DE_calibration_object.jld2/content",
+          "bytes": 953694,
+          "md5": "96b7f3ac7ac09ebde22f456aa5e60719"
+        },
+        {
+          "name": "DK_calibration_object.jld2",
+          "url": "https://zenodo.org/api/records/18698434/files/DK_calibration_object.jld2/content",
+          "bytes": 954702,
+          "md5": "3d758240a2820169b29fcdf73eeaacf6"
+        },
+        {
+          "name": "EE_calibration_object.jld2",
+          "url": "https://zenodo.org/api/records/18698434/files/EE_calibration_object.jld2/content",
+          "bytes": 953374,
+          "md5": "84deb999651cfcb243a7e29b9110f391"
+        },
+        {
+          "name": "EL_calibration_object.jld2",
+          "url": "https://zenodo.org/api/records/18698434/files/EL_calibration_object.jld2/content",
+          "bytes": 931374,
+          "md5": "5091037db1aa516c2d4f53071c718810"
+        },
+        {
+          "name": "ES_calibration_object.jld2",
+          "url": "https://zenodo.org/api/records/18698434/files/ES_calibration_object.jld2/content",
+          "bytes": 953694,
+          "md5": "2b36ba18bd586ac2a6a7c0380569e1a0"
+        },
+        {
+          "name": "FI_calibration_object.jld2",
+          "url": "https://zenodo.org/api/records/18698434/files/FI_calibration_object.jld2/content",
+          "bytes": 931006,
+          "md5": "bf99de29e94ef62d9dff851ed37610d8"
+        },
+        {
+          "name": "FR_calibration_object.jld2",
+          "url": "https://zenodo.org/api/records/18698434/files/FR_calibration_object.jld2/content",
+          "bytes": 953830,
+          "md5": "8a34ea62900c1446ee4ec2f6adf0a507"
+        },
+        {
+          "name": "HR_calibration_object.jld2",
+          "url": "https://zenodo.org/api/records/18698434/files/HR_calibration_object.jld2/content",
+          "bytes": 953510,
+          "md5": "9364a2cb08ec0ce09842ffd6e98f1c32"
+        },
+        {
+          "name": "HU_calibration_object.jld2",
+          "url": "https://zenodo.org/api/records/18698434/files/HU_calibration_object.jld2/content",
+          "bytes": 953830,
+          "md5": "10d209866c973f2d3498782035de568d"
+        },
+        {
+          "name": "IE_calibration_object.jld2",
+          "url": "https://zenodo.org/api/records/18698434/files/IE_calibration_object.jld2/content",
+          "bytes": 954558,
+          "md5": "48a8e05876f9f8e3d8119c579b4915c4"
+        },
+        {
+          "name": "IT_calibration_object.jld2",
+          "url": "https://zenodo.org/api/records/18698434/files/IT_calibration_object.jld2/content",
+          "bytes": 960134,
+          "md5": "8130fb11cc7b09343e28532eda41c88b"
+        },
+        {
+          "name": "LT_calibration_object.jld2",
+          "url": "https://zenodo.org/api/records/18698434/files/LT_calibration_object.jld2/content",
+          "bytes": 1027910,
+          "md5": "e01541d99c65690fc2f78c2786d42d8d"
+        },
+        {
+          "name": "LU_calibration_object.jld2",
+          "url": "https://zenodo.org/api/records/18698434/files/LU_calibration_object.jld2/content",
+          "bytes": 1024750,
+          "md5": "19b92583d346e7666bbfff09b8033f17"
+        },
+        {
+          "name": "LV_calibration_object.jld2",
+          "url": "https://zenodo.org/api/records/18698434/files/LV_calibration_object.jld2/content",
+          "bytes": 931046,
+          "md5": "b3f02d27f10ca01e89f753ee514eb0c0"
+        },
+        {
+          "name": "MT_calibration_object.jld2",
+          "url": "https://zenodo.org/api/records/18698434/files/MT_calibration_object.jld2/content",
+          "bytes": 1013246,
+          "md5": "c33ccf5bd48711415f3ae01effe87486"
+        },
+        {
+          "name": "NL_calibration_object.jld2",
+          "url": "https://zenodo.org/api/records/18698434/files/NL_calibration_object.jld2/content",
+          "bytes": 960134,
+          "md5": "596e3a67df4cb5c982590eea2b588147"
+        },
+        {
+          "name": "PL_calibration_object.jld2",
+          "url": "https://zenodo.org/api/records/18698434/files/PL_calibration_object.jld2/content",
+          "bytes": 954694,
+          "md5": "6b3ca3473993626b898693671ad59a28"
+        },
+        {
+          "name": "PT_calibration_object.jld2",
+          "url": "https://zenodo.org/api/records/18698434/files/PT_calibration_object.jld2/content",
+          "bytes": 953694,
+          "md5": "fd08e5d4cc489a3b7884fcf6cb797de0"
+        },
+        {
+          "name": "RO_calibration_object.jld2",
+          "url": "https://zenodo.org/api/records/18698434/files/RO_calibration_object.jld2/content",
+          "bytes": 953830,
+          "md5": "09406a7df741ccfb2ca71c5d3fc4a06c"
+        },
+        {
+          "name": "SE_calibration_object.jld2",
+          "url": "https://zenodo.org/api/records/18698434/files/SE_calibration_object.jld2/content",
+          "bytes": 1027798,
+          "md5": "dc18d5f68e1717260063e71578d9b9f6"
+        },
+        {
+          "name": "SI_calibration_object.jld2",
+          "url": "https://zenodo.org/api/records/18698434/files/SI_calibration_object.jld2/content",
+          "bytes": 959790,
+          "md5": "91aee0ebb18d548671398f3d769afa51"
+        },
+        {
+          "name": "SK_calibration_object.jld2",
+          "url": "https://zenodo.org/api/records/18698434/files/SK_calibration_object.jld2/content",
+          "bytes": 931046,
+          "md5": "c4470ec63630cd019f6c87701ba02ce1"
+        }
+      ],
+      "use": "Eurostat calibration objects by country for BeforeIT.jl.",
+      "limits": [
+        "Julia JLD2 files: no built-in reader."
+      ]
+    },
+    {
+      "id": "belgian_sam",
+      "kind": "dataset",
+      "name": "A Belgian Social Accounting Matrix for climate policy analysis: Dataset",
+      "origin": "observed",
+      "dimensions": [
+        "input_output",
+        "energy"
+      ],
+      "license": "CC-BY-4.0",
+      "license_class": "permissive",
+      "version": "10.5281/zenodo.19236187",
+      "released": "2026-03-26",
+      "url": "https://zenodo.org/records/19236187",
+      "status": "pinned",
+      "files": [
+        {
+          "name": "A Belgian Social Accounting Matrix for climate policy analysis - Dataset.xlsx",
+          "url": "https://zenodo.org/api/records/19236187/files/A%20Belgian%20Social%20Accounting%20Matrix%20for%20climate%20policy%20analysis%20-%20Dataset.xlsx/content",
+          "bytes": 129762,
+          "md5": "30b866f880dac07ac4911496578fcabe"
+        }
+      ],
+      "use": "Balanced social accounting matrix with an emissions account.",
+      "limits": [
+        "One country and base year."
+      ]
+    },
+    {
+      "id": "budapest_parcels",
+      "kind": "dataset",
+      "name": "Parcel Delivery Demand dataset for the center of Budapest, Hungary",
+      "origin": "observed",
+      "dimensions": [
+        "logistics_routing"
+      ],
+      "license": "CC-BY-4.0",
+      "license_class": "permissive",
+      "version": "10.5281/zenodo.8144170",
+      "released": "2023-07-13",
+      "url": "https://zenodo.org/records/8144170",
+      "status": "pinned",
+      "files": [
+        {
+          "name": "Budapest_dataset.xlsx",
+          "url": "https://zenodo.org/api/records/8144170/files/Budapest_dataset.xlsx/content",
+          "bytes": 12765,
+          "md5": "fbca5707ad5144b2712a176dff70bfd8"
+        }
+      ],
+      "use": "Geocoded parcel demand at 65 delivery points.",
+      "limits": [
+        "One month in one city centre. Row 1 is the header."
+      ]
+    },
+    {
+      "id": "cge_scenarios",
+      "kind": "dataset",
+      "name": "CGE model output datasets",
+      "origin": "simulated",
+      "dimensions": [
+        "macro_monetary",
+        "input_output",
+        "energy"
+      ],
+      "license": "CC-BY-4.0",
+      "license_class": "permissive",
+      "version": "10.5281/zenodo.18328489",
+      "released": "2026-01-21",
+      "url": "https://zenodo.org/records/18328489",
+      "status": "pinned",
+      "files": [
+        {
+          "name": "notes.txt",
+          "url": "https://zenodo.org/api/records/18328489/files/notes.txt/content",
+          "bytes": 8232,
+          "md5": "26f6866aca2cf771fb0af6c0f69bfb88"
+        },
+        {
+          "name": "scen01_01.csv",
+          "url": "https://zenodo.org/api/records/18328489/files/scen01_01.csv/content",
+          "bytes": 14457,
+          "md5": "474593cb8352d547b6cd541c61cb6521"
+        },
+        {
+          "name": "scen02_01.csv",
+          "url": "https://zenodo.org/api/records/18328489/files/scen02_01.csv/content",
+          "bytes": 14563,
+          "md5": "9137a6def0b02b540f721094d1f80d11"
+        },
+        {
+          "name": "scen03_01.csv",
+          "url": "https://zenodo.org/api/records/18328489/files/scen03_01.csv/content",
+          "bytes": 14563,
+          "md5": "02b006a4d23819162e6b5c6d996a9bf8"
+        },
+        {
+          "name": "scen04_01.csv",
+          "url": "https://zenodo.org/api/records/18328489/files/scen04_01.csv/content",
+          "bytes": 14563,
+          "md5": "aa5e95dd9b92745455d01a55b8a97676"
+        },
+        {
+          "name": "scen05_01.csv",
+          "url": "https://zenodo.org/api/records/18328489/files/scen05_01.csv/content",
+          "bytes": 14563,
+          "md5": "53ba039f66d2d6d059fa81017c3d59c2"
+        }
+      ],
+      "use": "General-equilibrium outcomes for water, sewage and oil-price scenarios.",
+      "limits": [
+        "Semicolon-delimited percentage changes; codes are explained in notes.txt."
+      ]
+    },
+    {
+      "id": "china_europe_freight",
+      "kind": "dataset",
+      "name": "China–Europe Freight Resilience: Simulation Inputs, Code and Results",
+      "origin": "simulated",
+      "dimensions": [
+        "freight_trade",
+        "geopolitics_policy",
+        "hazards_infrastructure"
+      ],
+      "license": "CC-BY-4.0",
+      "license_class": "permissive",
+      "version": "10.5281/zenodo.24284042",
+      "released": "2026-11-16",
+      "url": "https://zenodo.org/records/24284042",
+      "status": "pinned",
+      "files": [
+        {
+          "name": "China_Europe_Freight_Reproducibility.zip",
+          "url": "https://zenodo.org/api/records/24284042/files/China_Europe_Freight_Reproducibility.zip/content",
+          "bytes": 5689227,
+          "md5": "63d00acc61742a2330f435ce76d344eb"
+        }
+      ],
+      "use": "Sea, rail and land-corridor closure scenarios with inputs and code.",
+      "limits": [
+        "Contains third-party code: read it before running it."
+      ]
+    },
+    {
+      "id": "comtrade_preview",
+      "kind": "dataset",
+      "name": "UN Comtrade preview",
+      "origin": "observed",
+      "dimensions": [
+        "freight_trade",
+        "commodities"
+      ],
+      "license": "provider terms",
+      "license_class": "unverified",
+      "version": null,
+      "released": null,
+      "url": "https://comtradeapi.un.org/public/v1/preview/C/A/HS?period=2022",
+      "status": "live",
+      "files": [
+        {
+          "name": "comtrade_preview.json",
+          "url": "https://comtradeapi.un.org/public/v1/preview/C/A/HS?period=2022",
+          "bytes": null,
+          "md5": null
+        }
+      ],
+      "use": "Bilateral goods trade by product code.",
+      "limits": [
+        "Preview rows are capped, so the response is not a complete table."
+      ]
+    },
+    {
+      "id": "covid_io_model",
+      "kind": "dataset",
+      "name": "Forecasting the propagation of pandemic shocks with a dynamic input-output model",
+      "origin": "mixed",
+      "dimensions": [
+        "input_output",
+        "hazards_infrastructure"
+      ],
+      "license": "CC-BY-4.0",
+      "license_class": "permissive",
+      "version": "10.5281/zenodo.7113762",
+      "released": "2022-09-27",
+      "url": "https://zenodo.org/records/7113762",
+      "status": "pinned",
+      "files": [
+        {
+          "name": "covid19inputoutput.zip",
+          "url": "https://zenodo.org/api/records/7113762/files/covid19inputoutput.zip/content",
+          "bytes": 560484784,
+          "md5": "ea69b9a9ae727417353eb9d52397ad39"
+        }
+      ],
+      "use": "Dynamic input-output model of pandemic supply and demand shocks.",
+      "limits": [
+        "Large archive."
+      ]
+    },
+    {
+      "id": "dairy_chain",
+      "kind": "dataset",
+      "name": "Supplementary data for Spatiotemporal resilience and cascading failure of a multi-layer dairy industry chain network in dryland Inner Mongolia, China",
+      "origin": "mixed",
+      "dimensions": [
+        "inventory_production",
+        "hazards_infrastructure",
+        "commodities"
+      ],
+      "license": "CC-BY-4.0",
+      "license_class": "permissive",
+      "version": "10.5281/zenodo.22003856",
+      "released": "2026-08-19",
+      "url": "https://zenodo.org/records/22003856",
+      "status": "pinned",
+      "files": [
+        {
+          "name": "README.txt",
+          "url": "https://zenodo.org/api/records/22003856/files/README.txt/content",
+          "bytes": 3222,
+          "md5": "872ab741d00da8954ccf6330f003e95a"
+        },
+        {
+          "name": "Zenodo_Dataset_InnerMongoliaDairyChainResilience.zip",
+          "url": "https://zenodo.org/api/records/22003856/files/Zenodo_Dataset_InnerMongoliaDairyChainResilience.zip/content",
+          "bytes": 1373344,
+          "md5": "e936d46f0bba5303e742d448fb510df2"
+        }
+      ],
+      "use": "Multi-layer dairy supply network with shocks and cascade results.",
+      "limits": [
+        "Workbook text is in Chinese."
+      ]
+    },
+    {
+      "id": "dbnomics_api",
+      "kind": "dataset",
+      "name": "DBnomics API",
+      "origin": "observed",
+      "dimensions": [
+        "macro_monetary"
+      ],
+      "license": "provider terms",
+      "license_class": "unverified",
+      "version": null,
+      "released": null,
+      "url": "https://api.db.nomics.world/v22/series/ECB/EXR/M.USD.EUR.SP00.A?observations=1",
+      "status": "live",
+      "files": [
+        {
+          "name": "dbnomics_api.json",
+          "url": "https://api.db.nomics.world/v22/series/ECB/EXR/M.USD.EUR.SP00.A?observations=1",
+          "bytes": null,
+          "md5": null
+        }
+      ],
+      "use": "One interface to many national and international statistics providers.",
+      "limits": [
+        "Terms follow each original provider."
+      ]
+    },
+    {
+      "id": "ecb_fx",
+      "kind": "dataset",
+      "name": "ECB reference exchange rate, USD per EUR",
+      "origin": "observed",
+      "dimensions": [
+        "macro_monetary",
+        "finance_markets"
+      ],
+      "license": "provider terms",
+      "license_class": "unverified",
+      "version": null,
+      "released": null,
+      "url": "https://data-api.ecb.europa.eu/service/data/EXR/M.USD.EUR.SP00.A?format=csvdata",
+      "status": "live",
+      "files": [
+        {
+          "name": "ecb_fx.csv",
+          "url": "https://data-api.ecb.europa.eu/service/data/EXR/M.USD.EUR.SP00.A?format=csvdata",
+          "bytes": null,
+          "md5": null
+        }
+      ],
+      "use": "Monthly EUR/USD average; the pattern serves other currencies.",
+      "limits": [
+        "A reference rate is not a dealt rate."
+      ]
+    },
+    {
+      "id": "emerging_mrio",
+      "kind": "dataset",
+      "name": "Multi-regional Input–output Table for the Global Emerging Economies (EMERGING) V2 (2015-2023)",
+      "origin": "observed",
+      "dimensions": [
+        "input_output",
+        "freight_trade"
+      ],
+      "license": "CC-BY-4.0",
+      "license_class": "permissive",
+      "version": "10.5281/zenodo.19461860",
+      "released": "2026-04-07",
+      "url": "https://zenodo.org/records/19461860",
+      "status": "pinned",
+      "files": [
+        {
+          "name": "EMERGING_V2_2023_m.mat",
+          "url": "https://zenodo.org/api/records/19461860/files/EMERGING_V2_2023_m.mat/content",
+          "bytes": 905281026,
+          "md5": "bdf07897059c08fbd2e5af855cd20b76"
+        }
+      ],
+      "use": "Global multi-regional input-output table covering emerging economies.",
+      "limits": [
+        "About 0.9 GB a year; MATLAB format."
+      ]
+    },
+    {
+      "id": "epu",
+      "kind": "dataset",
+      "name": "Economic Policy Uncertainty, all countries",
+      "origin": "observed",
+      "dimensions": [
+        "geopolitics_policy",
+        "macro_monetary"
+      ],
+      "license": "provider terms",
+      "license_class": "unverified",
+      "version": null,
+      "released": null,
+      "url": "https://www.policyuncertainty.com/media/All_Country_Data.xlsx",
+      "status": "live",
+      "files": [
+        {
+          "name": "epu.xlsx",
+          "url": "https://www.policyuncertainty.com/media/All_Country_Data.xlsx",
+          "bytes": null,
+          "md5": null
+        }
+      ],
+      "use": "Monthly policy uncertainty by country.",
+      "limits": [
+        "News-based index."
+      ]
+    },
+    {
+      "id": "exiobase",
+      "kind": "dataset",
+      "name": "EXIOBASE 3",
+      "origin": "observed",
+      "dimensions": [
+        "input_output",
+        "energy",
+        "commodities"
+      ],
+      "license": null,
+      "license_class": "unverified",
+      "version": "10.5281/zenodo.24117839",
+      "released": "2026-11-16",
+      "url": "https://zenodo.org/records/24117839",
+      "status": "pinned",
+      "files": [
+        {
+          "name": "IOT_2024_ixi.zip",
+          "url": "https://zenodo.org/api/records/24117839/files/IOT_2024_ixi.zip/content",
+          "bytes": 288121531,
+          "md5": "b9546eb460699eb43da9f05e6d559c3b"
+        }
+      ],
+      "use": "Environmentally extended multi-regional input-output table; pymrio reads it.",
+      "limits": [
+        "The record declares no licence. Confirm terms before any use beyond evaluation."
+      ]
+    },
+    {
+      "id": "faf5",
+      "kind": "dataset",
+      "name": "Freight Analysis Framework 5.7, state",
+      "origin": "observed",
+      "dimensions": [
+        "freight_trade",
+        "commodities",
+        "logistics_routing"
+      ],
+      "license": "provider terms",
+      "license_class": "unverified",
+      "version": null,
+      "released": null,
+      "url": "https://faf.ornl.gov/faf5/data/download_files/FAF5.7_State.zip",
+      "status": "live",
+      "files": [
+        {
+          "name": "faf5.zip",
+          "url": "https://faf.ornl.gov/faf5/data/download_files/FAF5.7_State.zip",
+          "bytes": null,
+          "md5": null
+        }
+      ],
+      "use": "US freight flows by origin, destination, commodity and mode, with forecasts.",
+      "limits": [
+        "Modelled estimates; includes projections. About 145 MB: raise the fetch limit."
+      ]
+    },
+    {
+      "id": "fema_disasters",
+      "kind": "dataset",
+      "name": "FEMA disaster declarations",
+      "origin": "observed",
+      "dimensions": [
+        "hazards_infrastructure"
+      ],
+      "license": "provider terms",
+      "license_class": "unverified",
+      "version": null,
+      "released": null,
+      "url": "https://www.fema.gov/api/open/v2/DisasterDeclarationsSummaries",
+      "status": "live",
+      "files": [
+        {
+          "name": "fema_disasters.json",
+          "url": "https://www.fema.gov/api/open/v2/DisasterDeclarationsSummaries",
+          "bytes": null,
+          "md5": null
+        }
+      ],
+      "use": "US disaster declarations by county and date.",
+      "limits": [
+        "Default page only; a declaration is not a measured loss."
+      ]
+    },
+    {
+      "id": "fred_freight",
+      "kind": "dataset",
+      "name": "FRED freight services index",
+      "origin": "observed",
+      "dimensions": [
+        "freight_trade",
+        "macro_monetary"
+      ],
+      "license": "non-commercial terms",
+      "license_class": "restricted",
+      "version": null,
+      "released": null,
+      "url": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=TSIFRGHT",
+      "status": "live",
+      "files": [
+        {
+          "name": "fred_freight.csv",
+          "url": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=TSIFRGHT",
+          "bytes": null,
+          "md5": null
+        }
+      ],
+      "use": "Monthly US freight activity.",
+      "limits": [
+        "FRED's terms allow non-commercial, educational and personal use; commercial use has extra restrictions. Prefer the original publisher."
+      ]
+    },
+    {
+      "id": "geopolitical_contracts",
+      "kind": "dataset",
+      "name": "Geopolitical-adaptive shipping contracts: simulation model and results (v2b)",
+      "origin": "simulated",
+      "dimensions": [
+        "freight_trade",
+        "geopolitics_policy",
+        "auctions_negotiation"
+      ],
+      "license": "CC-BY-4.0",
+      "license_class": "permissive",
+      "version": "10.5281/zenodo.20120611",
+      "released": "2026-10-05",
+      "url": "https://zenodo.org/records/20120611",
+      "status": "pinned",
+      "files": [
+        {
+          "name": "main.csv",
+          "url": "https://zenodo.org/api/records/20120611/files/main.csv/content",
+          "bytes": 903793,
+          "md5": "f4ed70396df69dfe3a3e91c591efcc30"
+        }
+      ],
+      "use": "Five contract regimes under blockade, sanctions and compound shocks: 4,000 paired runs.",
+      "limits": [
+        "Simulated outputs. A regime's surcharge is not a permitted contract term by inclusion here."
+      ]
+    },
+    {
+      "id": "german_sam",
+      "kind": "dataset",
+      "name": "DE SAM 2018",
+      "origin": "observed",
+      "dimensions": [
+        "input_output",
+        "macro_monetary"
+      ],
+      "license": "CC-BY-4.0",
+      "license_class": "permissive",
+      "version": "10.5281/zenodo.6861487",
+      "released": "2022-07-14",
+      "url": "https://zenodo.org/records/6861487",
+      "status": "pinned",
+      "files": [
+        {
+          "name": "DE_SAM_V02.xlsx",
+          "url": "https://zenodo.org/api/records/6861487/files/DE_SAM_V02.xlsx/content",
+          "bytes": 19836,
+          "md5": "cade963840269278946fc40f7c05ddf6"
+        }
+      ],
+      "use": "25-sector social accounting matrix for Germany, 2018.",
+      "limits": [
+        "Authors label it experimental."
+      ]
+    },
+    {
+      "id": "gpr",
+      "kind": "dataset",
+      "name": "Geopolitical Risk Index",
+      "origin": "observed",
+      "dimensions": [
+        "geopolitics_policy"
+      ],
+      "license": "provider terms",
+      "license_class": "unverified",
+      "version": null,
+      "released": null,
+      "url": "https://www.matteoiacoviello.com/gpr_files/data_gpr_export.xls",
+      "status": "live",
+      "files": [
+        {
+          "name": "gpr.xls",
+          "url": "https://www.matteoiacoviello.com/gpr_files/data_gpr_export.xls",
+          "bytes": null,
+          "md5": null
+        }
+      ],
+      "use": "News-based geopolitical risk by month and country.",
+      "limits": [
+        "Newspaper counts, not events. Legacy .xls: no built-in reader."
+      ]
+    },
+    {
+      "id": "gscpi",
+      "kind": "dataset",
+      "name": "Global Supply Chain Pressure Index",
+      "origin": "observed",
+      "dimensions": [
+        "freight_trade",
+        "hazards_infrastructure"
+      ],
+      "license": "provider terms",
+      "license_class": "unverified",
+      "version": null,
+      "released": null,
+      "url": "https://www.newyorkfed.org/medialibrary/research/interactives/gscpi/downloads/gscpi_data.xlsx",
+      "status": "live",
+      "files": [
+        {
+          "name": "gscpi.xls",
+          "url": "https://www.newyorkfed.org/medialibrary/research/interactives/gscpi/downloads/gscpi_data.xlsx",
+          "bytes": null,
+          "md5": null
+        }
+      ],
+      "use": "Monthly composite of freight cost and delivery-time pressure.",
+      "limits": [
+        "Served as legacy .xls despite its name: no built-in reader. History is re-estimated."
+      ]
+    },
+    {
+      "id": "industrial_land_abm",
+      "kind": "dataset",
+      "name": "Agent-based model for industrial land competition and cross-scale governance",
+      "origin": "simulated",
+      "dimensions": [
+        "firm_dynamics",
+        "spatial_population",
+        "geopolitics_policy"
+      ],
+      "license": "MIT",
+      "license_class": "permissive",
+      "version": "10.5281/zenodo.23799204",
+      "released": "2026-10-30",
+      "url": "https://zenodo.org/records/23799204",
+      "status": "pinned",
+      "files": [
+        {
+          "name": "agent-based-model-for-industrial-land-market-v1.0.0.zip",
+          "url": "https://zenodo.org/api/records/23799204/files/MengSun0106%2Fagent-based-model-for-industrial-land-market-v1.0.0.zip/content",
+          "bytes": 11634851,
+          "md5": "eb2cafdf41928debffe83e41c7cc1e52"
+        }
+      ],
+      "use": "Firm location and land competition under governance scenarios.",
+      "limits": [
+        "One Chinese region."
+      ]
+    },
+    {
+      "id": "inventory_ocel",
+      "kind": "dataset",
+      "name": "Simulated Inventory Management Database and Object-Centric Event Logs for Process Analysis",
+      "origin": "simulated",
+      "dimensions": [
+        "inventory_production"
+      ],
+      "license": "CC-BY-4.0",
+      "license_class": "permissive",
+      "version": "10.5281/zenodo.21977737",
+      "released": "2026-08-17",
+      "url": "https://zenodo.org/records/21977737",
+      "status": "pinned",
+      "files": [
+        {
+          "name": "inventory_management.sqlite",
+          "url": "https://zenodo.org/api/records/21977737/files/inventory_management.sqlite/content",
+          "bytes": 458752,
+          "md5": "595fef115412a2cb94232bdfee0b47b8"
+        }
+      ],
+      "use": "Order, receipt and issue event log from a simulated inventory system.",
+      "limits": [
+        "Simulated process, not a business."
+      ]
+    },
+    {
+      "id": "iraq_freight",
+      "kind": "dataset",
+      "name": "Reproducibility Dataset for Resilient Freight Allocation across Existing and Planned Iraqi Road–Rail Networks: A Digital-Twin Transition Experiment",
+      "origin": "simulated",
+      "dimensions": [
+        "freight_trade",
+        "hazards_infrastructure"
+      ],
+      "license": "CC-BY-4.0",
+      "license_class": "permissive",
+      "version": "10.5281/zenodo.21931716",
+      "released": "2026-08-14",
+      "url": "https://zenodo.org/records/21931716",
+      "status": "pinned",
+      "files": [
+        {
+          "name": "Iraq_Digital_Twin_Reproducibility_Zenodo_DOI_21931716.zip",
+          "url": "https://zenodo.org/api/records/21931716/files/Iraq_Digital_Twin_Reproducibility_Zenodo_DOI_21931716.zip/content",
+          "bytes": 3219058,
+          "md5": "09f0c06d07ee4aaf476bef2a5755221f"
+        }
+      ],
+      "use": "Road and rail allocation runs under disruption and control policies.",
+      "limits": [
+        "Simulated outputs; rail corridor partly planned."
+      ]
+    },
+    {
+      "id": "meio_networks",
+      "kind": "dataset",
+      "name": "Supplementary material for publication \"Multi-Echelon Inventory Optimization in Supply Chain Networks: Exploring Network Structures and Predictive Modeling\"",
+      "origin": "synthetic",
+      "dimensions": [
+        "inventory_production"
+      ],
+      "license": "CC-BY-4.0",
+      "license_class": "permissive",
+      "version": "10.5281/zenodo.18803200",
+      "released": "2026-02-27",
+      "url": "https://zenodo.org/records/18803200",
+      "status": "pinned",
+      "files": [
+        {
+          "name": "Convergent_Networks.zip",
+          "url": "https://zenodo.org/api/records/18803200/files/Convergent_Networks.zip/content",
+          "bytes": 836246990,
+          "md5": "d6760af71d3c019bc296f3bd13422803"
+        },
+        {
+          "name": "Divergent_Networks.zip",
+          "url": "https://zenodo.org/api/records/18803200/files/Divergent_Networks.zip/content",
+          "bytes": 887808501,
+          "md5": "c92c2e7aa7d770c62bfd8c5e56e61ecd"
+        },
+        {
+          "name": "General_Networks.zip",
+          "url": "https://zenodo.org/api/records/18803200/files/General_Networks.zip/content",
+          "bytes": 812387151,
+          "md5": "90a1dac2d4e4a27b1fb259386809e179"
+        },
+        {
+          "name": "Serial_Networks.zip",
+          "url": "https://zenodo.org/api/records/18803200/files/Serial_Networks.zip/content",
+          "bytes": 402830242,
+          "md5": "db5987416e735a6a8b0045eef2246dc7"
+        }
+      ],
+      "use": "Serial, convergent, divergent and general multi-echelon networks with optimised stock.",
+      "limits": [
+        "About 2.9 GB in four archives."
+      ]
+    },
+    {
+      "id": "network_market_abm",
+      "kind": "dataset",
+      "name": "Replication package for \"Degree Concentration and Return Skewness in an Agent-Based Market: A Closed Form and Its Limits\"",
+      "origin": "simulated",
+      "dimensions": [
+        "finance_markets",
+        "methods"
+      ],
+      "license": "CC-BY-4.0",
+      "license_class": "permissive",
+      "version": "10.5281/zenodo.22760362",
+      "released": "2026-09-15",
+      "url": "https://zenodo.org/records/22760362",
+      "status": "pinned",
+      "files": [
+        {
+          "name": "zenodo_v3.zip",
+          "url": "https://zenodo.org/api/records/22760362/files/zenodo_v3.zip/content",
+          "bytes": 1556273,
+          "md5": "4ad54abb6dcfeaad1449a9c1a793ba8e"
+        }
+      ],
+      "use": "Agent-based market outcomes across network topologies and seeds.",
+      "limits": [
+        "Stylised market; not a price history."
+      ]
+    },
+    {
+      "id": "online_auctions",
+      "kind": "dataset",
+      "name": "Online Auctions Dataset",
+      "origin": "observed",
+      "dimensions": [
+        "auctions_negotiation"
+      ],
+      "license": "CC-BY-4.0",
+      "license_class": "permissive",
+      "version": "10.5281/zenodo.11259259",
+      "released": "2024-05-23",
+      "url": "https://zenodo.org/records/11259259",
+      "status": "pinned",
+      "files": [
+        {
+          "name": "Online Auctions Dataset.zip",
+          "url": "https://zenodo.org/api/records/11259259/files/Online%20Auctions%20Dataset.zip/content",
+          "bytes": 140435,
+          "md5": "d74009eb86f833f32b88aaeaf0108435"
+        }
+      ],
+      "use": "Bid-level eBay auctions with timing and bidder ratings.",
+      "limits": [
+        "Consumer auctions; the bidder column holds public handles, so do not try to identify anyone."
+      ]
+    },
+    {
+      "id": "portwatch_chokepoints",
+      "kind": "dataset",
+      "name": "IMF PortWatch daily chokepoints",
+      "origin": "observed",
+      "dimensions": [
+        "freight_trade",
+        "geopolitics_policy",
+        "hazards_infrastructure"
+      ],
+      "license": "provider terms",
+      "license_class": "unverified",
+      "version": null,
+      "released": null,
+      "url": "https://services9.arcgis.com/weJ1QsnbMYJlCHdG/arcgis/rest/services/Daily_Chokepoints_Data/FeatureServer/0/query?where=1%3D1&outFields=*&resultRecordCount=1000&f=json",
+      "status": "live",
+      "files": [
+        {
+          "name": "portwatch_chokepoints.json",
+          "url": "https://services9.arcgis.com/weJ1QsnbMYJlCHdG/arcgis/rest/services/Daily_Chokepoints_Data/FeatureServer/0/query?where=1%3D1&outFields=*&resultRecordCount=1000&f=json",
+          "bytes": null,
+          "md5": null
+        }
+      ],
+      "use": "Daily vessel transits at maritime chokepoints.",
+      "limits": [
+        "Transits do not establish spare capacity. First 1,000 rows only."
+      ]
+    },
+    {
+      "id": "sarafu_network",
+      "kind": "dataset",
+      "name": "Sarafu Network Public Dataset",
+      "origin": "observed",
+      "dimensions": [
+        "credit_clearing",
+        "matching_exchange",
+        "spatial_population"
+      ],
+      "license": "CC-BY-4.0",
+      "license_class": "permissive",
+      "version": "10.5281/zenodo.23285409",
+      "released": "2026-10-10",
+      "url": "https://zenodo.org/records/23285409",
+      "status": "pinned",
+      "files": [
+        {
+          "name": "data.zip",
+          "url": "https://zenodo.org/api/records/23285409/files/data.zip/content",
+          "bytes": 61232891,
+          "md5": "85f58a0d9b260d5035517fb743e69e9e"
+        }
+      ],
+      "use": "Real mutual-credit vouchers, pools, swaps and transfers in Kenya.",
+      "limits": [
+        "A transfer is not an invoice or proof of redemption. The archive also holds account, demographic and field-report tables; read only the chain_data_v2 and pool_router tables."
+      ]
+    },
+    {
+      "id": "savannah_intermodal",
+      "kind": "dataset",
+      "name": "Port of Savannah Hinterland Freight Network: A Benchmark Dataset for Resilient Intermodal Planning under a Nonrenewable Emergy Constraint",
+      "origin": "mixed",
+      "dimensions": [
+        "freight_trade",
+        "logistics_routing",
+        "energy"
+      ],
+      "license": "CC-BY-4.0",
+      "license_class": "permissive",
+      "version": "10.5281/zenodo.24964439",
+      "released": "2026-12-08",
+      "url": "https://zenodo.org/records/24964439",
+      "status": "pinned",
+      "files": [
+        {
+          "name": "LICENSE.txt",
+          "url": "https://zenodo.org/api/records/24964439/files/LICENSE.txt/content",
+          "bytes": 3159,
+          "md5": "9510ba08019548fc88c437b1e9fe78fb"
+        },
+        {
+          "name": "README.md",
+          "url": "https://zenodo.org/api/records/24964439/files/README.md/content",
+          "bytes": 4753,
+          "md5": "2cff4972e1b8cd529c2c6976ebe9844e"
+        },
+        {
+          "name": "Savannah_Intermodal_Data.xlsx",
+          "url": "https://zenodo.org/api/records/24964439/files/Savannah_Intermodal_Data.xlsx/content",
+          "bytes": 261159,
+          "md5": "3e658b049534295bf053160d229d3668"
+        }
+      ],
+      "use": "Port-to-inland road and rail network with costs, capacities, contracts and stress cases.",
+      "limits": [
+        "Road-routing columns are ODbL share-alike; market demand is modelled."
+      ]
+    },
+    {
+      "id": "synthetic_freight_population",
+      "kind": "dataset",
+      "name": "Agent level Synthetic Freight Population",
+      "origin": "synthetic",
+      "dimensions": [
+        "freight_trade",
+        "logistics_routing",
+        "spatial_population"
+      ],
+      "license": "CC-BY-4.0",
+      "license_class": "permissive",
+      "version": "10.5281/zenodo.8000176",
+      "released": "2023-06-02",
+      "url": "https://zenodo.org/records/8000176",
+      "status": "pinned",
+      "files": [
+        {
+          "name": "SynthPopCombined_FINAL.csv",
+          "url": "https://zenodo.org/api/records/8000176/files/SynthPopCombined_FINAL.csv/content",
+          "bytes": 63017248,
+          "md5": "b3ed0f184de51f764a5384316cfbb557"
+        }
+      ],
+      "use": "Synthetic truck tours with flows, industry and stop times.",
+      "limits": [
+        "Synthetic; the larger agent file is at the same record."
+      ]
+    },
+    {
+      "id": "turkey_dishonoured_cheques",
+      "kind": "dataset",
+      "name": "Data and code: dishonoured cheques after the 2023 earthquakes in Türkiye",
+      "origin": "observed",
+      "dimensions": [
+        "credit_clearing",
+        "hazards_infrastructure",
+        "firm_dynamics"
+      ],
+      "license": "CC-BY-4.0",
+      "license_class": "permissive",
+      "version": "10.5281/zenodo.25461560",
+      "released": "2026-12-20",
+      "url": "https://zenodo.org/records/25461560",
+      "status": "pinned",
+      "files": [
+        {
+          "name": "CODEBOOK.md",
+          "url": "https://zenodo.org/api/records/25461560/files/CODEBOOK.md/content",
+          "bytes": 15154,
+          "md5": "49181d82ab1dcd81bd8101874c0a9987"
+        },
+        {
+          "name": "README.md",
+          "url": "https://zenodo.org/api/records/25461560/files/README.md/content",
+          "bytes": 12101,
+          "md5": "19d8a2dbee356e14414fff0668724eef"
+        },
+        {
+          "name": "replication_package.zip",
+          "url": "https://zenodo.org/api/records/25461560/files/replication_package.zip/content",
+          "bytes": 488920827,
+          "md5": "48b98dfde32e4475097551ce24950d61"
+        }
+      ],
+      "use": "Province-by-month trade-credit default before and after the 2023 earthquakes.",
+      "limits": [
+        "Aggregate public statistics. Large archive."
+      ]
+    },
+    {
+      "id": "turkey_regional_io",
+      "kind": "dataset",
+      "name": "Turkiye, Regional Domestic Input Output Tables, 2022, 26 Region, 62 X 62 Matris",
+      "origin": "observed",
+      "dimensions": [
+        "input_output",
+        "spatial_population"
+      ],
+      "license": "CC-BY-4.0",
+      "license_class": "permissive",
+      "version": "10.5281/zenodo.12514551",
+      "released": "2024-06-24",
+      "url": "https://zenodo.org/records/12514551",
+      "status": "pinned",
+      "files": [
+        {
+          "name": "io_bolgesel_nuts-main.zip",
+          "url": "https://zenodo.org/api/records/12514551/files/io_bolgesel_nuts-main.zip/content",
+          "bytes": 1922594,
+          "md5": "7fdc17ab5b5c20a8f403e52473ee5815"
+        }
+      ],
+      "use": "Regional 62-sector input-output tables for 26 regions, 2022.",
+      "limits": [
+        "Legacy .xls members: no built-in reader."
+      ]
+    },
+    {
+      "id": "wb_commodity_prices",
+      "kind": "dataset",
+      "name": "World Bank Pink Sheet, monthly",
+      "origin": "observed",
+      "dimensions": [
+        "commodities",
+        "energy"
+      ],
+      "license": "provider terms",
+      "license_class": "unverified",
+      "version": null,
+      "released": null,
+      "url": "https://thedocs.worldbank.org/en/doc/74e8be41ceb20fa0da750cda2f6b9e4e-0050012026/related/CMO-Historical-Data-Monthly.xlsx",
+      "status": "live",
+      "files": [
+        {
+          "name": "wb_commodity_prices.xlsx",
+          "url": "https://thedocs.worldbank.org/en/doc/74e8be41ceb20fa0da750cda2f6b9e4e-0050012026/related/CMO-Historical-Data-Monthly.xlsx",
+          "bytes": null,
+          "md5": null
+        }
+      ],
+      "use": "Monthly energy, metals, fertiliser and food prices since 1960.",
+      "limits": [
+        "The address changes each year: a superseded link still serves a January 2025 edition. Check the \"Updated on\" row."
+      ]
+    },
+    {
+      "id": "wb_indicators",
+      "kind": "dataset",
+      "name": "World Bank indicators, consumer inflation",
+      "origin": "observed",
+      "dimensions": [
+        "macro_monetary"
+      ],
+      "license": "CC-BY-4.0 default",
+      "license_class": "permissive",
+      "version": null,
+      "released": null,
+      "url": "https://api.worldbank.org/v2/country/all/indicator/FP.CPI.TOTL.ZG?format=json&per_page=20000",
+      "status": "live",
+      "files": [
+        {
+          "name": "wb_indicators.json",
+          "url": "https://api.worldbank.org/v2/country/all/indicator/FP.CPI.TOTL.ZG?format=json&per_page=20000",
+          "bytes": null,
+          "md5": null
+        }
+      ],
+      "use": "Annual consumer inflation for every economy; the same address pattern serves other indicators.",
+      "limits": [
+        "CC BY 4.0 is the World Bank default; some indicators differ."
+      ]
+    },
+    {
+      "id": "abides",
+      "kind": "framework",
+      "name": "ABIDES",
+      "runtime": "python",
+      "dimensions": [
+        "finance_markets"
+      ],
+      "license": "see repository",
+      "license_class": "unverified",
+      "version": "pushed 2023-07-06",
+      "released": null,
+      "url": "https://github.com/abides-sim/abides",
+      "status": "reference",
+      "use": "Discrete-event limit-order-book market simulation.",
+      "limits": [
+        "Dormant; licence is non-standard to the index."
+      ]
+    },
+    {
+      "id": "activitysim",
+      "kind": "framework",
+      "name": "ActivitySim",
+      "runtime": "python",
+      "dimensions": [
+        "spatial_population"
+      ],
+      "license": "BSD-3-Clause",
+      "license_class": "permissive",
+      "version": "pushed 2026-11-12",
+      "released": null,
+      "url": "https://github.com/ActivitySim/activitysim",
+      "status": "reference",
+      "use": "Activity-based travel demand.",
+      "limits": [
+        "Passenger travel, not freight."
+      ]
+    },
+    {
+      "id": "aequilibrae",
+      "kind": "framework",
+      "name": "aequilibrae",
+      "runtime": "python",
+      "dimensions": [
+        "freight_trade",
+        "logistics_routing",
+        "spatial_population"
+      ],
+      "license": "LicenseRef-AequilibraE",
+      "license_class": "unverified",
+      "version": "2.0.0",
+      "released": "2026-12-16",
+      "url": "https://pypi.org/project/aequilibrae/",
+      "status": "reference",
+      "use": "Transport assignment and trip distribution.",
+      "limits": [
+        "Custom licence; review before use."
+      ]
+    },
+    {
+      "id": "agentpy",
+      "kind": "framework",
+      "name": "agentpy",
+      "runtime": "python",
+      "dimensions": [
+        "methods"
+      ],
+      "license": "BSD-3-Clause",
+      "license_class": "permissive",
+      "version": "0.1.5",
+      "released": "2021-12-21",
+      "url": "https://pypi.org/project/agentpy/",
+      "status": "reference",
+      "use": "Agent-based modelling with experiment sweeps.",
+      "limits": [
+        "Last release 2021."
+      ]
+    },
+    {
+      "id": "agents-jl",
+      "kind": "framework",
+      "name": "Agents.jl",
+      "runtime": "julia",
+      "dimensions": [
+        "methods"
+      ],
+      "license": "MIT",
+      "license_class": "permissive",
+      "version": "pushed 2026-12-21",
+      "released": null,
+      "url": "https://github.com/JuliaDynamics/Agents.jl",
+      "status": "reference",
+      "use": "High-performance agent-based modelling.",
+      "limits": [
+        "Julia runtime."
+      ]
+    },
+    {
+      "id": "ai-economist",
+      "kind": "framework",
+      "name": "ai-economist",
+      "runtime": "python",
+      "dimensions": [
+        "geopolitics_policy",
+        "labour_household"
+      ],
+      "license": "BSD-3-Clause",
+      "license_class": "permissive",
+      "version": "1.7.1",
+      "released": "2022-03-04",
+      "url": "https://pypi.org/project/ai-economist/",
+      "status": "reference",
+      "use": "Learned tax policy in a simulated economy.",
+      "limits": [
+        "Archived upstream."
+      ]
+    },
+    {
+      "id": "ambr",
+      "kind": "framework",
+      "name": "ambr",
+      "runtime": "python",
+      "dimensions": [
+        "methods"
+      ],
+      "license": "BSD-3-Clause",
+      "license_class": "permissive",
+      "version": "0.13.0",
+      "released": "2026-12-21",
+      "url": "https://pypi.org/project/ambr/",
+      "status": "reference",
+      "use": "Columnar agent-based modelling for large populations.",
+      "limits": [
+        "Young project."
+      ]
+    },
+    {
+      "id": "amirispy",
+      "kind": "framework",
+      "name": "amirispy",
+      "runtime": "python",
+      "dimensions": [
+        "energy"
+      ],
+      "license": "Apache-2.0",
+      "license_class": "permissive",
+      "version": "4.1.0",
+      "released": "2026-12-14",
+      "url": "https://pypi.org/project/amirispy/",
+      "status": "reference",
+      "use": "Python tools for the AMIRIS electricity-market model.",
+      "limits": [
+        "The model itself runs on Java."
+      ]
+    },
+    {
+      "id": "amzn-scse",
+      "kind": "framework",
+      "name": "Supply chain simulation environment",
+      "runtime": "python",
+      "dimensions": [
+        "inventory_production"
+      ],
+      "license": "Apache-2.0",
+      "license_class": "permissive",
+      "version": "pushed 2022-01-18",
+      "released": null,
+      "url": "https://github.com/amzn/supply-chain-simulation-environment",
+      "status": "reference",
+      "use": "Modular supply-chain simulation from Amazon.",
+      "limits": [
+        "Dormant since 2022."
+      ]
+    },
+    {
+      "id": "assume-framework",
+      "kind": "framework",
+      "name": "assume-framework",
+      "runtime": "python",
+      "dimensions": [
+        "energy",
+        "auctions_negotiation"
+      ],
+      "license": "MIT",
+      "license_class": "permissive",
+      "version": "0.7.1",
+      "released": "2026-12-07",
+      "url": "https://pypi.org/project/assume-framework/",
+      "status": "reference",
+      "use": "Agent-based electricity-market simulation.",
+      "limits": [
+        "Heavy learning extras."
+      ]
+    },
+    {
+      "id": "bamengine",
+      "kind": "framework",
+      "name": "bamengine",
+      "runtime": "python",
+      "dimensions": [
+        "macro_monetary",
+        "firm_dynamics",
+        "labour_household",
+        "finance_markets"
+      ],
+      "license": "MIT",
+      "license_class": "permissive",
+      "version": "0.10.2",
+      "released": "2026-07-09",
+      "url": "https://pypi.org/project/bamengine/",
+      "status": "adapter",
+      "use": "Agent-based macro-economy: firms, households, banks, bankruptcies.",
+      "limits": [
+        "Stylised closed economy; no country calibration."
+      ]
+    },
+    {
+      "id": "beforeit",
+      "kind": "framework",
+      "name": "BeforeIT.jl",
+      "runtime": "julia",
+      "dimensions": [
+        "macro_monetary",
+        "firm_dynamics",
+        "input_output"
+      ],
+      "license": "Apache-2.0",
+      "license_class": "unverified",
+      "version": "pushed 2026-11-11",
+      "released": null,
+      "url": "https://github.com/bancaditalia/BeforeIT.jl",
+      "status": "reference",
+      "use": "Bank of Italy macro agent-based model with sector input-output structure.",
+      "limits": [
+        "Julia runtime. An indexed article says AGPL; the public repository index says Apache-2.0. Confirm at the source."
+      ]
+    },
+    {
+      "id": "black-it",
+      "kind": "framework",
+      "name": "black-it",
+      "runtime": "python",
+      "dimensions": [
+        "methods"
+      ],
+      "license": "AGPL-3.0",
+      "license_class": "copyleft",
+      "version": "pushed 2026-06-11",
+      "released": null,
+      "url": "https://github.com/bancaditalia/black-it",
+      "status": "reference",
+      "use": "Calibrates any agent-based model against observed series.",
+      "limits": [
+        "Network copyleft."
+      ]
+    },
+    {
+      "id": "bptk-py",
+      "kind": "framework",
+      "name": "bptk-py",
+      "runtime": "python",
+      "dimensions": [
+        "methods"
+      ],
+      "license": "MIT",
+      "license_class": "permissive",
+      "version": "3.6.0",
+      "released": "2026-12-04",
+      "url": "https://pypi.org/project/bptk-py/",
+      "status": "reference",
+      "use": "System dynamics combined with agent-based models.",
+      "limits": [
+        "Needs Python 3.13, outside this package's 3.12 pin."
+      ]
+    },
+    {
+      "id": "cadcad",
+      "kind": "framework",
+      "name": "cadCAD",
+      "runtime": "python",
+      "dimensions": [
+        "methods",
+        "credit_clearing"
+      ],
+      "license": "MIT",
+      "license_class": "unverified",
+      "version": "0.5.3",
+      "released": "2024-04-19",
+      "url": "https://pypi.org/project/cadcad/",
+      "status": "reference",
+      "use": "Policy and state simulation, much used for credit and token systems.",
+      "limits": [
+        "PyPI licence field points to a file; confirm before adoption."
+      ]
+    },
+    {
+      "id": "calliope",
+      "kind": "framework",
+      "name": "calliope",
+      "runtime": "python",
+      "dimensions": [
+        "energy"
+      ],
+      "license": "Apache-2.0",
+      "license_class": "permissive",
+      "version": "0.7.0",
+      "released": "2026-09-01",
+      "url": "https://pypi.org/project/calliope/",
+      "status": "reference",
+      "use": "Multi-scale energy-system planning.",
+      "limits": [
+        "Needs a solver and data."
+      ]
+    },
+    {
+      "id": "ciw",
+      "kind": "framework",
+      "name": "Ciw",
+      "runtime": "python",
+      "dimensions": [
+        "logistics_routing"
+      ],
+      "license": "MIT",
+      "license_class": "unverified",
+      "version": "3.2.7",
+      "released": "2025-12-05",
+      "url": "https://pypi.org/project/ciw/",
+      "status": "reference",
+      "use": "Open queueing networks with blocking.",
+      "limits": [
+        "PyPI metadata states no licence; confirm before adoption."
+      ]
+    },
+    {
+      "id": "dbnomics",
+      "kind": "framework",
+      "name": "dbnomics",
+      "runtime": "python",
+      "dimensions": [
+        "macro_monetary"
+      ],
+      "license": "AGPL-3.0-or-later",
+      "license_class": "copyleft",
+      "version": "1.2.7",
+      "released": "2025-06-18",
+      "url": "https://pypi.org/project/dbnomics/",
+      "status": "reference",
+      "use": "Client for the DBnomics aggregator.",
+      "limits": [
+        "Network copyleft; the JSON API needs no client."
+      ]
+    },
+    {
+      "id": "dowhy",
+      "kind": "framework",
+      "name": "dowhy",
+      "runtime": "python",
+      "dimensions": [
+        "methods"
+      ],
+      "license": "MIT",
+      "license_class": "permissive",
+      "version": "0.14",
+      "released": "2025-11-08",
+      "url": "https://pypi.org/project/dowhy/",
+      "status": "reference",
+      "use": "Causal identification and refutation checks.",
+      "limits": [
+        "Cannot supply missing assumptions."
+      ]
+    },
+    {
+      "id": "dsge-mod",
+      "kind": "framework",
+      "name": "DSGE_mod",
+      "runtime": "octave",
+      "dimensions": [
+        "macro_monetary"
+      ],
+      "license": "GPL-3.0",
+      "license_class": "copyleft",
+      "version": "pushed 2026-03-31",
+      "released": null,
+      "url": "https://github.com/JohannesPfeifer/DSGE_mod",
+      "status": "reference",
+      "use": "Replications of published DSGE models for Dynare.",
+      "limits": [
+        "Copyleft; needs Dynare with Octave or MATLAB."
+      ]
+    },
+    {
+      "id": "eclipse-sumo",
+      "kind": "framework",
+      "name": "eclipse-sumo",
+      "runtime": "python",
+      "dimensions": [
+        "logistics_routing",
+        "spatial_population"
+      ],
+      "license": "EPL-2.0 OR GPL-2.0-or-later",
+      "license_class": "copyleft",
+      "version": "1.29.0.1",
+      "released": "2026-12-19",
+      "url": "https://pypi.org/project/eclipse-sumo/",
+      "status": "reference",
+      "use": "Microscopic multimodal traffic simulation.",
+      "limits": [
+        "Large install; needs a built network."
+      ]
+    },
+    {
+      "id": "econagent",
+      "kind": "framework",
+      "name": "EconAgent",
+      "runtime": "python",
+      "dimensions": [
+        "agentic_llm",
+        "macro_monetary"
+      ],
+      "license": null,
+      "license_class": "unverified",
+      "version": "pushed 2024-08-16",
+      "released": null,
+      "url": "https://github.com/tsinghua-fib-lab/ACL24-EconAgent",
+      "status": "reference",
+      "use": "Language-model households in a macro simulation.",
+      "limits": [
+        "No licence declared: not reusable as published."
+      ]
+    },
+    {
+      "id": "econml",
+      "kind": "framework",
+      "name": "econml",
+      "runtime": "python",
+      "dimensions": [
+        "methods"
+      ],
+      "license": "MIT",
+      "license_class": "permissive",
+      "version": "0.17.1",
+      "released": "2026-11-18",
+      "url": "https://pypi.org/project/econml/",
+      "status": "reference",
+      "use": "Heterogeneous treatment effects.",
+      "limits": [
+        "Needs a real experiment or a defended design."
+      ]
+    },
+    {
+      "id": "economic-complexity",
+      "kind": "framework",
+      "name": "economic-complexity",
+      "runtime": "python",
+      "dimensions": [
+        "freight_trade",
+        "firm_dynamics"
+      ],
+      "license": "MIT",
+      "license_class": "permissive",
+      "version": "0.3.0",
+      "released": "2025-06-18",
+      "url": "https://pypi.org/project/economic-complexity/",
+      "status": "reference",
+      "use": "Product relatedness and complexity: what a region could plausibly produce next.",
+      "limits": [
+        "Built for trade data; regional use needs care."
+      ]
+    },
+    {
+      "id": "esl",
+      "kind": "framework",
+      "name": "Economic Simulation Library",
+      "runtime": "cpp",
+      "dimensions": [
+        "macro_monetary",
+        "finance_markets"
+      ],
+      "license": "Apache-2.0",
+      "license_class": "permissive",
+      "version": "pushed 2025-09-30",
+      "released": null,
+      "url": "https://github.com/INET-Complexity/ESL",
+      "status": "reference",
+      "use": "Large-scale economic simulation library from INET Oxford.",
+      "limits": [
+        "C++ build."
+      ]
+    },
+    {
+      "id": "gdm-concordia",
+      "kind": "framework",
+      "name": "gdm-concordia",
+      "runtime": "python",
+      "dimensions": [
+        "agentic_llm"
+      ],
+      "license": "Apache-2.0",
+      "license_class": "permissive",
+      "version": "2.4.0",
+      "released": "2026-03-06",
+      "url": "https://pypi.org/project/gdm-concordia/",
+      "status": "reference",
+      "use": "Generative social simulation with language-model agents.",
+      "limits": [
+        "Paid model calls; outputs are not reproducible by seed."
+      ]
+    },
+    {
+      "id": "geconpy",
+      "kind": "framework",
+      "name": "gEconpy",
+      "runtime": "python",
+      "dimensions": [
+        "macro_monetary"
+      ],
+      "license": "GPL-3.0",
+      "license_class": "copyleft",
+      "version": "2.5.1",
+      "released": "2026-11-20",
+      "url": "https://pypi.org/project/gEconpy/",
+      "status": "reference",
+      "use": "DSGE solving and estimation from GCN files.",
+      "limits": [
+        "Copyleft."
+      ]
+    },
+    {
+      "id": "gegravity",
+      "kind": "framework",
+      "name": "gegravity",
+      "runtime": "python",
+      "dimensions": [
+        "freight_trade",
+        "geopolitics_policy"
+      ],
+      "license": "MIT",
+      "license_class": "permissive",
+      "version": "0.3",
+      "released": "2024-06-18",
+      "url": "https://pypi.org/project/gegravity/",
+      "status": "reference",
+      "use": "General-equilibrium gravity model for tariffs and trade costs.",
+      "limits": [
+        "Needs a bilateral trade panel."
+      ]
+    },
+    {
+      "id": "gluonts",
+      "kind": "framework",
+      "name": "gluonts",
+      "runtime": "python",
+      "dimensions": [
+        "methods"
+      ],
+      "license": "Apache-2.0",
+      "license_class": "permissive",
+      "version": "0.17.0",
+      "released": "2026-07-31",
+      "url": "https://pypi.org/project/gluonts/",
+      "status": "reference",
+      "use": "Probabilistic forecasting for EPV-03 baselines.",
+      "limits": [
+        "A forecast needs rolling issuance-time evaluation."
+      ]
+    },
+    {
+      "id": "godley",
+      "kind": "framework",
+      "name": "godley",
+      "runtime": "r",
+      "dimensions": [
+        "macro_monetary"
+      ],
+      "license": "GPL-3.0-or-later",
+      "license_class": "copyleft",
+      "version": "0.2.2",
+      "released": null,
+      "url": "https://cran.r-project.org/package=godley",
+      "status": "reference",
+      "use": "Stock-flow consistent simulator in R.",
+      "limits": [
+        "R runtime; copyleft."
+      ]
+    },
+    {
+      "id": "gravity-r",
+      "kind": "framework",
+      "name": "gravity",
+      "runtime": "r",
+      "dimensions": [
+        "freight_trade"
+      ],
+      "license": "Apache-2.0",
+      "license_class": "permissive",
+      "version": "1.1",
+      "released": null,
+      "url": "https://cran.r-project.org/package=gravity",
+      "status": "reference",
+      "use": "Gravity-model estimators.",
+      "limits": [
+        "R runtime."
+      ]
+    },
+    {
+      "id": "hark",
+      "kind": "framework",
+      "name": "econ-ark",
+      "runtime": "python",
+      "dimensions": [
+        "labour_household",
+        "macro_monetary"
+      ],
+      "license": "Apache-2.0",
+      "license_class": "permissive",
+      "version": "0.17.2",
+      "released": "2026-05-01",
+      "url": "https://pypi.org/project/econ-ark/",
+      "status": "reference",
+      "use": "Heterogeneous-agent consumption and saving.",
+      "limits": [
+        "US-style household calibration by default."
+      ]
+    },
+    {
+      "id": "inet-housing",
+      "kind": "framework",
+      "name": "INET housing model",
+      "runtime": "java",
+      "dimensions": [
+        "labour_household",
+        "finance_markets"
+      ],
+      "license": "MIT",
+      "license_class": "permissive",
+      "version": "pushed 2024-11-12",
+      "released": null,
+      "url": "https://github.com/INET-Complexity/housing-model",
+      "status": "reference",
+      "use": "UK housing-market agent-based model.",
+      "limits": [
+        "Java runtime; mortgage structure differs from diminishing equity."
+      ]
+    },
+    {
+      "id": "kep-solver",
+      "kind": "framework",
+      "name": "kep-solver",
+      "runtime": "python",
+      "dimensions": [
+        "matching_exchange"
+      ],
+      "license": "AGPL-3.0-only",
+      "license_class": "copyleft",
+      "version": "5.0.0",
+      "released": "2026-11-04",
+      "url": "https://pypi.org/project/kep_solver/",
+      "status": "reference",
+      "use": "Kidney-exchange cycles and chains with open solvers.",
+      "limits": [
+        "Network copyleft; the core already solves cycles exactly."
+      ]
+    },
+    {
+      "id": "leontief-r",
+      "kind": "framework",
+      "name": "leontief",
+      "runtime": "r",
+      "dimensions": [
+        "input_output"
+      ],
+      "license": "Apache-2.0",
+      "license_class": "permissive",
+      "version": "0.5",
+      "released": null,
+      "url": "https://cran.r-project.org/package=leontief",
+      "status": "reference",
+      "use": "Input-output analysis in R.",
+      "limits": [
+        "R runtime."
+      ]
+    },
+    {
+      "id": "lifelines",
+      "kind": "framework",
+      "name": "lifelines",
+      "runtime": "python",
+      "dimensions": [
+        "firm_dynamics",
+        "methods"
+      ],
+      "license": "MIT",
+      "license_class": "permissive",
+      "version": "0.30.3",
+      "released": "2026-03-05",
+      "url": "https://pypi.org/project/lifelines/",
+      "status": "reference",
+      "use": "Survival analysis for member retention and firm exit.",
+      "limits": [
+        "Needs censored pilot data."
+      ]
+    },
+    {
+      "id": "lsd",
+      "kind": "framework",
+      "name": "LSD",
+      "runtime": "cpp",
+      "dimensions": [
+        "macro_monetary",
+        "firm_dynamics"
+      ],
+      "license": null,
+      "license_class": "unverified",
+      "version": "pushed 2026-08-12",
+      "released": null,
+      "url": "https://github.com/marcov64/Lsd",
+      "status": "reference",
+      "use": "Laboratory for simulation development; hosts evolutionary macro models.",
+      "limits": [
+        "Index finds no licence; confirm at the source."
+      ]
+    },
+    {
+      "id": "magentic-marketplace",
+      "kind": "framework",
+      "name": "Magentic Marketplace",
+      "runtime": "python",
+      "dimensions": [
+        "agentic_llm",
+        "matching_exchange",
+        "auctions_negotiation"
+      ],
+      "license": "MIT",
+      "license_class": "permissive",
+      "version": "pushed 2026-12-09",
+      "released": null,
+      "url": "https://github.com/microsoft/multi-agent-marketplace",
+      "status": "reference",
+      "use": "Buyer and seller agents that search, negotiate and transact.",
+      "limits": [
+        "Paid model calls; not reproducible by seed."
+      ]
+    },
+    {
+      "id": "maro",
+      "kind": "framework",
+      "name": "MARO",
+      "runtime": "python",
+      "dimensions": [
+        "logistics_routing",
+        "inventory_production"
+      ],
+      "license": "MIT",
+      "license_class": "permissive",
+      "version": "pushed 2025-04-24",
+      "released": null,
+      "url": "https://github.com/microsoft/maro",
+      "status": "reference",
+      "use": "Container repositioning and resource-allocation scenarios.",
+      "limits": [
+        "Archived upstream."
+      ]
+    },
+    {
+      "id": "matching",
+      "kind": "framework",
+      "name": "matching",
+      "runtime": "python",
+      "dimensions": [
+        "matching_exchange"
+      ],
+      "license": "MIT",
+      "license_class": "permissive",
+      "version": "1.4.3",
+      "released": "2023-10-04",
+      "url": "https://pypi.org/project/matching/",
+      "status": "reference",
+      "use": "Stable matching games.",
+      "limits": [
+        "Ordinal preferences only."
+      ]
+    },
+    {
+      "id": "matching-markets",
+      "kind": "framework",
+      "name": "matchingMarkets",
+      "runtime": "r",
+      "dimensions": [
+        "matching_exchange"
+      ],
+      "license": "GPL-2.0-or-later",
+      "license_class": "copyleft",
+      "version": "1.0-5",
+      "released": null,
+      "url": "https://cran.r-project.org/package=matchingMarkets",
+      "status": "reference",
+      "use": "Estimates preferences in matching markets.",
+      "limits": [
+        "R runtime; copyleft."
+      ]
+    },
+    {
+      "id": "matsim",
+      "kind": "framework",
+      "name": "MATSim",
+      "runtime": "java",
+      "dimensions": [
+        "logistics_routing",
+        "freight_trade",
+        "spatial_population"
+      ],
+      "license": null,
+      "license_class": "unverified",
+      "version": "pushed 2026-11-23",
+      "released": null,
+      "url": "https://github.com/matsim-org/matsim-libs",
+      "status": "reference",
+      "use": "Agent-based transport simulation with a freight extension.",
+      "limits": [
+        "Java runtime; index finds no licence, confirm at the source."
+      ]
+    },
+    {
+      "id": "melodie",
+      "kind": "framework",
+      "name": "Melodie",
+      "runtime": "python",
+      "dimensions": [
+        "methods"
+      ],
+      "license": "MIT",
+      "license_class": "permissive",
+      "version": "1.1.1",
+      "released": "2026-03-28",
+      "url": "https://pypi.org/project/melodie/",
+      "status": "reference",
+      "use": "Agent-based modelling with calibrators and trainers.",
+      "limits": [
+        "Smaller community than Mesa."
+      ]
+    },
+    {
+      "id": "message-ix",
+      "kind": "framework",
+      "name": "message_ix",
+      "runtime": "python",
+      "dimensions": [
+        "energy",
+        "commodities",
+        "geopolitics_policy"
+      ],
+      "license": "Apache-2.0",
+      "license_class": "permissive",
+      "version": "3.12.0",
+      "released": "2026-12-11",
+      "url": "https://pypi.org/project/message_ix/",
+      "status": "reference",
+      "use": "Integrated assessment and energy-economy scenarios.",
+      "limits": [
+        "Heavy platform; the default backend is not open source."
+      ]
+    },
+    {
+      "id": "nashpy",
+      "kind": "framework",
+      "name": "nashpy",
+      "runtime": "python",
+      "dimensions": [
+        "auctions_negotiation"
+      ],
+      "license": "MIT",
+      "license_class": "permissive",
+      "version": "0.0.43",
+      "released": "2025-11-06",
+      "url": "https://pypi.org/project/nashpy/",
+      "status": "reference",
+      "use": "Two-player equilibrium computation.",
+      "limits": [
+        "Two players."
+      ]
+    },
+    {
+      "id": "network-risk",
+      "kind": "framework",
+      "name": "NetworkRiskMeasures",
+      "runtime": "r",
+      "dimensions": [
+        "credit_clearing",
+        "finance_markets"
+      ],
+      "license": "GPL-3.0",
+      "license_class": "copyleft",
+      "version": "0.1.7",
+      "released": null,
+      "url": "https://cran.r-project.org/package=NetworkRiskMeasures",
+      "status": "reference",
+      "use": "Contagion measures and network reconstruction from partial balance sheets.",
+      "limits": [
+        "R runtime; copyleft."
+      ]
+    },
+    {
+      "id": "networkx",
+      "kind": "framework",
+      "name": "networkx",
+      "runtime": "python",
+      "dimensions": [
+        "credit_clearing",
+        "matching_exchange"
+      ],
+      "license": "BSD-3-Clause",
+      "license_class": "permissive",
+      "version": "3.7",
+      "released": "2026-09-21",
+      "url": "https://pypi.org/project/networkx/",
+      "status": "adapter",
+      "use": "Exact integer minimum-cost circulation for multilateral setoff previews.",
+      "limits": [
+        "A preview discharges nothing."
+      ]
+    },
+    {
+      "id": "oemof-solph",
+      "kind": "framework",
+      "name": "oemof.solph",
+      "runtime": "python",
+      "dimensions": [
+        "energy"
+      ],
+      "license": "MIT",
+      "license_class": "permissive",
+      "version": "0.6.7",
+      "released": "2026-11-20",
+      "url": "https://pypi.org/project/oemof.solph/",
+      "status": "reference",
+      "use": "Energy-system optimisation.",
+      "limits": [
+        "Needs a solver."
+      ]
+    },
+    {
+      "id": "ogcore",
+      "kind": "framework",
+      "name": "ogcore",
+      "runtime": "python",
+      "dimensions": [
+        "macro_monetary",
+        "labour_household",
+        "geopolitics_policy"
+      ],
+      "license": "CC0-1.0",
+      "license_class": "permissive",
+      "version": "0.25.4",
+      "released": "2026-12-15",
+      "url": "https://pypi.org/project/ogcore/",
+      "status": "reference",
+      "use": "Overlapping-generations fiscal policy model.",
+      "limits": [
+        "Needs a country calibration package."
+      ]
+    },
+    {
+      "id": "open-spiel",
+      "kind": "framework",
+      "name": "open-spiel",
+      "runtime": "python",
+      "dimensions": [
+        "auctions_negotiation",
+        "agentic_llm"
+      ],
+      "license": "Apache-2.0",
+      "license_class": "permissive",
+      "version": "2.0.2",
+      "released": "2026-08-12",
+      "url": "https://pypi.org/project/open-spiel/",
+      "status": "reference",
+      "use": "Games, auctions and bargaining for multi-agent learning.",
+      "limits": [
+        "Research library; heavy build."
+      ]
+    },
+    {
+      "id": "openfisca-core",
+      "kind": "framework",
+      "name": "OpenFisca-Core",
+      "runtime": "python",
+      "dimensions": [
+        "labour_household",
+        "geopolitics_policy"
+      ],
+      "license": "AGPL-3.0-or-later",
+      "license_class": "copyleft",
+      "version": "46.1.1",
+      "released": "2026-11-30",
+      "url": "https://pypi.org/project/openfisca-core/",
+      "status": "reference",
+      "use": "Rules-as-code engine for tax and benefit systems.",
+      "limits": [
+        "Network copyleft; needs a country package."
+      ]
+    },
+    {
+      "id": "or-gym",
+      "kind": "framework",
+      "name": "or-gym",
+      "runtime": "python",
+      "dimensions": [
+        "inventory_production",
+        "methods"
+      ],
+      "license": "MIT",
+      "license_class": "permissive",
+      "version": "0.5.0",
+      "released": "2022-09-02",
+      "url": "https://pypi.org/project/or-gym/",
+      "status": "reference",
+      "use": "Reinforcement-learning environments for supply chains.",
+      "limits": [
+        "Last release 2022."
+      ]
+    },
+    {
+      "id": "ortools",
+      "kind": "framework",
+      "name": "ortools",
+      "runtime": "python",
+      "dimensions": [
+        "logistics_routing",
+        "matching_exchange"
+      ],
+      "license": "Apache-2.0",
+      "license_class": "permissive",
+      "version": "9.15.6755",
+      "released": "2026-01-14",
+      "url": "https://pypi.org/project/ortools/",
+      "status": "reference",
+      "use": "Constraint, routing and flow solvers.",
+      "limits": [
+        "Large binary dependency."
+      ]
+    },
+    {
+      "id": "osmnx",
+      "kind": "framework",
+      "name": "osmnx",
+      "runtime": "python",
+      "dimensions": [
+        "logistics_routing",
+        "spatial_population"
+      ],
+      "license": "MIT",
+      "license_class": "permissive",
+      "version": "2.2.0",
+      "released": "2026-11-18",
+      "url": "https://pypi.org/project/osmnx/",
+      "status": "reference",
+      "use": "Street networks from OpenStreetMap.",
+      "limits": [
+        "Data is ODbL share-alike."
+      ]
+    },
+    {
+      "id": "policyengine-us",
+      "kind": "framework",
+      "name": "policyengine-us",
+      "runtime": "python",
+      "dimensions": [
+        "labour_household",
+        "geopolitics_policy"
+      ],
+      "license": "AGPL-3.0",
+      "license_class": "copyleft",
+      "version": "2.247.2",
+      "released": "2026-12-23",
+      "url": "https://pypi.org/project/policyengine-us/",
+      "status": "reference",
+      "use": "US tax and benefit microsimulation.",
+      "limits": [
+        "US only; network copyleft."
+      ]
+    },
+    {
+      "id": "pyblp",
+      "kind": "framework",
+      "name": "pyblp",
+      "runtime": "python",
+      "dimensions": [
+        "firm_dynamics",
+        "auctions_negotiation"
+      ],
+      "license": "MIT",
+      "license_class": "permissive",
+      "version": "1.3.0",
+      "released": "2026-10-14",
+      "url": "https://pypi.org/project/pyblp/",
+      "status": "reference",
+      "use": "Differentiated-product demand estimation.",
+      "limits": [
+        "Needs market-share data the pilot does not yet have."
+      ]
+    },
+    {
+      "id": "pyfair",
+      "kind": "framework",
+      "name": "pyfair",
+      "runtime": "python",
+      "dimensions": [
+        "hazards_infrastructure",
+        "methods"
+      ],
+      "license": "MIT",
+      "license_class": "permissive",
+      "version": "0.1a13",
+      "released": "2024-12-30",
+      "url": "https://pypi.org/project/pyfair/",
+      "status": "reference",
+      "use": "Monte Carlo loss modelling (FAIR).",
+      "limits": [
+        "Alpha release."
+      ]
+    },
+    {
+      "id": "pygambit",
+      "kind": "framework",
+      "name": "pygambit",
+      "runtime": "python",
+      "dimensions": [
+        "auctions_negotiation"
+      ],
+      "license": "GPL-2.0-or-later",
+      "license_class": "copyleft",
+      "version": "16.7.0",
+      "released": "2026-07-11",
+      "url": "https://pypi.org/project/pygambit/",
+      "status": "reference",
+      "use": "General game-theory computation.",
+      "limits": [
+        "Copyleft."
+      ]
+    },
+    {
+      "id": "pymrio",
+      "kind": "framework",
+      "name": "pymrio",
+      "runtime": "python",
+      "dimensions": [
+        "input_output",
+        "commodities"
+      ],
+      "license": "LGPL-3.0",
+      "license_class": "copyleft",
+      "version": "0.8.0",
+      "released": "2026-12-15",
+      "url": "https://pypi.org/project/pymrio/",
+      "status": "adapter",
+      "use": "Leontief propagation; readers for EXIOBASE, OECD ICIO, WIOD and EMERGING.",
+      "limits": [
+        "Fixed coefficients: no substitution or price response."
+      ]
+    },
+    {
+      "id": "pypsa",
+      "kind": "framework",
+      "name": "pypsa",
+      "runtime": "python",
+      "dimensions": [
+        "energy"
+      ],
+      "license": "MIT",
+      "license_class": "permissive",
+      "version": "1.4.0",
+      "released": "2026-10-09",
+      "url": "https://pypi.org/project/pypsa/",
+      "status": "reference",
+      "use": "Power-system operation and investment optimisation.",
+      "limits": [
+        "Needs a network dataset."
+      ]
+    },
+    {
+      "id": "pypsa-eur",
+      "kind": "framework",
+      "name": "PyPSA-Eur",
+      "runtime": "python",
+      "dimensions": [
+        "energy"
+      ],
+      "license": null,
+      "license_class": "unverified",
+      "version": "pushed 2026-12-18",
+      "released": null,
+      "url": "https://github.com/PyPSA/pypsa-eur",
+      "status": "reference",
+      "use": "Sector-coupled model of the European energy system.",
+      "limits": [
+        "Mixed per-file licences; review each."
+      ]
+    },
+    {
+      "id": "pysd",
+      "kind": "framework",
+      "name": "pysd",
+      "runtime": "python",
+      "dimensions": [
+        "methods"
+      ],
+      "license": "MIT",
+      "license_class": "permissive",
+      "version": "3.15.0",
+      "released": "2026-12-02",
+      "url": "https://pypi.org/project/pysd/",
+      "status": "reference",
+      "use": "Runs Vensim and XMILE system-dynamics models in Python.",
+      "limits": [
+        "Model files are separate."
+      ]
+    },
+    {
+      "id": "pysolve",
+      "kind": "framework",
+      "name": "pysolve",
+      "runtime": "python",
+      "dimensions": [
+        "macro_monetary",
+        "credit_clearing"
+      ],
+      "license": "MIT",
+      "license_class": "permissive",
+      "version": "0.2.0",
+      "released": "2022-06-29",
+      "url": "https://pypi.org/project/pysolve/",
+      "status": "adapter",
+      "use": "Stock-flow consistent equation systems (Godley and Lavoie).",
+      "limits": [
+        "Aggregate sectors, not individual members."
+      ]
+    },
+    {
+      "id": "pyvrp",
+      "kind": "framework",
+      "name": "pyvrp",
+      "runtime": "python",
+      "dimensions": [
+        "logistics_routing"
+      ],
+      "license": "MIT",
+      "license_class": "permissive",
+      "version": "0.14.1",
+      "released": "2026-10-16",
+      "url": "https://pypi.org/project/pyvrp/",
+      "status": "adapter",
+      "use": "Capacitated and time-window vehicle routing.",
+      "limits": [
+        "Heuristic search; feasibility is checked, optimality is not proved."
+      ]
+    },
+    {
+      "id": "quantecon",
+      "kind": "framework",
+      "name": "quantecon",
+      "runtime": "python",
+      "dimensions": [
+        "methods",
+        "macro_monetary"
+      ],
+      "license": "MIT",
+      "license_class": "unverified",
+      "version": "0.13.1",
+      "released": "2026-10-17",
+      "url": "https://pypi.org/project/quantecon/",
+      "status": "reference",
+      "use": "Dynamic programming, Markov chains, game theory and estimation routines.",
+      "limits": [
+        "PyPI metadata states no licence; confirm before adoption."
+      ]
+    },
+    {
+      "id": "repast4py",
+      "kind": "framework",
+      "name": "repast4py",
+      "runtime": "python",
+      "dimensions": [
+        "methods"
+      ],
+      "license": "BSD-3-Clause",
+      "license_class": "permissive",
+      "version": "1.3.2.post1",
+      "released": "2026-12-23",
+      "url": "https://pypi.org/project/repast4py/",
+      "status": "reference",
+      "use": "Distributed agent-based modelling over MPI.",
+      "limits": [
+        "Needs an MPI runtime."
+      ]
+    },
+    {
+      "id": "salabim",
+      "kind": "framework",
+      "name": "salabim",
+      "runtime": "python",
+      "dimensions": [
+        "logistics_routing"
+      ],
+      "license": "MIT",
+      "license_class": "permissive",
+      "version": "26.0.9",
+      "released": "2026-11-03",
+      "url": "https://pypi.org/project/salabim/",
+      "status": "reference",
+      "use": "Discrete-event simulation with animation.",
+      "limits": [
+        "Overlaps with SimPy."
+      ]
+    },
+    {
+      "id": "salib",
+      "kind": "framework",
+      "name": "SALib",
+      "runtime": "python",
+      "dimensions": [
+        "methods"
+      ],
+      "license": "MIT",
+      "license_class": "permissive",
+      "version": "1.6.0",
+      "released": "2026-09-19",
+      "url": "https://pypi.org/project/salib/",
+      "status": "adapter",
+      "use": "Global sensitivity analysis; screens which core assumptions move an outcome.",
+      "limits": [
+        "Ranks model inputs, not real-world causes."
+      ]
+    },
+    {
+      "id": "sdmx1",
+      "kind": "framework",
+      "name": "sdmx1",
+      "runtime": "python",
+      "dimensions": [
+        "macro_monetary",
+        "freight_trade"
+      ],
+      "license": "Apache-2.0",
+      "license_class": "permissive",
+      "version": "2.28.0",
+      "released": "2026-10-18",
+      "url": "https://pypi.org/project/sdmx1/",
+      "status": "reference",
+      "use": "Reads ECB, OECD, IMF, BIS and Eurostat SDMX services.",
+      "limits": [
+        "Data terms vary by provider."
+      ]
+    },
+    {
+      "id": "sequence-jacobian",
+      "kind": "framework",
+      "name": "sequence-jacobian",
+      "runtime": "python",
+      "dimensions": [
+        "macro_monetary",
+        "labour_household"
+      ],
+      "license": "MIT",
+      "license_class": "permissive",
+      "version": "1.0.0",
+      "released": "2022-01-10",
+      "url": "https://pypi.org/project/sequence-jacobian/",
+      "status": "reference",
+      "use": "Fast heterogeneous-agent general equilibrium.",
+      "limits": [
+        "Last release 2022."
+      ]
+    },
+    {
+      "id": "sfc-models",
+      "kind": "framework",
+      "name": "sfc-models",
+      "runtime": "python",
+      "dimensions": [
+        "macro_monetary"
+      ],
+      "license": "Apache-2.0",
+      "license_class": "permissive",
+      "version": "1.0.3",
+      "released": "2019-09-23",
+      "url": "https://pypi.org/project/sfc-models/",
+      "status": "reference",
+      "use": "Generates stock-flow consistent models from sector descriptions.",
+      "limits": [
+        "Last release 2019."
+      ]
+    },
+    {
+      "id": "sfcr",
+      "kind": "framework",
+      "name": "sfcr",
+      "runtime": "r",
+      "dimensions": [
+        "macro_monetary"
+      ],
+      "license": "MIT",
+      "license_class": "permissive",
+      "version": "0.2.3",
+      "released": null,
+      "url": "https://cran.r-project.org/package=sfcr",
+      "status": "reference",
+      "use": "Stock-flow consistent models in R, with Godley-Lavoie notebooks.",
+      "limits": [
+        "R runtime."
+      ]
+    },
+    {
+      "id": "sfctools",
+      "kind": "framework",
+      "name": "sfctools",
+      "runtime": "python",
+      "dimensions": [
+        "macro_monetary",
+        "credit_clearing"
+      ],
+      "license": "MIT",
+      "license_class": "permissive",
+      "version": "1.1.9.4",
+      "released": "2025-11-17",
+      "url": "https://pypi.org/project/sfctools/",
+      "status": "reference",
+      "use": "Stock-flow consistent agent-based modelling with balance sheets.",
+      "limits": [
+        "Imports and loads on Python 3.12; no model wrapped yet."
+      ]
+    },
+    {
+      "id": "simpy",
+      "kind": "framework",
+      "name": "simpy",
+      "runtime": "python",
+      "dimensions": [
+        "logistics_routing",
+        "methods"
+      ],
+      "license": "MIT",
+      "license_class": "permissive",
+      "version": "4.1.2",
+      "released": "2026-05-24",
+      "url": "https://pypi.org/project/simpy/",
+      "status": "adapter",
+      "use": "Discrete-event queues for vehicles, docks and staff.",
+      "limits": [
+        "No spatial model of its own."
+      ]
+    },
+    {
+      "id": "statsmodels",
+      "kind": "framework",
+      "name": "statsmodels",
+      "runtime": "python",
+      "dimensions": [
+        "methods",
+        "macro_monetary"
+      ],
+      "license": "BSD-3-Clause",
+      "license_class": "permissive",
+      "version": "0.15.0",
+      "released": "2026-08-27",
+      "url": "https://pypi.org/project/statsmodels/",
+      "status": "reference",
+      "use": "Time-series and regression baselines.",
+      "limits": [
+        "None specific."
+      ]
+    },
+    {
+      "id": "stockpyl",
+      "kind": "framework",
+      "name": "stockpyl",
+      "runtime": "python",
+      "dimensions": [
+        "inventory_production"
+      ],
+      "license": "MIT",
+      "license_class": "permissive",
+      "version": "1.0.2",
+      "released": "2025-05-02",
+      "url": "https://pypi.org/project/stockpyl/",
+      "status": "adapter",
+      "use": "Multi-echelon inventory simulation and optimisation.",
+      "limits": [
+        "Policies are supplied, not learned."
+      ]
+    },
+    {
+      "id": "supplysim",
+      "kind": "framework",
+      "name": "SupplySim",
+      "runtime": "python",
+      "dimensions": [
+        "inventory_production",
+        "firm_dynamics"
+      ],
+      "license": null,
+      "license_class": "unverified",
+      "version": "pushed 2025-02-25",
+      "released": null,
+      "url": "https://github.com/snap-stanford/supply-chains",
+      "status": "reference",
+      "use": "Synthetic firm-level supply-chain transactions and production functions.",
+      "limits": [
+        "No licence declared: not reusable as published."
+      ]
+    },
+    {
+      "id": "taxcalc",
+      "kind": "framework",
+      "name": "taxcalc",
+      "runtime": "python",
+      "dimensions": [
+        "labour_household",
+        "geopolitics_policy"
+      ],
+      "license": "CC0-1.0",
+      "license_class": "permissive",
+      "version": "6.9.1",
+      "released": "2026-11-11",
+      "url": "https://pypi.org/project/taxcalc/",
+      "status": "reference",
+      "use": "US federal tax microsimulation.",
+      "limits": [
+        "US only; needs Python 3.13, outside this package's 3.12 pin."
+      ]
+    },
+    {
+      "id": "uxsim",
+      "kind": "framework",
+      "name": "uxsim",
+      "runtime": "python",
+      "dimensions": [
+        "logistics_routing",
+        "spatial_population"
+      ],
+      "license": "MIT",
+      "license_class": "permissive",
+      "version": "1.16.0",
+      "released": "2026-12-12",
+      "url": "https://pypi.org/project/uxsim/",
+      "status": "reference",
+      "use": "Mesoscopic traffic simulation in Python.",
+      "limits": [
+        "Not freight-specific."
+      ]
+    },
+    {
+      "id": "vrplib",
+      "kind": "framework",
+      "name": "vrplib",
+      "runtime": "python",
+      "dimensions": [
+        "logistics_routing"
+      ],
+      "license": "MIT",
+      "license_class": "permissive",
+      "version": "2.2.0",
+      "released": "2026-04-06",
+      "url": "https://pypi.org/project/vrplib/",
+      "status": "reference",
+      "use": "Reads and downloads VRPLIB and Solomon benchmarks.",
+      "limits": [
+        "Benchmark instances carry their own terms."
+      ]
+    },
+    {
+      "id": "wbgapi",
+      "kind": "framework",
+      "name": "wbgapi",
+      "runtime": "python",
+      "dimensions": [
+        "macro_monetary",
+        "labour_household"
+      ],
+      "license": "MIT",
+      "license_class": "permissive",
+      "version": "1.0.14",
+      "released": "2026-02-27",
+      "url": "https://pypi.org/project/wbgapi/",
+      "status": "reference",
+      "use": "World Bank indicators client.",
+      "limits": [
+        "Data terms are separate."
+      ]
+    }
+  ],
+  "rejected": [
+    {
+      "id": "last_mile_gps",
+      "url": "https://zenodo.org/records/21717592",
+      "reason": "Columns hold recipient names and telephone numbers."
+    },
+    {
+      "id": "urbane_bologna",
+      "url": "https://zenodo.org/records/14794133",
+      "reason": "About 600 rows hold individual delivery addresses."
+    },
+    {
+      "id": "dsk_sfc_abm",
+      "url": "https://zenodo.org/records/18450130",
+      "reason": "The record holds a paper PDF, not a model or data."
+    },
+    {
+      "id": "supplier_rewiring_abm",
+      "url": "https://zenodo.org/records/21813289",
+      "reason": "The record holds a paper PDF, not a model or data."
+    },
+    {
+      "id": "multi_city_vrp",
+      "url": "https://zenodo.org/records/24466407",
+      "reason": "The record holds a paper PDF, not the benchmark it names."
+    },
+    {
+      "id": "amiris_backtest",
+      "url": "https://zenodo.org/records/5726738",
+      "reason": "The record holds a paper PDF, not simulation output."
+    },
+    {
+      "id": "sea_shipping_disruption",
+      "url": "https://zenodo.org/records/23984882",
+      "reason": "Access is restricted."
+    },
+    {
+      "id": "spot_commodities",
+      "url": "https://zenodo.org/records/25220040",
+      "reason": "Access is restricted."
+    },
+    {
+      "id": "unpaired_exchange",
+      "url": "https://zenodo.org/records/10606469",
+      "reason": "MATLAB and Gurobi code; its cleaned data folder is empty."
+    },
+    {
+      "id": "census_bds",
+      "url": "https://api.census.gov/data/timeseries/bds",
+      "reason": "Needs an API key. A useful source of US firm entry and exit once a key exists."
+    },
+    {
+      "id": "sdv",
+      "url": "https://pypi.org/project/sdv/",
+      "reason": "Business Source Licence 1.1: source-available, not open source."
+    }
+  ]
+}

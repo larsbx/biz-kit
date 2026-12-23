@@ -35,6 +35,8 @@ jobs:
           python -m unittest discover -s experiments/economic_simulation/tests -p test_matching.py -v
           python -m unittest discover -s experiments/economic_simulation/tests -p test_engine_adversarial.py -v
           python -m unittest discover -s experiments/economic_simulation/tests -p test_pilot.py -v
+          python -m unittest discover -s experiments/economic_simulation/tests -p test_catalog.py -v
+          python -m unittest discover -s experiments/economic_simulation/tests -p test_datasets.py -v
           python -m experiments.economic_simulation.schemas.generate --check
   research-and-contract:
     runs-on: ubuntu-latest
@@ -55,9 +57,14 @@ jobs:
         run: |
           uv run --project experiments/economic_simulation --frozen --extra research python - <<'PY'
           import importlib.metadata
+          import tomllib
           import unittest
-          for package, expected in (("Mesa", "3.5.2"), ("negmas", "0.17.0"), ("jsonschema", "4.23.0")):
-              assert importlib.metadata.version(package) == expected
+          project = tomllib.load(open("experiments/economic_simulation/pyproject.toml", "rb"))
+          extras = project["project"]["optional-dependencies"]
+          pins = [pin for name, group in extras.items() if name != "research" for pin in group]
+          for pin in pins + project["dependency-groups"]["dev"]:
+              package, expected = pin.split("==")
+              assert importlib.metadata.version(package) == expected, pin
           suite = unittest.defaultTestLoader.discover("experiments/economic_simulation/tests")
           result = unittest.TextTestRunner(verbosity=2).run(suite)
           assert result.wasSuccessful() and not result.skipped
