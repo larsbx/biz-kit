@@ -12,8 +12,21 @@ tool ceiling, purpose, recipient class, and charter epoch all agree.
 
 Silence is not permission. Every required fact must be present and well-formed;
 an absent or malformed one refuses the proposal and never raises. Unknown
-evidence or revocation is reported as `evidence_unresolved` or
-`revocation_unresolved`, so a caller can tell "not known" from "known to fail".
+evidence, revocation or period is reported as `evidence_unresolved`,
+`revocation_unresolved` or `delegation_period_unresolved`, so a caller can tell
+"not known" from "known to fail".
+
+A delegation is bound to one recipient, one circle and one period:
+
+| Delegation field | Must satisfy | Otherwise |
+|---|---|---|
+| `to` | equals the proposal's `author` | `delegate_mismatch` |
+| `halaqa_id` | equals the proposal's `halaqa_id` | `delegation_context_mismatch` |
+| `not_before`, `expires_at` | `not_before <= policy.now < expires_at` | `delegation_not_in_force` |
+
+Times are whole Unix seconds. `policy.now` must come from the caller's trusted
+clock, never from the proposal. The period is checked at resolution, so a
+certificate executed later is not checked again.
 
 The first slice is cooperative dispatch assignment. The bridge derives a
 canonical resolution and effect hash, emits an admitted or refused card, and

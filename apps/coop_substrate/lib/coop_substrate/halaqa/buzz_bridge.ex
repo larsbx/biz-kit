@@ -8,9 +8,15 @@ defmodule CoopSubstrate.Halaqa.BuzzBridge do
   requires a durable pre-effect append before an adapter may execute.
 
   Silence is not permission: a fact that is absent or malformed refuses the
-  proposal. Evidence and revocation facts that are merely unknown are reported
-  as `:evidence_unresolved` and `:revocation_unresolved`, apart from facts known
-  to fail (`:insufficient_evidence`, `:delegation_revoked`).
+  proposal. Evidence, revocation and period facts that are merely unknown are
+  reported as `:evidence_unresolved`, `:revocation_unresolved` and
+  `:delegation_period_unresolved`, apart from facts known to fail
+  (`:insufficient_evidence`, `:delegation_revoked`, `:delegation_not_in_force`).
+
+  A delegation serves only the author it names (`to`), in the circle it was
+  given for (`halaqa_id`), while `not_before <= now < expires_at`. Times are
+  whole Unix seconds and `policy.now` is the caller's trusted clock, so
+  resolution stays pure.
   """
 
   alias CoopSubstrate.Canonical
@@ -128,6 +134,9 @@ defmodule CoopSubstrate.Halaqa.BuzzBridge do
       not match?(%{"attestation" => %{"type" => "TypedAttestation"}}, input) ->
         {:error, :invalid_attestation}
 
+      not same_text?(input["author"], delegation["to"]) ->
+        {:error, :delegate_mismatch}
+
       delegation["active"] != true ->
         {:error, :inactive_delegation}
 
@@ -142,6 +151,15 @@ defmodule CoopSubstrate.Halaqa.BuzzBridge do
 
       context_mismatch?(input, policy) ->
         {:error, :context_mismatch}
+
+      not same_text?(input["halaqa_id"], delegation["halaqa_id"]) ->
+        {:error, :delegation_context_mismatch}
+
+      not Enum.all?(period(delegation, policy), &is_integer/1) ->
+        {:error, :delegation_period_unresolved}
+
+      not in_force?(period(delegation, policy)) ->
+        {:error, :delegation_not_in_force}
 
       not (is_integer(input["evidence_grade"]) and is_integer(policy["min_evidence"])) ->
         {:error, :evidence_unresolved}
@@ -182,6 +200,11 @@ defmodule CoopSubstrate.Halaqa.BuzzBridge do
            input["charter_hash"] == policy["current_charter_hash"] and
            input["epoch"] === policy["current_epoch"])
   end
+
+  defp period(delegation, policy),
+    do: [delegation["not_before"], policy["now"], delegation["expires_at"]]
+
+  defp in_force?([not_before, now, expires_at]), do: not_before <= now and now < expires_at
 
   defp admit(input) do
     effect_hash = Canonical.hash!(input["effect"])
@@ -237,5 +260,6 @@ defmodule CoopSubstrate.Halaqa.BuzzBridge do
 
   defp purpose_within?(_, _), do: false
   defp listed?(value, allowed), do: text?(value) and is_list(allowed) and value in allowed
+  defp same_text?(left, right), do: text?(left) and left == right
   defp text?(value), do: is_binary(value) and value != ""
 end

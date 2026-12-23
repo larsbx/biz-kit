@@ -19,6 +19,10 @@ defmodule CoopSubstrate.Halaqa.BuzzBridgeTest do
       "attestation" => %{"type" => "TypedAttestation", "revision" => 1},
       "delegation" => %{
         "id" => "del-1",
+        "to" => "worker-1",
+        "halaqa_id" => "dispatch-1",
+        "not_before" => 1_000,
+        "expires_at" => 2_000,
         "basis" => "inherited",
         "active" => true,
         "capabilities" => ["dispatch.assignment.create"],
@@ -35,7 +39,8 @@ defmodule CoopSubstrate.Halaqa.BuzzBridgeTest do
         "min_evidence" => 2,
         "allowed_tools" => ["dispatch.write"],
         "current_charter_hash" => "charter-v1",
-        "current_epoch" => 7
+        "current_epoch" => 7,
+        "now" => 1_500
       }
     }
   end
@@ -194,6 +199,7 @@ defmodule CoopSubstrate.Halaqa.BuzzBridgeTest do
   describe "absent or malformed facts never admit" do
     @required [
       ["event_id"],
+      ["author"],
       ["author_signature_valid"],
       ["member"],
       ["halaqa_id"],
@@ -207,6 +213,10 @@ defmodule CoopSubstrate.Halaqa.BuzzBridgeTest do
       ["attestation", "type"],
       ["delegation"],
       ["delegation", "id"],
+      ["delegation", "to"],
+      ["delegation", "halaqa_id"],
+      ["delegation", "not_before"],
+      ["delegation", "expires_at"],
       ["delegation", "basis"],
       ["delegation", "active"],
       ["delegation", "revoked"],
@@ -220,7 +230,8 @@ defmodule CoopSubstrate.Halaqa.BuzzBridgeTest do
       ["policy", "min_evidence"],
       ["policy", "allowed_tools"],
       ["policy", "current_charter_hash"],
-      ["policy", "current_epoch"]
+      ["policy", "current_epoch"],
+      ["policy", "now"]
     ]
 
     defp without(input, path), do: input |> pop_in(path) |> elem(1)
@@ -244,6 +255,8 @@ defmodule CoopSubstrate.Halaqa.BuzzBridgeTest do
       for pair <- [
             [["charter_hash"], ["policy", "current_charter_hash"]],
             [["epoch"], ["policy", "current_epoch"]],
+            [["author"], ["delegation", "to"]],
+            [["halaqa_id"], ["delegation", "halaqa_id"]],
             [["evidence_grade"], ["policy", "min_evidence"]],
             [["delegation", "purpose"], ["delegation", "parent_purpose"]]
           ] do
@@ -286,6 +299,47 @@ defmodule CoopSubstrate.Halaqa.BuzzBridgeTest do
         )
 
       assert {:admitted, _, _} = BuzzBridge.resolve(input)
+    end
+  end
+
+  describe "a delegation binds its recipient, circle and period" do
+    test "only the named recipient may rely on it" do
+      for path <- [["author"], ["delegation", "to"]] do
+        assert {:refused, :delegate_mismatch, _} =
+                 BuzzBridge.resolve(put_in(base(), path, "worker-2"))
+      end
+    end
+
+    test "it holds only in the circle it was given for" do
+      for path <- [["halaqa_id"], ["delegation", "halaqa_id"]] do
+        assert {:refused, :delegation_context_mismatch, _} =
+                 BuzzBridge.resolve(put_in(base(), path, "dispatch-2"))
+      end
+    end
+
+    test "it holds from not_before up to, but not including, expires_at" do
+      at = &BuzzBridge.resolve(put_in(base(), ["policy", "now"], &1))
+
+      for now <- [1_000, 1_999], do: assert({:admitted, _, _} = at.(now))
+      for now <- [999, 2_000], do: assert({:refused, :delegation_not_in_force, _} = at.(now))
+    end
+
+    test "an empty or reversed period is never in force" do
+      for expires_at <- [1_000, 500], now <- [499, 500, 999, 1_000, 1_001] do
+        input =
+          base()
+          |> put_in(["policy", "now"], now)
+          |> put_in(["delegation", "expires_at"], expires_at)
+
+        assert {:refused, :delegation_not_in_force, _} = BuzzBridge.resolve(input)
+      end
+    end
+
+    test "an unknown time is reported apart from a delegation out of force" do
+      for path <- [["policy", "now"], ["delegation", "not_before"], ["delegation", "expires_at"]] do
+        assert {:refused, :delegation_period_unresolved, _} =
+                 BuzzBridge.resolve(without(base(), path))
+      end
     end
   end
 end
