@@ -1,14 +1,15 @@
 # `domain-spec.v1`: a business domain as a document a person approves
 
 Refs #237, #225. Status: **the format is delivered**, with Dispatch's assignments as the
-worked example. The interview that produces a document and the signed approval of one are not.
+worked example. The [signed approval](2026-12-23-specification-approvals.md) of a document came next;
+the interview that produces one is not built.
 
 The [domain specification](2026-12-22-domain-specification.md) says in Lean what a domain
 is. This is its written form: a JSON document that a person can approve as text, that has
 one meaning in Lean, and that yields the tests an implementation must pass.
 
 ```text
-document (JSON) ─┬─> text a person reads ──> approval of its digest (host, not built)
+document (JSON) ─┬─> text a person reads ──> approval of its digest
                  ├─> Lean term ──> what is proved for every document, and of this one
                  └─> histories ──> any implementation, compared request by request
 ```
@@ -80,8 +81,8 @@ for each reason the document gives, or the check fails.
 - Not expressible: amounts and arithmetic, dates and deadlines, fields that change, links
   that must exist between records, limits other than one, revoking a role, and reads (who may
   see what). Such a rule needs a later version of the format or a specification in Lean.
-- The Elixir machine is a hand transcription of the Lean meaning, compared on 8,000 requests
-  from two documents, not proved equal.
+- The Elixir machine is a hand transcription of the Lean meaning, compared on 12,000 requests
+  from three documents, not proved equal.
 - *Which* refusal is given is not specified.
 - `same_verdicts` assumes governance's key is never also a dispatcher's, which the key fence
   sees to and this model does not have.
@@ -89,8 +90,9 @@ for each reason the document gives, or the check fails.
 ## Next, for #237
 
 1. The interview that proposes a document, keeping each answer's provenance (`IdeaV1`, `InterviewV1`).
-2. A signed approval of a digest on the ledger, refused when stale or revoked.
-3. A second real domain. What it cannot say decides what `v2` adds.
+2. Done: [signed approval](2026-12-23-specification-approvals.md) of a digest on the ledger,
+   itself the second real domain written in this format.
+3. A third, with amounts or dates. What it cannot say decides what `v2` adds.
 
 ## Verify
 

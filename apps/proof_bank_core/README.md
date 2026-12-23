@@ -65,6 +65,10 @@ person approves, runs it, and makes from it the tests an implementation must pas
 `mix domain_spec FILE.json` checks one. A document that parses is well-formed, not approved.
 See [the decision](../../docs/architecture/2026-12-22-domain-spec-v1.md).
 
+`ProofBankCore.Approvals` is governance's signed approval of one, a domain on the ledger. It is
+pure: signatures, storage and authority are the host's. See
+[the decision](../../docs/architecture/2026-12-23-specification-approvals.md).
+
 ## First-party Dispatch correspondence pilot (proposal)
 
 The first applied Proof Bank review packet is

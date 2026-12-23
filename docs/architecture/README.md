@@ -5,6 +5,9 @@ What is delivered and what comes next: [the roadmap](../roadmap.md).
 The consolidation target is one signed business-event ledger and rebuildable
 domain views. The imported histories and existing identifiers remain intact.
 
+- [Signed approval of specifications — 2026-12-23](2026-12-23-specification-approvals.md):
+  governance approves the exact text of a `domain-spec.v1` document, on the ledger. Its own
+  rules are written in that format.
 - [`domain-spec.v1` — 2026-12-22](2026-12-22-domain-spec-v1.md): a domain as a
   document a person approves as text. It has one meaning in Lean, where five
   guarantees are proved for every document, and it yields the tests an

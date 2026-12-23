@@ -18,6 +18,7 @@ defmodule ScfHost.MixProject do
         {:coop_substrate, in_umbrella: true},
         # On the shared ledger (`:domains`, config/config.exs).
         {:dispatch_core, in_umbrella: true},
+        {:proof_bank_core, in_umbrella: true},
         {:biz_kit_console, in_umbrella: true},
         {:plug, "~> 1.18"},
         {:bandit, "~> 1.14"},

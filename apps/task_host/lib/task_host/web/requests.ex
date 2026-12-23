@@ -101,7 +101,9 @@ defmodule TaskHost.Web.Requests do
     :missing_input,
     :operator_device_required,
     :unnecessary_operator_device,
-    :invalid_successors
+    :invalid_successors,
+    :malformed_specification,
+    :unknown_specification_action
   ]
   @not_found [
     :unknown_command,
@@ -110,7 +112,8 @@ defmodule TaskHost.Web.Requests do
     :unknown_device,
     :unknown_grant,
     :unknown_receipt,
-    :unknown_legacy_project
+    :unknown_legacy_project,
+    :unknown_specification
   ]
   @unprocessable [
     :bad_proof,

@@ -1,5 +1,6 @@
 import Lean.Data.Json
 import BizKitDispatchAssignmentsV1
+import BizKitSpecificationApprovalsV1
 
 /-!
 # Lean and Elixir read and run a written specification alike
@@ -7,7 +8,7 @@ import BizKitDispatchAssignmentsV1
 Reads a `domain-spec.v1` document and the histories `mix domain_spec --histories` made from
 it with the Elixir machine, and asks `Spec.domain`, the document's meaning, for the same
 verdict and the same records after every request. The document is read here independently of the
-Elixir parser; for Dispatch it must be the committed, generated `BizKitDispatchAssignmentsV1.spec`.
+Elixir parser; where a generated Lean term of it is committed, it must be that one.
 
 Run: `lake env lean --run ../link/lean/DomainSpecV1Agreement.lean <document> <histories>`.
 -/
@@ -82,8 +83,10 @@ def play (D : Spec) (h : List Json) : Except String (Nat × Nat) := do
 
 def check (doc histories : Json) : Except String String := do
   let D ← readSpec doc
-  if (← str doc "id") == "dispatch.assignments" && D != BizKitDispatchAssignmentsV1.spec then
-    throw "BizKitDispatchAssignmentsV1.spec is not this document"
+  let committed := [("dispatch.assignments", BizKitDispatchAssignmentsV1.spec),
+    ("proof-bank.approvals", BizKitSpecificationApprovalsV1.spec)]
+  if (committed.lookup (← str doc "id")).any (· != D) then
+    throw "the committed Lean term is not this document"
   let played ← (← histories.getArr?).toList.mapM fun h => do play D (← h.getArr?).toList
   let asked := (played.map Prod.fst).sum
   let admitted := (played.map Prod.snd).sum
