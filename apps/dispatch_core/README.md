@@ -34,3 +34,5 @@ against the old eatsbot's recorded behaviour, pinned by sha256 to
 **Assignments on the ledger.** `DispatchCore.Admission` is specified as a domain in
 [the decision](../../docs/architecture/2026-12-22-dispatch-assignments-specification.md)
 and held to it by a replay of generated histories (`dispatch_core.assignments`, I6).
+The same domain as a document to approve is [`priv/spec/assignments.md`](priv/spec/assignments.md),
+generated from the JSON beside it; tests made from that document alone hold the code to it too.

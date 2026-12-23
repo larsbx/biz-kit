@@ -85,9 +85,9 @@ check that a slot is free, is proved to satisfy it under **no** abstraction func
 ## Next
 
 1. **Reads**: filter policies and what an actor may see.
-2. **A written form** (`DomainSpecV1`) that a person approves after an interview (#237),
-   from which the model and the conformance tests are made. A marketplace module
-   then ships its specification and the evidence that it satisfies it.
+2. **The interview and the approval** (#237) around
+   [the written form](2026-12-22-domain-spec-v1.md), which is delivered. A marketplace
+   module then ships its specification and the evidence that it satisfies it.
 
 ## Verify
 

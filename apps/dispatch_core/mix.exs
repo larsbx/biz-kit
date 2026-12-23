@@ -11,8 +11,16 @@ defmodule DispatchCore.MixProject do
       # into this app's build, where another app's copy would redefine it.
       # Jason only decodes the committed model sequences.
       test_ignore_filters: [&String.starts_with?(&1, "test/support/")],
-      deps: [{:jason, "~> 1.4", only: :test}]
+      deps: [{:jason, "~> 1.4", only: :test}] ++ specification()
     ] ++ umbrella_paths()
+  end
+
+  # The machine of the written specification (priv/spec) that a test holds the code
+  # to. A copy of this app without its sibling still builds, and skips that test.
+  defp specification do
+    if File.dir?(Path.expand("../proof_bank_core", __DIR__)),
+      do: [{:proof_bank_core, in_umbrella: true, only: :test}],
+      else: []
   end
 
   defp umbrella_paths do
