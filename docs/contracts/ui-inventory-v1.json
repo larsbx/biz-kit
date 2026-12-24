@@ -1097,6 +1097,8 @@
         "apps/task_core/lib/task_core/dag.ex",
         "apps/task_core/lib/task_core/decisions.ex",
         "apps/task_core/lib/task_core/delegation.ex",
+        "apps/task_core/lib/task_core/delivery.ex",
+        "apps/task_core/lib/task_core/delivery_dispatcher.ex",
         "apps/task_core/lib/task_core/dispatcher.ex",
         "apps/task_core/lib/task_core/dod.ex",
         "apps/task_core/lib/task_core/event.ex",

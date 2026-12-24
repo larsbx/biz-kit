@@ -1,6 +1,9 @@
 # Proof-driven EventStore consumer alignment (Lean 4 + Quint)
 
-Status: **proof-first PR, no production or Elixir implementation changes**.
+Status: **scoped proofs and host evidence**. PostgreSQL durable waits are
+implemented. The post-commit delivery extension is a proposed TaskCore policy
+and host-port contract with synthetic verification; its database/provider host
+refinement remains open.
 Authority: [CoopSubstrate.Log](../apps/coop_substrate/lib/coop_substrate/log.ex);
 target: [platform alignment #161](https://github.com/larsbx/biz-kit/issues/161)
 and [agent coordinator #92](https://github.com/larsbx/biz-kit/issues/92).
@@ -77,6 +80,32 @@ database. The SQL routines provide a durable admission boundary. Provider
 activity after an admission has already committed requires separate
 delivery evidence and authority checks.
 [Lean proof](lean/BizKitWaitConsentGrant.lean) · [PostgreSQL interleavings](postgres/check_wait_grants.py)
+
+### Proposed post-commit reminder delivery
+
+The [delivery safety proposal](../docs/architecture/2026-12-21-taskcore-postcommit-delivery.md)
+adds pure TaskCore delivery decisions, a trusted-port dispatcher, a Lean model
+and synthetic Quint/TLA+ scenarios. It retains the existing complete-bundle,
+lease and final-absence recovery boundaries. A new begin-attempt transaction
+must check current consent and lease ownership, then persist an `unknown`
+outcome before exposing a request to the provider port. Expiry, deployment,
+restart and a missing reply never turn an unknown effect into a pending one.
+
+The local guarantee is **no new begin-attempt after withdrawal**. A request
+authorized earlier may still be accepted by a provider after withdrawal;
+that trace is an expected witness. Provider at-most-once acceptance requires
+atomic same-key deduplication and retention or provider-enforced expiry that
+covers delayed traffic. It is not a guarantee of recipient delivery.
+
+The dedicated checks live in `formal/delivery/`. The
+[delivery safety workflow](../.github/workflows/taskcore-delivery-safety.yml)
+runs every Quint/TLC/Apalache control and witness at the PR head and retains
+receipts; the existing Lean proof-shard gate includes `BizKitDeliverySafety`.
+These checks distinguish positive results from deliberately violated
+witness/control properties. The models do not claim a proved equivalence with the Elixir implementation or
+an installed PostgreSQL delivery host. The #563 database migrations remain
+unchanged. No production provider adapter or automatic retry of unknown
+outcomes is added.
 
 ### EventStore consumers
 

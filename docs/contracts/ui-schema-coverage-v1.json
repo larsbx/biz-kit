@@ -6313,6 +6313,15 @@
    "status": "pending"
   },
   {
+   "module": "TaskCore.Delivery",
+   "app": "task_core",
+   "path": "apps/task_core/lib/task_core/delivery.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
    "module": "TaskCore.Event",
    "app": "task_core",
    "path": "apps/task_core/lib/task_core/event.ex",
