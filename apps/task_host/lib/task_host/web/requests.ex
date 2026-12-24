@@ -103,7 +103,8 @@ defmodule TaskHost.Web.Requests do
     :unnecessary_operator_device,
     :invalid_successors,
     :malformed_specification,
-    :unknown_specification_action
+    :unknown_specification_action,
+    :unknown_extension_action
   ]
   @not_found [
     :unknown_command,
@@ -113,7 +114,8 @@ defmodule TaskHost.Web.Requests do
     :unknown_grant,
     :unknown_receipt,
     :unknown_legacy_project,
-    :unknown_specification
+    :unknown_specification,
+    :unknown_extension
   ]
   @unprocessable [
     :bad_proof,
@@ -123,6 +125,9 @@ defmodule TaskHost.Web.Requests do
     :principal_not_human
   ]
   @conflict [
+    :extension_already_enabled,
+    :extension_not_enabled,
+    :extension_requires_itself,
     :nothing_to_define,
     :sop_mismatch,
     :unknown_suggestion,

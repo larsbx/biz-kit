@@ -15,7 +15,12 @@ end
 # domain whose events it holds.
 config :coop_substrate, :domains,
   dispatch: DispatchCore.Admission,
-  specifications: ProofBankCore.Approvals
+  specifications: ProofBankCore.Approvals,
+  extensions: ProofBankCore.Activations
+
+# The domains that run only where governance enabled them (rule P11). Adding a slot
+# refuses its events until it is enabled for each tenant, so enable it there first.
+config :coop_substrate, :domain_switch, by: :extensions, slots: []
 
 # Keep Dispatch and TaskHost credentials out of Phoenix request logs. Phoenix
 # matches substrings, so "code" also covers "code_verifier".

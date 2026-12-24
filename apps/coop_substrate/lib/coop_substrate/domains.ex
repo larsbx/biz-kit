@@ -1,7 +1,7 @@
 defmodule CoopSubstrate.Domains do
   @moduledoc """
   The domain port: business domains join the ledger by configuration, and the
-  core names none (docs/architecture/2026-12-22-domain-port.md, rules P1-P10).
+  core names none (docs/architecture/2026-12-22-domain-port.md, rules P1-P12).
 
       config :coop_substrate, :domains, ovens: OvenDomain
 
@@ -9,6 +9,13 @@ defmodule CoopSubstrate.Domains do
   module implementing the callbacks below, which names nothing of the core; it
   sees `t:view/0`, never the gate. `register!/0` validates the list at boot and
   publishes it; every other function reads what was published.
+
+  One domain may switch others on and off (rule P11):
+
+      config :coop_substrate, :domain_switch, by: :extensions, slots: [:ovens]
+
+  An event of a switched domain is admitted only while the domain `by` says that the
+  release which is running is enabled, or if it only winds down work already admitted.
 
   This is an interface, not a sandbox: a domain runs inside the appender with
   everything the VM can do, so its owner reviews and compiles it in.
@@ -19,7 +26,10 @@ defmodule CoopSubstrate.Domains do
 
   require Logger
 
-  @typedoc "`%{slot => state, role_keys: the declared role keys of the event's chapter}`"
+  @typedoc """
+  `%{slot => state, role_keys: the declared role keys of the event's chapter}`, and the
+  state of each slot the domain `reads/0`.
+  """
   @type view :: %{required(atom()) => term()}
   @type state :: term()
 
@@ -36,12 +46,29 @@ defmodule CoopSubstrate.Domains do
   @doc "How the key audit classes this domain's keys. Default: `{slot, :revocable}`."
   @callback key_class() :: {atom(), :revocable | :irrevocable}
 
-  # Required only of a domain with an event that carries a :pubkey (P8).
-  @optional_callbacks key_claim: 1, key_holdings: 3, key_class: 0
+  @doc "The other domains' slots this one sees too, to read only (P12). Default: none."
+  @callback reads() :: [atom()]
+
+  @doc "The release this module is, for a domain that can be switched."
+  @callback extension() :: %{:id => String.t(), optional(atom()) => term()}
+  @doc "Whether an event only ends what was admitted before, so is taken while off. Default: no."
+  @callback winds_down?(Envelope.t()) :: boolean()
+  @doc "The switch's answer: whether `release` is enabled where `env` would act."
+  @callback enabled?(state(), Envelope.t(), release :: map()) :: boolean()
+
+  # Keys: required only of a domain with an event that carries a :pubkey (P8).
+  # `extension/0`: of a switched domain. `enabled?/3`: of the switch.
+  @optional_callbacks key_claim: 1,
+                      key_holdings: 3,
+                      key_class: 0,
+                      reads: 0,
+                      extension: 0,
+                      winds_down?: 1,
+                      enabled?: 3
 
   @required [event_types: 0, init: 0, check: 2, fold: 2]
   @key_required [key_claim: 1, key_holdings: 3]
-  @none %{domains: [], types: %{}, owners: %{}}
+  @none %{domains: [], types: %{}, owners: %{}, reads: %{}, switch: nil, switched: %{}}
 
   # -- registration ---------------------------------------------------------------
 
@@ -67,7 +94,58 @@ defmodule CoopSubstrate.Domains do
         }
       end)
 
+    reads = Map.new(domains, &{elem(&1, 0), reads!(&1, domains)})
+    registered = Map.merge(registered, Map.put(switch!(domains, reads), :reads, reads))
     :persistent_term.put(__MODULE__, registered)
+  end
+
+  defp reads!({slot, module}, domains) do
+    reads = optional(module, :reads, [], [])
+
+    for other <- reads,
+        not Keyword.has_key?(domains, other),
+        do:
+          invalid!(
+            "#{inspect(module)} (#{inspect(slot)}) reads slot #{inspect(other)}, which is not listed"
+          )
+
+    reads
+  end
+
+  defp switch!(domains, reads) do
+    config = Application.get_env(:coop_substrate, :domain_switch, [])
+
+    case config[:slots] || [] do
+      [] ->
+        %{switch: nil, switched: %{}}
+
+      slots ->
+        by = config[:by]
+        switch = listed!(by, domains)
+        require!(switch, enabled?: 3)
+
+        # Switched off, neither could be turned on again.
+        for slot <- slots,
+            slot in [by | reads[by]],
+            do: invalid!("the switch #{inspect(by)} cannot turn off #{inspect(slot)}, its own")
+
+        %{switch: {by, switch}, switched: Map.new(slots, &{&1, release!(&1, domains)})}
+    end
+  end
+
+  defp release!(slot, domains) do
+    module = listed!(slot, domains)
+    require!(module, extension: 0)
+    module.extension()
+  end
+
+  defp listed!(slot, domains),
+    do: domains[slot] || invalid!("slot #{inspect(slot)} is switched or switches, but not listed")
+
+  defp optional(module, name, args, default) do
+    if function_exported?(module, name, length(args)),
+      do: apply(module, name, args),
+      else: default
   end
 
   defp claim_slot!({slot, _module}, taken) do
@@ -105,6 +183,18 @@ defmodule CoopSubstrate.Domains do
   @doc "Whether a registered domain declares `type`."
   def owned?(type), do: Map.has_key?(registered().owners, type)
 
+  @doc """
+  The release each domain that names one runs, and whether it is switched, by slot. One
+  that is not switched yet can already be decided on, so switching it need not stop it.
+  """
+  def releases do
+    %{domains: domains, switched: switched} = registered()
+
+    for {slot, module} <- domains, release = optional(module, :extension, [], nil), into: %{} do
+      {slot, %{release: release, switched: Map.has_key?(switched, slot)}}
+    end
+  end
+
   @doc "Each registered domain's initial state, by slot."
   def init, do: Map.new(registered().domains, fn {slot, module} -> {slot, module.init()} end)
 
@@ -112,12 +202,38 @@ defmodule CoopSubstrate.Domains do
 
   @doc """
   The owning domain's verdict on an event; `:ok` for a type no domain owns. The
-  fold is tried too, so an event that could not be replayed is never written.
+  fold is tried too, so an event that could not be replayed is never written. A
+  switched domain is asked only if it is on. Replay asks neither: what was
+  admitted stays, whatever is off now.
   """
   def check(env, gate) do
     case registered().owners[env.type] do
-      nil -> :ok
-      {slot, module} -> guarded(slot, fn -> verdict(module, env, view(slot, env, gate)) end)
+      nil ->
+        :ok
+
+      {slot, module} ->
+        guarded(slot, fn ->
+          with :ok <- switched_on(slot, module, env, gate),
+               do: verdict(module, env, view(slot, env, gate))
+        end)
+    end
+  end
+
+  # Only a plain `true` lets an event through.
+  defp switched_on(slot, module, env, gate) do
+    %{switch: switch, switched: switched} = registered()
+
+    case switched do
+      %{^slot => release} ->
+        {by, decides} = switch
+
+        if optional(module, :winds_down?, [env], false) == true or
+             decides.enabled?(Map.fetch!(gate, by), env, release) == true,
+           do: :ok,
+           else: {:error, {:extension_not_enabled, release.id}}
+
+      _ ->
+        :ok
     end
   end
 
@@ -161,10 +277,12 @@ defmodule CoopSubstrate.Domains do
   end
 
   defp view(slot, %{chapter_id: chapter}, gate) do
-    %{
-      :role_keys => Map.filter(gate.role_keys, &match?({{^chapter, _role}, _keys}, &1)),
-      slot => Map.fetch!(gate, slot)
-    }
+    gate
+    |> Map.take([slot | registered().reads[slot]])
+    |> Map.put(
+      :role_keys,
+      Map.filter(gate.role_keys, &match?({{^chapter, _role}, _keys}, &1))
+    )
   end
 
   # -- the chapter key fence ------------------------------------------------------

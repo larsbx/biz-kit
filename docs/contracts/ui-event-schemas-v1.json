@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "sources": ["TaskCore.Admission","RestaurantCore.Admission","CoopSubstrate.GroupBuys","CoopSubstrate.FederationAuthority","CoopSubstrate.CommercialAdmission","CoopSubstrate.CommercialSetoffAdmission","CoopSubstrate.WriterFence","CoopSubstrate.HistoryArchive","CoopSubstrate.Derivations","DispatchCore.Admission","ProofBankCore.Approvals"],
+  "sources": ["TaskCore.Admission","RestaurantCore.Admission","CoopSubstrate.GroupBuys","CoopSubstrate.FederationAuthority","CoopSubstrate.CommercialAdmission","CoopSubstrate.CommercialSetoffAdmission","CoopSubstrate.WriterFence","CoopSubstrate.HistoryArchive","CoopSubstrate.Derivations","DispatchCore.Admission","ProofBankCore.Approvals","ProofBankCore.Activations"],
   "event_types": [
     {
       "type": "AccrualRuleActivated",
@@ -1038,6 +1038,71 @@
           "name": "reason",
           "type": "string",
           "required": false
+        }
+      ]
+    },
+    {
+      "type": "ExtensionDisabledV1",
+      "app": "proof_bank_core",
+      "source": "ProofBankCore.Activations",
+      "required_roles": ["governance"],
+      "disclosure_class": "own_data",
+      "stream": "{:payload_field, \"extensions\", \"tenant_id\"}",
+      "fields": [
+        {
+          "name": "expected_version",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "extension_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "tenant_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "ExtensionEnabledV1",
+      "app": "proof_bank_core",
+      "source": "ProofBankCore.Activations",
+      "required_roles": ["governance"],
+      "disclosure_class": "own_data",
+      "stream": "{:payload_field, \"extensions\", \"tenant_id\"}",
+      "fields": [
+        {
+          "name": "expected_version",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "extension_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "release",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "requires",
+          "type": "any",
+          "required": true
+        },
+        {
+          "name": "specification",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "tenant_id",
+          "type": "string",
+          "required": true
         }
       ]
     },

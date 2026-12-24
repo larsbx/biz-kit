@@ -41,6 +41,26 @@ defmodule DispatchCore.Formal.WrittenSpecificationTest do
     assert File.read!(@lean) == Lean.render(spec, "BizKitDispatchAssignmentsV1")
   end
 
+  test "the release names this document, and every event names its tenant", %{spec: spec} do
+    assert Admission.extension().specification == DomainSpec.digest(spec)
+
+    # What the switch reads (ProofBankCore.Activations.enabled?/3).
+    for {_, %{payload: %{required: required}}} <- Admission.event_types(),
+        do: assert(required["tenant_id"] == :string)
+  end
+
+  test "switched off, an assignment can be ended and nothing begun" do
+    ends =
+      for action <- ~w(activate complete cancel), do: {action, winds_down?(@transition, action)}
+
+    assert ends == [{"activate", false}, {"complete", true}, {"cancel", true}]
+    refute winds_down?(@planned, "cancel")
+    refute winds_down?(@grant, "cancel")
+  end
+
+  defp winds_down?(type, action),
+    do: Admission.winds_down?(%{type: type, payload: %{"action" => action}})
+
   # -- a request as the ledger's event -----------------------------------------------
 
   defp step(state, request) do
