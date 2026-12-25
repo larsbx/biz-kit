@@ -1,0 +1,55 @@
+name: Durable wait PostgreSQL refinement
+
+on:
+  pull_request:
+    paths:
+      - 'deploy/execution-waits/**'
+      - 'formal/postgres/**'
+      - 'formal/lean/BizKitWaitPostgres.lean'
+      - 'formal/lean/install-toolchain.sh'
+      - 'formal/lean/lean-toolchain'
+      - '.github/workflows/wait-postgres.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  postgres:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: wait_owner
+          POSTGRES_PASSWORD: wait_fixture
+          POSTGRES_DB: bizkit_wait_test
+        ports: [5432:5432]
+        options: >-
+          --health-cmd "pg_isready -U wait_owner -d bizkit_wait_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: '5432'
+      PGUSER: wait_owner
+      PGPASSWORD: wait_fixture
+      PGDATABASE: bizkit_wait_test
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Install the digest-pinned Lean toolchain
+        run: bash formal/lean/install-toolchain.sh "$RUNNER_TEMP/wait-lean"
+      - name: Replay verified wait decisions and exercise PostgreSQL transactions
+        run: |
+          "$RUNNER_TEMP/wait-lean/bin/lean" --run formal/lean/BizKitWaitPostgres.lean > "$RUNNER_TEMP/wait.tsv"
+          python3 -I formal/postgres/check_wait_host.py "$RUNNER_TEMP/wait.tsv"
+          createdb bizkit_wait_control_test
+          PGDATABASE=bizkit_wait_control_test python3 -I formal/postgres/check_wait_host.py --stale-control
+          createdb bizkit_wait_grants_test
+          PGDATABASE=bizkit_wait_grants_test python3 -I formal/postgres/check_wait_grants.py --guarded "$RUNNER_TEMP/wait.tsv"
+          createdb bizkit_wait_grants_control_test
+          PGDATABASE=bizkit_wait_grants_control_test python3 -I formal/postgres/check_wait_grants.py --stale-control

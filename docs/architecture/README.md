@@ -5,6 +5,27 @@ What is delivered and what comes next: [the roadmap](../roadmap.md).
 The consolidation target is one signed business-event ledger and rebuildable
 domain views. The imported histories and existing identifiers remain intact.
 
+- [Extension activation — 2026-12-23](2026-12-23-extension-activation.md):
+  a module's events are admitted for a tenant only where a signed decision enabled the
+  release that runs. No module is switched yet.
+- [Signed approval of specifications — 2026-12-23](2026-12-23-specification-approvals.md):
+  governance approves the exact text of a `domain-spec.v1` document, on the ledger. Its own
+  rules are written in that format.
+- [`domain-spec.v1` — 2026-12-22](2026-12-22-domain-spec-v1.md): a domain as a
+  document a person approves as text. It has one meaning in Lean, where five
+  guarantees are proved for every document, and it yields the tests an
+  implementation must pass. Dispatch is the worked example.
+- [Dispatch assignments, specified — 2026-12-22](2026-12-22-dispatch-assignments-specification.md):
+  the first real module written as such a domain. The code's shape, index
+  included, is proved to satisfy it, and `DispatchCore.Admission` is replayed
+  through generated histories with 15 mutants (I6).
+- [Domain specification — 2026-12-22](2026-12-22-domain-specification.md): a
+  business domain in the Ash Framework's vocabulary (resource, action, policy,
+  actor, tool), and the four conditions any implementation meets to satisfy it.
+  Proved in Lean, unbounded.
+- [Domain port — 2026-12-22](2026-12-22-domain-port.md): a domain joins the
+  ledger by configuration and the core names none. Ten rules, tested first;
+  Dispatch is the first domain on it. Stage I1.
 - [guidance_core grant — 2026-12-14](2026-12-14-guidance-core-grant.md):
   professional guidance as a scoped grant (G1): an advisor reads a member's
   records only under the member's live grant of that scope and term; only

@@ -1,6 +1,8 @@
 defmodule ProcurementHost.Router do
   use Plug.Router
   alias CoopSubstrate.Procurement
+  import BizKit.Console.Response, only: [redirect: 2]
+  alias BizKit.Console.{Response, Session}
   alias ProcurementHost.{Admission, Auth, Dispatch, HTML}
   plug :match
   plug :dispatch
@@ -18,10 +20,7 @@ defmodule ProcurementHost.Router do
       _ -> page(conn, "Sign-in refused", "<p>Invalid or inactive coordinator credential.</p>" <> HTML.login(), 401)
     end
   end
-  post "/logout" do
-    Plug.CSRFProtection.delete_csrf_token()
-    conn |> configure_session(drop: true) |> redirect("/login")
-  end
+  post "/logout", do: conn |> Session.close() |> redirect("/login")
   get "/" do
     redirect(conn, "/requests")
   end
@@ -85,9 +84,7 @@ defmodule ProcurementHost.Router do
       _ -> conn |> configure_session(drop: true) |> redirect("/login")
     end
   end
-  defp page(conn, title, body, status \\ 200),
-    do: conn |> put_resp_content_type("text/html") |> send_resp(status, HTML.page(title, body))
-  defp redirect(conn, path), do: conn |> put_resp_header("location", path) |> send_resp(303, "")
+  defp page(conn, title, body, status \\ 200), do: Response.html(conn, HTML.page(title, body), status)
 end
 
 defmodule ProcurementHost.Web do
@@ -115,12 +112,6 @@ defmodule ProcurementHost.Web do
   def dispatch_api(conn, _), do: conn
 
   def secret(conn, _), do: %{conn | secret_key_base: ProcurementHost.Auth.settings().secret_key_base}
-  def headers(conn, _) do
-    conn |> put_resp_header("cache-control", "no-store")
-    |> put_resp_header("x-content-type-options", "nosniff")
-    |> put_resp_header("referrer-policy", "no-referrer")
-    |> put_resp_header("content-security-policy",
-      "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'")
-  end
+  def headers(conn, _), do: BizKit.Console.Response.lockdown(conn)
 end
 

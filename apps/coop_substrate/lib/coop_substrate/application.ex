@@ -19,6 +19,10 @@ defmodule CoopSubstrate.Application do
         # An installation from before the operational records gains them here.
         :ok = CoopSubstrate.Records.setup!()
 
+        # Every node reads events and preflights commands, not only the one
+        # holding the appender, which registers again when it starts.
+        :ok = CoopSubstrate.Log.register_types!()
+
         children = [
           CoopSubstrate.EventStore,
           # Before the evidence quota, which rebuilds its charges from it.

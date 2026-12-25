@@ -4,11 +4,13 @@ on:
     paths:
       - 'apps/dispatch/**'
       - 'apps/dispatch_core/**'
+      - 'apps/proof_bank_core/**'
       - 'apps/procurement_host/**'
       - 'apps/restaurant_host/**'
       - 'apps/coop_substrate/**'
       - 'apps/biz_kit_identity/**'
       - 'apps/biz_kit_cluster/**'
+      - 'apps/biz_kit_console/**'
       - 'apps/biz_kit_extension/**'
       - 'apps/commerce_core/**'
       - 'apps/barter_core/**'

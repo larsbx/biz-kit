@@ -58,6 +58,21 @@ Do not deserialize untrusted JSON into arbitrary atoms. A future adapter must
 enforce an allowlisted schema and canonical encoding, with signed approvals,
 tenant/project scoping, immutable revisions and evidence custody at the host.
 
+## Written specifications (`domain-spec.v1`)
+
+`ProofBankCore.DomainSpec` reads a business domain written as a document, renders the text a
+person approves, runs it, and makes from it the tests an implementation must pass.
+`mix domain_spec FILE.json` checks one. A document that parses is well-formed, not approved.
+See [the decision](../../docs/architecture/2026-12-22-domain-spec-v1.md).
+
+`ProofBankCore.Approvals` is governance's signed approval of one, a domain on the ledger. It is
+pure: signatures, storage and authority are the host's. See
+[the decision](../../docs/architecture/2026-12-23-specification-approvals.md).
+
+`ProofBankCore.Activations` is governance's signed decision on which release of an extension
+runs for a tenant, which needs an approved specification. See
+[the decision](../../docs/architecture/2026-12-23-extension-activation.md).
+
 ## First-party Dispatch correspondence pilot (proposal)
 
 The first applied Proof Bank review packet is

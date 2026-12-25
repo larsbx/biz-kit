@@ -472,7 +472,7 @@
           "RestaurantMenuPublishedV1",
           "ProcurementBusinessEnrolledV1"
         ],
-        "types_reviewed_sha256": "b7853e1c1abc3f1c76a1ab9b4a37a4a5aabf4ac2843524e4a53114ae81737de0",
+        "types_reviewed_sha256": "35239050fb1f6ac01447044b7a4feb5fe01cd2ae87905ae43a3e7b83869dd8ae",
         "min": {
           "vectors": 1300,
           "steps": 8500,
@@ -575,6 +575,59 @@
         "refinement: the model states and checks the obligation; no artifact links the Elixir implementation to the model",
         "the PostgreSQL partial unique indexes themselves; Dispatch Board does not use the ledger path (DispatchCore.Admission)",
         "trailers follow the vehicle rule and are not modelled separately; the mixed-profile E2/E3 rules"
+      ]
+    },
+    "dispatch_core.assignments": {
+      "app": "dispatch_core",
+      "catalog_role": "additional",
+      "statement": "DispatchCore.Admission admits an activation only while its operator, vehicle and trailer are on no other ACTIVE assignment of the tenant, admits a plan or move only from a key governance granted for that tenant, and moves an assignment only PLANNED to ACTIVE to COMPLETED, or to CANCELLED from either, at the expected version.",
+      "level": "dual",
+      "model_fit": "abstracted",
+      "quint": {
+        "file": "formal/quint/obligations/dispatch_core_assignments.qnt",
+        "spec": "dispatch_core_assignments_spec",
+        "main": "dispatch_core_assignments",
+        "control": "dispatch_core_assignments_control",
+        "invariant": "obligation",
+        "witnesses": [
+          "obligationWitness"
+        ],
+        "max_steps": 6,
+        "witness_max_steps": 6,
+        "run": {
+          "samples": 10000,
+          "steps": 25
+        }
+      },
+      "lean": {
+        "modules": [
+          "BizKitDispatchCoreAssignments"
+        ],
+        "model_theorem": {
+          "name": "BizKitDispatchCoreAssignments.reachable_obligation",
+          "statement": "∀ {s : BizKitDispatchCoreAssignments.State}, BizKitDomainSpec.Domain.Reachable (BizKitDispatchCoreAssignments.domain true) s → BizKitDispatchCoreAssignments.Obligation s"
+        },
+        "also": [
+          "BizKitDispatchCoreAssignments.step_preserves",
+          "BizKitDispatchCoreAssignments.only_governance_grants",
+          "BizKitDispatchCoreAssignments.only_dispatchers_act",
+          "BizKitDispatchCoreAssignments.grant_stays",
+          "BizKitDispatchCoreAssignments.finished_stays",
+          "BizKitDispatchCoreAssignments.tenants_apart",
+          "BizKitDispatchCoreAssignments.indexed_check",
+          "BizKitDispatchCoreAssignments.indexed_step",
+          "BizKitDispatchCoreAssignments.indexed_obligation"
+        ],
+        "witnesses": {
+          "obligationWitness": "BizKitDispatchCoreAssignments.Instances.witness_reachable"
+        },
+        "control": "BizKitDispatchCoreAssignments.Instances.control_violates"
+      },
+      "vacuous_conjuncts": [],
+      "not_established": [
+        "refinement by the Elixir code for all histories: BizKitDispatchCoreAssignments proves that `indexed`, a hand transcription of DispatchCore.Admission with its index, satisfies the domain for every history, and formal/link (dispatch_core.assignments, I6) drives the real module through the committed traces; nothing proves the transcription is the Elixir code",
+        "that role_keys holds the chapter's declared governance and that signatures verify: the substrate's",
+        "the model has one chapter and one dispatcher key; load_id and dispatcher_id are carried and never read; the order in which refusals are reported is checked by the replay, not specified in Lean"
       ]
     },
     "dispatch_core.last_mile": {
@@ -1670,6 +1723,85 @@
         "the marker is an operator file independent of the database mode, so the model's atomic cutover is not true of the code; psql and writers other than the two modelled paths"
       ]
     },
+    "task_core.wait_consent_grant": {
+      "app": "task_core",
+      "catalog_role": "additional",
+      "statement": "An authenticated withdrawal permanently fences every wait bound to its scoped grant, including future enrollment, without editing previous receipts. Sibling waits may hold shared grant locks while their own rows serialize independently.",
+      "level": "dual",
+      "model_fit": "abstracted",
+      "quint": {
+        "file": "formal/quint/obligations/wait_consent_grant.qnt",
+        "spec": "wait_consent_grant_spec",
+        "main": "wait_consent_grant",
+        "control": "wait_consent_grant_control",
+        "invariant": "obligation",
+        "witnesses": ["parallelWitness", "siblingFenceWitness"],
+        "max_steps": 8
+      },
+      "lean": {
+        "modules": ["BizKitWaitConsentGrant"],
+        "model_theorem": {
+          "name": "BizKitWaitConsentGrant.withdrawal_fences_history",
+          "statement": "∀ bind {s t}, BizKitWaitConsentGrant.History bind s t → BizKitWaitConsentGrant.Safe bind s → ∀ w, s.revoked (bind w) = true → t.rows w = s.rows w"
+        },
+        "also": [
+          "BizKitWaitConsentGrant.step_preserves",
+          "BizKitWaitConsentGrant.withdrawal_persists",
+          "BizKitWaitConsentGrant.revoke_preserves_receipts",
+          "BizKitWaitConsentGrant.histories_preserve",
+          "BizKitWaitConsentGrant.reachable_safety"
+        ],
+        "witnesses": {
+          "parallelWitness": "BizKitWaitConsentGrant.parallel_witness",
+          "siblingFenceWitness": "BizKitWaitConsentGrant.sibling_fence_witness"
+        },
+        "control": "BizKitWaitConsentGrant.stale_grant_control"
+      },
+      "vacuous_conjuncts": [],
+      "not_established": [
+        "The proof models the fresh shared grant lock, exclusive wait row and immutable scoped bindings. Finite PostgreSQL scenarios exercise the mapping, without an all-history SQL source refinement proof.",
+        "Consent identity and provenance are supplied by the trusted domain authority. Standalone waits retain per-wait consent. Provider calls made after admission are outside the grant-row transaction."
+      ]
+    },
+    "task_core.wait_postgres": {
+      "app": "task_core",
+      "catalog_role": "additional",
+      "statement": "A scoped, locked wait transaction preserves the pinned definition, eligible terminal receipt and irreversible withdrawal. A newly admitted reminder requires consent in the locked row. Rollback publishes no transition.",
+      "level": "dual",
+      "model_fit": "abstracted",
+      "quint": {
+        "file": "formal/quint/obligations/wait_postgres.qnt",
+        "spec": "wait_postgres_spec",
+        "main": "wait_postgres",
+        "control": "wait_postgres_control",
+        "invariant": "obligation",
+        "witnesses": ["freshWitness", "rollbackWitness"],
+        "max_steps": 8
+      },
+      "lean": {
+        "modules": ["BizKitWaitPostgres"],
+        "model_theorem": {
+          "name": "BizKitWaitPostgres.reachable_safety",
+          "statement": "∀ {d s}, BizKitWaitPostgres.Reachable d s → BizKitWaitPostgres.LockedSnapshot s ∧ BizKitWaitPostgres.Safe s.committed"
+        },
+        "also": [
+          "BizKitWaitPostgres.transaction_refines",
+          "BizKitWaitPostgres.transaction_preserves",
+          "BizKitWaitPostgres.decision_preserves"
+        ],
+        "witnesses": {
+          "freshWitness": "BizKitWaitPostgres.withdrawn_retry_witness",
+          "rollbackWitness": "BizKitWaitPostgres.rollback_witness"
+        },
+        "control": "BizKitWaitPostgres.stale_write_violates"
+      },
+      "vacuous_conjuncts": [],
+      "not_established": [
+        "Lean assumes a fresh Read Committed row lock, immutable key, exclusive mutation path and atomic commit or rollback. PostgreSQL semantics and PL/pgSQL source refinement are not mechanically proved.",
+        "A finite corpus replays the SQL decision and frame. Independent database interleavings exercise the actual locked entry point. No all-history SQL refinement certificate or registry vector link is claimed.",
+        "Domain authorization and consent provenance, capabilities of real message providers, scheduling and cross-wait consent propagation remain host obligations."
+      ]
+    },
     "task_core.runnable": {
       "app": "task_core",
       "catalog_role": "first_formal_obligation",
@@ -1951,6 +2083,37 @@
         "the clock fence: the Lean theorems take as premises that the appender's clock is monotone and right, and that every admitted stock event passed live_check/3; apps/coop_substrate/test/formal/restaurant_stock_fence_test.exs checks live_check/3 against the model's predicate |ts - now| <= skew on generated envelopes, not that CoopSubstrate.Log runs it on every append (CoopSubstrate.RestaurantStockTest covers that), and history admitted before the fence replays unfenced",
         "the model has one merchant, two stock items at a kitchen and a store, three dishes whose third (the toast) has four recipe variants, three order ids, timestamps 1..5 in half-hold units, quantities 1..2 and integer per-unit quantities; device commands name the current version unless resent, the toast's unit mismatch is modelled as one variant (a bun in grams), and concurrency (the single appender's serialization) is not modelled",
         "stock adjustments (RestaurantStockAdjustedV1, RestaurantCore.Stock.adjust/5: waste and stocktake counts from a device granted stock_adjust, decision D10) are not in the Quint model, the Lean twin or the replays: that an adjustment never lowers on hand below the active holds, is version-checked after due expiries, refuses duplicates and is fenced like a stock command is established by tests only (apps/restaurant_core/test/stock_test.exs, whose random-history property includes adjustments and checks InventoryCore.check/2 and fold = live; apps/coop_substrate/test/formal/restaurant_stock_fence_test.exs and CoopSubstrate.RestaurantStockTest for the fence)"
+      ]
+    },
+    "biz_kit_console.session_binding": {
+      "app": "biz_kit_console",
+      "catalog_role": "first_formal_obligation",
+      "catalog_obligation_sha256": "c07cd32096329f8fa1e9af6261c88b046f0527bd02a02f74f0a7a9f2ed8f04bc",
+      "statement": "BizKit.Console.Session.check/5 answers {:ok, expires} only while the session entry's grant and credential equal the host's current ones and the clock is before its expiry, so every request the SCF and procurement consoles admit was made under the then-current grant and credential; after close/1 nothing is admitted until the next open/5; and Credential.matches?/2 admits a token only when its digest is the stored one.",
+      "level": "modeled",
+      "model_fit": "abstracted",
+      "lean": {
+        "modules": [
+          "BizKitConsoleSession"
+        ],
+        "model_theorem": {
+          "name": "BizKitConsoleSession.obligation",
+          "statement": "(∀ {s : BizKitConsoleSession.State}, BizKitConsoleSession.Reachable true s → BizKitConsoleSession.Obligation s) ∧ ∀ (s : BizKitConsoleSession.State) (now : Nat), BizKitConsoleSession.step (BizKitConsoleSession.step s true BizKitConsoleSession.Step.close) true (BizKitConsoleSession.Step.request now) = BizKitConsoleSession.step s true BizKitConsoleSession.Step.close"
+        },
+        "also": [
+          "BizKitConsoleSession.step_preserves",
+          "BizKitConsoleSession.close_denies",
+          "BizKitConsoleSession.rotate_denies",
+          "BizKitConsoleSession.matches_only",
+          "BizKitConsoleSession.Instances.witness_reachable",
+          "BizKitConsoleSession.Instances.control_violates"
+        ],
+        "witnesses": {}
+      },
+      "vacuous_conjuncts": [],
+      "not_established": [
+        "refinement: the model states and checks the obligation; no artifact links BizKit.Console.Session or Credential to the model",
+        "cookie signing and encryption, CSRF protection, the constant-time comparison, the clock, and SHA-256 collision resistance (assumed in matches_only, not proved)"
       ]
     }
   },

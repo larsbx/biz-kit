@@ -7,9 +7,10 @@
 # Read-only: it calls TypeRegistry.spec/1 and each merged source's
 # event_types/0. It does not start an application, open a store or decide any
 # mapping. Owner attribution comes from SOURCES, which must list every
-# event_types/0 source merged by TypeRegistry.all_types/0 in that order;
-# scripts/ui-schema-coverage.py checks that list against the registry's source
-# text, so a new merge source cannot be silently attributed to coop_substrate.
+# event_types/0 source merged by TypeRegistry.core_types/0 in that order, and
+# then from the configured domains (config :coop_substrate, :domains);
+# scripts/ui-schema-coverage.py checks both against the registry's and the
+# configuration's source text, so a new merge source cannot be silently attributed to coop_substrate.
 
 defmodule UIContract.RegistryExport do
   alias CoopSubstrate.Protocol.TypeRegistry
@@ -17,7 +18,6 @@ defmodule UIContract.RegistryExport do
   @sources [
     {TaskCore.Admission, "task_core"},
     {RestaurantCore.Admission, "restaurant_core"},
-    {DispatchCore.Admission, "dispatch_core"},
     {CoopSubstrate.GroupBuys, "coop_substrate"},
     {CoopSubstrate.FederationAuthority, "coop_substrate"},
     {CoopSubstrate.CommercialAdmission, "coop_substrate"},
@@ -33,10 +33,17 @@ defmodule UIContract.RegistryExport do
       raise "extra_event_types configured; the snapshot covers compiled sources only"
     end
 
-    # all_types/0 merges later sources over earlier ones, so the last source
+    :ok = CoopSubstrate.Domains.register!()
+
+    sources =
+      @sources ++
+        for {_slot, mod} <- Application.get_env(:coop_substrate, :domains, []),
+            do: {mod, mod |> Application.get_application() |> Atom.to_string()}
+
+    # core_types/0 merges later sources over earlier ones, so the last source
     # that declares a type owns it.
     owners =
-      Enum.reduce(@sources, %{}, fn {mod, app}, acc ->
+      Enum.reduce(sources, %{}, fn {mod, app}, acc ->
         Enum.reduce(Map.keys(mod.event_types()), acc, &Map.put(&2, &1, {app, inspect(mod)}))
       end)
 
@@ -75,7 +82,7 @@ defmodule UIContract.RegistryExport do
     doc =
       encode([
         {"version", 1},
-        {"sources", Enum.map(@sources, fn {m, _} -> inspect(m) end)},
+        {"sources", Enum.map(sources, fn {m, _} -> inspect(m) end)},
         {"event_types", types}
       ])
 

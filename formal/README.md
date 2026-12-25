@@ -1,6 +1,9 @@
 # Proof-driven EventStore consumer alignment (Lean 4 + Quint)
 
-Status: **proof-first PR, no production or Elixir implementation changes**.
+Status: **scoped proofs and host evidence**. PostgreSQL durable waits are
+implemented. The post-commit delivery extension is a proposed TaskCore policy
+and host-port contract with synthetic verification; its database/provider host
+refinement remains open.
 Authority: [CoopSubstrate.Log](../apps/coop_substrate/lib/coop_substrate/log.ex);
 target: [platform alignment #161](https://github.com/larsbx/biz-kit/issues/161)
 and [agent coordinator #92](https://github.com/larsbx/biz-kit/issues/92).
@@ -11,6 +14,100 @@ operational projection. An ActivityPub peer has its own ledger; foreign
 notifications do not license writes at the receiving home.
 
 ## Formal models and what they actually establish
+
+### PostgreSQL host for durable waits
+
+`bizkit_wait.apply` acquires the scoped row under READ COMMITTED, reads the
+database clock after the lock, evaluates the decision and writes the resulting
+receipt once. The lock is held through commit or rollback. A resolved signal
+carries its progress reference in the same row. A timed-out row is eligible
+for reminder admission only while consent is current and the row has no
+dispatch receipt. Withdrawal closes a pending wait or suppresses an existing
+reminder candidate. Earlier completed receipts remain intact.
+[PostgreSQL implementation](../deploy/execution-waits/postgres.sql)
+
+| Verification | Result and boundary |
+| --- | --- |
+| Lean 4 | `transaction_refines` proves acquisition, rollback and unavailability stutter on the committed row. A commit projects to one decision on the shared committed row. `transaction_preserves` and `reachable_safety` prove the frame and safety conditions for arbitrary histories, given the modeled lock discipline. |
+| Lean-to-SQL replay | The checked Lean module generates decisions for eight initial row states, ten inputs and five clock values. The PostgreSQL harness compares all 400 verdicts, resulting receipts, consent and dispatch state, and immutable address and definition fields against the installed SQL function. |
+| PostgreSQL interleavings | Separate sessions observe real row blocking before withdrawal/feedback, rollback/retry, duplicate feedback, and reminder cases. The clock test waits through the actual deadline. In a separate database, removing the lock loses a committed withdrawal. |
+| Quint and Apalache | The registry checks the two-session transaction model to depth eight, including a discarded draft and a stale prefetch followed by a fresh read after withdrawal. The stale-snapshot control must violate the invariant. |
+| TLA+ and TLC | The finite model checks committed safety and eventual lock release under weak fairness of transaction completion. The controls exercise loss of withdrawal through a stale write and indefinite lock ownership without fairness. |
+
+The SQL mapping uses the PostgreSQL READ COMMITTED rule for `SELECT … FOR UPDATE`:
+a contender waits and then locks and reads the updated row. The host provisions
+the row and grants the application role access to the entry point without
+granting direct table writes. The caller authenticates the scope, withdrawal
+and receipt references, and only reports a result after commit. The proof is
+conditional on these boundaries. The executable checks exercise the database
+implementation on a finite corpus and selected interleavings. This migration
+provides an operational receipt for reminder admission. A provider call after
+commit needs its own authority and delivery guarantees. [PostgreSQL isolation](https://www.postgresql.org/docs/16/transaction-iso.html)
+
+The dedicated PostgreSQL 16 workflow installs the migration in disposable
+databases and runs `formal/postgres/check_wait_host.py`. The formal registry,
+Lean proof shards and TLC runner check the models independently.
+[PostgreSQL workflow](../.github/workflows/wait-postgres.yml) · [Formal registry](registry.json)
+
+### Consent shared by multiple waits
+
+Apply [the consent-grant migration](../deploy/execution-waits/consent-grants.sql)
+after the single-wait migration. A consent grant is identified by its home,
+tenant, and grant ID. The authenticated authority provisions a fresh grant
+identity and retains its withdrawal record. Each enrolled wait binds to
+that identity at creation. Existing standalone waits keep their per-wait
+consent.
+
+Open and apply transactions take a shared grant-row lock before touching a
+wait. Apply then locks the individual wait row and runs the existing wait
+decision. Independent siblings can share the grant lock. Withdrawal takes
+the exclusive lock and commits one irreversible receipt on the grant row.
+Every later open or apply on that grant refuses, including attempts to admit
+queued reminders. Withdrawal touches no wait rows, and completed progress
+and dispatch receipts remain available to authorized readers. The worker
+and grant-withdrawal entry points have separate execute privileges.
+[PostgreSQL row lock compatibility](https://www.postgresql.org/docs/16/explicit-locking.html#LOCKING-ROWS)
+
+| Evidence | Scope |
+| --- | --- |
+| Lean 4 | Under the lock discipline, arbitrary histories preserve the single-wait safety predicate, and every row linked to a withdrawn grant stays fixed. The model keeps immutable bindings and distinguishes separate grant identities. |
+| Quint and Apalache | The registered two-sibling model checks to depth eight and requires shared-lock and sibling-withdrawal witnesses. Its control allows withdrawal while a sibling still holds a lock. |
+| TLA+ and TLC | The finite model checks no post-withdrawal commit, and eventual lock release under weak fairness of each owner's completion or rollback. The unfair scheduler and removal of the withdrawal guard produce counterexamples. |
+| PostgreSQL | Real sessions exercise grant-lock compatibility, both commit orders, rollback, scope isolation, legacy privilege preservation and refusal of new enrollment. The 400 single-wait decisions replay with the new immutable column. A separate database demonstrates a reminder admitted after withdrawal when apply omits the grant lock. |
+
+The host authenticates and resolves consent provenance before calling the
+database. The SQL routines provide a durable admission boundary. Provider
+activity after an admission has already committed requires separate
+delivery evidence and authority checks.
+[Lean proof](lean/BizKitWaitConsentGrant.lean) · [PostgreSQL interleavings](postgres/check_wait_grants.py)
+
+### Proposed post-commit reminder delivery
+
+The [delivery safety proposal](../docs/architecture/2026-12-21-taskcore-postcommit-delivery.md)
+adds pure TaskCore delivery decisions, a trusted-port dispatcher, a Lean model
+and synthetic Quint/TLA+ scenarios. It retains the existing complete-bundle,
+lease and final-absence recovery boundaries. A new begin-attempt transaction
+must check current consent and lease ownership, then persist an `unknown`
+outcome before exposing a request to the provider port. Expiry, deployment,
+restart and a missing reply never turn an unknown effect into a pending one.
+
+The local guarantee is **no new begin-attempt after withdrawal**. A request
+authorized earlier may still be accepted by a provider after withdrawal;
+that trace is an expected witness. Provider at-most-once acceptance requires
+atomic same-key deduplication and retention or provider-enforced expiry that
+covers delayed traffic. It is not a guarantee of recipient delivery.
+
+The dedicated checks live in `formal/delivery/`. The
+[delivery safety workflow](../.github/workflows/taskcore-delivery-safety.yml)
+runs every Quint/TLC/Apalache control and witness at the PR head and retains
+receipts; the existing Lean proof-shard gate includes `BizKitDeliverySafety`.
+These checks distinguish positive results from deliberately violated
+witness/control properties. The models do not claim a proved equivalence with the Elixir implementation or
+an installed PostgreSQL delivery host. The #563 database migrations remain
+unchanged. No production provider adapter or automatic retry of unknown
+outcomes is added.
+
+### EventStore consumers
 
 The [TigerBeetle outcome-admission proof target](../docs/architecture/2026-10-29-tb-outcome-admission-proof-target.md)
 adds `BizKitOutcomeAdmission.lean` and `tb_outcome_admission.qnt`: exact

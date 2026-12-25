@@ -1,6 +1,6 @@
 {
  "version": 1,
- "event_schema_snapshot_sha256": "e579658fe288e830643cd882f0cfd76b2c5dc59f47ff2cf7c80b837026d07169",
+ "event_schema_snapshot_sha256": "86dc1eb4f7c60daf43f2deac993999d1e9faac36e9d114ce1e177cc10da82ef5",
  "event_types": [
   {
    "type": "AccrualRuleActivated",
@@ -798,6 +798,56 @@
     },
     {
      "name": "verdict",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "ExtensionDisabledV1",
+   "app": "proof_bank_core",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "expected_version",
+     "status": "pending"
+    },
+    {
+     "name": "extension_id",
+     "status": "pending"
+    },
+    {
+     "name": "tenant_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "ExtensionEnabledV1",
+   "app": "proof_bank_core",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "expected_version",
+     "status": "pending"
+    },
+    {
+     "name": "extension_id",
+     "status": "pending"
+    },
+    {
+     "name": "release",
+     "status": "pending"
+    },
+    {
+     "name": "requires",
+     "status": "pending"
+    },
+    {
+     "name": "specification",
+     "status": "pending"
+    },
+    {
+     "name": "tenant_id",
      "status": "pending"
     }
    ]
@@ -2584,6 +2634,44 @@
     },
     {
      "name": "spec_hash",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "SpecificationDecidedV1",
+   "app": "proof_bank_core",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "action",
+     "status": "pending"
+    },
+    {
+     "name": "digest",
+     "status": "pending"
+    },
+    {
+     "name": "expected_version",
+     "status": "pending"
+    },
+    {
+     "name": "tenant_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "SpecificationProposedV1",
+   "app": "proof_bank_core",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "document",
+     "status": "pending"
+    },
+    {
+     "name": "tenant_id",
      "status": "pending"
     }
    ]
@@ -6294,6 +6382,15 @@
    "status": "pending"
   },
   {
+   "module": "TaskCore.Delivery",
+   "app": "task_core",
+   "path": "apps/task_core/lib/task_core/delivery.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
    "module": "TaskCore.Event",
    "app": "task_core",
    "path": "apps/task_core/lib/task_core/event.ex",
@@ -6322,6 +6419,10 @@
   },
   {
    "app": "biz_kit_composition",
+   "status": "pending"
+  },
+  {
+   "app": "biz_kit_console",
    "status": "pending"
   },
   {
@@ -6374,10 +6475,6 @@
   },
   {
    "app": "procurement_host",
-   "status": "pending"
-  },
-  {
-   "app": "proof_bank_core",
    "status": "pending"
   },
   {
