@@ -1,6 +1,6 @@
 {
  "version": 1,
- "event_schema_snapshot_sha256": "b2c8e0dbb318dd5397dfce69f0bf1aa953a2932dacc8f68a07585902ae963eba",
+ "event_schema_snapshot_sha256": "86dc1eb4f7c60daf43f2deac993999d1e9faac36e9d114ce1e177cc10da82ef5",
  "event_types": [
   {
    "type": "AccrualRuleActivated",
@@ -2493,6 +2493,25 @@
     },
     {
      "name": "staff_principal",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "RestaurantStockAdjustedV1",
+   "app": "restaurant_core",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "adjustment",
+     "status": "pending"
+    },
+    {
+     "name": "merchant_id",
+     "status": "pending"
+    },
+    {
+     "name": "source_ref",
      "status": "pending"
     }
    ]

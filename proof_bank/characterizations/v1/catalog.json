@@ -1051,9 +1051,9 @@
       "runtime_conformance": "not_established",
       "registered_at_sha": "5fec85d8f1d975f8267ccf0d5a7ffea1fde5de7a",
       "evidence_git_blobs": {
-        "apps/restaurant_core/lib/restaurant_core/admission.ex": "0ab9600757875605f52dc7a42c1f1af345a19ab3",
+        "apps/restaurant_core/lib/restaurant_core/admission.ex": "7474ebabbf7131a8e1b448f5902179ceb925eb8b",
         "apps/restaurant_core/lib/restaurant_core/kitchen.ex": "3e6118cdcf95d5486880d21dd5c33b118592482f",
-        "apps/restaurant_core/test/admission_test.exs": "232f1e9405c3c302e655673bd82eb71da528b01b"
+        "apps/restaurant_core/test/admission_test.exs": "58c92558ed219f1c33bc5756fe1cf059f3863936"
       }
     },
     {
@@ -2245,6 +2245,18 @@
       "registered": [],
       "refreshed_paths": [
         "apps/task_host/lib/task_host/web/requests.ex"
+      ],
+      "renamed": {},
+      "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"
+    },
+    {
+      "at_sha": "ce69bf0680325571d5603fd3cc026bb4df8137b5",
+      "date": "2026-12-25",
+      "decision": "owner: register and refresh; re-characterize at the next milestone",
+      "registered": [],
+      "refreshed_paths": [
+        "apps/restaurant_core/lib/restaurant_core/admission.ex",
+        "apps/restaurant_core/test/admission_test.exs"
       ],
       "renamed": {},
       "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"

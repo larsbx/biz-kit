@@ -53,7 +53,17 @@ defmodule RestaurantHost.Refusal do
       "The stock item's version moved. Read it again and prepare the command again",
     invalid_stock_recipe:
       "A recipe needs an item, a location and distinct stock items with positive quantities",
-    missing_stock_evidence: "A stock command needs a source reference (e.g. a delivery note)",
+    missing_stock_evidence:
+      "A stock command or adjustment needs a source reference (e.g. a delivery note, " <>
+        "waste log or count sheet)",
+    invalid_stock_adjustment:
+      "An adjustment needs an ID, item, unit, location, expected version, a reason of " <>
+        "waste (a negative delta) or count (a non-zero delta), and nothing else",
+    unknown_stock_item:
+      "The merchant keeps no stock of that item. Receive it before adjusting it",
+    adjustment_exceeds_available:
+      "The adjustment would remove more than is on hand and not held by open orders. " <>
+        "Held stock is settled by its orders; read the item again",
     invalid_restaurant_grant: "The device grant fields are malformed",
     invalid_dispatch_tenant: "tenant_id must be the Dispatch tenant UUID",
     invalid_dispatch_grant: "The Dispatch grant fields or public key are malformed",

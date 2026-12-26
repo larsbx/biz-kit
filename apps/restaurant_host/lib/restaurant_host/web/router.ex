@@ -29,6 +29,8 @@ defmodule RestaurantHost.Web.Router do
     post("/restaurant-catalog/products/:id", DeviceGrantController, :submit_catalog)
     post("/restaurant-stock", DeviceGrantController, :prepare_catalog)
     post("/restaurant-stock/:id", DeviceGrantController, :submit_catalog)
+    post("/restaurant-stock-adjustments", DeviceGrantController, :prepare_catalog)
+    post("/restaurant-stock-adjustments/:id", DeviceGrantController, :submit_catalog)
 
     get("/device-grants/:device", DeviceGrantController, :show)
     post("/device-grants/:device", DeviceGrantController, :prepare)

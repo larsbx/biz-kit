@@ -8,6 +8,11 @@ defmodule RestaurantCore.Stock do
       `InventoryCore` aggregate of one unit. A device granted `stock` signs
       `receive` and `transfer` commands (`InventoryCore.Wire`); reserve,
       commit and release come only from orders.
+    * A device granted `stock_adjust` (a separate action, so a device that
+      books deliveries cannot write stock off) signs **adjustments**
+      (`adjust/5`): waste, or a stocktake count correction, of an item the
+      merchant keeps. An adjustment never touches a hold, so it can never
+      take away stock that open orders hold.
     * A **recipe** says what one unit of a menu item uses: at one location,
       exact quantities of stock items, each in its aggregate's unit. A menu
       item without a recipe uses no tracked stock.
@@ -98,6 +103,79 @@ defmodule RestaurantCore.Stock do
   end
 
   def command(_, _, _, _, _), do: {:error, :invalid_inventory_command}
+
+  @doc """
+  Admit a device's stock adjustment at `at_ms`: `"waste"` (a negative delta:
+  stock thrown away) or `"count"` (a stocktake correction, either sign, not
+  zero) of an item the merchant already keeps. Payload: `id`, `item`, `unit`,
+  `location`, `delta`, `reason` and `expected_version`, exactly.
+
+  Version-checked like `command/5` (due holds expire first and the adjustment
+  lands at the expired version), in its own command-id namespace. It never
+  touches a hold: a negative delta larger than what is available at the
+  location (on hand less active holds) refuses `:adjustment_exceeds_available`.
+  """
+  def adjust(stock, chapter, merchant, wire, at_ms) do
+    with {:ok, adj} <- decode_adjustment(wire),
+         %{} = current <-
+           Map.get(stock.stocks, {chapter, merchant, adj.item}) || {:error, :unknown_stock_item},
+         true <- current.unit == adj.unit or {:error, :stock_unit_mismatch},
+         adjust_id = command_id("adjust", adj.id),
+         false <- Map.has_key?(current.seen, adjust_id) and {:error, :duplicate_stock_command},
+         true <- adj.expected_version == current.version or {:error, :stale_stock_version},
+         {:ok, expired} <- expire(current, merchant, at_ms) do
+      case InventoryCore.apply(expired, merchant, %{
+             id: adjust_id,
+             expected_version: expired.version,
+             op: :adjust,
+             location: adj.location,
+             delta: adj.delta,
+             reason: adj.reason,
+             approved: true
+           }) do
+        {:ok, adjusted, :accepted} ->
+          {:ok, put_in(stock, [:stocks, {chapter, merchant, adj.item}], adjusted)}
+
+        {:error, :insufficient_available} ->
+          {:error, :adjustment_exceeds_available}
+
+        {:error, _} = error ->
+          error
+      end
+    end
+  end
+
+  @adjustment_keys Enum.sort(~w(id item unit location delta reason expected_version))
+  @max_int 9_007_199_254_740_991
+
+  defp decode_adjustment(%{} = w) do
+    valid =
+      Enum.sort(Map.keys(w)) == @adjustment_keys and
+        Enum.all?(~w(id item unit location), &id?(w[&1])) and
+        is_integer(w["expected_version"]) and w["expected_version"] in 0..@max_int and
+        is_integer(w["delta"]) and w["delta"] != 0 and abs(w["delta"]) <= @max_int and
+        case w["reason"] do
+          "waste" -> w["delta"] < 0
+          "count" -> true
+          _ -> false
+        end
+
+    if valid,
+      do:
+        {:ok,
+         %{
+           id: w["id"],
+           item: w["item"],
+           unit: w["unit"],
+           location: w["location"],
+           delta: w["delta"],
+           reason: w["reason"],
+           expected_version: w["expected_version"]
+         }},
+      else: {:error, :invalid_stock_adjustment}
+  end
+
+  defp decode_adjustment(_), do: {:error, :invalid_stock_adjustment}
 
   @doc """
   Reserve every stock item an order's lines use, all or none. Lines are the

@@ -19,6 +19,7 @@ defmodule RestaurantHost.Management do
     "grant-dispatch" => "RestaurantDispatchGrantedV1",
     "grant-catalog" => "RestaurantDeviceGrantedV1",
     "grant-stock" => "RestaurantDeviceGrantedV1",
+    "grant-stock-adjust" => "RestaurantDeviceGrantedV1",
     "revoke-device" => "RestaurantDeviceRevokedV1"
   }
 
@@ -66,16 +67,17 @@ defmodule RestaurantHost.Management do
     end
   end
 
-  # The operator's catalog or stock device (`mix restaurant.catalog`,
-  # `mix restaurant.stock`): its own key, granted only that one action, so it
-  # can change products (or stock and recipes) and nothing else.
+  # The operator's catalog, stock or stock-adjusting device (`mix
+  # restaurant.catalog`, `mix restaurant.stock`): its own key, granted only
+  # that one action, so it can change products (or receive and move stock and
+  # set recipes, or write stock off and correct counts) and nothing else.
   defp normalize(
          operation,
          %{"device_id" => device, "key_id" => key, "pubkey" => encoded} = p
        )
-       when operation in ["grant-catalog", "grant-stock"] and map_size(p) == 4 and
-              is_binary(encoded) do
-    action = String.replace_prefix(operation, "grant-", "")
+       when operation in ["grant-catalog", "grant-stock", "grant-stock-adjust"] and
+              map_size(p) == 4 and is_binary(encoded) do
+    action = operation |> String.replace_prefix("grant-", "") |> String.replace("-", "_")
 
     with true <- DeviceGrants.identifier?(device) and DeviceGrants.identifier?(key),
          {:ok, <<_::256>> = pubkey} <- Base.url_decode64(encoded, padding: false) do
