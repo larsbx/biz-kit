@@ -14,12 +14,15 @@ import re
 import sys
 import types
 
-SOURCE_PATHS = {
-    "halaqa_federation_draft.py": "scripts/halaqa_federation_draft.py",
-    "vectors.json": ".polyglot/halaqa-federation-draft-0/vectors.json",
-    "halaqa_federation_signed_draft.py": "scripts/halaqa_federation_signed_draft.py",
-    "signed-vectors.json": ".polyglot/halaqa-federation-signed-draft-2/vectors.json",
-}
+SOURCE_PATHS = {name: f"spec/federation/{name}" for name in (
+    "halaqa_federation_draft.py",
+    "vectors.json",
+    "halaqa_federation_signed_draft.py",
+    "signed-vectors.json",
+)}
+# Where these bytes were first reviewed. That repository is retired; recorded
+# evidence still names this revision.
+ORIGIN = {"repository": "larsbx/halaqa", "revision": "7f677f7f82bd9c2d8f020996dc5352bc59a364af"}
 
 
 def _unique(pairs):
@@ -36,15 +39,15 @@ def load_snapshot(root: Path):
     directory = root / "tools/halaqa_federation_draft"
     pin = json.loads((directory / "source-pin.json").read_text(), object_pairs_hook=_unique)
     if type(pin) is not dict or set(pin) != {
-        "schema", "repository", "revision", "source_review", "scope", "files",
+        "schema", "repository", "revision", "origin", "scope", "files",
     }:
         raise ValueError("invalid source pin fields")
-    if (pin["schema"] != "bizkit-halaqa-federation-draft-pin/1"
-            or pin["repository"] != "larsbx/halaqa"
+    if (pin["schema"] != "bizkit-halaqa-federation-draft-pin/2"
+            or pin["repository"] != "larsbx/halaqa.io"
             or pin["scope"] != "offline-format-and-signed-test-only"
             or type(pin["revision"]) is not str
             or re.fullmatch(r"[0-9a-f]{40}", pin["revision"]) is None
-            or pin["source_review"] != "https://github.com/larsbx/halaqa/pull/9"
+            or pin["origin"] != ORIGIN
             or type(pin["files"]) is not dict
             or set(pin["files"]) != set(SOURCE_PATHS)):
         raise ValueError("invalid source pin")

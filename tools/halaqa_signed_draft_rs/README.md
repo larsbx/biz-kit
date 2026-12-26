@@ -6,7 +6,9 @@ persistence, admission or effect API. Success means
 remain false. It runs only the compiled source-pinned corpus and rejects command
 arguments. No caller-selected candidate, policy or corpus can activate it.
 
-Source: Halaqa `7f677f7f82bd9c2d8f020996dc5352bc59a364af`, signed draft-2.
+Source: `larsbx/halaqa.io` at `d854f783b8f733c77c9f58af5766e001243986fc`,
+signed draft-2. The recorded evidence names `7f677f7f`, the revision in the retired
+`larsbx/halaqa` repository that first held the same bytes.
 The fixed SHA-256 anchor is
 `52d3450403e0c26cee4bfa2c86b5431fe3bc8d8488d15fafee2ecd75d6f8b4bd`.
 The default runner checks that anchor and the exact 8/66 counts before producing
