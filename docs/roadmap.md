@@ -159,7 +159,7 @@ records F0–F5: offline conformance, Halaqa owner decisions, independent
 verification, native delivery with application HTTP disabled, domain admission
 and optional ActivityPub HTTP compatibility. The experimental implementation is
 in [PR #229](https://github.com/larsbx/biz-kit/pull/229); Halaqa owns its proposed
-semantic contract in [PR #9](https://github.com/larsbx/halaqa/pull/9).
+semantic contract in [`halaqa.io`](https://github.com/larsbx/halaqa.io/tree/main/spec/federation).
 
 **Implemented and tested, with production authority disabled:** pinned signed
 draft-2 has 74 synthetic cases (8 signature-valid, 66 refused), independently

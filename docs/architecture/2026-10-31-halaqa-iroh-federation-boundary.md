@@ -13,10 +13,11 @@ public HTTPS servers. Iroh relay infrastructure may itself use web transports.
 The native binding is not wire-compatible with unmodified ActivityPub servers.
 
 The semantic proposal and exact-byte format corpus are owned in
-[Halaqa PR #9](https://github.com/larsbx/halaqa/pull/9), pinned for this slice at
-[`7f677f7f82bd9c2d8f020996dc5352bc59a364af`](https://github.com/larsbx/halaqa/blob/7f677f7f82bd9c2d8f020996dc5352bc59a364af/.polyglot/halaqa-federation-draft-0/contract.md).
-Halaqa's canonical event, authority and replication formats remain controlled
-placeholders. The draft does not adopt those formats or create a gateway.
+[`larsbx/halaqa.io`](https://github.com/larsbx/halaqa.io/tree/main/spec/federation), pinned for this slice at
+[`d854f783b8f733c77c9f58af5766e001243986fc`](https://github.com/larsbx/halaqa.io/blob/d854f783b8f733c77c9f58af5766e001243986fc/spec/federation/draft-0.md). They were first reviewed in the retired `larsbx/halaqa`
+repository at `7f677f7f82bd9c2d8f020996dc5352bc59a364af`; the bytes are the same.
+Halaqa's canonical event, authority and replication formats are still
+[open decisions](https://github.com/larsbx/halaqa.io/blob/main/docs/decisions.md). The draft does not adopt those formats or create a gateway.
 
 Inspected biz-kit baseline: `66b4ec160a1f2cae6f31b027cfad52f8960cafcc`.
 Existing implementation boundaries:
@@ -82,7 +83,7 @@ delegations, privacy and authority are unverified even on format success.
 
 ## Signed experiment: exact bytes and local TEST bindings
 
-The [signed draft-2 contract](https://github.com/larsbx/halaqa/blob/7f677f7f82bd9c2d8f020996dc5352bc59a364af/.polyglot/halaqa-federation-signed-draft-2/contract.md)
+The [signed draft-2 contract](https://github.com/larsbx/halaqa.io/blob/d854f783b8f733c77c9f58af5766e001243986fc/spec/federation/signed-draft-2.md)
 adds Ed25519 verification using OpenSSL and an explicit proposed signing domain.
 The signature binds the exact original candidate bytes, key ID and lifetime;
 changing inner JSON whitespace invalidates it. No JSON canonicalization or
