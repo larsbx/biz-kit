@@ -12,6 +12,7 @@ defmodule SchoolOps.MixProject do
       lockfile: "../../mix.lock",
       deps: [
         {:task_core, in_umbrella: true},
+        {:agent_core, in_umbrella: true},
         {:biz_kit_extension, in_umbrella: true}
       ]
     ]
