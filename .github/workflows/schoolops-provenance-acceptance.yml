@@ -1,0 +1,83 @@
+name: Synthetic provenance tutor acceptance
+
+on:
+  push:
+    branches: [acceptance-schoolops-provenance-tutor]
+  pull_request:
+    paths:
+      - 'apps/school_ops/test/acceptance/provenance_tutor/**'
+      - '.github/workflows/schoolops-provenance-acceptance.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: synthetic_owner
+          POSTGRES_PASSWORD: synthetic_fixture
+          POSTGRES_DB: synthetic_acceptance
+        ports: [5432:5432]
+        options: >-
+          --health-cmd "pg_isready -U synthetic_owner -d synthetic_acceptance"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 15
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: '5432'
+      PGUSER: synthetic_owner
+      PGPASSWORD: synthetic_fixture
+      PGDATABASE: synthetic_acceptance
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: larsbx/school-ops
+          ref: 7a1acb164965ffecdb7e98af7b935346e4c889ea
+          path: .acceptance-inputs/school
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: larsbx/biz-kit
+          ref: e4b8919e039d193315c727abdb848eeec691b285
+          path: .acceptance-inputs/tutor
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: larsbx/halaqa.io
+          ref: 5498a986cefc56b2dba5d6d0a89fdd07da54591a
+          path: .acceptance-inputs/halaqa
+          persist-credentials: false
+      - uses: erlef/setup-beam@v1
+        with:
+          otp-version: '27.3.4'
+          elixir-version: '1.19.0'
+      - name: Check source separation, Halaqa intake and AgentCore
+        run: |
+          python3 -I apps/school_ops/test/acceptance/provenance_tutor/replay.py prepare "$RUNNER_TEMP/provenance-fixture" \
+            --school .acceptance-inputs/school \
+            --tutor .acceptance-inputs/tutor \
+            --halaqa .acceptance-inputs/halaqa
+      - name: Race duplicate feedback and persist scoped wait receipts
+        run: python3 -I apps/school_ops/test/acceptance/provenance_tutor/replay.py record "$RUNNER_TEMP/provenance-fixture"
+      - name: Restart the database and replay with withdrawal
+        env:
+          FIXTURE_POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          docker restart "$FIXTURE_POSTGRES_CONTAINER"
+          for attempt in {1..30}; do
+            if pg_isready --timeout=1; then
+              break
+            fi
+            sleep 1
+          done
+          python3 -I apps/school_ops/test/acceptance/provenance_tutor/replay.py replay "$RUNNER_TEMP/provenance-fixture"
