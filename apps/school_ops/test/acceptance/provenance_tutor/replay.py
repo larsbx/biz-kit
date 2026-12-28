@@ -150,6 +150,14 @@ def build_form(pilot, state):
     check("O → A → B; O → C" in orchard and "D has no known upstream link" in orchard,
           "fixture requires the original stated graph")
 
+    # Two separate exposed practice claims supply the synthetic reteaching trigger.
+    practice_key = {"known_origins": 1, "unknown_source": "unknown"}
+    practice_response = {"known_origins": 2, "unknown_source": "independent"}
+    gaps = score_response(practice_response, practice_key)
+    check(gaps == {"known_origins", "unknown_source"}
+          and not score_response(practice_key, practice_key),
+          "reassessment requires a diagnosed practice gap")
+
     # Novel graph: the first two requested copies converge, the third has a separate
     # stated origin, and identical wording still supplies no edge for the last card.
     roles = ["origin", "parent", "leaf", "sibling", "other-origin", "other-copy", "unknown"]
@@ -194,12 +202,16 @@ def build_form(pilot, state):
     private.mkdir(mode=0o700)
     write_json(public / "reassessment.json", form)
     write_json(private / "key.json", key)
-    for content in public.iterdir():
-        rendered = content.read_text(encoding="utf-8")
-        check(all(field not in rendered for field in key)
-              and all(teacher[i] not in rendered for i in ("G5", "G6", "X3", "S5", "S6")),
-              "learner-facing material leaked answer keys")
-    return prompts, orchard, public / "reassessment.json"
+    form_path = public / "reassessment.json"
+    rendered = form_path.read_text(encoding="utf-8")
+    learner_form = json.loads(rendered)
+    check(set(learner_form) == {"id", "status", "cards", "prompt"}
+          and all(set(card) == {"id", "role", "stated_source", "wording"}
+                  for card in learner_form["cards"])
+          and all(teacher[i] not in rendered for i in ("G5", "G6", "X3", "S5", "S6"))
+          and set(public.iterdir()) == {form_path},
+          "learner-facing material leaked answer keys")
+    return prompts, orchard, form_path
 
 
 def prepare(state, school, tutor, halaqa):
