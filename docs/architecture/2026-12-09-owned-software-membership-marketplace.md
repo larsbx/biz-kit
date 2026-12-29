@@ -245,6 +245,11 @@ the call a relay would make: no relay service is built.
 The plain buyer gets only the entitlement: serving and installing the
 standalone package itself over HTTP is not built.
 
+**Next: the network MVP.** C0–C4 run as separate processes on one machine.
+Durable network homes, a virtual distributed network, standalone delivery
+over HTTP, key custody, ledger-backed homes and hosting are gates N1–N7 of
+[the roadmap](../roadmap.md#the-network-mvp).
+
 ## Consequences
 
 - The business model has two revenue lines (licences, memberships) and no

@@ -52,8 +52,10 @@ must keep its twin, the quotes, the vectors and the mutants in step, and
 Coverage means the obligation is stated and checked over a model of the
 rule. Writing the models showed that, for these apps, the guarded model is
 the **intended** rule, and the code is weaker. Each model's header says so.
-These are open defects or host duties, not proofs; `docs/roadmap.md`
-("Enforcement gaps") orders them. A closed gap leaves this table.
+These are open defects or host duties, not proofs. The order they were
+closed in is in `docs/roadmap-history.md` ("Enforcement gaps"); the remaining
+writer gap is consolidation steps 3–5 in `docs/roadmap.md`. A closed gap
+leaves this table.
 
 | App | Gap |
 | --- | --- |
