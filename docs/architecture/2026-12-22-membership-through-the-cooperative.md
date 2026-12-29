@@ -34,6 +34,11 @@ Obligation: `membership_core.cooperative` in
   (`:malformed_dues`). The fold extends the paid-through day by G7 of the
   gate, through the same function (`MembershipCore.Membership.renew/3`), and
   lifecycle events keep the dues. Dues never change the lifecycle state.
+- **The key fence is unchanged.** `MembershipDuesPaid` has no `:pubkey` field
+  and binds no key. The reviewed type inventory hash of
+  `coop_substrate.key_fence` (`types_reviewed_sha256` in
+  `formal/registry.json`) is re-pinned for exactly this one added type:
+  without it, the inventory hashes to the previous pin.
 - **No host renews a membership.** `Home.renew` and `Marketplace.renew` are
   gone. A host takes in the membership the cooperative grants with `adopt/2`
   (`Home`, `Marketplace`, `MembershipCore.Seller`), which accepts only the
