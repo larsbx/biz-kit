@@ -143,18 +143,27 @@ defmodule StorefrontHost.Durable do
 
     File.chmod!(tmp, mode)
     File.rename!(tmp, path)
-    sync_dir(Path.dirname(path))
+    sync_dir!(Path.dirname(path))
   end
 
-  # The rename is durable only once the directory entry is.
-  defp sync_dir(dir) do
-    case :file.open(dir, [:read, :raw]) do
+  @doc """
+  Syncs the directory `dir`, so a rename into it survives a power loss and
+  not only a killed process. Raises if the directory cannot be opened or
+  synced: a write is reported only once it is durable.
+  """
+  @spec sync_dir!(Path.t()) :: :ok
+  def sync_dir!(dir) do
+    # A directory opens only in :directory mode; [:read, :raw] gives :eisdir.
+    case :file.open(dir, [:directory]) do
       {:ok, io} ->
-        _ = :file.sync(io)
-        :file.close(io)
+        try do
+          :ok = :file.sync(io)
+        after
+          :file.close(io)
+        end
 
-      {:error, _} ->
-        :ok
+      {:error, reason} ->
+        raise File.Error, reason: reason, action: "sync directory", path: dir
     end
   end
 end
