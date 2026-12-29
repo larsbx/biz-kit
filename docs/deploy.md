@@ -13,6 +13,7 @@ Date: 2026-10-20. The shortest path to a running deployment.
 | `orchestration` | the ledger (`coop_substrate`), identity, cluster, the task host (`task_host`: sign-in, web view, API, change feed), SpruceGoose (CLI service, until it retires) | the settings below are set |
 | `biz_kit` | all of the above, plus `dispatch` and `keel` | dispatch's integrations are configured too |
 | `restaurant` | the ledger and the rebuilt eatsbot's host (`restaurant_host`) | the [restaurant settings](#the-restaurant-release) are set |
+| `home` | the owned-software home (`storefront_host`): licence, entitlement, membership and guidance, with no web server, database or network service | always: it installs and runs with networking off (`scripts/home-release-offline.sh`). Serving a storefront and peers from a release is roadmap gate N1 |
 
 Eatsbot is the `restaurant` release described below: the rebuilt eatsbot,
 started with an empty restaurant ledger. The legacy `apps/eatsbot*` apps and
@@ -434,7 +435,8 @@ seeds; the server receives no governance seed. PostgreSQL 16 is required.
 ## What this does not cover
 
 - **Hosts.** No host, container image or proxy configuration is in this
-  repository. The standalone SpruceGoose production on Mama is deployed
+  repository; a virtual network of homes and then hosted homes are roadmap
+  gates N2 and N6. The standalone SpruceGoose production on Mama is deployed
   from the `sprucegoose` repository (`ops/mama-authority`), not from here.
 - **The production writer.** Switching it to the ledger is consolidation
   step 5 (`docs/roadmap.md`).

@@ -324,8 +324,10 @@ published into the shared reference catalog. See
 [automatic population and approval](docs/architecture/2026-11-14-project-knowledge.md)
 for source eligibility, review semantics and API boundaries.
 
-[docs/roadmap.md](docs/roadmap.md): what is delivered, what comes next and
-in what order, the remaining consolidation steps, and open questions.
+[docs/roadmap.md](docs/roadmap.md): one page for what comes next in each area
+and module, the gates to a minimum viable product on a network, the owner
+decisions they wait on, and every open issue by area. Earlier dated sections
+are in [docs/roadmap-history.md](docs/roadmap-history.md).
 
 ## Consolidation direction
 
