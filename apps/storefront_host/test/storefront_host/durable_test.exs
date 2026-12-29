@@ -88,6 +88,11 @@ defmodule StorefrontHost.DurableTest do
     assert File.read!(key) == before
   end
 
+  test "syncing a directory reports failure instead of skipping it", %{tmp_dir: dir} do
+    assert Durable.sync_dir!(dir) == :ok
+    assert_raise File.Error, fn -> Durable.sync_dir!(Path.join(dir, "missing")) end
+  end
+
   defp get(url), do: request(:get, {String.to_charlist(url), []})
 
   defp post(url, form),
