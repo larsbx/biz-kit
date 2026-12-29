@@ -1484,7 +1484,7 @@
         "apps/storefront_host/lib/storefront_host/install.ex": "ac93816f4ab12ae92fb253aadc139af27fa0ee46",
         "apps/storefront_host/lib/storefront_host/marketplace.ex": "8fb40975c38f1ebebf2667d3a3950d88e0e03b69",
         "apps/storefront_host/lib/storefront_host/member_cert.ex": "d2de3b6dcfdbcd7f8834fdd283b640c8e2de1f1b",
-        "apps/storefront_host/lib/storefront_host/peers.ex": "33c9cfda989de79c71fa06d7413a34843a2fec76",
+        "apps/storefront_host/lib/storefront_host/peers.ex": "57af9555f4ee730915bbe9351a37eacdbb72b712",
         "apps/storefront_host/lib/storefront_host/server.ex": "1f40320f57d4d9a91dd290cd413905cf3c654877",
         "apps/storefront_host/lib/storefront_host/verify.ex": "e9466fd2a1dad38d563616633baa662acf513947",
         "apps/storefront_host/lib/storefront_host/web.ex": "4dbe57513273b3ac36b6a4975614c23d64cbfc6d",
@@ -2257,6 +2257,17 @@
       "refreshed_paths": [
         "apps/restaurant_core/lib/restaurant_core/admission.ex",
         "apps/restaurant_core/test/admission_test.exs"
+      ],
+      "renamed": {},
+      "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"
+    },
+    {
+      "at_sha": "f5eb39fd6b70cc69ffe5f38c95de7334488f0fd4",
+      "date": "2026-12-29",
+      "decision": "owner: register and refresh; re-characterize at the next milestone",
+      "registered": [],
+      "refreshed_paths": [
+        "apps/storefront_host/lib/storefront_host/peers.ex"
       ],
       "renamed": {},
       "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"

@@ -8,7 +8,8 @@ Detail stays in the decision records under [architecture](architecture/README.md
 in the issues; this page names them and does not restate them.
 
 Each row was checked against main, its decision records and its latest main CI run,
-not against issue checkboxes. All 28 open issues are placed below.
+not against issue checkboxes. All 28 open issues are placed below. The owner decided
+D1–D6 on 2026-12-29 ([owner decisions](#owner-decisions)).
 
 ## Where things stand
 
@@ -36,14 +37,16 @@ not against issue checkboxes. All 28 open issues are placed below.
 
 ## The network MVP
 
-**Proposed scope (owner to confirm, D1):** the owned-software marketplace running as a
-network of independent homes. Each home is one packaged release on its own (virtual)
+**Scope (owner decision D1, 2026-12-29):** the owned-software marketplace running as a
+network of independent business homes. Anyone may buy; cooperative B2B trading with
+authorised agents stays its own track (#302). Each home is one packaged release on its own (virtual)
 host with durable state; homes sell and buy software from each other through signed
 feeds and vendor-signed membership certificates, with no central service, and survive a
 peer's restart or a partition. It reuses what is built and needs no shared multi-tenant
 database: one business per home is the portable-home model of #233 (T4).
 
-Payments stay on the test adapter until N6, and other domains (restaurant, dispatch,
+Payments stay on the test adapter until N6, where a Stripe sandbox adapter is the first
+provider (D6), and other domains (restaurant, dispatch,
 procurement) are listed as first-party products later, not prerequisites.
 
 | Gate | Done when | Today | Remaining | Size |
@@ -52,17 +55,18 @@ procurement) are listed as first-party products later, not prerequisites.
 | **N1** Durable network home | One release serves a home's storefront, feed, `/member.json` and peers, and a restart loses no order, entitlement, follow or install | The `home` release has no web server; networked homes run under `mix storefront.home`; the seller's store is an in-memory Agent (`StorefrontHost.Server`); buyer homes and installs are saved to files | A `network_home` release (or the `home` release with the server); persist the store (orders, captured charges, issued entitlements) with crash-safe writes; a restart-mid-checkout test; the C-gates run against the release | M |
 | **N2** Virtual distributed network | Three or more homes, each in its own container or network namespace with its own address on a virtual network, pass C1–C4 with no loopback path, and recover from a peer restart and a partition | All gates use `localhost` ports on one host | A compose (or netns) topology and gate script; real addresses and names in feeds and certificates; partition and heal (netem or link down): buyer keeps installs, resyncs after heal, refuses a stale feed; CI job | M |
 | **N3** Standalone delivery over HTTP | A buyer with no Biz-kit downloads the standalone package itself, checks its lock and runtime licence, and installs and runs it | Only the entitlement is served; `PackageCore.build/install` exist | Seller serves the package bound to the entitlement; buyer-side install script; refuse a substituted package | S–M |
-| **N4** Trust and key custody | The vendor key and each home's signing key have a custody, rotation and recovery procedure; a buyer bootstraps trust from a published vendor key | Demo vendor key from a fixed seed; certificates cannot be revoked early (ADR Q7) | Owner answers Q7; key generation and storage outside the repo; rotation (new key id, overlap) and a revocation list if Q7 says so; trust bootstrap documented | S code + owner |
+| **N4** Trust and key custody | The vendor key and each home's signing key have a custody, rotation and recovery procedure; a buyer bootstraps trust from a published vendor key | Demo vendor key from a fixed seed; certificates cannot be revoked early. D3 decided: vendor-signed certificates, revocable early; revocation stops new listings and sales only, never a purchase already made (V4 now installs by the sale's date) | Key generation and storage outside the repo, each home's key under its own control; rotation (new key id, overlap); a signed revocation list a buyer picks up when it syncs; trust bootstrap documented | S–M |
 | **N5** Ledger-backed home | A home's purchases, entitlements and membership are events on its own `coop_substrate` ledger, admitted through the domain port and switched on by extension activation; replay rebuilds the home | The marketplace components are pure; the port and activation exist (Dispatch is the only domain on the port) | Marketplace as a domain on the port with its own `domain-spec.v1`; activation names its release by content lock, not self-declared version (see Extensions) | L |
-| **N6** Hosted network | Two or more independently administered hosts run N1–N3 over TLS with real names, backups and a provider's sandbox payments | No host, image or proxy configuration in this repository ([deploy](deploy.md)); adder-ws activation blocked on tailnet evidence ([adder-ws](adder-ws-cd.md)); Halaqa two-host handoff unexecuted | Owner picks hosts (D5) and a payment provider sandbox (D6); container image; TLS and DNS; backup and restore drill | M + owner |
+| **N6** Hosted network | Two or more independently administered hosts run N1–N3 over TLS with real names, backups and a provider's sandbox payments | No host, image or proxy configuration in this repository ([deploy](deploy.md)); adder-ws activation blocked on tailnet evidence ([adder-ws](adder-ws-cd.md)); Halaqa two-host handoff unexecuted | Hosts Helsinki and Evergreen (D5), once each is shown to be administered independently; Stripe sandbox adapter, each seller connecting its own account (D6, S1); container image; TLS and DNS; backup and restore drill. Acceptance runs on the ledger-backed homes (D4) | M + owner |
 | **N7** Live network | Real members sell to real buyers | — | ADR questions 1–7 answered; live payment adapter; terms; pilot (#308) | owner |
 
 **MVP on a virtual distributed network = N1 + N2 + N3**, with demo keys allowed.
-**MVP on a real network adds N4 and N6.** N5 is the step that joins the marketplace to
-the single ledger; whether it comes before N6 is decision D4. N7 is business launch.
+**MVP on a real network adds N4, N5 and N6.** N5 joins the marketplace to the single
+ledger and comes before hosted acceptance (D4), so N6 exercises the writer, recovery and
+reconciliation the product keeps. N7 is business launch.
 
-Suggested order: N1 → N2 → N3 in parallel with the owner's answers for N4 → N5/N6 as D4
-decides.
+Order (D4): N1 → N2 → N3 → N5 → N6 → N7, with N4 after N1 and before N6, and hosting
+preparation (image, TLS, DNS) alongside N5.
 
 ## Areas and modules
 
@@ -94,7 +98,7 @@ decides.
 | Licence, membership, entitlement | `licence_core`, `membership_core`, `entitlement_core` | I6 each | Vendor key custody and certificate revocation (N4, ADR Q7) | N4 |
 | Listing and packaging | `listing_core`, `package_core` | I6 each | Standalone delivery over HTTP (N3) | N3 |
 | Payment | `payment_port` | I6; test adapter | Provider sandbox adapter with webhook authentication; refunds and chargebacks (N6) | N6 |
-| Storefront and homes | `storefront_core`, `storefront_host` | I6; C0–C4 across processes; browser verifier; membership certificates (V1–V5) | Durable network home (N1); virtual network gate (N2) | N1, N2 |
+| Storefront and homes | `storefront_core`, `storefront_host` | I6; C0–C4 across processes; browser verifier; membership certificates (V1–V5); a purchase installs after its seller lapses (V4, 2026-12-29) | Durable network home (N1); virtual network gate (N2) | N1, N2 |
 | Guidance | `guidance_core` | I6; scoped, revocable advisor grants | A real relay for advisor reads (only the call is built) | — |
 | Proof Bank marketplace | `proof_bank_core` | B0 scaffold, first-party baselines | #240 (B5) is now this marketplace; re-scope it to the optional accelerator (B6) only | — |
 
@@ -104,8 +108,8 @@ Three mechanisms exist. They are kept separate, with one carrying the MVP (D2).
 
 | Mechanism | Modules | State | Next | MVP |
 | --- | --- | --- | --- | --- |
-| Storefront feeds | `storefront_host` | Signed `/feed.json` and `/member.json`, pinned keys, certificates; C4 across processes | N2 | **Yes (proposed)** |
-| ActivityPub | `federation_core`, `federation_service` | WebFinger, outbox, inbox, `/market`; read-only; authority only via a signed local grant | Keep or defer (#115, #153, owner). Residual: pilot `approval_verifier` has no atomic revocation fence | — |
+| Storefront feeds | `storefront_host` | Signed `/feed.json` and `/member.json`, pinned keys, certificates; C4 across processes | N2 | **Yes (D2)** |
+| ActivityPub | `federation_core`, `federation_service` | WebFinger, outbox, inbox, `/market`; read-only; authority only via a signed local grant | An optional, independent module (D2); #115 and #153 continue off the MVP path. Residual: pilot `approval_verifier` has no atomic revocation fence | — |
 | Halaqa over Iroh | (PR #229, `halaqa.io`) | Signed draft-2 conformance, one-host rehearsal | F3 two-host acceptance ([handoff](architecture/2026-11-01-halaqa-two-host-acceptance.md)); can share N6's hosts | — |
 
 ### Business domains
@@ -135,16 +139,28 @@ Three mechanisms exist. They are kept separate, with one carrying the MVP (D2).
 
 ## Owner decisions
 
-Decisions that move the network MVP come first.
+The owner decided D1–D6 on 2026-12-29.
+
+| # | Decided | Moves |
+| --- | --- | --- |
+| D1 | The MVP is independent business homes selling owned software; anyone may buy. Cooperative trading stays B2B with authorised agents, on its own track (#302) | All N-gates |
+| D2 | Signed storefront feeds carry the network. ActivityPub and Halaqa over Iroh stay independent, optional modules | N2 |
+| D3 | Vendor-signed membership certificates, revocable before their paid-through day. Revocation stops a seller's new listings and sales and never touches a purchase already made; what was bought is owned for good. Each home controls its own keys | N4 |
+| D4 | Ledger-backed homes (N5) before hosted acceptance (N6); hosting preparation runs alongside | N5, N6 order |
+| D5 | Helsinki and Evergreen, on condition that each is administered independently; not yet verified | N6, Halaqa F3 |
+| D6 | A Stripe sandbox adapter is the first optional provider; each seller connects and controls its own account (S1). The live provider stays open | N6, N7 |
+
+Two corrections came with them. The $250 producer contribution, network membership,
+software licences and seller revenue are accounted for separately, with cooperative
+services at cost and no platform commission (the legal form is still #328). And
+marketplace certification, payment, packaging, discovery and activation stay separately
+configurable, while every home keeps its own command admission, principal registry and
+signed history.
+
+Still open:
 
 | # | Decision | Unblocks |
 | --- | --- | --- |
-| D1 | Confirm the network-MVP scope above, or name another product | All N-gates |
-| D2 | Storefront feeds carry the MVP network; ActivityPub and Iroh stay separate tracks (keep or defer #115, #153) | N2 |
-| D3 | Membership certificates: vendor-signed or another basis, and early revocation (ADR Q7); vendor key custody | N4 |
-| D4 | Ledger-backed homes (N5) before or after hosting (N6) | N5, N6 order |
-| D5 | Hosts for the network: which machines, administered by whom; adder-ws tailnet and Halaqa hosts as candidates | N6, Halaqa F3 |
-| D6 | Payment provider for the sandbox, then live | N6, N7 |
 | — | ADR questions 1–6: updates, selling fee, runtime licence terms, relation to cooperative membership, licence scope, source access ([ADR](architecture/2026-12-09-owned-software-membership-marketplace.md#open-questions-for-the-owner)) | N7 |
 | — | Pilot metro, category, 5–10 merchants (#308 → #304, #302) | N7, clearing |
 | — | Legal form of the $250 producer capital (#328); relation to platform membership (ADR Q4) | N7 |
