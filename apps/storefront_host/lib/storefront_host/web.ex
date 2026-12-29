@@ -12,7 +12,8 @@ defmodule StorefrontHost.Web do
   import Plug.Conn
 
   @impl true
-  def init(opts), do: {opts, StorefrontCore.Web.init(Keyword.take(opts, [:store, :today]))}
+  def init(opts),
+    do: {opts, StorefrontCore.Web.init(Keyword.take(opts, [:store, :today, :commit]))}
 
   @impl true
   def call(%Plug.Conn{method: "GET", path_info: ["feed.json"]} = conn, {opts, _}) do
