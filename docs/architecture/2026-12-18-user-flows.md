@@ -61,7 +61,7 @@ flowchart LR
   DESK -. Procurement panel .-> PROC
   PROC -- "dispatch request" --> DSP
   REST -- "delivery handoff" --> DSP
-  SF -- "listing / gossip" --> FED
+  SF -. "home to home: /feed.json, /member.json" .-> SF
 
   SCF -. sign-in .-> CON
   PROC -. sign-in .-> CON
@@ -291,6 +291,11 @@ flowchart LR
   H([Home member]) --> FJ["GET /feed.json · /member.json (cooperative-signed)"]
   CLI[[mix storefront.demo / .home / .local / .peer / .verify]] -.-> IDX
 ```
+
+Storefront homes find and buy from each other directly, each reading the
+other's signed `/feed.json` and `/member.json`. They do not use
+`federation_service`: `storefront_host` does not depend on it, and nothing in
+it sends listings there.
 
 ## 7. Operator desktop (Tauri)
 

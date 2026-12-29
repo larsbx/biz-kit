@@ -1051,9 +1051,9 @@
       "runtime_conformance": "not_established",
       "registered_at_sha": "5fec85d8f1d975f8267ccf0d5a7ffea1fde5de7a",
       "evidence_git_blobs": {
-        "apps/restaurant_core/lib/restaurant_core/admission.ex": "0ab9600757875605f52dc7a42c1f1af345a19ab3",
+        "apps/restaurant_core/lib/restaurant_core/admission.ex": "7474ebabbf7131a8e1b448f5902179ceb925eb8b",
         "apps/restaurant_core/lib/restaurant_core/kitchen.ex": "3e6118cdcf95d5486880d21dd5c33b118592482f",
-        "apps/restaurant_core/test/admission_test.exs": "232f1e9405c3c302e655673bd82eb71da528b01b"
+        "apps/restaurant_core/test/admission_test.exs": "58c92558ed219f1c33bc5756fe1cf059f3863936"
       }
     },
     {
@@ -1322,7 +1322,7 @@
       "registered_at_sha": "d2f293fe6abb9aa8ea512160af02e1cd07645d14",
       "evidence_git_blobs": {
         "apps/task_host/lib/task_host/web/command_controller.ex": "ef903f9035621b1cce1f76a6b3c4e411e43765e3",
-        "apps/task_host/lib/task_host/web/requests.ex": "e6f6052e4df348befabe823e0cbb3caf5fd73faa",
+        "apps/task_host/lib/task_host/web/requests.ex": "d7fb72573b639f9366d653a0906ae2bfac1a0b6a",
         "apps/task_host/lib/task_host/web/auth_controller.ex": "2d0be453b399859c0974c2420815f512a1ed56c7",
         "apps/task_host/test/task_host/web/command_test.exs": "a7fbe14b7ed5ce6aa45cb942a310dba66c4c41f9"
       }
@@ -1397,7 +1397,7 @@
         "apps/scf_host/lib/scf_host/auth.ex": "9418a58d78e6fe100de11abf199a988a34e82a56",
         "apps/scf_host/lib/scf_host/commands.ex": "c7381e231a431a828f77a65c7110c8176ea6b51d",
         "apps/scf_host/lib/scf_host/mcp.ex": "9a12a4a82b08e1b87eb82679ef989f0bba7d1e80",
-        "apps/scf_host/lib/scf_host/web.ex": "b3a44f74970005e7aebea2b3617b64498a2e1687",
+        "apps/scf_host/lib/scf_host/web.ex": "18f6a2f3699b3c5b5eb24f7e0ea961de2003c90d",
         "apps/scf_host/test/mcp_test.exs": "4f8dc6e006bce021a55932ae33c74e253e007d4f"
       }
     },
@@ -2212,6 +2212,51 @@
         "apps/scf_host/lib/scf_host/auth.ex",
         "apps/scf_host/lib/scf_host/web.ex",
         "apps/task_host/lib/task_host/web/requests.ex"
+      ],
+      "renamed": {},
+      "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"
+    },
+    {
+      "at_sha": "ee2100d18efc01544bb5edd86d95eac54ec04b28",
+      "date": "2026-12-22",
+      "decision": "owner: register and refresh; re-characterize at the next milestone",
+      "registered": [],
+      "refreshed_paths": [
+        "apps/scf_host/lib/scf_host/web.ex"
+      ],
+      "renamed": {},
+      "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"
+    },
+    {
+      "at_sha": "54da8dbb9659987d8d7f622c222093ff2047cee5",
+      "date": "2026-12-23",
+      "decision": "owner: register and refresh; re-characterize at the next milestone",
+      "registered": [],
+      "refreshed_paths": [
+        "apps/task_host/lib/task_host/web/requests.ex"
+      ],
+      "renamed": {},
+      "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"
+    },
+    {
+      "at_sha": "d008dc1510178c1abd05dc72abc9ec53d3b4891c",
+      "date": "2026-12-23",
+      "decision": "owner: register and refresh; re-characterize at the next milestone",
+      "registered": [],
+      "refreshed_paths": [
+        "apps/task_host/lib/task_host/web/requests.ex"
+      ],
+      "renamed": {},
+      "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"
+    },
+    {
+      "at_sha": "ce69bf0680325571d5603fd3cc026bb4df8137b5",
+      "date": "2026-12-25",
+      "decision": "owner: register and refresh; re-characterize at the next milestone",
+      "registered": [],
+      "refreshed_paths": [
+        "apps/restaurant_core/lib/restaurant_core/admission.ex",
+        "apps/restaurant_core/test/admission_test.exs"
       ],
       "renamed": {},
       "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"

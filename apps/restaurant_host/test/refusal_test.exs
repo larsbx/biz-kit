@@ -23,6 +23,7 @@ defmodule RestaurantHost.RefusalTest do
              out_of_stock stock_hold_expired mixed_stock_locations stock_unit_mismatch
              stale_admission_time stock_command_not_allowed duplicate_stock_command
              stale_stock_version invalid_stock_recipe missing_stock_evidence
+             invalid_stock_adjustment unknown_stock_item adjustment_exceeds_available
              commerce_kernel_unavailable invalid_restaurant_grant invalid_dispatch_tenant
              invalid_dispatch_grant restaurant_governance_not_declared role_key_not_declared
              invalid_signature)a

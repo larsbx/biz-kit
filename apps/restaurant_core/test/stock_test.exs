@@ -12,6 +12,7 @@ defmodule RestaurantCore.StockTest do
   @gov %{key_id: "governance", pubkey: <<1::256>>}
   @till %{key_id: "till", pubkey: <<2::256>>}
   @larder %{key_id: "larder", pubkey: <<3::256>>}
+  @clerk %{key_id: "clerk", pubkey: <<4::256>>}
   @t0 1_800_000_000_000
   @items [
     %{"id" => "burger", "sku" => "BURGER", "name" => "Burger", "price_minor" => 1200},
@@ -48,6 +49,7 @@ defmodule RestaurantCore.StockTest do
     [
       grant(@till, "till", ["checkout", "start_preparing", "cancel", "accept"]),
       grant(@larder, "larder", ["stock"]),
+      grant(@clerk, "clerk", ["stock_adjust"]),
       event(
         "RestaurantMenuPublishedV1",
         %{
@@ -116,6 +118,27 @@ defmodule RestaurantCore.StockTest do
           }
         },
         @larder
+      )
+
+  defp adjust(item, unit, delta, reason, version, at \\ @t0),
+    do:
+      event(
+        "RestaurantStockAdjustedV1",
+        %{
+          "merchant_id" => "shop",
+          "source_ref" => "#{reason}-sheet-#{item}-#{version}",
+          "adjustment" => %{
+            "id" => "#{reason}-#{item}-#{version}",
+            "item" => item,
+            "unit" => unit,
+            "location" => "kitchen",
+            "delta" => delta,
+            "reason" => reason,
+            "expected_version" => version
+          }
+        },
+        @clerk,
+        at
       )
 
   defp line(id, q \\ 1) do
@@ -378,7 +401,137 @@ defmodule RestaurantCore.StockTest do
     assert available(g, "patty") == 2
   end
 
-  # Random interleavings of placements, steps and deliveries: every admitted
+  test "waste lowers what is on hand; a stocktake count raises or lowers it" do
+    g = admit!(adjust("bun", "each", -1, "waste", 1), gate())
+    assert {on_hand(g, "bun"), available(g, "bun")} == {2, 2}
+    assert sellable(g, "burger") == 2
+
+    g = admit!(adjust("bun", "each", 4, "count", 2), g)
+    assert on_hand(g, "bun") == 6
+    g = admit!(adjust("potato", "g", -250, "count", 1), g)
+    assert on_hand(g, "potato") == 750
+    assert sellable(g, "fries") == 5
+
+    for item <- ~w(bun potato), do: assert(:ok = InventoryCore.check(stock(g, item), "shop"))
+  end
+
+  test "an adjustment never cuts into stock that open orders hold" do
+    g = admit!(order(1, [line("burger", 2)]), gate())
+    assert {on_hand(g, "patty"), available(g, "patty")} == {2, 0}
+    before = g.restaurant.stock
+
+    assert Admission.check(adjust("patty", "each", -1, "waste", 2), g) ==
+             {:error, :adjustment_exceeds_available}
+
+    assert Admission.check(adjust("patty", "each", -1, "count", 2), g) ==
+             {:error, :adjustment_exceeds_available}
+
+    assert g.restaurant.stock == before
+
+    # Of three buns two are held: one can go, not two; the holds stay whole.
+    assert Admission.check(adjust("bun", "each", -2, "waste", 2), g) ==
+             {:error, :adjustment_exceeds_available}
+
+    g = admit!(adjust("bun", "each", -1, "waste", 2), g)
+    assert {on_hand(g, "bun"), available(g, "bun")} == {2, 0}
+
+    assert stock(g, "bun").reservations["o1"] ==
+             before.stocks[{"chapter", "shop", "bun"}].reservations["o1"]
+
+    # Nothing on hand at a location adjusts nothing away there.
+    at_bar =
+      put_in(adjust("potato", "g", -1, "waste", 1).payload["adjustment"]["location"], "bar")
+
+    assert Admission.check(at_bar, g) == {:error, :adjustment_exceeds_available}
+
+    # Preparation still commits the whole hold.
+    g = admit!(step(1, "accept", 0), g)
+    g = admit!(step(1, "start_preparing", 1), g)
+    assert {on_hand(g, "bun"), on_hand(g, "patty")} == {0, 0}
+    assert :ok = InventoryCore.check(stock(g, "bun"), "shop")
+  end
+
+  test "an adjustment expires due holds first and lands at the expired version" do
+    g = admit!(order(1, [line("burger", 2)]), gate())
+    later = @t0 + Stock.hold_ms()
+    version = stock(g, "patty").version
+
+    assert Admission.check(adjust("patty", "each", -1, "waste", version, later - 1), g) ==
+             {:error, :adjustment_exceeds_available}
+
+    g = admit!(adjust("patty", "each", -2, "waste", version, later), g)
+    assert {on_hand(g, "patty"), available(g, "patty")} == {0, 0}
+    assert stock(g, "patty").version == version + 2
+    assert %{status: :expired} = stock(g, "patty").reservations["o1"]
+  end
+
+  test "only a device granted stock_adjust adjusts stock, and a stock device cannot" do
+    g = gate()
+    by_larder = %{adjust("bun", "each", -1, "waste", 1) | signers: [@larder]}
+    assert Admission.check(by_larder, g) == {:error, :forbidden}
+    by_till = %{adjust("bun", "each", -1, "waste", 1) | signers: [@till]}
+    assert Admission.check(by_till, g) == {:error, :forbidden}
+
+    # The adjusting device cannot book deliveries or recipes either.
+    assert Admission.check(%{receive("bun", "each", 1, 1) | signers: [@clerk]}, g) ==
+             {:error, :forbidden}
+
+    assert Admission.check(%{recipe("fries", []) | signers: [@clerk]}, g) == {:error, :forbidden}
+
+    g = admit!(%{recipe("fries", []) | signers: [@larder]}, g)
+    assert :ok = Admission.check(adjust("bun", "each", -1, "waste", 1), g)
+  end
+
+  test "an adjustment refuses a duplicate, stale, unknown, mis-unit or malformed one" do
+    g = admit!(adjust("bun", "each", -1, "waste", 1), gate())
+    before = g.restaurant.stock
+
+    assert Admission.check(adjust("bun", "each", -1, "waste", 1), g) ==
+             {:error, :duplicate_stock_command}
+
+    resent =
+      put_in(adjust("bun", "each", -1, "waste", 2).payload["adjustment"]["id"], "waste-bun-1")
+
+    assert Admission.check(resent, g) == {:error, :duplicate_stock_command}
+
+    # A device receive with the same id is another namespace, and so is an order.
+    assert Admission.check(
+             put_in(receive("bun", "each", 1, 2).payload["command"]["id"], "waste-bun-1"),
+             g
+           ) == :ok
+
+    assert Admission.check(adjust("bun", "each", -1, "count", 1), g) ==
+             {:error, :stale_stock_version}
+
+    assert Admission.check(adjust("cheese", "each", 3, "count", 0), g) ==
+             {:error, :unknown_stock_item}
+
+    assert Admission.check(adjust("bun", "g", -1, "waste", 2), g) ==
+             {:error, :stock_unit_mismatch}
+
+    for bad <- [
+          adjust("bun", "each", 1, "waste", 2),
+          adjust("bun", "each", 0, "count", 2),
+          adjust("bun", "each", -1, "theft", 2),
+          adjust("bun", "each", -1.0, "waste", 2),
+          adjust("bun", "each", -1, "waste", -1),
+          update_in(
+            adjust("bun", "each", -1, "waste", 2).payload["adjustment"],
+            &Map.delete(&1, "location")
+          ),
+          put_in(adjust("bun", "each", -1, "waste", 2).payload["adjustment"]["extra"], 1),
+          put_in(adjust("bun", "each", -1, "waste", 2).payload["adjustment"]["item"], ""),
+          put_in(adjust("bun", "each", -1, "waste", 2).payload["adjustment"], "waste")
+        ] do
+      assert Admission.check(bad, g) == {:error, :invalid_stock_adjustment}, inspect(bad.payload)
+    end
+
+    no_evidence = put_in(adjust("bun", "each", -1, "waste", 2).payload["source_ref"], " ")
+    assert Admission.check(no_evidence, g) == {:error, :missing_stock_evidence}
+    assert g.restaurant.stock == before
+  end
+
+  # Random interleavings of placements, steps, deliveries and adjustments: every admitted
   # history keeps each aggregate's invariant, never sells stock it lacks, and
   # replays to the same state.
   property "admitted histories keep stock invariant and replay identically" do
@@ -410,7 +563,11 @@ defmodule RestaurantCore.StockTest do
     one_of([
       tuple({constant(:order), integer(0..2), integer(0..2), integer(0..3)}),
       tuple({constant(:step), integer(0..20), member_of(~w(accept start_preparing cancel))}),
-      tuple({constant(:receive), member_of(~w(bun patty potato)), integer(1..3)})
+      tuple({constant(:receive), member_of(~w(bun patty potato)), integer(1..3)}),
+      tuple(
+        {constant(:adjust), member_of(~w(bun patty potato)), integer(-3..3),
+         member_of(~w(waste count)), integer(-1..4)}
+      )
     ])
   end
 
@@ -439,5 +596,14 @@ defmodule RestaurantCore.StockTest do
   defp materialize({:receive, item, q}, _i, g) do
     a = stock(g, item)
     receive(item, a.unit, q, a.version)
+  end
+
+  # Waste or a count at a random hour, sometimes refused (a positive waste, a
+  # zero delta, more than is available): only admitted ones reach the log.
+  defp materialize({:adjust, item, delta, reason, hours}, i, g) do
+    a = stock(g, item)
+    at = @t0 + max(hours, 0) * div(Stock.hold_ms(), 2)
+    e = adjust(item, a.unit, delta, reason, a.version, at)
+    put_in(e.payload["adjustment"]["id"], "a#{i}")
   end
 end

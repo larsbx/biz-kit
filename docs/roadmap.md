@@ -1,544 +1,180 @@
 # biz-kit roadmap
 
-## Open work — reconciled 2026-12-09
+Consolidated 2026-12-29 at main `854fed2`. This page is the single index of what is
+next: for each area and module, and for the minimum viable product on a network. It
+replaces the dated sections that had accumulated here; they are kept verbatim in
+[roadmap history](roadmap-history.md), and where the two disagree this page is current.
+Detail stays in the decision records under [architecture](architecture/README.md) and
+in the issues; this page names them and does not restate them.
 
-Issue triage against main `73e1451`: each open issue was checked against code
-and merged PRs, not its checkboxes. This section supersedes the dated "Next"
-lists below where they disagree.
+Each row was checked against main, its decision records and its latest main CI run,
+not against issue checkboxes. All 28 open issues are placed below.
 
-Closed in this pass: #101 and #244 (legacy Eatsbot retired by #426); #259,
-#265 and #273 (delivered and green on main); #125 (historical; a residual
-offline-precondition flake in the d-patch harness remains); #131 and #136
-(deferred by #304/#308); #321 (#505 and #511 clear the hex advisories, and
-`full-lock-audit` is blocking with no ignores).
+## Where things stand
 
-### Unblocked engineering
+- **Ledger direction unchanged.** One signed business-event ledger, one admission
+  path, one principal registry ([single source of truth](architecture/2026-10-11-single-source-of-truth.md)).
+  Consolidation is in step 3 inside an isolated instance; the production writer has not
+  been switched.
+- **Domains join by configuration.** The [domain port](architecture/2026-12-22-domain-port.md),
+  [`domain-spec.v1`](architecture/2026-12-22-domain-spec-v1.md), its
+  [signed approval](architecture/2026-12-23-specification-approvals.md) and
+  [extension activation](architecture/2026-12-23-extension-activation.md) are on main.
+  No module is switched yet.
+- **Owned software is built end to end on one machine.** Licence, membership,
+  entitlement, listing, packaging, payment, storefront and guidance are each at stage I6,
+  and all five marketplace phase gates (C0–C4) pass with every home its own OS process
+  ([decision](architecture/2026-12-09-owned-software-membership-marketplace.md); storefront
+  host workflow green on `854fed2`).
+- **The 2026-10-22 security gate is closed in code and hosted CI.** Atomic native-session
+  revocation, revocation-aware portal sessions and the administrative authority lock are
+  implemented; `portal-auth-acceptance`, `dispatch-grant-boundary` and `dispatch-partners`
+  run the PostGIS integration tier and passed on `854fed2`. Whether they are *required*
+  checks is a repository setting (#245).
+- **Formal links:** 16 modules, 13 at I6; `coop_substrate.domain_port` at I1;
+  `task_host.click_signing` and `click_signing_ui` at I0.
 
-| Track | Delivered | Next | Size |
-| --- | --- | --- | --- |
-| Schema-driven UI (#460) | U1 inventory #461, coverage gate #469/#478, descriptor pilot #462, generated AgentCore candidates #465 | U3: descriptor bindings so coverage items become `mapped` (0 of 1206 today), then a TaskHost list/detail pilot with one signed command | L |
-| Commerce catalog (#81) | `CommerceCore` catalog and tax; one signed product wire (`bizkit.catalog.product.v1`) for group-buy sellers (`CommerceCatalogProductPutV1`, #515), standalone merchants (governance-granted catalog key, `CommerceCatalogGrantedV1`, held by the chapter key fence) and restaurants (`RestaurantCatalogProductPutV1`, device `catalog` grant, replaces the signed menu per merchant) | Host operator path for catalog products; procurement as a consumer; group-buy tier discounts (#514) | S |
-| Inventory reservations (#82) | `InventoryCore`, signed group-buy stock admission | Reserve restaurant stock atomically with order placement; crash and concurrency test. After #81 | M–L |
-| Commerce–Dispatch (#83) | Restaurant checkout to courier delivery #402, outage/cancel #457 | Hosted two-release acceptance with a signed Dispatch receipt; Dispatch rows on the ledger (overlaps #161) | M |
-| ExtensionV1 host (#225) | Registry #252, release lock #260, upgrade preflight #266, startup pins #358 | E1: ledger-admitted activation, enable/disable, health and rollback. Blocks #239 and ADR #508 | L |
-| Tenant isolation (#233) | T0 inventory and Dispatch fixes #234 | Re-run `tools/tenant_inventory.py` now that Eatsbot is gone; T2 RLS plan | S, then L |
-| Proof Bank (#237 → #238) | Formal layer: #324, #466, #470, module induction | B1 wire contracts (`IdeaV1`, `InterviewV1`, `RequirementSetV1`); map remaining B2 onto `formal/link/link.py` | L / M |
-| Inventory proofs (#248) | Bounded two-location refinement #285 | N locations and multiple holds; crash/persistence faults | L |
-| Platform alignment (#161) | Cursor/replay #159/#160/#162–#170, admin race #234 | Rewrite as an index of the per-cutover issues | S |
+## The network MVP
 
-### Waiting on owner decisions
+**Proposed scope (owner to confirm, D1):** the owned-software marketplace running as a
+network of independent homes. Each home is one packaged release on its own (virtual)
+host with durable state; homes sell and buy software from each other through signed
+feeds and vendor-signed membership certificates, with no central service, and survive a
+peer's restart or a partition. It reuses what is built and needs no shared multi-tenant
+database: one business per home is the portable-home model of #233 (T4).
 
-| Decision | Issues held |
+Payments stay on the test adapter until N6, and other domains (restaurant, dispatch,
+procurement) are listed as first-party products later, not prerequisites.
+
+| Gate | Done when | Today | Remaining | Size |
+| --- | --- | --- | --- | --- |
+| **N0** Separate processes | C0–C4 pass with each home its own OS process | **Done.** `scripts/home-release-offline.sh`, `c1-separate-homes.sh`, `marketplace-separate-homes.sh`, `federation-two-homes.sh`; storefront host workflow | — | — |
+| **N1** Durable network home | One release serves a home's storefront, feed, `/member.json` and peers, and a restart loses no order, entitlement, follow or install | The `home` release has no web server; networked homes run under `mix storefront.home`; the seller's store is an in-memory Agent (`StorefrontHost.Server`); buyer homes and installs are saved to files | A `network_home` release (or the `home` release with the server); persist the store (orders, captured charges, issued entitlements) with crash-safe writes; a restart-mid-checkout test; the C-gates run against the release | M |
+| **N2** Virtual distributed network | Three or more homes, each in its own container or network namespace with its own address on a virtual network, pass C1–C4 with no loopback path, and recover from a peer restart and a partition | All gates use `localhost` ports on one host | A compose (or netns) topology and gate script; real addresses and names in feeds and certificates; partition and heal (netem or link down): buyer keeps installs, resyncs after heal, refuses a stale feed; CI job | M |
+| **N3** Standalone delivery over HTTP | A buyer with no Biz-kit downloads the standalone package itself, checks its lock and runtime licence, and installs and runs it | Only the entitlement is served; `PackageCore.build/install` exist | Seller serves the package bound to the entitlement; buyer-side install script; refuse a substituted package | S–M |
+| **N4** Trust and key custody | The vendor key and each home's signing key have a custody, rotation and recovery procedure; a buyer bootstraps trust from a published vendor key | Demo vendor key from a fixed seed; certificates cannot be revoked early (ADR Q7) | Owner answers Q7; key generation and storage outside the repo; rotation (new key id, overlap) and a revocation list if Q7 says so; trust bootstrap documented | S code + owner |
+| **N5** Ledger-backed home | A home's purchases, entitlements and membership are events on its own `coop_substrate` ledger, admitted through the domain port and switched on by extension activation; replay rebuilds the home | The marketplace components are pure; the port and activation exist (Dispatch is the only domain on the port) | Marketplace as a domain on the port with its own `domain-spec.v1`; activation names its release by content lock, not self-declared version (see Extensions) | L |
+| **N6** Hosted network | Two or more independently administered hosts run N1–N3 over TLS with real names, backups and a provider's sandbox payments | No host, image or proxy configuration in this repository ([deploy](deploy.md)); adder-ws activation blocked on tailnet evidence ([adder-ws](adder-ws-cd.md)); Halaqa two-host handoff unexecuted | Owner picks hosts (D5) and a payment provider sandbox (D6); container image; TLS and DNS; backup and restore drill | M + owner |
+| **N7** Live network | Real members sell to real buyers | — | ADR questions 1–7 answered; live payment adapter; terms; pilot (#308) | owner |
+
+**MVP on a virtual distributed network = N1 + N2 + N3**, with demo keys allowed.
+**MVP on a real network adds N4 and N6.** N5 is the step that joins the marketplace to
+the single ledger; whether it comes before N6 is decision D4. N7 is business launch.
+
+Suggested order: N1 → N2 → N3 in parallel with the owner's answers for N4 → N5/N6 as D4
+decides.
+
+## Areas and modules
+
+"MVP" marks rows on the network-MVP path. Issues are on `larsbx/biz-kit` unless named.
+
+### Platform and ledger
+
+| Area | Modules | Delivered | Next | MVP |
+| --- | --- | --- | --- | --- |
+| Ledger and admission | `coop_substrate`, `biz_kit_cluster` | Signed ledger, task lifecycle, key fence, writer fence, archive preflight, cluster | Consolidation steps 3–5: orchestration cutover, Dispatch and Keel ownership onto the ledger, fence old writers (#161) | N5 |
+| Domain port and specifications | `coop_substrate`, `proof_bank_core` | Domain port (I1), `domain-spec.v1` with Lean semantics, signed approvals, extension activation | Raise the port's formal link from I1; spec reads (filter policies); marketplace as the second business domain | N5 |
+| Extensions | `biz_kit_extension` | ExtensionV1 manifest, release lock, upgrade preflight, startup pins, activation (#575) | E1 health and process lifecycle (#225); give the manifest a specification field (E5) and identify a release by its content lock, which the marketplace already uses, so a changed module cannot keep its version | N5 |
+| Shared console and composition | `biz_kit_console`, `biz_kit_composition` | Shared console and signed-command code (#565); capability proposal layer | — | — |
+| Schema-driven UI | all hosts | U1 inventory, coverage gate, descriptor pilot (#460) | U3 descriptor bindings, TaskHost list/detail pilot with one signed command | — |
+| CI | `.github/workflows` | Path-filtered workflows; full-lock audit blocking | Impact-aware gates and required-check list (#245, owner); Dependabot PRs #556, #557, #559, #569 | N2 job |
+
+### Identity, tenancy and security
+
+| Area | Modules | Delivered | Next | MVP |
+| --- | --- | --- | --- | --- |
+| Identity and sessions | `biz_kit_identity` | Native sign-in, device keys, atomic session revocation, revocation-aware portal | — | — |
+| Company structure | `keel` | Pure ownership kernel; `can?/4` refuses an invalid graph | Ownership onto the ledger (consolidation step 4) | — |
+| Tenant isolation | all | T0 inventory and Dispatch fixes (#233) | Re-run `tools/tenant_inventory.py`; T1 acting context; T2 RLS. T4 portable homes is the model the MVP uses | T4 |
+
+### Owned software and marketplace
+
+| Area | Modules | Delivered | Next | MVP |
+| --- | --- | --- | --- | --- |
+| Licence, membership, entitlement | `licence_core`, `membership_core`, `entitlement_core` | I6 each | Vendor key custody and certificate revocation (N4, ADR Q7) | N4 |
+| Listing and packaging | `listing_core`, `package_core` | I6 each | Standalone delivery over HTTP (N3) | N3 |
+| Payment | `payment_port` | I6; test adapter | Provider sandbox adapter with webhook authentication; refunds and chargebacks (N6) | N6 |
+| Storefront and homes | `storefront_core`, `storefront_host` | I6; C0–C4 across processes; browser verifier; membership certificates (V1–V5) | Durable network home (N1); virtual network gate (N2) | N1, N2 |
+| Guidance | `guidance_core` | I6; scoped, revocable advisor grants | A real relay for advisor reads (only the call is built) | — |
+| Proof Bank marketplace | `proof_bank_core` | B0 scaffold, first-party baselines | #240 (B5) is now this marketplace; re-scope it to the optional accelerator (B6) only | — |
+
+### Federation
+
+Three mechanisms exist. They are kept separate, with one carrying the MVP (D2).
+
+| Mechanism | Modules | State | Next | MVP |
+| --- | --- | --- | --- | --- |
+| Storefront feeds | `storefront_host` | Signed `/feed.json` and `/member.json`, pinned keys, certificates; C4 across processes | N2 | **Yes (proposed)** |
+| ActivityPub | `federation_core`, `federation_service` | WebFinger, outbox, inbox, `/market`; read-only; authority only via a signed local grant | Keep or defer (#115, #153, owner). Residual: pilot `approval_verifier` has no atomic revocation fence | — |
+| Halaqa over Iroh | (PR #229, `halaqa.io`) | Signed draft-2 conformance, one-host rehearsal | F3 two-host acceptance ([handoff](architecture/2026-11-01-halaqa-two-host-acceptance.md)); can share N6's hosts | — |
+
+### Business domains
+
+| Area | Modules | Delivered | Next | MVP |
+| --- | --- | --- | --- | --- |
+| Tasks and orchestration | `task_core`, `task_host`, `spruce_goose`, `agent_core`, `agent_ops_store` | Ledger task lifecycle, blueprints, assistant effects and chat placement (I6), post-commit delivery contract (#564) | Click signing from I0; SpruceGoose retirement evidence ([history](roadmap-history.md#legacy-retirement--reconciled-2026-11-23)); workflow usability items; hosted agent backend (#92, owner) | — |
+| Dispatch | `dispatch`, `dispatch_core`, d-patch | Assignments on the ledger and specified (I6); partner actions; location acceptance | Switch Dispatch on through activation (owner decides when); board writer parity and fence; d-patch slices 2, 4, 5; spatial workspace GEV-00 to GEV-08 ([plan](plans/2026-11-11-dispatch-spatial-workspace.md)) | — |
+| Restaurant | `restaurant_core`, `restaurant_host` | `restaurant` release; signed catalog; whole-basket stock holds (I6), adjustments, sold-out marks | Host and CD acceptance of the replacement; legacy retirement (#176) | — |
+| Commerce | `commerce_core`, `order_core`, `inventory_core`, `fulfillment_core` | Catalog (I6), tax, an inert promotions quote; one signed product wire; inventory holds; fulfillment protocol | Discount kinds and precedence (#514); procurement as a catalog consumer (#81); N locations and crash faults (#82, #248); signed Dispatch receipt and hosted two-release acceptance (#83) | — |
+| Group buys and clearing | `group_buy_core`, `barter_core` | Signed group-buy admission and stock; barter preview only | Escrow provider and binding pledges (#143, #137, owner); consignment and B2B trade after demand validation (#304, #302, #308); clearing's legal effect (#290) | — |
+| Sales and marketing | `sales_core`, `marketing_core` | Pure CRM, consent, campaigns; attribution salvage | Encrypted contacts and authenticated consent; lawful basis (#84, owner) | — |
+| Procurement and accounting | `procurement_host`, `scf_core`, `scf_host` | Procurement MVP host, packaged procurement-to-Dispatch across two processes; SCF double-entry and host; `procurement` and `scf` releases | No open issue; next steps live in their decision records | — |
+| Schools | `school_ops` | Domain app; tutor chat preview (#543) | Private practice interfaces (#300, owner); consent-gated tutor boundary (PR #519) | — |
+| Knowledge and research | `bizops_kb`, `research_core` | Reference library in Operations; inert research boundary | — | — |
+| Hawala | `hawala_capability`, hawala-core | Test adapter only here; hawala-core#62 sandbox reads | Enrollment and sandbox credentials (owner); hawala-core#59 provenance waits on a proof system | — |
+
+### Proof Bank and formal methods
+
+| Track | Issues | Next |
+| --- | --- | --- |
+| B1 interviews and approvals | #237 | `IdeaV1` and `InterviewV1` wire contracts; the approved form and its signed approval are delivered |
+| B2 checker and evidence | #238 | Map the remaining obligations onto `formal/link/link.py` |
+| B3–B4 generated extensions | #239 | Waits on #225 E1 and on N5's content-locked releases |
+| Internal acceptance | #242 | Owner review of Biz-kit and every application before listing first-party products |
+| Inventory refinement | #248 | N locations, multiple holds, crash and persistence faults |
+
+## Owner decisions
+
+Decisions that move the network MVP come first.
+
+| # | Decision | Unblocks |
+| --- | --- | --- |
+| D1 | Confirm the network-MVP scope above, or name another product | All N-gates |
+| D2 | Storefront feeds carry the MVP network; ActivityPub and Iroh stay separate tracks (keep or defer #115, #153) | N2 |
+| D3 | Membership certificates: vendor-signed or another basis, and early revocation (ADR Q7); vendor key custody | N4 |
+| D4 | Ledger-backed homes (N5) before or after hosting (N6) | N5, N6 order |
+| D5 | Hosts for the network: which machines, administered by whom; adder-ws tailnet and Halaqa hosts as candidates | N6, Halaqa F3 |
+| D6 | Payment provider for the sandbox, then live | N6, N7 |
+| — | ADR questions 1–6: updates, selling fee, runtime licence terms, relation to cooperative membership, licence scope, source access ([ADR](architecture/2026-12-09-owned-software-membership-marketplace.md#open-questions-for-the-owner)) | N7 |
+| — | Pilot metro, category, 5–10 merchants (#308 → #304, #302) | N7, clearing |
+| — | Legal form of the $250 producer capital (#328); relation to platform membership (ADR Q4) | N7 |
+| — | Legal effect of ledger-first clearing (#290) | clearing |
+| — | SchoolOps private-practice interfaces (#300) | schools |
+| — | Escrow provider; whether group buys stay in scope (#143 → #137) | group buys |
+| — | Domain reviewers sign requirement revisions (#242) | first-party listings |
+| — | Required checks and estate onboarding (#245) | CI |
+| — | Hosted agent backend and credentials (#92) | agents |
+| — | Lawful basis and jurisdiction for consent (#84) | marketing |
+| — | When to switch Dispatch on through activation | Dispatch |
+| — | Destroy the Fly app, revoke `FLY_API_TOKEN*`, archive `larsbx/eatsbot`, set `ADDER_WS_CD` (#176) | retirement |
+
+## Open issues by area
+
+| Area | Issues |
 | --- | --- |
-| Pilot metro and category, 5–10 merchants, nonbinding terms | #308 → #304, #302 |
-| Legal form of the $250 producer capital, bylaws, tax | #328 |
-| Legal effect and classification of ledger-first clearing | #290 |
-| Approve SchoolOps private-practice interfaces and pin a revision | #300 |
-| Escrow/custody provider; whether group buys stay in scope | #143 → #137 |
-| Domain reviewers sign requirement revisions | #242 |
-| Accept ADR #508 and its open questions; Mojo/MAX scope | #240 (also needs #239, #225) |
-| Required checks and estate onboarding (`ESTATE.toml`) | #245 |
-| Hosted agent backend and credentials | #92 |
-| Lawful basis and jurisdiction rules for consent | #84 |
-| Keep or defer federation now that #308 makes it optional | #115, #153 |
-| Destroy the Fly app, revoke `FLY_API_TOKEN*`, archive `larsbx/eatsbot`, set `ADDER_WS_CD` | #176 |
-
-Hawala: draft hawala-core#62 (private Plaid/Teller sandbox reads) is green on
-main and covers most of hawala-core#63; enrollment placement and sandbox
-credentials are owner decisions. hawala-core#59 (bank provenance and ZK) waits
-on a proof-system and provenance choice.
-
-## Legacy retirement — reconciled 2026-11-23
-
-This is the current retirement status. Older dated sections below retain
-their historical implementation context; they do not reopen superseded owner
-decisions or establish a production cutover.
-
-| Scope | Delivered source | Next evidence |
-| --- | --- | --- |
-| SpruceGoose retained orchestration | Task host, native sessions, hierarchy, `TaskBlueprintAppliedV1`, signed task rules; archive export, verified preflight and writer fence; read-only task parity report against the ledger (#467) | Production owner backfill, explained parity, quiesced final history, durable verified copies, outbox disposition, fence and post-fence replay |
-| Standalone Mama | Existing source/authority history; an earlier Evergreen-to-Mama migration | New Mama-to-Biz-kit consumer/authority succession and verified-retirement record; the old migration is not this cutover |
-| Legacy Eatsbot in Biz-kit | #426 removes the five legacy apps/release and serves `restaurant_host`; #348/#349/#378 retain selected commerce/delivery paths; #402 delivery fixture merged | Observe actual replacement host revision/health; finish host/CD acceptance |
-| Standalone Eatsbot | eatsbot #41 removes main's Fly deployment files | Cloud app/database disposition if present, credential revocation, restricted retention and read-only repository archival |
-
-Use the [SpruceGoose checklist](architecture/2026-11-06-sprucegoose-decommission.md),
-[Eatsbot checklist](architecture/2026-11-07-eatsbot-decommission.md), and
-[cutover acceptance runbook](architecture/2026-11-23-retirement-cutover-acceptance.md).
-The runbook includes strict archive preflight and a Mama succession template.
-No operational cutover is recorded by this source update.
-
-Owner decisions remain in force: SpruceGoose `Revise` is dropped; task text
-stays as created and a change is a new task or change suggestion. The task
-host owns rehosted web/auth surfaces, with native sessions preserved in
-`biz_kit_identity`. Discarded boards, inbox, deployment and runtime-shadow
-domains are not rebuilt. Eatsbot starts empty, drops GraphQL and Telegram,
-and keeps Biz-kit accounts, signed menu editing and CommerceCore discounts.
-Its owner-confirmed disposable `adder-ws` stack needs no archive/drain;
-this exception does not apply to an uninspected legacy copy with real data.
-
-## Dispatch spatial workspace and minimal stack — 2026-11-11
-
-The accepted [God's Eye View integration roadmap](plans/2026-11-11-dispatch-spatial-workspace.md)
-selects one spatial workspace over authorized Dispatch observations and existing
-business commands. **Owner clarification: the earlier auxiliary stack was
-proposed, not implemented.** The plan avoids building unnecessary components;
-there is no six-to-four-to-two service retirement sequence.
-
-GEV-00 through GEV-08 cover requirements and the minimal profile, the spatial
-contract and proof obligations, fleet layer, complete queries/planning, admitted
-actions, context, history/handoff and deployment acceptance. Use suitable hosted
-tiles/geocoding; add Traccar, local cartography, a routing engine or an optimizer
-only when the selected workflow requires them. Existing Dispatch storage,
-native collection and the separate assignment-ledger migration keep their
-current contracts.
-
-Implementation remains pending. The first target is an authorized fleet view
-with freshness, accuracy, record links, revocation clearing and location-demand
-cleanup, built directly on the selected minimal architecture.
-
-## Priority: multi-organization tenant isolation — 2026-11-01
-
-The [tenant-first architecture and acceptance contract](architecture/2026-11-01-multi-organization-tenancy.md)
-and [tracking issue #233](https://github.com/larsbx/biz-kit/issues/233)
-place organizational isolation ahead of optional provider and network expansion.
-**WorkOS feature expansion and NetBird integration are deferred**; do not
-remove the existing WorkOS sign-in adapter. WorkOS organization/permission
-records are not a business-authority source, and NetBird connectivity would
-not enforce tenant isolation.
-
-The [partial T0 source review](architecture/2026-11-01-multi-organization-t0-source-audit.md)
-records unscoped legacy Eatsbot/SpruceGoose models as shared-tenant rollout
-blockers at that revision. Main subsequently removed the five legacy Eatsbot
-applications; the historical audit is not a current application inventory. The standalone tenancy inventory workflow emits an exact-source
-review queue, not authorization proof. The first Dispatch implementation also
-refreshes user/participant/organization status before held-actor operations
-and locks actor role, participant, user, organization and role definition
-inside administrative mutations. Two-connection revocation/suspension tests
-are added, but hosted acceptance is still unverified.
-
-The stages are: **T0** ownership and unsafe-query inventory; **T1** verified,
-non-unioning acting context on web/native/stream/job/extension paths; **T2**
-Ash, raw SQL, PostgreSQL and hosted integration isolation; **T3** explicit
-partner sharing and domain-owner admission; **T4** signed portability to an
-independently governed home, with single-writer fencing. The first Dispatch
-slice adds organization-qualified role labels and checks organization
-lifecycle during role selection/revalidation. It does not establish T2/RLS,
-production cutover or cross-home federation.
-
-## Proof Bank application foundry — 2026-11-01
-
-The [Proof Bank B0 rollout](architecture/2026-11-01-proof-bank-rollout.md)
-introduces a standalone-portable, **inert** `ProofBankCore` that compiles
-structured interview answers, requirements, and pending proof obligations with
-strict references. It does **not** certify mathematical claims, authorize
-extensions, install applications, or create business writers.
-
-The [B0 scaffold PR #236](https://github.com/larsbx/biz-kit/pull/236)
-remains review/CI-gated. The phased implementation issues are:
-[B1 member interviews and approvals #237](https://github.com/larsbx/biz-kit/issues/237),
-[B2 checker and evidence #238](https://github.com/larsbx/biz-kit/issues/238),
-[B3–B4 agent implementations and two-domain conformance #239](https://github.com/larsbx/biz-kit/issues/239),
-and [B5–B6 marketplace and optional GPU #240](https://github.com/larsbx/biz-kit/issues/240).
-Reuse the versioned ExtensionV1 manifest under review in PR #224; do not
-introduce a second extension loader or bypass existing signed admission.
-
-**Internal-first adoption precedes third-party app generation.**
-[PR #241](https://github.com/larsbx/biz-kit/pull/241) (stacked on #236)
-seeds draft Proof Bank baselines for the platform and all 29 umbrella apps,
-with app-inventory drift checks. All 30 records require owner review and remain
-unverified/inert. First reconcile platform identity and admission, Dispatch,
-Inventory and Hawala boundaries before opening the marketplace.
-See [first-party adoption](architecture/2026-11-01-proof-bank-first-party.md).
-The [source-grounded characterization audit](proof-bank/characterizations/v1/README.md)
-tracks actual application surfaces, test leads and known gaps before formalization.
-
-## Halaqa federation over Iroh — updated 2026-11-01
-
-The [native federation boundary](architecture/2026-10-31-halaqa-iroh-federation-boundary.md)
-records F0–F5: offline conformance, Halaqa owner decisions, independent
-verification, native delivery with application HTTP disabled, domain admission
-and optional ActivityPub HTTP compatibility. The experimental implementation is
-in [PR #229](https://github.com/larsbx/biz-kit/pull/229); Halaqa owns its proposed
-semantic contract in [PR #9](https://github.com/larsbx/halaqa/pull/9).
-
-**Implemented and tested, with production authority disabled:** pinned signed
-draft-2 has 74 synthetic cases (8 signature-valid, 66 refused), independently
-checked by Python/OpenSSL, Elixir/OTP and Rust/dalek. PostgreSQL retains original
-sender intent, receiver receipts and immutable same-ID conflicts. Pinned direct
-and TLS-verified relay-only Iroh exchanges recover retained receipts after a
-lost reply and native restart without redelivery. The operator runner requires
-clean exact-revision sources, checks the reviewing checkout's Git HEAD and
-records binary/relay-CA hashes; rehearsal reports cannot claim a verified
-checkout. Neither source hashes nor endpoint keys attest binary build or
-independent-host provenance.
-
-At implementation head
-[`82a57e5e26f68fcfed71685493bca49a5a447909`](https://github.com/larsbx/biz-kit/commit/82a57e5e26f68fcfed71685493bca49a5a447909),
-62 Python checks and 6 Rust transport tests passed locally; the preserved
-independent Rust verifier has 19 tests. All six associated hosted PR workflows
-completed successfully, including
-[Halaqa conformance](https://github.com/larsbx/biz-kit/actions/runs/41308159312)
-and [Consolidation](https://github.com/larsbx/biz-kit/actions/runs/41308159292).
-These results cover synthetic fixtures and a one-host rehearsal, not a
-production cutover or independently administered installations.
-
-**Next: actual two-host acceptance (F3 remains open).** Follow the
-[executable handoff](architecture/2026-11-01-halaqa-two-host-acceptance.md):
-
-1. Identify two independently administered test hosts and a controlled,
-   endpoint-allowlisted relay. Record host/administration provenance, the relay
-   URL and its trusted CA certificate. No Halaqa host targets or relay have
-   been selected; unrelated existing deployment hosts are not implied targets.
-2. Run sender and receiver roles from clean checkouts of the same reviewed
-   revision. Retain both public reports and operator observations showing
-   actual relay traffic, zero direct-IP sockets, lost-reply/native-restart
-   recovery and exactly one delivery of the original intent.
-3. Compare the reports in a clean reviewing checkout and review the separate
-   host evidence. The runner deliberately returns
-   `PAIR_CONSISTENT_HOST_PROVENANCE_UNVERIFIED`; different labels, keys,
-   processes or databases alone cannot close the host-provenance obligation.
-
-Actual identity succession, current revocation/disclosure sources, envelope
-refresh, supervised production Elixir adapters and canonical domain admission
-remain F1/F2/F4 obligations. A signed fixture or operational retention receipt
-confers no governing, business or financial authority. No production migration,
-business writer or HTTP ActivityPub gateway is activated.
-
-## Existing consolidation roadmap
-
-Updated 2026-10-22 (security audit priorities and Slice 1 status). The direction is
-[one source of truth](architecture/2026-10-11-single-source-of-truth.md):
-one signed business-event ledger, one command admission path, one principal
-registry and one PostgreSQL database. Task, dispatch, ownership and economic
-views become rebuildable projections. The task and workflow rules are a
-dependency-free core that other applications vendor
-([task core](architecture/2026-10-20-task-core.md)).
-
-The consolidation order (step 1 is done) is:
-1. retire the notes spike;
-2. take one task transition end to end;
-3. move the whole orchestration write surface;
-4. move dispatch and ownership;
-5. finish cutover and delete the old writers.
-
-The project is in step 3, within an isolated instance. The production writer
-has not been switched.
-
-## Delivered
-
-**The common ledger's task lifecycle**
-- [First task command](architecture/2026-10-11-first-ledger-task-command.md),
-  [Definition of Done, evidence and review](architecture/2026-10-11-dod-evidence-review.md),
-  [artifact custody](architecture/2026-10-12-artifact-custody.md),
-  [queued and ready](architecture/2026-10-14-ledger-task-readiness.md).
-- [Execution: start, evidence, review, complete](architecture/2026-10-19-execution.md),
-  [cancel and reopen](architecture/2026-10-19-cancel-reopen.md).
-- [Timing and agent suggestions](architecture/2026-10-18-task-timing-and-suggestions.md),
-  [delegated changes](architecture/2026-10-18-task-delegation.md).
-
-**People, devices and administration**
-- [Identity](architecture/2026-10-18-identity.md),
-  [device enrolment](architecture/2026-10-19-device-enrolment.md),
-  [device revocation](architecture/2026-10-19-device-revocation.md),
-  [revoking one's own devices](architecture/2026-10-19-own-devices.md).
-- [Administration in the view](architecture/2026-10-19-administration.md),
-  [every project of a chapter](architecture/2026-10-19-chapter-projects.md),
-  [offboarding](architecture/2026-10-19-offboarding.md),
-  [offboarding from a chapter](architecture/2026-10-19-chapter-offboarding.md).
-
-**The web view**
-- [Change feed](architecture/2026-10-18-change-feed.md),
-  [deciding on suggestions](architecture/2026-10-18-decide.md),
-  [editing before accepting](architecture/2026-10-19-amend.md),
-  [lifecycle steps](architecture/2026-10-19-lifecycle.md),
-  [uploads](architecture/2026-10-19-uploads.md),
-  [the view follows the ledger](architecture/2026-10-19-live-view.md).
-
-**Operations**
-- [Cluster](architecture/2026-10-19-cluster.md),
-  [rate limits](architecture/2026-10-19-rate-limits.md),
-  [durable evidence quota](architecture/2026-10-20-durable-quota.md).
-
-**Task and workflow core**
-- [Task core](architecture/2026-10-20-task-core.md): the rules as a vendorable
-  app behind host ports, sharing one lifecycle contract and DAG with
-  SpruceGoose.
-- [Hierarchy and blueprints](architecture/2026-10-20-hierarchy-and-blueprints.md):
-  roadmaps and workflows as a reviewed, source-pinned document. A workflow
-  run creates its tasks with their Definitions of Done and predecessors.
-- [Workflows in the view](architecture/2026-10-20-workflow-view.md): list a
-  project's workflows and run one from the page.
-- [Readiness for a workflow run](architecture/2026-10-20-run-readiness.md):
-  governance defines a run's readiness in one signed batch. With this, a run
-  can go from blueprint to completion outside the tests.
-- [What the ledger keeps from SpruceGoose](architecture/2026-10-20-sprucegoose-salvage.md):
-  todos that gate completion, no predecessor cycle across a project, and
-  SOP versions that never go back.
-
-**Dispatch**
-- [Capability document](architecture/2026-10-20-dispatch-capability-document.md):
-  `GET /v1/role-capabilities` signs what dispatch offers a role assignment
-  with the ledger's scheme (Ed25519 over canonical bytes); the d-patch field
-  app verifies it against a pinned key and gates its status screen on it.
-  `GET /v1/me/role-assignments` lists the assignments a principal may select.
-- [Native sign-in](architecture/2026-10-21-native-sign-in.md): an app signs in
-  through the system browser (RFC 8252, PKCE) and gets a biz-kit session as a
-  bearer token; dispatch's `/v1` accepts it (`BizKitSession` verifier).
-- [Device keys](architecture/2026-10-21-device-keys.md): `POST /v1/me/devices`
-  registers an installation's Ed25519 key by proof of possession; a status
-  declaration naming the device must carry its signature and is stored
-  `DEVICE_AUTHENTICATED`.
-- [Role administration](architecture/2026-10-22-role-administration.md):
-  Courier capabilities and the administrator grant/revoke surface are merged
-  ([biz-kit #61](https://github.com/larsbx/biz-kit/pull/61),
-  [d-patch #18](https://github.com/larsbx/d-patch/pull/18)). Scenario 15 has
-  end-to-end coverage; the audit obligations below still apply.
-
-## Security and validation gate (2026-10-22 audit)
-
-These source-review findings were checked at main
-[`40cb89a`](https://github.com/larsbx/biz-kit/commit/40cb89ad0020b040f2fbaffe3812e5d154b98319).
-They are open obligations, not implemented fixes or demonstrated production
-incidents. Resolve them before extending affected session or administrative
-authority or claiming production cutover readiness.
-
-| Priority | Obligation | Required evidence for closure |
-| --- | --- | --- |
-| P1 | Make native-session restoration atomic with logout and principal revocation. `Sessions.fetch/2` reads the persistent store outside the singleton, while revocation clears memory and storage separately; an overlapping restore can repopulate a revoked session. | Deterministically pause a store read/restore, revoke the token or principal, then resume it. The token must remain refused after both operations finish, after restart, and on another node. Preserve durable sessions that have not been revoked. |
-| P1 | Bind Dispatch portal authentication to revocable server-side session state. The token exchange keeps a subject and authentication time; subsequent portal requests resolve assignments without checking the originating Identity session. | With assignments unchanged, prove that logout, principal-session revocation, identity unbinding, and source-session expiry refuse subsequent protected portal requests. Apply the same authentication rule to streams and reconnects. Keep bearer tokens out of cookies and logs. |
-| P1 | Revalidate administrative authority inside the mutation transaction after acquiring its organization lock. `Administration` currently checks the actor's preloaded assignment, which can have been revoked while the request waited. | With separate database sessions, resolve an actor, block its mutation, revoke its authority, then release it. No grant, revocation, or audit record may commit under the stale authority. Cover participant/user suspension and role-definition changes with the appropriate shared locks or serialization. |
-| P2 | Require PostgreSQL/PostGIS-backed Dispatch integration checks in hosted CI. The current Consolidation job runs its unit tier and excludes integration-tagged authorization tests. | A required job creates and migrates the PostGIS database and runs `mix test --include integration`, including administrative and portal regressions. Record the exact tested PR head; a green unit-only run does not close this obligation. |
-
-Native-session correction: the focused implementation and validation are described
-in [atomic native-session revocation](architecture/2026-10-22-atomic-native-session-revocation.md).
-Its local deterministic races reproduce the original defect and pass with the
-correction, including PostgreSQL and singleton migration checks. This is PR
-implementation evidence; the gate still requires review and hosted validation.
-The portal-authentication, administrative-transaction and required Dispatch CI
-obligations above remain open and are not resolved by this correction.
-
-Implementation anchors:
-[`Sessions`](../apps/biz_kit_identity/lib/biz_kit/identity/sessions.ex),
-[`SessionController`](../apps/dispatch/lib/dispatch_web/controllers/session_controller.ex),
-[`PortalSession`](../apps/dispatch/lib/dispatch_web/plugs/portal_session.ex),
-[`Administration`](../apps/dispatch/lib/dispatch/accounts/administration.ex), and
-[Consolidation](../.github/workflows/consolidation.yml).
-
-The original task singleton-signer rejection remains implemented in
-[`TaskCore.Admission`](../apps/task_core/lib/task_core/admission.ex); preserve it,
-the existing cooperative-event signature semantics, and canonical encoding.
-
-Audit baseline: [main CI run 39753381007](https://github.com/larsbx/biz-kit/actions/runs/39753381007)
-passed ledger/orchestration, release smoke, and model checks at `a85aea3`.
-Its Dispatch tier reported 217 excluded tests. The audit also ran 25 browser
-module tests successfully; it did not run local Elixir/PostgreSQL reproductions
-of the findings. CI success is evidence for the checks actually run, not for
-absence of these races.
-
-## Next: enforcement gaps (formal coverage findings, 2026-11-06)
-
-Writing a model for every app's obligation
-([formal coverage](../formal/quint/obligations/README.md)) showed where the
-code is weaker than the obligation it should enforce. The gaps are closed one
-at a time in this order: authority and data integrity first, by app priority
-and blast radius. Each fix is test-first in code; when it lands, its model's
-header cites the enforcing code and the gap leaves the README table.
-
-1. **dispatch: vehicle and trailer exclusivity.** Two ACTIVE trips could share
-   a vehicle or trailer. *Closed:* partial unique indexes
-   `one_active_per_vehicle` / `one_active_per_trailer`, with a
-   concurrent-sessions test.
-2. **keel: `Org.can?/4` on an invalid graph.** Permissions were derived
-   without checking validity, so a delegation cycle could launder authority.
-   *Closed:* `can?/4` requires `Invariants.valid_at?/2` (SPEC §4, amendment
-   A6), fail-closed per instant.
-3. **biz_kit_cluster: fencing after a partition.** *Closed as a modelling
-   error:* ledger appends are fenced by the event store's expected-version
-   check (a stale appender is refused); the model now says so. Other
-   singletons' in-memory state still diverges during a partition, as the
-   cluster ADR accepts.
-4. **spruce_goose: authority marker fails open.** `ensure_local_execution_allowed/0`
-   allowed execution when the marker file was missing. *Closed:* only a
-   marker reading `local` allows direct execution; a missing, empty or
-   remote marker refuses. Fixed ahead of the
-   [decommission](architecture/2026-11-06-sprucegoose-decommission.md) by
-   owner decision.
-5. **eatsbot_core: history atomic with state.** `UpdateHistory` wrote the
-   history row in `after_transaction`, so a failure left state with no
-   history. *Closed:* the row is written in `after_action`, inside the state
-   change's transaction.
-6. **marketing_core: verify delivery evidence.** *Closed as a host contract
-   that is already enforced:* `Attribution.eligible?/3` is pure and trusts
-   `delivery_status: :confirmed`, and its only host, `BizKit.MarketingBridge`,
-   binds that to a host-verified receipt (id, digest, fields) and refuses a
-   forged one. The model now cites the bridge.
-7. **biz-kit: direct domain writers.** Dispatch and SpruceGoose retain
-   direct-writer cutover obligations; the five legacy Eatsbot apps have since
-   been removed (#426). *Started with Dispatch* (owner decision):
-   [assignments on the ledger](architecture/2026-11-09-dispatch-assignments-on-the-ledger.md)
-   gives the assignment lifecycle a signed, admitted path and a fold rebuilt
-   from the ledger. Dispatch's board still writes rows; parity, the command
-   switch and the writer fence follow. Eatsbot's deployment-specific
-   disposition is item 8.
-8. **eatsbot: retirement cutover fence.** The generic signed database fence
-   is implemented, but the [November 16 owner inventory](architecture/2026-11-16-eatsbot-r0-inventory.md)
-   selected stop/removal for the disposable test stack: old startup recreated
-   its database and erased triggers. #426 implements that source switch and
-   removal. No test-stack archive/drain is required. Actual host observation
-   and standalone infrastructure retirement remain open; generic fence code
-   does not establish that every deployment is fenced.
-9. **barter_core, federation_core: host contracts.** *Closed by host
-   review:* nothing in the repo transfers barter assets (preview only, no
-   host); `FederationService` is read-only and turns a subscription into
-   authority only through a signed local grant
-   (`CoopSubstrate.FederationAuthority`). Residual: the pilot
-   `approval_verifier` path has no atomic revocation fence.
-
-## Next
-
-1. **Close the security and validation gate above.** Land focused corrections
-   with the specified regressions and fresh validation before expanding the
-   affected authority surfaces.
-2. **Finish Slice 1 partner actions.** Review and validate
-   [biz-kit PR #62](https://github.com/larsbx/biz-kit/pull/62) with its paired
-   [d-patch PR #19](https://github.com/larsbx/d-patch/pull/19). Scenarios 17–19
-   remain pending integration; do not count an open PR as delivered.
-
-## Next: workflow usability
-
-After the security gate, retain the existing workflow usability work:
-
-1. **Workflows for administrators.** The chapter's feed and its projects card
-   carry each project's workflows and runs, so an administrator sees which
-   runs wait on them without opening each project.
-2. **Readiness from the command line.** Add `mix coop.readiness`, the run
-   readiness batch for a script holding the governance key, as
-   `coop.offboard` is for offboarding.
-3. **Per-step SOPs.** Let a run's readiness use a different SOP for different
-   steps (several batches, or one SOP per step in the dialog). The ledger
-   already allows it.
-4. **Retiring a workflow.** Decide what a revision that omits a workflow
-   means: it stays, it is retired, or it is refused. Then model it.
-5. **Applying a blueprint from the page.** An administrator gives the forge
-   source and the page verifies it. Today this is done only by
-   `mix coop.blueprint`.
-
-## Dispatch field app (d-patch)
-
-Dispatch's server work happens here; d-patch keeps the Android, web and e2e
-clients (d-patch ADR-0010). The Android app's offline status flow is built,
-the app signs in through biz-kit's [native sign-in](architecture/2026-10-21-native-sign-in.md)
-(d-patch `core:auth`, ADR-0011), and biz-kit checks [device keys](architecture/2026-10-21-device-keys.md).
-The native-session and device-signing client integration is merged
-([d-patch #17](https://github.com/larsbx/d-patch/pull/17)); it is no longer
-a missing implementation step. The rehosted task host exposes `/auth`,
-sets `BIZKIT_NATIVE_REDIRECT_URIS`, and selects Dispatch's `BizKitSession`
-verifier.
-
-The native session/device-key and courier/role-administration work is followed
-by [partner actions](architecture/2026-10-22-partner-actions.md): stop readiness,
-nonbinding proposals, encrypted proof references, and a relationship-scoped
-broker load and own-thread-metadata view. d-patch's real-server suite exercises
-17–19 with JavaScript enabled and disabled, including a stale offline form.
-The paired PRs preserve #61/#18 behavior and use separate acceptance branches.
-
-What remains, in order:
-
-1. **Security and required CI.** Close the session, administrative-admission,
-   and integration-gate obligations above.
-2. **Hosted partner acceptance and later slices.** Run the new PostGIS partner
-   gate and paired browser suite; retain Android driver/courier emulator jobs.
-   Record browser, emulator and handset evidence separately. Consented
-   location/status/ETA summaries (Slice 2), provider message content/intake
-   (Slice 4), and common approval/execution controls (Slice 5) remain open.
-3. **Grants instead of the document.** When Dispatch's roles become ledger
-   grants (consolidation step 4), the app reads them from the change feed and
-   the capability document retires.
-
-## Later: consolidation steps 3–5
-
-- **Orchestration cutover.** The retained hierarchy and blueprints are on
-  the ledger (`TaskBlueprintAppliedV1`, `mix coop.blueprint`), alongside todos,
-  predecessor-cycle refusal and SOP versions. Complete owner backfill,
-  explained dual-read parity, quiesced final archive, verified durable copies,
-  the writer fence and replay; see the current retirement section above.
-  `Revise` and the discarded deployment/provenance/runtime-shadow/board/inbox
-  domains retire with the writer and are not migration targets.
-- **Dispatch and ownership.** Move dispatch, Keel ownership and shared
-  principal facts onto the same admission path. First slice:
-  [assignments on the ledger](architecture/2026-11-09-dispatch-assignments-on-the-ledger.md).
-- **Cutover.** Fence the old writers behind a signed baseline and prove
-  replay. Then retire the old row authority, the local certified writer,
-  the business outboxes and the duplicate issuers.
-
-## Open questions
-
-- **Single-project offboarding.** Should it, like chapter offboarding,
-  cancel the person's pending requests only once the offboarding is
-  admitted?
-
-Portal correction in progress: see [revocation-aware portal authentication](architecture/2026-10-23-revocation-aware-portal.md). This implementation is not yet acceptance evidence and does not close the administrative P1 or required hosted-integration P2.
-
-## Modular business platform (historical 2026-10-24 baseline)
-
-[Architecture decision](architecture/2026-10-24-modular-business-platform.md):
-the original plan kept Eatsbot, d-patch and SchoolOps independently evolvable.
-Eatsbot's separate-product status is superseded by the October 28 retirement
-decision and November 16 approved source removal. The extraction goals below
-are historical context, not instructions to recreate the removed legacy app.
-Extract reusable
-capabilities from real domain implementations into narrowly scoped biz-kit
-modules and contract/SDK surfaces; do not freeze domain product development.
-This is additive to the existing signed-ledger consolidation and **does not
-satisfy** any pre-existing security or writer cutover gate above.
-
-1. **Commerce arithmetic — first slice:** extract Eatsbot I₂ line and total
-   pricing to `commerce_core`; keep `EatsbotCore.Orders.Pricing.price/3` as
-   a compatibility facade; prove exact parity in tests. No database changes.
-2. **Catalog/price model:** inventory Eatsbot Product, Variant, Price, option
-   and discount constraints, resolve tenant/merchant boundaries and public
-   API ownership, and identify contract-compatible extractions. Do not
-   automatically move its Ash resources or tables.
-3. **Inventory:** design a dedicated stock ledger (locations, adjustments,
-   reservations, committed movements, reconciliation). There is no delivered
-   generic inventory subsystem in Eatsbot to move wholesale. Protect stock
-   against concurrent reservations and avoid representing sale orders as
-   stock movements.
-4. **Commerce order vs restaurant order:** isolate generic line snapshots,
-   idempotency, pricing, order commitments, refunds/returns, and commercial
-   state from Eatsbot's kitchen and dine-in lifecycle. Preserve current order
-   IDs, checkout concurrency and transaction semantics through parity tests.
-5. **Dispatch contract:** define order fulfillment requests/results across
-   domains. Eatsbot retains commercial order state; Dispatch owns routing,
-   assignment, driver/device declarations and transportation state. Do not
-   blindly fuse their present delivery state machines or databases.
-6. **Cross-domain sales/marketing:** design contact/party relationships,
-   consent, account scopes, leads, opportunities, campaigns and event
-   provenance. Do not infer promotional consent from customer accounts.
-7. **Later HR and financial operations:** adopt reviewed domain models
-   for employment and accounting; do not mistake the existing signed
-   business-event ledger for double-entry accounting.
-
-Each follow-on slice requires one consuming domain, one non-Eatsbot
-portability/conformance test, explicit authority, and a proved source/target
-contract. Independent deployments may consume version-pinned code or
-authenticated APIs; a single logical fact has one active writer.
-
-## Delivered rule kernels and remaining production gates (2026-10-24)
-
-| Scope | First slice merged | Remaining obligation |
-| --- | --- | --- |
-| Merchant catalog | [PR #85](https://github.com/larsbx/biz-kit/pull/85): pure product/variant/price rules and read-only Eatsbot adapter | #81: merchant-authorized persistent API, discount precedence, tenant price revisions, schema/event parity |
-| Inventory | [PR #86](https://github.com/larsbx/biz-kit/pull/86): exact units, holds, movements, idempotency, replay | #82: ledger admission, real concurrency/custody, durable expiry/reconciliation, consumer integration |
-| Fulfillment | [PR #87](https://github.com/larsbx/biz-kit/pull/87): request/ack/proof/cancel protocol, domain adapters | #83: authenticated Dispatch transport admission, outbox/inbox retry, cancellation race and legacy parity |
-| Sales/marketing | [PR #88](https://github.com/larsbx/biz-kit/pull/88): lead/quote state, evidence-based consent, suppression and candidate campaigns | #84: encrypted contacts, authenticated consent, privacy/regulatory policy, cross-channel suppression and delivery |
-
-All four are **code merged**, not a claim that their associated production
-milestones are complete. The original issues remain open for their explicit
-end-to-end obligations; new usage must not bypass identity, signed admission,
-or existing payment/transport authority. HR and actual financial accounting
-remain future capabilities.
-
-## Master estate integration programme
-
-Estate Governance DR-0007 owns the dependency graph, evidence protocol and formal roadmap. TaskCore retains a pinned [native consumer blueprint](../apps/task_core/docs/estate-integration.md), including integration milestones and all dependency/readiness bindings. This is a planning candidate, not signed project adoption or authority cutover. Existing domain admission and required CI remain authoritative.
+| Platform and ledger | #161, #225, #245, #460 |
+| Tenancy | #233 |
+| Marketplace and Proof Bank | #237, #238, #239, #240, #242, #248 |
+| Federation | #115, #153 |
+| Commerce | #81, #82, #83, #514 |
+| Group buys, clearing, capital | #137, #143, #290, #302, #304, #308, #328 |
+| Sales and marketing | #84 |
+| Agents | #92 |
+| Retirement | #176 |
+| Schools | #300 |
+
+## Keeping this page current
+
+When a gate, row or decision changes, change it here in the same pull request, with the
+evidence (commit, run or record) in the decision record it links. Move a finished item's
+detail to its decision record, not to a new dated section on this page.

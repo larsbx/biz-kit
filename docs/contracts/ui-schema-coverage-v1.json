@@ -1,6 +1,6 @@
 {
  "version": 1,
- "event_schema_snapshot_sha256": "e45121ea20c9095265950cda6acdc6f361dfac446265bba1006d074c8474449b",
+ "event_schema_snapshot_sha256": "60e424541df7503a4335f7f174d6b52f30952127faa4aa46456a83dbe14f9930",
  "event_types": [
   {
    "type": "AccrualRuleActivated",
@@ -798,6 +798,56 @@
     },
     {
      "name": "verdict",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "ExtensionDisabledV1",
+   "app": "proof_bank_core",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "expected_version",
+     "status": "pending"
+    },
+    {
+     "name": "extension_id",
+     "status": "pending"
+    },
+    {
+     "name": "tenant_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "ExtensionEnabledV1",
+   "app": "proof_bank_core",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "expected_version",
+     "status": "pending"
+    },
+    {
+     "name": "extension_id",
+     "status": "pending"
+    },
+    {
+     "name": "release",
+     "status": "pending"
+    },
+    {
+     "name": "requires",
+     "status": "pending"
+    },
+    {
+     "name": "specification",
+     "status": "pending"
+    },
+    {
+     "name": "tenant_id",
      "status": "pending"
     }
    ]
@@ -2475,6 +2525,25 @@
    ]
   },
   {
+   "type": "RestaurantStockAdjustedV1",
+   "app": "restaurant_core",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "adjustment",
+     "status": "pending"
+    },
+    {
+     "name": "merchant_id",
+     "status": "pending"
+    },
+    {
+     "name": "source_ref",
+     "status": "pending"
+    }
+   ]
+  },
+  {
    "type": "RestaurantStockCommandV1",
    "app": "restaurant_core",
    "status": "pending",
@@ -2592,6 +2661,44 @@
     },
     {
      "name": "spec_hash",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "SpecificationDecidedV1",
+   "app": "proof_bank_core",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "action",
+     "status": "pending"
+    },
+    {
+     "name": "digest",
+     "status": "pending"
+    },
+    {
+     "name": "expected_version",
+     "status": "pending"
+    },
+    {
+     "name": "tenant_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "SpecificationProposedV1",
+   "app": "proof_bank_core",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "document",
+     "status": "pending"
+    },
+    {
+     "name": "tenant_id",
      "status": "pending"
     }
    ]
@@ -6302,6 +6409,15 @@
    "status": "pending"
   },
   {
+   "module": "TaskCore.Delivery",
+   "app": "task_core",
+   "path": "apps/task_core/lib/task_core/delivery.ex",
+   "shapes": [
+    "struct"
+   ],
+   "status": "pending"
+  },
+  {
    "module": "TaskCore.Event",
    "app": "task_core",
    "path": "apps/task_core/lib/task_core/event.ex",
@@ -6386,10 +6502,6 @@
   },
   {
    "app": "procurement_host",
-   "status": "pending"
-  },
-  {
-   "app": "proof_bank_core",
    "status": "pending"
   },
   {

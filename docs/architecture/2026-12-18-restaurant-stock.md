@@ -28,6 +28,7 @@ crash/concurrency test".
 | D7 | Holds expire `Stock.hold_ms()` (4 h) after placement, in **ledger time**: each stock-touching event first expires holds due at its signed `timestamp_ms`; reads expire at the instant asked. An expired order cannot start (`stock_hold_expired`). | Expiry is a function of admitted history, so it is durable across restart and replays identically; no scheduler. |
 | D8 | The appender's clock fence (`CoopSubstrate.RestaurantStock.live_check/3`) refuses a stock command, or a stock-tracking merchant's placement or step, signed more than 2 min from its clock. | The fold must not read a clock (replay), so the live check keeps the signed time honest: no back-dating to dodge expiry, no post-dating to expire others' holds. Merchants without stock are not fenced. |
 | D9 | A device's stock command is version-checked against the aggregate it read; due expiries then apply first and the command lands at the expired version. | Expiry bookkeeping must not make an honest device's `expected_version` stale. |
+| D10 | `RestaurantStockAdjustedV1` records waste (`reason` `waste`, a negative `delta`) or a stocktake correction (`count`, a non-zero `delta` of either sign) of an item the merchant keeps, with a `source_ref` (waste log, count sheet). Only a device granted the separate action `stock_adjust` (governance: `grant-stock-adjust`) signs it; a `stock` device cannot, nor can an adjusting device receive, transfer or set recipes. It is `InventoryCore`'s `approved` `adjust`, decoded by `Stock.adjust/5` (not `InventoryCore.Wire`, which group buys share and which keeps refusing privileged ops), version-checked as D9, in its own command-id namespace (`adjust`), and fenced by the clock like a stock command (D8). It never touches a hold: a negative delta larger than what is available at the location (on hand less active holds, after due expiries) is refused `adjustment_exceeds_available`. Refusals: `duplicate_stock_command`, `stale_stock_version`, `unknown_stock_item` (no aggregate yet: receive first), `stock_unit_mismatch`, `invalid_stock_adjustment` (shape, reason or sign), `missing_stock_evidence`. | Stock leaves the shelf without an order (spoilage, breakage, a miscount); recording that is a privilege apart from booking deliveries, so one compromised or careless till cannot both inflate and write off stock. Open orders keep what they hold: a write-off that cut into a hold would let an admitted order fail to be cooked, so it must be settled through the order (cancel) first. |
 
 ## Invariants and where they are checked
 
@@ -42,6 +43,17 @@ crash/concurrency test".
 * **Crash/recovery:** killing the Log writer mid-history restarts it to the
   same stock; `Log.replay/1` agrees; selling continues from it.
 * **Replay determinism:** fold(history) = live state, asserted in the property.
+* **Adjustments never cut into holds (D10):** an admitted adjustment leaves
+  every active hold unchanged and on hand ≥ active holds at its location
+  (`an adjustment never cuts into stock that open orders hold`); waste lowers
+  and a count raises or lowers on hand by exactly its delta; due holds expire
+  first and the adjustment applies at the expired version; a `stock` device's
+  adjustment is `forbidden`; duplicates and stale versions change nothing
+  (`stock_test.exs`). The random-history property includes waste and counts
+  (some refused) and keeps `InventoryCore.check/2` and fold = live. The fence
+  covers the new type (`restaurant_stock_fence_test.exs`,
+  `CoopSubstrate.RestaurantStockTest`). Adjustments are not in the formal
+  model, twin or replays (registry `not_established`): tests only.
 
 ## Formal model, link and twin (#248)
 
@@ -228,4 +240,3 @@ decides every order; the marks are a read.
 * #248, the rest: a refinement argument beyond the committed traces (both
   replays are bounded by them), and modelling several merchants and
   concurrent appenders.
-* Waste/count adjustments (`InventoryCore` `adjust` is not on the wire yet).

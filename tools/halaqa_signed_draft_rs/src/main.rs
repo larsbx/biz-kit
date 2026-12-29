@@ -393,7 +393,7 @@ fn check(bytes: &[u8]) -> Result<Value, String> {
     )
 }
 
-const SOURCE: &str = "7f677f7f82bd9c2d8f020996dc5352bc59a364af";
+const SOURCE: &str = "d854f783b8f733c77c9f58af5766e001243986fc";
 const CORPUS_HASH: &str = "52d3450403e0c26cee4bfa2c86b5431fe3bc8d8488d15fafee2ecd75d6f8b4bd";
 const PINNED_CORPUS: &[u8] = include_bytes!("../../halaqa_federation_draft/signed-vectors.json");
 

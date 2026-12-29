@@ -1,0 +1,41 @@
+{
+  "schema": "domain-spec.v1",
+  "id": "proof-bank.approvals",
+  "revision": 1,
+  "title": "Approval of written specifications",
+  "purpose": "Record which exact text of a specification its owner approved, so that nothing is built or sold against another one.",
+  "rules": [
+    {"id": "A1", "statement": "Only declared governance proposes a specification or decides on one."},
+    {"id": "A2", "statement": "A decision names the exact text by its digest. The same text is proposed once, so what was rejected or revoked never comes back."},
+    {"id": "A3", "statement": "A specification has at most one open proposal, so nobody approves a text while another one is waiting."},
+    {"id": "A4", "statement": "A specification has at most one approved text."},
+    {"id": "A5", "statement": "A revision number is used for one text only."},
+    {"id": "A6", "statement": "A decision names the state its signer saw, and is refused if that has changed. Rejecting and revoking are final."}
+  ],
+  "roles": [
+    {"name": "governance", "text": "a signer the chapter's governance declared"}
+  ],
+  "resources": [
+    {
+      "name": "specification",
+      "text": "One exact text of a specification, named by its digest.",
+      "key": ["tenant_id", "digest"],
+      "required": ["spec_id", "revision"],
+      "optional": [],
+      "signer": null,
+      "statuses": ["PROPOSED", "APPROVED", "REJECTED", "REVOKED"],
+      "exclusive": [
+        {"rules": ["A3"], "each": ["spec_id"], "within": ["tenant_id"], "during": ["PROPOSED"]},
+        {"rules": ["A4"], "each": ["spec_id"], "within": ["tenant_id"], "during": ["APPROVED"]},
+        {"rules": ["A5"], "each": ["revision"], "within": ["tenant_id", "spec_id"], "during": ["PROPOSED", "APPROVED", "REJECTED", "REVOKED"]}
+      ],
+      "actions": [
+        {"name": "propose", "rules": ["A1", "A2", "A3", "A5"], "by": [{"role": "governance"}], "create": "PROPOSED"},
+        {"name": "approve", "rules": ["A1", "A2", "A4", "A6"], "by": [{"role": "governance"}], "move": {"from": ["PROPOSED"], "to": "APPROVED"}},
+        {"name": "reject", "rules": ["A1", "A2", "A6"], "by": [{"role": "governance"}], "move": {"from": ["PROPOSED"], "to": "REJECTED"}},
+        {"name": "revoke", "rules": ["A1", "A2", "A6"], "by": [{"role": "governance"}], "move": {"from": ["APPROVED"], "to": "REVOKED"}}
+      ]
+    }
+  ],
+  "tools": []
+}

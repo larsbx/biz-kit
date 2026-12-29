@@ -1,0 +1,177 @@
+name: TaskCore post-commit delivery safety
+
+# Finite synthetic models only. Lean fresh replay and independent TaskCore
+# package tests retain their existing workflows; no provider is contacted.
+on:
+  pull_request:
+    paths:
+      - 'apps/task_core/**'
+      - 'formal/delivery/**'
+      - 'formal/quint/obligations/delivery_safety.qnt'
+      - 'formal/tla/DeliverySafety*'
+      - 'formal/lean/BizKitDeliverySafety.lean'
+      - 'formal/lean/BizKitBundles.lean'
+      - 'formal/lean/BizKitLeases.lean'
+      - 'formal/link/link.py'
+      - 'tools/merchant_pilot/formal/install_apalache.sh'
+      - '.github/workflows/taskcore-delivery-safety.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'apps/task_core/**'
+      - 'formal/delivery/**'
+      - 'formal/quint/obligations/delivery_safety.qnt'
+      - 'formal/tla/DeliverySafety*'
+      - 'formal/lean/BizKitDeliverySafety.lean'
+      - 'formal/lean/BizKitBundles.lean'
+      - 'formal/lean/BizKitLeases.lean'
+      - 'formal/link/link.py'
+      - 'tools/merchant_pilot/formal/install_apalache.sh'
+      - '.github/workflows/taskcore-delivery-safety.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  models:
+    name: Delivery models (${{ matrix.backend }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: ${{ matrix.job_minutes }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - backend: quint
+            job_minutes: 10
+            command_seconds: 90
+          - backend: tlc
+            job_minutes: 15
+            command_seconds: 60
+          - backend: apalache
+            job_minutes: 45
+            command_seconds: 180
+    env:
+      EXPECTED_SOURCE: ${{ github.event.pull_request.head.sha || github.sha }}
+      BACKEND: ${{ matrix.backend }}
+    steps:
+      - name: Set the runner evidence directory
+        run: echo "EVIDENCE=$RUNNER_TEMP/taskcore-delivery-$BACKEND" >> "$GITHUB_ENV"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Require exact source revision and record run provenance
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, os, subprocess
+          from pathlib import Path
+          def git(*args):
+              return subprocess.check_output(["git", *args], text=True).strip()
+          source = git("rev-parse", "HEAD")
+          assert source == os.environ["EXPECTED_SOURCE"], "Wrong source revision"
+          assert not git("status", "--porcelain"), "Dirty source checkout"
+          evidence = Path(os.environ["EVIDENCE"])
+          evidence.mkdir(parents=True)
+          receipt = {
+              "schema": "bizkit-delivery-model-ci/v1",
+              "source_sha": source, "source_tree": git("rev-parse", "HEAD^{tree}"),
+              "backend": os.environ["BACKEND"],
+              "provider_calls": 0,
+              "tool_installer_sha256": {path: hashlib.sha256(Path(path).read_bytes()).hexdigest()
+                  for path in ("formal/link/link.py", "tools/merchant_pilot/formal/install_apalache.sh")},
+              "provenance": {key: os.environ[key] for key in (
+                  "GITHUB_REPOSITORY", "GITHUB_RUN_ID", "GITHUB_RUN_ATTEMPT",
+                  "GITHUB_WORKFLOW_SHA", "GITHUB_EVENT_NAME")},
+          }
+          (evidence / "provenance.json").write_text(json.dumps(receipt, indent=2) + "\n")
+          PY
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: matrix.backend != 'tlc'
+        with:
+          node-version: '22'
+      - name: Install version-pinned Quint
+        if: matrix.backend != 'tlc'
+        run: |
+          npm install --prefix "$RUNNER_TEMP/delivery-quint" --ignore-scripts --no-audit --no-fund @informalsystems/quint@0.32.0 > "$EVIDENCE/quint-install.log" 2>&1
+          cat "$EVIDENCE/quint-install.log"
+          cp "$RUNNER_TEMP/delivery-quint/package-lock.json" "$EVIDENCE/quint-package-lock.json"
+          echo "$RUNNER_TEMP/delivery-quint/node_modules/.bin" >> "$GITHUB_PATH"
+      - name: Select the runner's Temurin 17
+        if: matrix.backend != 'quint'
+        run: |
+          test -x "$JAVA_HOME_17_X64/bin/java"
+          echo "$JAVA_HOME_17_X64/bin" >> "$GITHUB_PATH"
+          echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
+      - name: Install digest-verified Apalache 0.56.1
+        if: matrix.backend == 'apalache'
+        run: |
+          bash tools/merchant_pilot/formal/install_apalache.sh "$RUNNER_TEMP/delivery-quint-home" > "$EVIDENCE/apalache-install.log" 2>&1
+          cat "$EVIDENCE/apalache-install.log"
+          echo "QUINT_HOME=$RUNNER_TEMP/delivery-quint-home" >> "$GITHUB_ENV"
+      - name: Resolve the shared checksum-pinned TLC jar
+        run: |
+          # check_models.py requires this argument for every backend; the
+          # shared helper pins release v1.7.4 and validates its SHA-256.
+          delivery_tlc_jar=$(python3 -I formal/link/link.py jar)
+          echo "TLC_JAR=$delivery_tlc_jar" >> "$GITHUB_ENV"
+          sha256sum "$delivery_tlc_jar" > "$EVIDENCE/tlc-jar.sha256"
+      - name: Record installed tool versions
+        run: |
+          python3 --version > "$EVIDENCE/tool-versions.log" 2>&1
+          if [ "$BACKEND" != tlc ]; then
+            quint --version >> "$EVIDENCE/tool-versions.log" 2>&1
+          fi
+          if [ "$BACKEND" != quint ]; then
+            java -version >> "$EVIDENCE/tool-versions.log" 2>&1
+          fi
+          if [ "$BACKEND" = apalache ]; then
+            "$QUINT_HOME/apalache-dist-0.56.1/apalache/bin/apalache-mc" version >> "$EVIDENCE/tool-versions.log" 2>&1
+          fi
+      - name: Check the complete synthetic delivery model suite
+        run: |
+          python3 formal/delivery/check_models.py \
+            --backend "$BACKEND" --quint quint --tlc-jar "$TLC_JAR" \
+            --evidence-dir "$EVIDENCE" --max-steps 8 \
+            --timeout '${{ matrix.command_seconds }}'
+      - name: Require complete passing receipts for this exact source
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, os, runpy, subprocess
+          from pathlib import Path
+          runner = Path("formal/delivery/check_models.py")
+          cases = runpy.run_path(str(runner))["CASES"]
+          backend = os.environ["BACKEND"]
+          evidence = Path(os.environ["EVIDENCE"])
+          report = json.loads((evidence / f"{backend}-results.json").read_text())
+          expected = (["quint_typecheck", "quint_simulation"] if backend == "quint" else
+              (["quint_typecheck"] if backend == "apalache" else []) +
+              [backend + "_" + case[0] for case in cases])
+          assert report["backend"] == backend
+          assert report["passed"] is True
+          assert [item["name"] for item in report["results"]] == expected, "Incomplete suite"
+          assert all(item["passed"] is True for item in report["results"])
+          assert not report.get("not_run") and not report.get("interrupted_checks")
+          assert report["bounds"]["apalache_depth"] == 8
+          assert report["execution_runner_sha256"] == hashlib.sha256(runner.read_bytes()).hexdigest()
+          for source, digest in report["sources"].items():
+              assert hashlib.sha256(Path(source).read_bytes()).hexdigest() == digest, source
+          assert subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip() == os.environ["EXPECTED_SOURCE"]
+          subprocess.run(["git", "diff", "--exit-code", "HEAD", "--"], check=True)
+          hashes = {path.name: hashlib.sha256(path.read_bytes()).hexdigest()
+                    for path in evidence.iterdir() if path.is_file()}
+          (evidence / "evidence-sha256.json").write_text(json.dumps(hashes, indent=2) + "\n")
+          print(f"Complete {backend} suite: {len(expected)} passing checks at {os.environ['EXPECTED_SOURCE']}")
+          PY
+      - name: Archive exact-run logs, traces and receipts
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: taskcore-delivery-${{ matrix.backend }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/taskcore-delivery-${{ matrix.backend }}/
+          if-no-files-found: error
+          retention-days: 90

@@ -13,8 +13,10 @@ defmodule CoopSubstrate.KeyFence do
       `role_key_conflicts/3` for a role key): no grant holds a declared role
       key, a Dispatch key is none of the chapter's device keys and serves one
       tenant, and a merchant grants each key once.
-    * `{:dispatcher, tenant, key_id}` — each `DispatchDispatcherGrantedV1`,
-      so a dispatcher key is granted once in its chapter.
+    * `{:domain, slot, holder}` — a key a configured domain binds
+      (`CoopSubstrate.Domains`), for the holder that domain names. Dispatch
+      names each grant's `{tenant, key_id}`, so a dispatcher key is granted
+      once in its chapter.
     * `{:procurement_route, cooperative}` — a cooperative's active
       `ProcurementDispatchRouteV1`: the route never conflicts with its own
       earlier versions, and serves no other cooperative.
@@ -30,8 +32,8 @@ defmodule CoopSubstrate.KeyFence do
       may.
 
   A holding of another holder is always a conflict (`:holder_key_reuse`).
-  Grants count revoked or not, and dispatchers forever (they are never
-  revoked); a role key only while it is declared; a procurement, SCF
+  Grants count revoked or not, and a domain's keys for as long as that domain
+  lists them (dispatchers forever: they are never revoked); a role key only while it is declared; a procurement, SCF
   accountant or catalog version only if it was active, and then forever, even
   once its slot or grant rotates away, deactivates or expires. A version with
   `active` false claims nothing, so the fence never refuses deactivating a
@@ -46,12 +48,10 @@ defmodule CoopSubstrate.KeyFence do
   find such claims.
   """
 
-  alias CoopSubstrate.{GroupBuys, Procurement, ProcurementDispatch, Scf}
-  alias DispatchCore.Admission, as: Dispatch
+  alias CoopSubstrate.{Domains, GroupBuys, Procurement, ProcurementDispatch, Scf}
   alias RestaurantCore.Admission, as: Restaurant
 
   @grants ~w(RestaurantDeviceGrantedV1 RestaurantDispatchGrantedV1)
-  @dispatcher "DispatchDispatcherGrantedV1"
   @route "ProcurementDispatchRouteV1"
   @operator "ProcurementOperatorGrantedV1"
   @accountant "ScfAccountantGrantedV1"
@@ -59,7 +59,6 @@ defmodule CoopSubstrate.KeyFence do
 
   @doc "The holder an event claims its key for, or nil when it claims none."
   def holder(%{type: type}) when type in ["RoleKeyDeclared" | @grants], do: :restaurant_core
-  def holder(%{type: @dispatcher, payload: p}), do: {:dispatcher, p["tenant_id"], p["key_id"]}
 
   def holder(%{type: @route, payload: %{"active" => true} = p}),
     do: {:procurement_route, p["cooperative_id"]}
@@ -72,7 +71,7 @@ defmodule CoopSubstrate.KeyFence do
   def holder(%{type: @catalog, payload: %{"active" => true} = p}),
     do: {:commerce_catalog, p["merchant_id"]}
 
-  def holder(_), do: nil
+  def holder(env), do: with({holder, _holding} <- Domains.key_claim(env), do: holder)
 
   @doc "The holding a key event's binding is listed as in `holdings/3`."
   def witness(%{type: "RoleKeyDeclared", payload: p}), do: {:role, p["role"], p["key_id"]}
@@ -80,7 +79,6 @@ defmodule CoopSubstrate.KeyFence do
   def witness(%{type: type, payload: p}) when type in @grants,
     do: {:grant, p["merchant_id"], p["key_id"]}
 
-  def witness(%{type: @dispatcher} = env), do: holder(env)
   def witness(%{type: @route, payload: p}), do: {:route, p["cooperative_id"]}
 
   def witness(%{type: @operator, payload: p}),
@@ -90,16 +88,14 @@ defmodule CoopSubstrate.KeyFence do
     do: {:scf_accountant, p["entity_id"], p["accountant_id"]}
 
   def witness(%{type: @catalog, payload: p}), do: {:commerce_catalog, p["merchant_id"]}
+  def witness(env), do: env |> Domains.key_claim() |> elem(1)
 
   @doc "The chapter's holdings of `pubkey`, as `{holder, holding}`."
   def holdings(gate, chapter, pubkey) do
     restaurant =
       for held <- Restaurant.key_holdings(gate, chapter, pubkey), do: {:restaurant_core, held}
 
-    dispatchers =
-      for {tenant, key_id} <- Dispatch.grants(gate.dispatch, chapter, pubkey),
-          held = {:dispatcher, tenant, key_id},
-          do: {held, held}
+    domains = Domains.key_holdings(gate, chapter, pubkey)
 
     procurement =
       for env <- Procurement.key_events(Procurement.state(gate), chapter, pubkey),
@@ -117,13 +113,13 @@ defmodule CoopSubstrate.KeyFence do
           uniq: true,
           do: {holder(env), witness(env)}
 
-    restaurant ++ dispatchers ++ procurement ++ accountants ++ catalogs
+    restaurant ++ domains ++ procurement ++ accountants ++ catalogs
   end
 
   @doc """
   Whether the holding `held` still binds `pubkey` in `chapter` at `gate`: a
   grant until it is revoked, a role key while it is declared on that key, a
-  dispatcher always (it is never revoked), and a route or operator slot, an
+  domain's holding while that domain says so, and a route or operator slot, an
   SCF accountant's grant or a merchant's catalog grant, while its current
   version is active on that key (expiry aside). The key audit asks; no claim depends on it.
   """
@@ -137,7 +133,8 @@ defmodule CoopSubstrate.KeyFence do
   def live?(gate, chapter, pubkey, {:role, role, key_id}),
     do: get_in(gate.role_keys, [{chapter, role}, key_id]) == pubkey
 
-  def live?(_gate, _chapter, _pubkey, {:dispatcher, _tenant, _key_id}), do: true
+  def live?(gate, chapter, pubkey, {:domain, _slot, _held} = held),
+    do: Domains.key_live?(gate, chapter, pubkey, held)
 
   def live?(gate, chapter, pubkey, {:route, coop}),
     do: active?(ProcurementDispatch.route(Procurement.state(gate), chapter, coop), pubkey)

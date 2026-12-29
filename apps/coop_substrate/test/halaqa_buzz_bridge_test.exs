@@ -19,6 +19,10 @@ defmodule CoopSubstrate.Halaqa.BuzzBridgeTest do
       "attestation" => %{"type" => "TypedAttestation", "revision" => 1},
       "delegation" => %{
         "id" => "del-1",
+        "to" => "worker-1",
+        "halaqa_id" => "dispatch-1",
+        "not_before" => 1_000,
+        "expires_at" => 2_000,
         "basis" => "inherited",
         "active" => true,
         "capabilities" => ["dispatch.assignment.create"],
@@ -35,10 +39,14 @@ defmodule CoopSubstrate.Halaqa.BuzzBridgeTest do
         "min_evidence" => 2,
         "allowed_tools" => ["dispatch.write"],
         "current_charter_hash" => "charter-v1",
-        "current_epoch" => 7
+        "current_epoch" => 7,
+        "now" => 1_500
       }
     }
   end
+
+  # The authority state as it stands when an effect is committed.
+  defp authority(input \\ base()), do: fn "del-1" -> Map.take(input, ["delegation", "policy"]) end
 
   test "P1 valid authorship is not authority" do
     assert {:refused, :missing_delegation, _} =
@@ -86,7 +94,9 @@ defmodule CoopSubstrate.Halaqa.BuzzBridgeTest do
       {:ok, "receipt-1"}
     end
 
-    assert {:ok, _receipt} = BuzzBridge.commit_and_execute(certificate, append, execute)
+    assert {:ok, _receipt} =
+             BuzzBridge.commit_and_execute(certificate, authority(), append, execute)
+
     assert_receive {:append, %{kind: :pre_effect}}
     assert_receive {:execute, _}
   end
@@ -98,6 +108,7 @@ defmodule CoopSubstrate.Halaqa.BuzzBridgeTest do
     assert {:error, :durable_append_failed} =
              BuzzBridge.commit_and_execute(
                certificate,
+               authority(),
                fn _ -> {:error, :durable_append_failed} end,
                fn _ -> send(parent, :forbidden_effect) end
              )
@@ -189,5 +200,307 @@ defmodule CoopSubstrate.Halaqa.BuzzBridgeTest do
                "target" => "agent-2",
                "signatures" => ["sig-1", "sig-2"]
              })
+  end
+
+  describe "absent or malformed facts never admit" do
+    @required [
+      ["event_id"],
+      ["author"],
+      ["author_signature_valid"],
+      ["member"],
+      ["halaqa_id"],
+      ["charter_hash"],
+      ["epoch"],
+      ["capability"],
+      ["tool_sort"],
+      ["evidence_grade"],
+      ["effect"],
+      ["attestation"],
+      ["attestation", "type"],
+      ["delegation"],
+      ["delegation", "id"],
+      ["delegation", "to"],
+      ["delegation", "halaqa_id"],
+      ["delegation", "not_before"],
+      ["delegation", "expires_at"],
+      ["delegation", "basis"],
+      ["delegation", "active"],
+      ["delegation", "revoked"],
+      ["delegation", "capabilities"],
+      ["delegation", "tools"],
+      ["delegation", "recipient_classes"],
+      ["delegation", "delegate_class"],
+      ["delegation", "purpose"],
+      ["delegation", "parent_purpose"],
+      ["policy"],
+      ["policy", "min_evidence"],
+      ["policy", "allowed_tools"],
+      ["policy", "current_charter_hash"],
+      ["policy", "current_epoch"],
+      ["policy", "now"]
+    ]
+
+    defp without(input, path), do: input |> pop_in(path) |> elem(1)
+
+    test "the baseline is admitted, so every refusal below has one cause" do
+      assert {:admitted, _, _} = BuzzBridge.resolve(base())
+    end
+
+    for path <- @required do
+      test "#{Enum.join(path, ".")} is required" do
+        path = unquote(path)
+        assert {:refused, _, _} = BuzzBridge.resolve(without(base(), path))
+
+        for junk <- [nil, "", 3.5, [], [nil]] do
+          assert {:refused, _, _} = BuzzBridge.resolve(put_in(base(), path, junk))
+        end
+      end
+    end
+
+    test "a fact missing on both sides of a comparison is not a match" do
+      for pair <- [
+            [["charter_hash"], ["policy", "current_charter_hash"]],
+            [["epoch"], ["policy", "current_epoch"]],
+            [["author"], ["delegation", "to"]],
+            [["halaqa_id"], ["delegation", "halaqa_id"]],
+            [["evidence_grade"], ["policy", "min_evidence"]],
+            [["delegation", "purpose"], ["delegation", "parent_purpose"]]
+          ] do
+        assert {:refused, _, _} = BuzzBridge.resolve(Enum.reduce(pair, base(), &without(&2, &1)))
+      end
+
+      for {fact, list} <- [
+            {["capability"], ["delegation", "capabilities"]},
+            {["delegation", "delegate_class"], ["delegation", "recipient_classes"]}
+          ] do
+        input = base() |> put_in(fact, nil) |> put_in(list, [nil])
+        assert {:refused, _, _} = BuzzBridge.resolve(input)
+      end
+    end
+
+    test "an unknown fact is reported apart from a known failure" do
+      for {path, known, unknown, failed, unresolved} <- [
+            {["evidence_grade"], 1, "3", :insufficient_evidence, :evidence_unresolved},
+            {["delegation", "revoked"], true, "unknown", :delegation_revoked,
+             :revocation_unresolved}
+          ] do
+        assert {:refused, ^failed, _} = BuzzBridge.resolve(put_in(base(), path, known))
+        assert {:refused, ^unresolved, card} = BuzzBridge.resolve(put_in(base(), path, unknown))
+        assert {:refused, ^unresolved, _} = BuzzBridge.resolve(without(base(), path))
+        assert card["reason"] == Atom.to_string(unresolved)
+      end
+    end
+
+    test "an unrecognised basis cannot skip the office and purpose checks" do
+      input = put_in(base(), ["delegation", "basis"], "ambient")
+      assert {:refused, :unknown_delegation_basis, _} = BuzzBridge.resolve(input)
+    end
+
+    test "a constitutive delegation with its office on record is admitted" do
+      input =
+        update_in(
+          base(),
+          ["delegation"],
+          &Map.merge(&1, %{"basis" => "constitutive", "office_ref" => "office-1"})
+        )
+
+      assert {:admitted, _, _} = BuzzBridge.resolve(input)
+    end
+  end
+
+  describe "a delegation binds its recipient, circle and period" do
+    test "only the named recipient may rely on it" do
+      for path <- [["author"], ["delegation", "to"]] do
+        assert {:refused, :delegate_mismatch, _} =
+                 BuzzBridge.resolve(put_in(base(), path, "worker-2"))
+      end
+    end
+
+    test "it holds only in the circle it was given for" do
+      for path <- [["halaqa_id"], ["delegation", "halaqa_id"]] do
+        assert {:refused, :delegation_context_mismatch, _} =
+                 BuzzBridge.resolve(put_in(base(), path, "dispatch-2"))
+      end
+    end
+
+    test "it holds from not_before up to, but not including, expires_at" do
+      at = &BuzzBridge.resolve(put_in(base(), ["policy", "now"], &1))
+
+      for now <- [1_000, 1_999], do: assert({:admitted, _, _} = at.(now))
+      for now <- [999, 2_000], do: assert({:refused, :delegation_not_in_force, _} = at.(now))
+    end
+
+    test "an empty or reversed period is never in force" do
+      for expires_at <- [1_000, 500], now <- [499, 500, 999, 1_000, 1_001] do
+        input =
+          base()
+          |> put_in(["policy", "now"], now)
+          |> put_in(["delegation", "expires_at"], expires_at)
+
+        assert {:refused, :delegation_not_in_force, _} = BuzzBridge.resolve(input)
+      end
+    end
+
+    test "an unknown time is reported apart from a delegation out of force" do
+      for path <- [["policy", "now"], ["delegation", "not_before"], ["delegation", "expires_at"]] do
+        assert {:refused, :delegation_period_unresolved, _} =
+                 BuzzBridge.resolve(without(base(), path))
+      end
+    end
+  end
+
+  describe "authority is checked again at commitment" do
+    defp commit(current) do
+      {:admitted, certificate, _} = BuzzBridge.resolve(base())
+      parent = self()
+
+      BuzzBridge.commit_and_execute(
+        certificate,
+        fn id ->
+          send(parent, {:read, id})
+          current
+        end,
+        fn _ ->
+          send(parent, :appended)
+          :ok
+        end,
+        fn _ ->
+          send(parent, :executed)
+          {:ok, "receipt-1"}
+        end
+      )
+    end
+
+    defp assert_blocked(reason, current) do
+      assert {:error, ^reason} = commit(current)
+      refute_received :appended
+      refute_received :executed
+    end
+
+    test "standing authority is read once, then appended, then executed" do
+      assert {:ok, "receipt-1"} = commit(base())
+
+      assert {:messages, [{:read, "del-1"}, :appended, :executed]} =
+               Process.info(self(), :messages)
+    end
+
+    test "a change after resolution blocks the effect" do
+      for {path, value, reason} <- [
+            {["delegation", "revoked"], true, :delegation_revoked},
+            {["delegation", "revoked"], "unknown", :revocation_unresolved},
+            {["delegation", "active"], false, :inactive_delegation},
+            {["policy", "now"], 2_000, :delegation_not_in_force},
+            {["policy", "now"], 999, :delegation_not_in_force},
+            {["delegation", "expires_at"], 1_500, :delegation_not_in_force},
+            {["policy", "current_epoch"], 8, :context_mismatch},
+            {["policy", "current_charter_hash"], "charter-v2", :context_mismatch},
+            {["delegation", "id"], "del-2", :delegation_mismatch},
+            {["delegation", "halaqa_id"], "dispatch-2", :delegation_context_mismatch},
+            {["delegation", "to"], "worker-2", :delegate_mismatch},
+            {["delegation", "capabilities"], ["other"], :capability_not_delegated},
+            {["delegation", "tools"], ["other"], :tool_not_delegated},
+            {["policy", "allowed_tools"], ["other"], :tool_not_allowed},
+            {["policy", "min_evidence"], 4, :insufficient_evidence},
+            {["delegation", "purpose"], "finance:*", :purpose_amplification}
+          ] do
+        assert_blocked(reason, put_in(base(), path, value))
+      end
+    end
+
+    test "an absent or malformed fact blocks the effect" do
+      for path <- [
+            ["delegation"],
+            ["delegation", "id"],
+            ["delegation", "to"],
+            ["delegation", "capabilities"],
+            ["delegation", "tools"],
+            ["delegation", "basis"],
+            ["delegation", "halaqa_id"],
+            ["delegation", "active"],
+            ["delegation", "revoked"],
+            ["delegation", "not_before"],
+            ["delegation", "expires_at"],
+            ["policy"],
+            ["policy", "now"],
+            ["policy", "min_evidence"],
+            ["policy", "allowed_tools"],
+            ["policy", "current_epoch"],
+            ["policy", "current_charter_hash"]
+          ],
+          current <- [
+            without(base(), path) | Enum.map([nil, "", 3.5, []], &put_in(base(), path, &1))
+          ] do
+        assert {:error, _} = commit(current)
+        refute_received :appended
+        refute_received :executed
+      end
+    end
+
+    test "authority that cannot be read blocks the effect" do
+      for current <- [nil, :error, {:error, :unavailable}, %{}],
+          do: assert_blocked(:missing_delegation, current)
+    end
+  end
+
+  describe "the certificate records what the approval relied on" do
+    # Each change keeps the proposal admissible.
+    @relied_on [
+      author: [{["author"], "worker-2"}, {["delegation", "to"], "worker-2"}],
+      capability: [{["capability"], "c2"}, {["delegation", "capabilities"], ["c2"]}],
+      tool_sort: [
+        {["tool_sort"], "t2"},
+        {["delegation", "tools"], ["t2"]},
+        {["policy", "allowed_tools"], ["t2"]}
+      ],
+      evidence_grade: [{["evidence_grade"], 9}],
+      min_evidence: [{["policy", "min_evidence"], 0}]
+    ]
+
+    defp certificate(changes \\ []) do
+      input = Enum.reduce(changes, base(), fn {path, value}, acc -> put_in(acc, path, value) end)
+      {:admitted, certificate, _} = BuzzBridge.resolve(input)
+      certificate
+    end
+
+    test "approvals that relied on different facts have different hashes" do
+      certificates = [certificate() | Enum.map(@relied_on, fn {_, c} -> certificate(c) end)]
+      assert certificates |> Enum.uniq_by(& &1.resolution_hash) |> length() == 6
+    end
+
+    test "each fact is readable from the certificate" do
+      for {field, [{_, value} | _] = changes} <- @relied_on,
+          do: assert(Map.fetch!(certificate(changes), field) == value)
+    end
+
+    test "a later clock reading does not change the hash" do
+      assert certificate() == certificate([{["policy", "now"], 1_600}])
+    end
+
+    test "a certificate altered after approval cannot be committed" do
+      for {field, value} <- [author: "worker-2", evidence_grade: 9, tool_sort: "t2", epoch: 8] do
+        altered = Map.replace!(certificate(), field, value)
+        fail = fn _ -> flunk("must not run") end
+
+        assert {:error, :resolution_hash_mismatch} =
+                 BuzzBridge.commit_and_execute(altered, fail, fail, fail)
+      end
+    end
+
+    test "a fact that cannot be hashed refuses instead of raising" do
+      big = 0x8000000000000000
+
+      for changes <- [
+            [{["effect"], %{"weight" => 1.5}}],
+            [{["effect"], %{"n" => big}}],
+            [{["evidence_grade"], big}],
+            [{["epoch"], big}, {["policy", "current_epoch"], big}],
+            [{["author"], <<255>>}, {["delegation", "to"], <<255>>}]
+          ] do
+        input =
+          Enum.reduce(changes, base(), fn {path, value}, acc -> put_in(acc, path, value) end)
+
+        assert {:refused, :unencodable_proposal, _} = BuzzBridge.resolve(input)
+      end
+    end
   end
 end

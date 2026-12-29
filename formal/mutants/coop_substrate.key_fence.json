@@ -403,8 +403,8 @@
       "id": "E10",
       "kind": "code",
       "target": "apps/coop_substrate/lib/coop_substrate/key_fence.ex",
-      "anchor": "    restaurant ++ dispatchers ++ procurement",
-      "replacement": "    _ = dispatchers\n    restaurant ++ procurement",
+      "anchor": "    restaurant ++ domains ++ procurement",
+      "replacement": "    _ = domains\n    restaurant ++ procurement",
       "expect": {
         "killed_by": "VC_T"
       }
@@ -464,7 +464,7 @@
       "kind": "code",
       "target": "apps/coop_substrate/lib/coop_substrate/key_fence.ex",
       "anchor": "              other != holder,\n",
-      "replacement": "              other != holder and not match?({{:dispatcher, t, _}, {:dispatcher, t, _}}, {other, holder}),\n",
+      "replacement": "              other != holder and not match?({{_, :dispatch, {t, _}}, {_, :dispatch, {t, _}}}, {other, holder}),\n",
       "expect": {
         "killed_by": "VC_T"
       }
@@ -543,8 +543,8 @@
       "id": "E-SCF-4",
       "kind": "code",
       "target": "apps/coop_substrate/lib/coop_substrate/key_fence.ex",
-      "anchor": "    restaurant ++ dispatchers ++ procurement ++ accountants ++ catalogs\n",
-      "replacement": "    _ = accountants\n    restaurant ++ dispatchers ++ procurement ++ catalogs\n",
+      "anchor": "    restaurant ++ domains ++ procurement ++ accountants ++ catalogs\n",
+      "replacement": "    _ = accountants\n    restaurant ++ domains ++ procurement ++ catalogs\n",
       "expect": {
         "killed_by": "VC_T"
       }
@@ -603,8 +603,8 @@
       "id": "E-CAT-3",
       "kind": "code",
       "target": "apps/coop_substrate/lib/coop_substrate/key_fence.ex",
-      "anchor": "    restaurant ++ dispatchers ++ procurement ++ accountants ++ catalogs\n",
-      "replacement": "    _ = catalogs\n    restaurant ++ dispatchers ++ procurement ++ accountants\n",
+      "anchor": "    restaurant ++ domains ++ procurement ++ accountants ++ catalogs\n",
+      "replacement": "    _ = catalogs\n    restaurant ++ domains ++ procurement ++ accountants\n",
       "expect": {
         "killed_by": "VC_T"
       }

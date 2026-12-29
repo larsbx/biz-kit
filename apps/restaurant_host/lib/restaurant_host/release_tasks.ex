@@ -19,7 +19,10 @@ defmodule RestaurantHost.ReleaseTasks do
   @doc "Put a catalog product with a granted catalog device key from an operator's release copy."
   def catalog(args), do: RestaurantHost.CatalogCommands.main(args)
 
-  @doc "Sign a stock command or recipe with a granted stock device key from a release copy."
+  @doc """
+  Sign a stock command or recipe (a granted `stock` device key), or a waste or
+  count adjustment (a granted `stock_adjust` device key), from a release copy.
+  """
   def stock(args), do: RestaurantHost.CatalogCommands.main(args)
 
   @spec migrate() :: :ok

@@ -176,6 +176,113 @@ defmodule RestaurantHost.CatalogOperatorTest do
            ) == 4
   end
 
+  defp signer! do
+    {_pubkey, seed} = Crypto.generate_keypair()
+    file = Path.join(System.tmp_dir!(), "device-#{System.unique_integer([:positive])}")
+    File.write!(file, Base.encode16(seed))
+    {:ok, signer} = CatalogCommands.load_signer(file)
+    File.rm!(file)
+    signer
+  end
+
+  defp grant_as!(r, gov, operation, device_id, signer) do
+    assert {:ok, %{"event_id" => _}} =
+             Management.approve(
+               @url,
+               r.chapter,
+               operation,
+               %{
+                 "merchant_id" => r.merchant,
+                 "device_id" => device_id,
+                 "key_id" => signer.key_id,
+                 "pubkey" => Base.url_encode64(signer.pubkey, padding: false)
+               },
+               gov
+             )
+  end
+
+  defp waste(version, q) do
+    %{
+      "merchant_id" => "shop",
+      "source_ref" => "waste-log-#{version}",
+      "adjustment" => %{
+        "id" => "waste-beef-#{version}",
+        "item" => "beef",
+        "unit" => "g",
+        "location" => "kitchen",
+        "delta" => -q,
+        "reason" => "waste",
+        "expected_version" => version
+      }
+    }
+  end
+
+  test "governance grants stock_adjust; that device records waste, a stock device cannot", %{
+    restaurant: r,
+    gov: gov
+  } do
+    larder = signer!()
+    clerk = signer!()
+    grant_as!(r, gov, "grant-stock", "larder", larder)
+
+    receive = %{
+      "merchant_id" => "shop",
+      "source_ref" => "delivery-note-1",
+      "command" => %{
+        "schema" => "bizkit.inventory.command.v1",
+        "op" => "receive",
+        "id" => "receive-beef-1",
+        "expected_version" => 0,
+        "merchant" => "shop",
+        "item" => "beef",
+        "unit" => "g",
+        "location" => "kitchen",
+        "quantity" => 1000
+      }
+    }
+
+    assert {:ok, _} = CatalogCommands.approve(@url, r.chapter, receive, larder)
+    head = Log.head()
+
+    # Not granted yet, and a device granted only `stock`, are refused.
+    assert {:error, {403, _}} = CatalogCommands.approve(@url, r.chapter, waste(1, 200), clerk)
+    assert {:error, {403, _}} = CatalogCommands.approve(@url, r.chapter, waste(1, 200), larder)
+    assert Log.head() == head
+
+    grant_as!(r, gov, "grant-stock-adjust", "clerk", clerk)
+
+    assert RestaurantCore.Admission.granted_key(
+             Log.gate().restaurant,
+             r.chapter,
+             "shop",
+             clerk.key_id,
+             :stock_adjust
+           ) == clerk.pubkey
+
+    # The adjusting device cannot book deliveries.
+    receive2 = put_in(receive["command"]["id"], "receive-beef-2")
+    assert {:error, {403, _}} = CatalogCommands.approve(@url, r.chapter, receive2, clerk)
+
+    assert {:ok, %{"event_id" => _}} =
+             CatalogCommands.approve(@url, r.chapter, waste(1, 200), clerk)
+
+    beef = RestaurantCore.Stock.aggregate(Log.gate().restaurant.stock, r.chapter, "shop", "beef")
+    assert beef.locations["kitchen"] == 800
+
+    assert {:error, {422, raw}} = CatalogCommands.approve(@url, r.chapter, waste(1, 200), clerk)
+    assert Jason.decode!(raw) == %{"error" => "duplicate_stock_command"}
+
+    assert {:error, {422, raw}} = CatalogCommands.approve(@url, r.chapter, waste(2, 900), clerk)
+    assert Jason.decode!(raw) == %{"error" => "adjustment_exceeds_available"}
+
+    count = put_in(waste(2, 0), ["adjustment", "delta"], 50)
+    count = put_in(count, ["adjustment", "reason"], "count")
+    assert {:ok, _} = CatalogCommands.approve(@url, r.chapter, count, clerk)
+
+    beef = RestaurantCore.Stock.aggregate(Log.gate().restaurant.stock, r.chapter, "shop", "beef")
+    assert beef.locations["kitchen"] == 850
+  end
+
   test "the mix task shows the device key and puts the product in a file", %{
     restaurant: r,
     gov: gov,

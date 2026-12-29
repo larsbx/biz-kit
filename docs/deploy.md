@@ -13,6 +13,7 @@ Date: 2026-10-20. The shortest path to a running deployment.
 | `orchestration` | the ledger (`coop_substrate`), identity, cluster, the task host (`task_host`: sign-in, web view, API, change feed), SpruceGoose (CLI service, until it retires) | the settings below are set |
 | `biz_kit` | all of the above, plus `dispatch` and `keel` | dispatch's integrations are configured too |
 | `restaurant` | the ledger and the rebuilt eatsbot's host (`restaurant_host`) | the [restaurant settings](#the-restaurant-release) are set |
+| `home` | the owned-software home (`storefront_host`): licence, entitlement, membership and guidance, with no web server, database or network service | always: it installs and runs with networking off (`scripts/home-release-offline.sh`). Serving a storefront and peers from a release is roadmap gate N1 |
 
 Eatsbot is the `restaurant` release described below: the rebuilt eatsbot,
 started with an empty restaurant ledger. The legacy `apps/eatsbot*` apps and
@@ -261,6 +262,29 @@ that merchant's orders must be signed within two minutes of the host's clock
 (`stale_admission_time`). From a release copy:
 `RestaurantHost.ReleaseTasks.stock([...])`.
 
+Waste and stocktake corrections come from a separate device, granted the
+`stock_adjust` action only, so the device that books deliveries cannot write
+stock off (and the adjusting device cannot receive stock or set recipes):
+
+```sh
+mix restaurant.catalog key --key adjust.seed    # prints key_id and pubkey
+mix restaurant.manage grant-stock-adjust adjust-key.json --chapter chapter-genesis --server https://order.example
+mix restaurant.stock waste.json --chapter chapter-genesis --server https://order.example --key adjust.seed
+```
+
+`waste.json` is `{"merchant_id", "source_ref", "adjustment": {"id", "item",
+"unit", "location", "delta", "reason", "expected_version"}}`, held at
+`POST /api/restaurant-stock-adjustments`. `reason` is `waste` (a negative
+`delta`) or `count` (a stocktake correction: a non-zero `delta` of either
+sign); `source_ref` names the waste log or count sheet; `expected_version` is
+the stock item's current version. Only an item the merchant already keeps can
+be adjusted (`unknown_stock_item`). An adjustment never touches stock that
+open orders hold: removing more than is on hand and unheld at the location is
+refused (`adjustment_exceeds_available`). A reused ID is
+`duplicate_stock_command`, a moved version `stale_stock_version`, and a bad
+shape, reason or sign `invalid_stock_adjustment`. Adjustments are signed
+within two minutes of the host's clock, like stock commands.
+
 ### Automated restaurant delivery with Dispatch
 
 Set `"delivery_enabled": true` and `"delivery_site": "North building desk"`
@@ -411,7 +435,8 @@ seeds; the server receives no governance seed. PostgreSQL 16 is required.
 ## What this does not cover
 
 - **Hosts.** No host, container image or proxy configuration is in this
-  repository. The standalone SpruceGoose production on Mama is deployed
+  repository; a virtual network of homes and then hosted homes are roadmap
+  gates N2 and N6. The standalone SpruceGoose production on Mama is deployed
   from the `sprucegoose` repository (`ops/mama-authority`), not from here.
 - **The production writer.** Switching it to the ledger is consolidation
   step 5 (`docs/roadmap.md`).

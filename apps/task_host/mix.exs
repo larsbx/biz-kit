@@ -34,6 +34,9 @@ defmodule TaskHost.MixProject do
     [
       # The signed Log every command, grant and feed frame goes through.
       {:coop_substrate, in_umbrella: true},
+      # On the shared ledger (`:domains`, config/config.exs).
+      {:dispatch_core, in_umbrella: true},
+      {:proof_bank_core, in_umbrella: true},
       # Task rules and projections the web view reads.
       {:task_core, in_umbrella: true},
       # Reviewed source snapshot; reference reads confer no task authority.

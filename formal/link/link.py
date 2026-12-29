@@ -437,6 +437,7 @@ def run_replay(e, root):
 
 
 def mutants(link_id, e, root=ROOT):
+    """`e` with another replay test (--test) asks whether that test catches them too."""
     status, out = run_replay(e, root)
     if status != "pass":
         raise SystemExit(f"{link_id}: the unmutated replay must pass:\n{out[-3000:]}")
@@ -578,6 +579,7 @@ def main(argv=None):
     c = sub.add_parser("check"); c.add_argument("--fresh", action="store_true")
     g = sub.add_parser("generate"); g.add_argument("id")
     mu = sub.add_parser("mutants"); mu.add_argument("id")
+    mu.add_argument("--test", help="a test of the app to run in place of the replay")
     ag = sub.add_parser("agree"); ag.add_argument("id", nargs="?")
     sub.add_parser("plan")
     sub.add_parser("jar")
@@ -628,6 +630,8 @@ def main(argv=None):
         print(f"wrote {e['sequences']['file']}")
         return 0
     if a.cmd == "mutants":
+        if a.test:
+            e = {**e, "replay": {"test": a.test, "browser": False}}
         return 1 if mutants(a.id, e) else 0
     if a.cmd == "agree":
         return 1 if agree(a.id, e) else 0

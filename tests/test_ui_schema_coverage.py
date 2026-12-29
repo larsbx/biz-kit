@@ -10,8 +10,9 @@ spec = importlib.util.spec_from_file_location(
 ui = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(ui)
 
+CONFIG = "config :coop_substrate, :domains, demo: Domain.Admission\n"
 REGISTRY = """
-  defp all_types do
+  defp core_types do
     @builtin_types
     |> Map.merge(Demo.Admission.event_types())
     |> Map.merge(Application.get_env(:coop_substrate, :extra_event_types, %{}))
@@ -36,12 +37,12 @@ end
 class SchemaCoverageTests(unittest.TestCase):
     def setUp(self):
         self.apps = {"demo", "bare"}
-        self.snapshot = {"version": 1, "sources": ["Demo.Admission"], "event_types": [
+        self.snapshot = {"version": 1, "sources": ["Demo.Admission", "Domain.Admission"], "event_types": [
             {"type": "DemoPlaced", "app": "demo", "source": "Demo.Admission", "required_roles": ["member"],
              "disclosure_class": "commons", "stream": ":chapter_scoped",
              "fields": [{"name": "id", "type": "string", "required": True},
                         {"name": "note", "type": "string", "required": False}]}]}
-        self.events = ui.validate_snapshot(self.snapshot, self.apps, REGISTRY)
+        self.events = ui.validate_snapshot(self.snapshot, self.apps, REGISTRY, CONFIG)
         self.modules = {"Demo.Order": {"app": "demo", "path": "apps/demo/lib/order.ex", "shapes": ["struct"]}}
         self.cov = ui.reconcile(None, self.events, self.modules, "s" * 64, self.apps)
 
@@ -136,20 +137,27 @@ class SchemaCoverageTests(unittest.TestCase):
         self.assertEqual(by["Demo.Order"]["reason"], "internal")
         self.assertEqual(by["Demo.Cart"]["status"], "pending")
 
+    def test_the_configured_domains_are_a_source_after_the_registrys_own(self):
+        two = "config :coop_substrate, :domains,\n  a: A.Admission,\n  b: B.Rules\n"
+        self.assertEqual(ui.registry_sources(REGISTRY, two), ["Demo.Admission", "A.Admission", "B.Rules"])
+        for config in ("import Config\n", CONFIG + CONFIG):
+            with self.assertRaisesRegex(ValueError, ":domains"):
+                ui.registry_sources(REGISTRY, config)
+
     def test_snapshot_sources_must_match_registry(self):
         self.snapshot["sources"] = []
-        with self.assertRaisesRegex(ValueError, "all_types"):
-            ui.validate_snapshot(self.snapshot, self.apps, REGISTRY)
+        with self.assertRaisesRegex(ValueError, "core_types"):
+            ui.validate_snapshot(self.snapshot, self.apps, REGISTRY, CONFIG)
 
     def test_snapshot_rejects_unknown_field_type_and_app(self):
         bad = copy.deepcopy(self.snapshot)
         bad["event_types"][0]["fields"][0]["type"] = "float"
         with self.assertRaisesRegex(ValueError, "unsupported field spec"):
-            ui.validate_snapshot(bad, self.apps, REGISTRY)
+            ui.validate_snapshot(bad, self.apps, REGISTRY, CONFIG)
         bad = copy.deepcopy(self.snapshot)
         bad["event_types"][0]["app"] = "ghost"
         with self.assertRaisesRegex(ValueError, "unknown application"):
-            ui.validate_snapshot(bad, self.apps, REGISTRY)
+            ui.validate_snapshot(bad, self.apps, REGISTRY, CONFIG)
 
     def test_duplicate_json_key(self):
         with self.assertRaisesRegex(ValueError, "duplicate JSON key"):

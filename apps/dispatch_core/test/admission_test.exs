@@ -50,6 +50,18 @@ defmodule DispatchCore.AdmissionTest do
     end)
   end
 
+  test "a grant claims its key for itself, and the key's holdings are its live grants" do
+    {state, []} = run([grant("t1"), grant("t2")])
+
+    assert Admission.key_claim(grant("t1")) == {{"t1", "k-disp"}, {"t1", "k-disp"}}
+    assert Admission.key_claim(plan("a1", %{"operator_id" => "o1"})) == nil
+
+    assert Admission.key_holdings(state, @ch, <<2::256>>) ==
+             for(tenant <- ~w(t1 t2), held = {tenant, "k-disp"}, do: {held, held, true})
+
+    assert Admission.key_holdings(state, "other", <<2::256>>) == []
+  end
+
   test "only declared governance grants a dispatcher, once per key" do
     rogue = %{@gov | key_id: "k-rogue"}
 

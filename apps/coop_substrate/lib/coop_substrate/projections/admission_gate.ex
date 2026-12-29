@@ -5,12 +5,26 @@ defmodule CoopSubstrate.Projections.AdmissionGate do
   alias CoopSubstrate.CommercialAdmission
   alias CoopSubstrate.Projections.Membership
 
-  def init do
-    Membership.init()
-    |> Map.put(:commercial_admission, CommercialAdmission.init())
-    |> Map.put(:member_key_epochs, %{})
-    |> Map.put(:legacy_archived_writers, MapSet.new())
+  def init, do: Map.merge(Membership.init(), own_init())
+
+  defp own_init do
+    %{
+      commercial_admission: CommercialAdmission.init(),
+      member_key_epochs: %{},
+      legacy_archived_writers: MapSet.new()
+    }
   end
+
+  @doc """
+  The gate's keys that no configured domain may take, those `init/0` leaves
+  unset included: two folds' own, and the Log's mark on a batch.
+  """
+  def core_slots,
+    do: [
+      :procurement,
+      :scf,
+      :defer_transition | Map.keys(Membership.core_init()) ++ Map.keys(own_init())
+    ]
 
   def handle_event(env, gate) do
     next =

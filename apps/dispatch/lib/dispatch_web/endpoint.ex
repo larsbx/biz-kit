@@ -41,7 +41,7 @@ defmodule DispatchWeb.Endpoint do
   plug(DispatchWeb.Plugs.LocationBatchParser)
 
   plug(Plug.Parsers,
-    parsers: [:urlencoded, :multipart, :json],
+    parsers: [:urlencoded, {:multipart, file_length: 1_000_000}, :json],
     pass: ["*/*"],
     json_decoder: Phoenix.json_library(),
     length: 1_000_000

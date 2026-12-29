@@ -1,13 +1,14 @@
 defmodule RestaurantHost.CatalogCommands do
   @moduledoc """
   Changing this restaurant's product catalog (`RestaurantCatalogProductPutV1`,
-  behind `mix restaurant.catalog`) or its stock (`RestaurantStockCommandV1` and
-  `RestaurantStockRecipePutV1`, behind `mix restaurant.stock`) from the
-  operator's machine, in the shape of `RestaurantHost.Management`:
+  behind `mix restaurant.catalog`) or its stock (`RestaurantStockCommandV1`,
+  `RestaurantStockRecipePutV1` and `RestaurantStockAdjustedV1`, behind
+  `mix restaurant.stock`) from the operator's machine, in the shape of
+  `RestaurantHost.Management`:
 
     1. governance grants the operator's device (`mix restaurant.manage
-       grant-catalog` or `grant-stock`: its key ID and public key, the one
-       `catalog` or `stock` action);
+       grant-catalog`, `grant-stock` or `grant-stock-adjust`: its key ID and
+       public key, the one `catalog`, `stock` or `stock_adjust` action);
     2. the operator's machine asks the host to hold one event for that
        key, with a request signed by the same key (`Governance.Read`
        signing bytes), so only the device can prepare for itself;
@@ -26,15 +27,18 @@ defmodule RestaurantHost.CatalogCommands do
   @role "restaurant_device"
   @path "/api/restaurant-catalog/products"
   @stock_path "/api/restaurant-stock"
+  @adjust_path "/api/restaurant-stock-adjustments"
   @usage "restaurant.catalog|restaurant.stock FILE --chapter CHAPTER --server URL " <>
            "--key SEED_FILE | restaurant.catalog key --key SEED_FILE"
 
   def path, do: @path
   def stock_path, do: @stock_path
+  def adjust_path, do: @adjust_path
 
   @doc """
   The event type, the action its device needs and the host path it is held
-  at, by payload shape: a product put, a stock command or a recipe.
+  at, by payload shape: a product put, a stock command, a recipe or a stock
+  adjustment (waste or a count, which only a `stock_adjust` device signs).
   """
   def kind(%{"merchant_id" => _, "product" => product} = p)
       when map_size(p) == 2 and is_map(product),
@@ -47,6 +51,10 @@ defmodule RestaurantHost.CatalogCommands do
   def kind(%{"merchant_id" => _, "item_id" => _, "location" => _, "requirements" => r} = p)
       when map_size(p) == 4 and is_list(r),
       do: {:ok, "RestaurantStockRecipePutV1", :stock, @stock_path}
+
+  def kind(%{"merchant_id" => _, "source_ref" => _, "adjustment" => adjustment} = p)
+      when map_size(p) == 3 and is_map(adjustment),
+      do: {:ok, "RestaurantStockAdjustedV1", :stock_adjust, @adjust_path}
 
   def kind(_), do: {:error, :bad_request}
 
@@ -78,7 +86,12 @@ defmodule RestaurantHost.CatalogCommands do
   spends its nonce.
   """
   def authorize(%Restaurant{} = r, key_id, header, method, path) do
-    action = if String.starts_with?(path, @stock_path), do: :stock, else: :catalog
+    action =
+      cond do
+        String.starts_with?(path, @adjust_path) -> :stock_adjust
+        String.starts_with?(path, @stock_path) -> :stock
+        true -> :catalog
+      end
 
     with {:ok, %{key_id: ^key_id} = request, signature} <-
            Authorization.parse(header, method, path),

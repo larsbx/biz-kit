@@ -10,6 +10,42 @@ authorization oracle. `CoopSubstrate.Halaqa.BuzzBridge` admits an effect only
 when the current Halaqa context, delegation derivation, evidence threshold,
 tool ceiling, purpose, recipient class, and charter epoch all agree.
 
+Silence is not permission. Every required fact must be present and well-formed;
+an absent or malformed one refuses the proposal and never raises. Unknown
+evidence, revocation or period is reported as `evidence_unresolved`,
+`revocation_unresolved` or `delegation_period_unresolved`, so a caller can tell
+"not known" from "known to fail".
+
+A delegation is bound to one recipient, one circle and one period:
+
+| Delegation field | Must satisfy | Otherwise |
+|---|---|---|
+| `to` | equals the proposal's `author` | `delegate_mismatch` |
+| `halaqa_id` | equals the proposal's `halaqa_id` | `delegation_context_mismatch` |
+| `not_before`, `expires_at` | `not_before <= policy.now < expires_at` | `delegation_not_in_force` |
+
+Times are whole Unix seconds. `policy.now` must come from the caller's trusted
+clock, never from the proposal.
+
+The certificate records what the approval relied on: author, circle, charter,
+epoch, capability, tool, evidence grade, the evidence threshold in force, and
+the delegation ID. `resolution_hash` covers all of them and the effect hash. It
+is unkeyed, so it detects altered fields but does not authenticate the
+certificate. A proposal whose facts cannot be canonically encoded is refused as
+`unencodable_proposal`.
+
+Authority is checked twice, by the same function: in `resolve/1` against the
+proposal, and in `commit_and_execute/4` against the certificate, using the
+delegation and policy read immediately before the durable append. If they no
+longer authorize what the certificate records, nothing is appended and no
+adapter runs. Three limits remain:
+
+- The append must itself reject a commitment whose authority changed after the
+  read.
+- The bridge receives an evidence grade, not the evidence. It cannot name the
+  evidence or notice that it was withdrawn.
+- The clock reading used at resolution is not recorded.
+
 The first slice is cooperative dispatch assignment. The bridge derives a
 canonical resolution and effect hash, emits an admitted or refused card, and
 requires a durable pre-effect append before it calls an adapter. Replay uses

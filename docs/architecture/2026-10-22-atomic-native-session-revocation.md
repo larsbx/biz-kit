@@ -1,7 +1,7 @@
 # Atomic native-session restoration and revocation
 
 2026-10-22. Focused correction to the first P1 in the
-[security and validation gate](../roadmap.md#security-and-validation-gate-2026-10-22-audit)
+[security and validation gate](../roadmap-history.md#security-and-validation-gate-2026-10-22-audit)
 introduced by PR #64. Baseline: main `c4fb5f1` (includes #64 and #65).
 
 ## Ordering and durability

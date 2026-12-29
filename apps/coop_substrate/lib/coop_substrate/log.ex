@@ -36,6 +36,7 @@ defmodule CoopSubstrate.Log do
 
   alias CoopSubstrate.Canonical
   alias CoopSubstrate.Crypto
+  alias CoopSubstrate.Domains
   alias CoopSubstrate.Projections.AdmissionGate, as: Gate
   alias CoopSubstrate.Protocol.Envelope
   alias CoopSubstrate.Protocol.StreamRoot
@@ -73,15 +74,19 @@ defmodule CoopSubstrate.Log do
 
   @doc """
   Registers the event types of every domain the appender admits beyond the
-  type registry's own, Procurement's then SCF's
-  (`TypeRegistry.register_extra!/2`); `init/1` calls it before replay. The
+  type registry's own: Procurement's then SCF's
+  (`TypeRegistry.register_extra!/2`), then those of the configured domains
+  (`CoopSubstrate.Domains`); `init/1` calls it before replay. The
   formal TY condition reviews exactly these and the registry's own
   (formal/README.md).
   """
   @spec register_types!() :: :ok
-  def register_types!, do: Enum.each(@domains, &(:ok = &1.register_types!()))
+  def register_types! do
+    Enum.each(@domains, &(:ok = &1.register_types!()))
+    Domains.register!()
+  end
 
-  @doc "The event types `register_types!/0` registers, by name."
+  @doc "The event types Procurement and SCF register, by name."
   @spec event_types() :: %{String.t() => map()}
   def event_types, do: Enum.reduce(@domains, %{}, &Map.merge(&2, &1.event_types()))
 
@@ -836,7 +841,7 @@ defmodule CoopSubstrate.Log do
   # and link) can be repaired.
   defp recover do
     # Admission projections must not rebuild from a reordered or broken chain.
-    :ok = verify_chains()
+    :ok = audit_history!()
     initial = {%Head{}, Gate.init(), %{}}
 
     {:ok, {head, gate, links}} =
@@ -856,6 +861,29 @@ defmodule CoopSubstrate.Log do
 
     {head, gate,
      Map.new(links, fn {stream_id, reversed} -> {stream_id, Enum.reverse(reversed)} end)}
+  end
+
+  # An event of a domain this release lacks breaks nothing, but nothing can check
+  # or replay it either: name its type rather than report a broken chain.
+  defp audit_history! do
+    with {:error, breaks} = error <- verify_chains() do
+      if Enum.all?(breaks, &undeclared?/1), do: raise(ArgumentError, undeclared()), else: error
+    end
+  end
+
+  defp undeclared?({:break, _position, reasons}),
+    do: Enum.all?(reasons, &match?({_check, :unknown_type}, &1))
+
+  defp undeclared?(_reason), do: false
+
+  defp undeclared do
+    {:ok, types} =
+      fold_ledger(MapSet.new(), fn env, _bytes, types -> MapSet.put(types, env.type) end)
+
+    names = types |> Enum.reject(&TypeRegistry.registered?/1) |> Enum.sort() |> Enum.join(", ")
+
+    "the ledger holds events whose domain this release does not configure " <>
+      "(config :coop_substrate, :domains): " <> names
   end
 
   defp repair_links(links) do

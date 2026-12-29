@@ -54,6 +54,13 @@ class HalaqaFederationPinTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "invalid source pin"):
             checker.check(self.root)
 
+    def test_repository_or_origin_substitution_refused(self):
+        for change in ({"repository": "larsbx/halaqa"}, {"origin": {}}):
+            with self.subTest(change):
+                self.alter_pin(lambda p: p.update(change))
+                with self.assertRaisesRegex(ValueError, "invalid source pin"):
+                    checker.check(self.root)
+
     def test_path_substitution_refused(self):
         self.alter_pin(lambda p: p["files"]["vectors.json"].update(source_path="../../other"))
         with self.assertRaisesRegex(ValueError, "invalid source file entry"):

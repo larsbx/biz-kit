@@ -15,6 +15,7 @@ defmodule CoopSubstrate.RestaurantStockTest do
     gov = new_member("governance")
     pos = new_member("restaurant_device")
     larder = new_member("restaurant_device")
+    clerk = new_member("restaurant_device")
 
     {:ok, _} =
       Log.append(
@@ -27,7 +28,8 @@ defmodule CoopSubstrate.RestaurantStockTest do
 
     for {device, actions} <- [
           {pos, ~w(checkout accept start_preparing cancel)},
-          {larder, ["stock"]}
+          {larder, ["stock"]},
+          {clerk, ["stock_adjust"]}
         ] do
       {:ok, _} =
         Log.append(
@@ -57,7 +59,7 @@ defmodule CoopSubstrate.RestaurantStockTest do
 
     {:ok, _} = Log.append(receive(larder, "bun", 10, 0))
     {:ok, _} = Log.append(receive(larder, "patty", 3, 0))
-    {:ok, pos: pos, larder: larder}
+    {:ok, pos: pos, larder: larder, clerk: clerk}
   end
 
   defp receive(larder, item, q, version, attrs \\ []),
@@ -78,6 +80,27 @@ defmodule CoopSubstrate.RestaurantStockTest do
             "unit" => "each",
             "location" => "kitchen",
             "quantity" => q
+          }
+        },
+        attrs
+      )
+
+  defp waste(clerk, item, q, version, attrs \\ []),
+    do:
+      signed_event(
+        clerk,
+        "RestaurantStockAdjustedV1",
+        %{
+          "merchant_id" => "shop",
+          "source_ref" => "waste-log",
+          "adjustment" => %{
+            "id" => "waste-#{item}-#{version}",
+            "item" => item,
+            "unit" => "each",
+            "location" => "kitchen",
+            "delta" => -q,
+            "reason" => "waste",
+            "expected_version" => version
           }
         },
         attrs
@@ -182,7 +205,11 @@ defmodule CoopSubstrate.RestaurantStockTest do
     assert inspect(refusal) =~ "out_of_stock"
   end
 
-  test "the clock fence refuses back-dated stock events", %{pos: pos, larder: larder} do
+  test "the clock fence refuses back-dated stock events", %{
+    pos: pos,
+    larder: larder,
+    clerk: clerk
+  } do
     old = System.system_time(:millisecond) - RestaurantStock.skew_ms() - 1_000
     head = Log.head()
 
@@ -190,6 +217,21 @@ defmodule CoopSubstrate.RestaurantStockTest do
     assert inspect(refusal) =~ "stale_admission_time"
     assert {:error, refusal} = Log.append(receive(larder, "bun", 1, 1, timestamp_ms: old))
     assert inspect(refusal) =~ "stale_admission_time"
+    assert {:error, refusal} = Log.append(waste(clerk, "bun", 1, 1, timestamp_ms: old))
+    assert inspect(refusal) =~ "stale_admission_time"
+    assert Log.head() == head
+
+    assert {:ok, _} = Log.append(waste(clerk, "bun", 1, 1))
+    assert stock("bun").locations["kitchen"] == 9
+  end
+
+  test "waste never takes stock that orders hold, through the Log", %{pos: pos, clerk: clerk} do
+    for n <- 1..3, do: assert({:ok, _} = Log.append(checkout(pos, n)))
+    assert available("patty") == 0
+    head = Log.head()
+
+    assert {:error, refusal} = Log.append(waste(clerk, "patty", 1, stock("patty").version))
+    assert inspect(refusal) =~ "adjustment_exceeds_available"
     assert Log.head() == head
   end
 

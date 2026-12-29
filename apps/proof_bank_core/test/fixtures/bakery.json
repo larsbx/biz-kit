@@ -1,0 +1,38 @@
+{
+  "schema": "domain-spec.v1",
+  "id": "bakery.oven",
+  "revision": 3,
+  "title": "Oven bookings",
+  "purpose": "Let bakers book oven slots without two loaves in one slot.",
+  "rules": [
+    {"id": "B1", "statement": "The owner lets bakers in, and may let them go."},
+    {"id": "B2", "statement": "A slot is booked once; a cancelled booking frees it."}
+  ],
+  "roles": [{"name": "owner", "text": "whoever runs the bakery"}],
+  "resources": [
+    {
+      "name": "baker", "text": "Someone who may bake here.",
+      "key": ["key_id"], "required": ["pubkey"], "optional": ["nickname"],
+      "signer": {"key_id": "key_id", "pubkey": "pubkey"},
+      "statuses": ["IN", "OUT"], "exclusive": [],
+      "actions": [
+        {"name": "admit", "rules": ["B1"], "by": [{"role": "owner"}], "create": "IN"},
+        {"name": "dismiss", "rules": ["B1"], "by": [{"role": "owner"}], "move": {"from": ["IN"], "to": "OUT"}}
+      ]
+    },
+    {
+      "name": "booking", "text": "One use of one oven slot.",
+      "key": ["booking_id"], "required": ["oven", "slot"], "optional": [],
+      "signer": null,
+      "statuses": ["BOOKED", "BAKING", "CANCELLED"],
+      "exclusive": [{"rules": ["B2"], "each": ["slot"], "within": ["oven"], "during": ["BOOKED", "BAKING"]}],
+      "actions": [
+        {"name": "book", "rules": ["B2"], "by": [{"role": "owner"}, {"holder": "baker", "during": ["IN"], "same": []}], "create": "BOOKED"},
+        {"name": "bake", "rules": ["B2"], "by": [{"holder": "baker", "during": ["IN"], "same": []}], "move": {"from": ["BOOKED"], "to": "BAKING"}},
+        {"name": "cancel", "rules": ["B2"], "by": [{"role": "owner"}, {"holder": "baker", "during": ["IN"], "same": []}], "move": {"from": ["BOOKED"], "to": "CANCELLED"}},
+        {"name": "restore", "rules": ["B2"], "by": [{"role": "owner"}], "move": {"from": ["CANCELLED"], "to": "BOOKED"}}
+      ]
+    }
+  ],
+  "tools": [{"name": "book_oven", "resource": "booking", "action": "book"}]
+}

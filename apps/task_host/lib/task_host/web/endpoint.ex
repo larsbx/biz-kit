@@ -21,7 +21,7 @@ defmodule TaskHost.Web.Endpoint do
   plug(TaskHost.Web.PluginBridge)
 
   plug(Plug.Parsers,
-    parsers: [:urlencoded, :multipart, :json],
+    parsers: [:urlencoded, :multipart, {:json, length: 8_000_000}],
     pass: ["*/*"],
     json_decoder: Phoenix.json_library()
   )

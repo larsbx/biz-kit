@@ -38,6 +38,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SNAPSHOT = "docs/contracts/ui-event-schemas-v1.json"
 COVERAGE = "docs/contracts/ui-schema-coverage-v1.json"
 INVENTORY = "docs/contracts/ui-inventory-v1.json"
+CONFIG = "config/config.exs"
 REGISTRY = "apps/coop_substrate/lib/coop_substrate/protocol/type_registry.ex"
 FIELD_TYPES = {"any", "bool", "bytes", "hash", "int", "pubkey", "string"}
 STATUSES = {"pending", "excluded"}
@@ -50,6 +51,8 @@ SHAPES = {
     "struct": re.compile(r"^( *)defstruct\b"),
     "openapi_schema": re.compile(r"^( *)OpenApiSpex\.schema\("),
 }
+DOMAINS = re.compile(r"^config :coop_substrate, :domains,((?:\s+\w+: [A-Z][\w.]*,?)+)", re.M)
+DOMAIN = re.compile(r"\w+: ([A-Z][\w.]*)")
 MERGE = re.compile(r"Map\.merge\(([A-Z][\w.]*)\.event_types\(\)\)")
 
 
@@ -90,19 +93,22 @@ def umbrella_apps(paths):
 
 # -- discovery ---------------------------------------------------------------
 
-def registry_sources(text):
-    body = text.split("defp all_types do", 1)
+def registry_sources(registry_text, config_text):
+    body = registry_text.split("defp core_types do", 1)
     if len(body) != 2:
-        raise ValueError("TypeRegistry.all_types/0 not found")
-    return MERGE.findall(body[1].split("\n  end", 1)[0])
+        raise ValueError("TypeRegistry.core_types/0 not found")
+    domains = DOMAINS.findall(config_text)
+    if len(domains) != 1:
+        raise ValueError(f"{CONFIG}: expected one `config :coop_substrate, :domains` list")
+    return MERGE.findall(body[1].split("\n  end", 1)[0]) + DOMAIN.findall(domains[0])
 
 
-def validate_snapshot(snap, apps, registry_text):
+def validate_snapshot(snap, apps, registry_text, config_text):
     keys(snap, {"version", "sources", "event_types"}, "event schema snapshot")
     if type(snap["version"]) is not int or snap["version"] != 1:
         raise ValueError("unsupported event schema snapshot version")
-    if snap["sources"] != registry_sources(registry_text):
-        raise ValueError("snapshot sources differ from TypeRegistry.all_types/0; re-export")
+    if snap["sources"] != registry_sources(registry_text, config_text):
+        raise ValueError("snapshot sources differ from TypeRegistry.core_types/0 and the configured domains; re-export")
     out = {}
     for row in snap["event_types"]:
         keys(row, {"type", "app", "source", "required_roles", "disclosure_class", "stream", "fields"}, "event type")
@@ -282,7 +288,8 @@ def run(root, write=False):
     snap_bytes = (root / SNAPSHOT).read_bytes()
     snap_sha = hashlib.sha256(snap_bytes).hexdigest()
     events = validate_snapshot(load_text(snap_bytes.decode("utf-8")), apps,
-                               (root / REGISTRY).read_text(encoding="utf-8"))
+                               (root / REGISTRY).read_text(encoding="utf-8"),
+                               (root / CONFIG).read_text(encoding="utf-8"))
     modules = discover_modules(root, paths)
     cov_path = root / COVERAGE
     if write:
