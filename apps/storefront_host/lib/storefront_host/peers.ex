@@ -164,7 +164,7 @@ defmodule StorefrontHost.Peers do
     Code.ensure_loaded!(Membership)
 
     with {:ok, bytes} <- File.read(path),
-         %__MODULE__{} = home <- :erlang.binary_to_term(bytes, [:safe]) do
+         %__MODULE__{} = home <- bytes |> :erlang.binary_to_term([:safe]) |> migrate() do
       {:ok, home}
     else
       {:error, :enoent} -> {:error, :none}
@@ -173,6 +173,20 @@ defmodule StorefrontHost.Peers do
   rescue
     ArgumentError -> {:error, :malformed}
   end
+
+  # A home saved before membership came from the cooperative trusted vendor
+  # keys (`trust`) and holds memberships from vendor-signed certificates. It
+  # keeps what it bought and whom it follows, trusts no cooperative key, and
+  # holds no membership until a cooperative certificate vouches again.
+  defp migrate(%{__struct__: __MODULE__, trust: _} = legacy) do
+    %__MODULE__{
+      holder: legacy.holder,
+      installed: legacy.installed,
+      peers: Map.new(legacy.peers, fn {actor, peer} -> {actor, %{peer | member: nil}} end)
+    }
+  end
+
+  defp migrate(term), do: term
 
   defp peer(home, actor) do
     case home.peers do

@@ -231,6 +231,34 @@ defmodule StorefrontHost.PeersTest do
     end
 
     @tag :tmp_dir
+    test "a home saved before cooperative membership keeps its installs, not its members",
+         %{peers: peers, feed: feed, store: store, tmp_dir: dir} do
+      {:ok, peers} = Peers.ingest(peers, @actor, feed, @today)
+      {:ok, peers} = Peers.accept(peers, @actor, "bakery", buy(store, "Beta Home"), @today)
+      assert [_] = Peers.listings(peers, @today)
+
+      # The shape saved before this change: vendor keys under `trust`, and
+      # memberships taken from vendor-signed certificates.
+      legacy =
+        peers
+        |> Map.from_struct()
+        |> Map.delete(:cooperative)
+        |> Map.put(:trust, %{"vendor" => "key"})
+        |> Map.put(:__struct__, Peers)
+
+      path = Path.join(dir, "peers.state")
+      File.write!(path, :erlang.term_to_binary(legacy))
+
+      assert {:ok, restored} = Peers.restore(path)
+      assert restored.cooperative == %{}
+      assert Peers.installed(restored) == Peers.installed(peers)
+      assert Peers.listings(restored, @today) == []
+
+      assert Peers.accept(restored, @actor, "bakery", buy(store, "Beta Home"), @today) ==
+               {:error, :not_member}
+    end
+
+    @tag :tmp_dir
     test "restore of nothing is an empty home", %{tmp_dir: dir} do
       assert Peers.restore(Path.join(dir, "none")) == {:error, :none}
     end

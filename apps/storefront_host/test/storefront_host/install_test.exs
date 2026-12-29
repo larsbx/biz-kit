@@ -110,6 +110,15 @@ defmodule StorefrontHost.InstallTest do
       assert relay(dir) == {:error, :not_member}
     end
 
+    test "malformed optional membership files install, lapsed (M1)", %{dir: dir} do
+      Demo.member_file(dir, ~D[2099-01-01])
+
+      for cooperative <- [%{"coop" => nil}, %{"coop" => 7}, %{"coop" => "not base64!"}, ["coop"]] do
+        File.write!(Path.join(dir, "cooperative.json"), Jason.encode!(cooperative))
+        assert relay(dir) == {:error, :not_member}
+      end
+    end
+
     test "a certificate naming another business is not this home's", %{dir: dir} do
       edit_json!(dir, "install.json", &Map.put(&1, "home", "Other Shop"))
       Demo.member_file(dir, ~D[2099-01-01])

@@ -252,7 +252,7 @@ defmodule StorefrontHost.Install do
 
   defp keys(dir, file) do
     with {:ok, %{} = doc} <- read(dir, file),
-         decoded = Map.new(doc, fn {k, v} -> {k, Base.decode64(v)} end),
+         decoded = Map.new(doc, fn {k, v} -> {k, is_binary(v) && Base.decode64(v)} end),
          true <- Enum.all?(decoded, &match?({_, {:ok, _}}, &1)) do
       {:ok, Map.new(decoded, fn {k, {:ok, v}} -> {k, v} end)}
     else
