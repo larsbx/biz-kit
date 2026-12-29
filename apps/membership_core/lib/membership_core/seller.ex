@@ -54,6 +54,15 @@ defmodule MembershipCore.Seller do
     {%{s | listings: Map.merge(s.listings, Map.new(gone, &{&1, :withdrawn}))}, gone}
   end
 
+  @doc """
+  Replaces the seller's membership with `membership`, the one its cooperative
+  now grants (`MembershipCore.Cooperative`); listings and sales are kept, and
+  only the seller's own home is accepted.
+  """
+  @spec adopt(t(), Membership.t()) :: t()
+  def adopt(%__MODULE__{membership: %Membership{home: home}} = s, %Membership{home: home} = m),
+    do: %{s | membership: m}
+
   @doc "Renews the seller's membership (G7)."
   @spec renew(t(), Date.t(), pos_integer()) :: t()
   def renew(%__MODULE__{} = s, %Date{} = today, days),

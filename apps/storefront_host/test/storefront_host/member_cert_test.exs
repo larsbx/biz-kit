@@ -244,4 +244,123 @@ defmodule StorefrontHost.MemberCertTest do
                {:error, :fingerprint}
     end
   end
+
+  describe "D3 migration and V4 sale evidence" do
+    @describetag :tmp_dir
+
+    test "a #580 snapshot keeps its vendor proof, sequence and late install", c do
+      {:ok, h} = Peers.ingest(followed(c), @actor, feed(c, 1, c.store, c.cert), @active)
+      path = Path.join(c.tmp_dir, "peers.state")
+      File.write!(path, :erlang.term_to_binary(Map.delete(h, :purchases)))
+      assert {:ok, ^h} = Peers.restore(path)
+
+      assert {:error, :already_initialized} =
+               StorefrontHost.Federation.init(c.tmp_dir, "other", %{})
+
+      assert {:ok, ^h} = Peers.restore(path)
+      assert {:ok, _} = Peers.accept(h, @actor, "bakery", buy(c.store, h.holder, @grace), @lapsed)
+    end
+
+    test "cooperative and mixed snapshots lose authority, not installs or follows", c do
+      {:ok, h} = Peers.ingest(followed(c), @actor, feed(c, 1, c.store, c.cert), @active)
+      doc = buy(c.store, h.holder, @active)
+      {:ok, h} = Peers.accept(h, @actor, "bakery", doc, @active)
+      path = Path.join(c.tmp_dir, "peers.state")
+      # v2 stores the entity, which can differ from the feed actor.
+      old =
+        put_in(h.peers[@actor].member.home, "E-bakery")
+        |> Map.delete(:purchases)
+        |> Map.put(:cooperative, c.trust)
+
+      for snapshot <- [old, Map.delete(old, :trust)] do
+        File.write!(path, :erlang.term_to_binary(snapshot))
+        assert {:ok, fresh} = Peers.restore(path)
+        assert fresh.trust == %{} and fresh.holder == h.holder and fresh.installed == h.installed
+        assert fresh.peers == put_in(h.peers, [@actor, :member], nil)
+        assert Peers.listings(fresh, @active) == []
+        assert {:error, :not_member} = Peers.accept(fresh, @actor, "bakery", doc, @active)
+
+        assert {:error, :forged} =
+                 Peers.ingest(fresh, @actor, feed(c, 2, c.store, c.cert), @active)
+
+        assert :ok = StorefrontHost.Federation.provision(c.tmp_dir, c.trust)
+        assert {:ok, rebound} = Peers.restore(path)
+        assert [] = Peers.listings(rebound, @active)
+
+        assert {:error, :stale} =
+                 Peers.ingest(rebound, @actor, feed(c, 1, c.store, c.cert), @active)
+
+        assert {:ok, again} = Peers.ingest(rebound, @actor, feed(c, 2, c.store, c.cert), @active)
+        assert [_] = Peers.listings(again, @active)
+      end
+    end
+
+    test "corrupt or unrecognized state is refused without replacing it", c do
+      path = Path.join(c.tmp_dir, "peers.state")
+
+      for bytes <- [
+            "broken",
+            :erlang.term_to_binary(%{__struct__: Peers}),
+            :erlang.term_to_binary(Map.delete(followed(c), :trust))
+          ] do
+        File.write!(path, bytes)
+        assert {:error, :malformed} = StorefrontHost.Federation.init(c.tmp_dir, "new", %{})
+        assert File.read!(path) == bytes
+      end
+    end
+
+    test "seller date alone passes legacy V4 but cannot create a fresh post-lapse observation",
+         c do
+      {:ok, h} = Peers.ingest(followed(c), @actor, feed(c, 1, c.store, c.cert), @active)
+      doc = buy(c.store, h.holder, @active)
+      assert {:ok, _} = Peers.accept(h, @actor, "bakery", doc, @lapsed)
+      assert {:error, :not_member} = Peers.observe(h, @actor, "bakery", doc, @lapsed)
+
+      assert {:error, :not_member} =
+               Peers.observe(h, @actor, "bakery", buy(c.store, h.holder, @grace), @active)
+
+      assert {:error, :wrong_holder} =
+               Peers.observe(h, @actor, "bakery", buy(c.store, "other", @active), @active)
+    end
+
+    test "durable observation recovers after lapse and unfollow, once, without a live seller",
+         c do
+      {:ok, h} = Peers.ingest(followed(c), @actor, feed(c, 1, c.store, c.cert), @active)
+      doc = buy(c.store, h.holder, @grace)
+      ref = {@actor, doc["id"]}
+      assert {:ok, h} = Peers.observe(h, @actor, "bakery", doc, @grace)
+      assert {:ok, ^h} = Peers.observe(h, @actor, "bakery", doc, @grace)
+
+      assert {:error, :conflicting_purchase} =
+               Peers.observe(h, @actor, "bakery", buy(c.store, h.holder, @active), @grace)
+
+      assert [] = Peers.installed(h)
+      assert [] = Peers.listings(h, @lapsed)
+      bad = put_in(h.purchases[ref].doc["issued_on"], "2026-12-01")
+      assert {:error, :invalid_purchase} = Peers.install_recorded(bad, ref)
+      assert {:error, :invalid_purchase} = Peers.install_recorded(%{h | holder: "other"}, ref)
+      path = Path.join(c.tmp_dir, "peers.state")
+      Peers.save!(Peers.unfollow(h, @actor), path)
+
+      for _ <- 1..2 do
+        assert :ok = StorefrontHost.Federation.recover(c.tmp_dir)
+        assert [%{release: "bakery"}] = StorefrontHost.Federation.installed(c.tmp_dir)
+      end
+    end
+
+    test "oversized grace is malformed even with a valid vendor signature", c do
+      cert =
+        MemberCert.issue(
+          @actor,
+          Feed.fingerprint(c.seller.public),
+          @paid,
+          10 ** 18,
+          @active,
+          "vendor-1",
+          Demo.signer(c.vendor)
+        )
+
+      assert {:error, :malformed} = MemberCert.verify(cert, c.trust)
+    end
+  end
 end

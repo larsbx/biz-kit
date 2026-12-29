@@ -6,7 +6,7 @@ defmodule StorefrontHost.CLI do
 
       home ACTOR RELEASE [--dir DIR] [--port PORT] [--ip IP] [--url URL]
                          [--info FILE] [--lapsed | --no-member] [--standalone]
-      peer init|follow|sync|list|buy|installed|unfollow DIR ...
+      peer init|provision|follow|sync|list|buy|recover|installed|unfollow DIR ...
 
   `home` serves one seller home (`StorefrontHost.Server`) until stopped.
   With `--dir` it is durable (gate N1): its key and sales are kept in DIR
@@ -110,6 +110,10 @@ defmodule StorefrontHost.CLI do
   defp command(["init", dir, holder, trust]),
     do: Federation.init(dir, holder, trust |> File.read!() |> Jason.decode!() |> decode_keys())
 
+  defp command(["provision", dir, file]),
+    do: Federation.provision(dir, file |> File.read!() |> Jason.decode!() |> decode_keys())
+
+  defp command(["recover", dir]), do: Federation.recover(dir)
   defp command(["follow", dir, actor, url]), do: Federation.follow(dir, actor, url)
   defp command(["follow", dir, actor, url, fp]), do: Federation.follow(dir, actor, url, fp)
   defp command(["unfollow", dir, actor]), do: Federation.unfollow(dir, actor)
@@ -137,7 +141,18 @@ defmodule StorefrontHost.CLI do
 
   defp command(_), do: :usage
 
-  defp decode_keys(keys), do: Map.new(keys, fn {id, key} -> {id, Base.decode64!(key)} end)
+  defp decode_keys(keys) when is_map(keys) do
+    Map.new(keys, fn {id, value} ->
+      with true <- id != "" and is_binary(value),
+           {:ok, <<_::256>> = key} <- Base.decode64(value) do
+        {id, key}
+      else
+        _ -> raise ArgumentError, "malformed vendor key"
+      end
+    end)
+  end
+
+  defp decode_keys(_), do: raise(ArgumentError, "expected a vendor key map")
 
   defp report(:ok), do: {:ok, ["ok"]}
   defp report({:ok, entry}), do: {:ok, ["ok: installed #{entry.release} #{entry.lock}"]}
@@ -149,5 +164,7 @@ defmodule StorefrontHost.CLI do
   defp report({:error, reason}), do: {:error, "refused: #{inspect(reason)}"}
 
   defp report(:usage),
-    do: {:error, "usage: peer init|follow|sync|list|buy|installed|unfollow DIR ..."}
+    do:
+      {:error,
+       "usage: peer init|provision|follow|sync|list|buy|recover|installed|unfollow DIR ..."}
 end

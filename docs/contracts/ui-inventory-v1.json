@@ -728,6 +728,7 @@
       "source_files": [
         "apps/membership_core/README.md",
         "apps/membership_core/lib/membership_core.ex",
+        "apps/membership_core/lib/membership_core/cooperative.ex",
         "apps/membership_core/lib/membership_core/membership.ex",
         "apps/membership_core/lib/membership_core/seller.ex",
         "apps/membership_core/mix.exs"
@@ -1077,6 +1078,7 @@
         "apps/storefront_host/lib/storefront_host/member_cert.ex",
         "apps/storefront_host/lib/storefront_host/peers.ex",
         "apps/storefront_host/lib/storefront_host/server.ex",
+        "apps/storefront_host/lib/storefront_host/vendor_membership.ex",
         "apps/storefront_host/lib/storefront_host/verify.ex",
         "apps/storefront_host/lib/storefront_host/web.ex",
         "apps/storefront_host/mix.exs"

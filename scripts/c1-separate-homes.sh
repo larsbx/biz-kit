@@ -36,7 +36,7 @@ set_json() { python3 -c 'import json,sys; p,k,v=sys.argv[1:]; d=json.load(open(p
 
 local_ demo-files "$work/lapsed"
 cp -r "$work/lapsed" "$work/member"
-set_json "$work/member/install.json" paid_through 2099-01-01
+cp "$work/member/demo-member.json" "$work/member/member.json"
 cp -r "$work/lapsed" "$work/other"
 set_json "$work/other/install.json" lock "$(printf '0%.0s' $(seq 64))"
 

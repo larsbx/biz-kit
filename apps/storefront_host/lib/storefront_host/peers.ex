@@ -9,7 +9,7 @@ defmodule StorefrontHost.Peers do
     F2 a feed is accepted only if signed under the pinned key and naming
        the followed actor.
     F3 a feed is accepted only if its sequence is above the last accepted.
-    F4 `accept/4` installs a release only from an entitlement made out to
+    F4 `accept/5` installs a release only from an entitlement made out to
        this home, signed under the pinned key, whose lock is the lock the
        accepted feed listed.
     F5 nothing removes an install: unfollowing drops the peer's listings
@@ -37,7 +37,7 @@ defmodule StorefrontHost.Peers do
   alias StorefrontCore.Receipt
   alias StorefrontHost.{Feed, MemberCert}
 
-  defstruct holder: nil, trust: %{}, peers: %{}, installed: []
+  defstruct holder: nil, trust: %{}, peers: %{}, installed: [], purchases: %{}
 
   @type t :: %__MODULE__{}
 
@@ -133,18 +133,65 @@ defmodule StorefrontHost.Peers do
     end
   end
 
-  @doc "F4, V4: installs `release` bought from `actor` with the entitlement `doc` on `today`."
-  @spec accept(t(), String.t(), String.t(), term(), Date.t()) ::
-          {:ok, t()}
-          | {:error, :not_followed | :not_member | :not_listed | :lock_mismatch | atom()}
-  def accept(%__MODULE__{} = home, actor, release, doc, today) do
+  @doc """
+  Record an entitlement on the buyer's trusted observation day, before
+  installation. A seller's date alone cannot authorize a new observation
+  after lapse. The buyer retains the exact signed receipt and original key.
+  """
+  def observe(home, actor, release, doc, today) do
+    with {:ok, peer} <- peer(home, actor),
+         true <- member?(peer.member, today) || {:error, :not_member},
+         {:ok, entry} <- checked(home, actor, release, doc, today) do
+      ref = {actor, doc["id"]}
+      purchase = %{entry: entry, doc: doc, key: peer.key, observed_on: today}
+
+      case Map.fetch(home.purchases, ref) do
+        :error -> {:ok, put_in(home.purchases[ref], purchase)}
+        {:ok, %{doc: ^doc, entry: ^entry}} -> {:ok, home}
+        _ -> {:error, :conflicting_purchase}
+      end
+    end
+  end
+
+  @doc "Reinstall an observed purchase offline, including after unfollow or lapse."
+  def install_recorded(home, {actor, order} = ref) do
+    with {:ok,
+          %{
+            entry: %{actor: ^actor, release: release, lock: lock} = entry,
+            doc: doc,
+            key: {id, key},
+            observed_on: on
+          }} <- Map.fetch(home.purchases, ref),
+         :ok <- verify(doc, home.holder, lock, %{id => key}),
+         {:ok, %{seller: ^actor, release: ^release, id: ^order, issued_on: issued}} <-
+           Receipt.decode(doc),
+         false <- Date.after?(issued, on) do
+      install(home, entry)
+    else
+      _ -> {:error, :invalid_purchase}
+    end
+  end
+
+  @doc """
+  V4 compatibility for previously bought, unobserved entitlements. This
+  cannot distinguish a backdate from delayed delivery. Live purchases use
+  observe/5 and install_recorded/2 instead.
+  """
+  def accept(home, actor, release, doc, today) do
+    with {:ok, entry} <- checked(home, actor, release, doc, today), do: install(home, entry)
+  end
+
+  defp install(home, entry), do: {:ok, %{home | installed: Enum.uniq(home.installed ++ [entry])}}
+
+  defp checked(home, actor, release, doc, today) do
     with {:ok, peer} <- peer(home, actor),
          {:ok, lock} <- listed_lock(peer, release),
          {id, key} = peer.key,
          :ok <- verify(doc, home.holder, lock, %{id => key}),
+         true <-
+           (doc["seller"] == actor and doc["release"] == release) || {:error, :wrong_subject},
          :ok <- sold_while_member(peer.member, doc, today) do
-      entry = %{actor: actor, release: release, lock: lock}
-      {:ok, %{home | installed: Enum.uniq(home.installed ++ [entry])}}
+      {:ok, %{actor: actor, release: release, lock: lock}}
     end
   end
 
@@ -155,18 +202,37 @@ defmodule StorefrontHost.Peers do
   def unfollow(%__MODULE__{} = home, actor), do: %{home | peers: Map.delete(home.peers, actor)}
 
   @doc "Writes the home to `path`."
-  def save!(%__MODULE__{} = home, path), do: File.write!(path, :erlang.term_to_binary(home))
+  def save!(%__MODULE__{} = home, path),
+    do: StorefrontHost.Durable.write_state!(path, :erlang.term_to_binary(home))
 
   @doc "Reads a home saved by `save!/2`."
   @spec restore(Path.t()) :: {:ok, t()} | {:error, :none | :malformed}
   def restore(path) do
     # Safe decoding refuses atoms the VM does not know yet; a fresh process
     # learns a held membership's field names only once its module is loaded.
-    Code.ensure_loaded!(Membership)
+    Enum.each([Membership, Date, Calendar.ISO], &Code.ensure_loaded!/1)
 
     with {:ok, bytes} <- File.read(path),
-         %__MODULE__{} = home <- :erlang.binary_to_term(bytes, [:safe]) do
-      {:ok, home}
+         %{__struct__: __MODULE__, holder: holder, peers: peers, installed: installed} = home
+         when is_binary(holder) and is_map(peers) and is_list(installed) <-
+           :erlang.binary_to_term(bytes, [:safe]),
+         true <- Enum.all?(peers, &valid_peer?(&1, Map.has_key?(home, :cooperative))),
+         purchases when is_map(purchases) <- Map.get(home, :purchases, %{}) do
+      # D3 retains the existing vendor authority. Never reinterpret a
+      # cooperative key or its cached assertions as vendor authority.
+      cond do
+        Map.has_key?(home, :cooperative) ->
+          cleared = Map.new(peers, fn {actor, peer} -> {actor, %{peer | member: nil}} end)
+
+          {:ok,
+           %__MODULE__{holder: holder, installed: installed, peers: cleared, purchases: purchases}}
+
+        is_map(Map.get(home, :trust)) ->
+          {:ok, Map.put(home, :purchases, purchases)}
+
+        true ->
+          {:error, :malformed}
+      end
     else
       {:error, :enoent} -> {:error, :none}
       _ -> {:error, :malformed}
@@ -174,6 +240,26 @@ defmodule StorefrontHost.Peers do
   rescue
     ArgumentError -> {:error, :malformed}
   end
+
+  defp valid_peer?(
+         {actor, %{url: url, key: {id, key}, seq: seq, listings: listings, member: m}},
+         clear?
+       )
+       when is_binary(actor) and is_binary(url) and is_binary(id) and is_binary(key) and
+              is_integer(seq) and seq >= 0 and is_list(listings) do
+    case if(clear?, do: nil, else: m) do
+      nil ->
+        true
+
+      %Membership{home: ^actor, paid_through: %Date{} = paid, grace_days: grace} ->
+        Membership.fits?(paid, grace)
+
+      _ ->
+        false
+    end
+  end
+
+  defp valid_peer?(_, _), do: false
 
   defp peer(home, actor) do
     case home.peers do

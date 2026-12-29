@@ -1353,6 +1353,18 @@ defmodule CoopSubstrate.Protocol.Validity do
     end
   end
 
+  defp type_check(%Envelope{type: "MembershipDuesPaid", chapter_id: ch, payload: p}, gate) do
+    record = Membership.membership(gate, ch, p["member_id"], p["entity_id"])
+
+    cond do
+      record == nil -> {:error, {:no_membership, p["member_id"], p["entity_id"]}}
+      Lifecycle.terminal?(record.state) -> {:error, {:membership_ended, record.state}}
+      Membership.dues(p) == :error -> {:error, :malformed_dues}
+      Membership.extend(record, p) == :error -> {:error, :dues_out_of_range}
+      true -> :ok
+    end
+  end
+
   defp type_check(%Envelope{type: type} = env, gate) do
     if Lifecycle.lifecycle_event?(type) do
       check_lifecycle(env, gate)

@@ -11,7 +11,7 @@ defmodule StorefrontHost.MarketplaceTest do
   use ExUnit.Case, async: true
 
   alias EntitlementCore.Owner
-  alias MembershipCore.Membership
+  alias MembershipCore.{Cooperative, Membership}
   alias StorefrontCore.Receipt
   alias StorefrontHost.{Demo, Marketplace}
 
@@ -28,6 +28,17 @@ defmodule StorefrontHost.MarketplaceTest do
   end
 
   defp membership, do: Membership.new(@seller, @paid, 14)
+
+  # Dues paid to the cooperative: the membership its records now grant.
+  defp paid(market, day, days),
+    do:
+      Marketplace.adopt(
+        market,
+        Cooperative.membership(@seller, [
+          %{state: :member, paid_through: Date.add(day, days), grace_days: 14}
+        ])
+      )
+
   defp listing(release, forms \\ ["extension"]), do: Demo.listing(@seller, release, forms)
 
   defp publish(market, release, today, forms \\ ["extension"]),
@@ -104,9 +115,9 @@ defmodule StorefrontHost.MarketplaceTest do
       assert {:error, :hidden} = StorefrontCore.checkout(market.store, "school", "Ada", "o1", "t")
     end
 
-    test "a renewed seller publishes again", %{market: market} do
+    test "a seller whose dues the cooperative records publishes again", %{market: market} do
       {market, []} = Marketplace.sweep(market, @lapsed)
-      market = Marketplace.renew(market, @lapsed, 365)
+      market = paid(market, @lapsed, 365)
       assert {:ok, market} = publish(market, "school", @lapsed)
       assert shown(market) == ["school"]
     end
@@ -123,7 +134,7 @@ defmodule StorefrontHost.MarketplaceTest do
           day = Enum.random(days)
 
           market =
-            case Enum.random([:publish, :sweep, :renew]) do
+            case Enum.random([:publish, :sweep, :pay, :depart]) do
               :publish ->
                 case publish(market, Enum.random(["school", "clinic"]), day) do
                   {:ok, market} -> market
@@ -133,8 +144,11 @@ defmodule StorefrontHost.MarketplaceTest do
               :sweep ->
                 elem(Marketplace.sweep(market, day), 0)
 
-              :renew ->
-                Marketplace.renew(market, day, 30)
+              :pay ->
+                paid(market, day, 30)
+
+              :depart ->
+                Marketplace.adopt(market, Cooperative.none(@seller))
             end
 
           assert shown(market) == published(market), "seed #{seed}"
