@@ -1326,7 +1326,8 @@
       "not_established": [
         "refinement: the model states and proves the derivation; apps/membership_core/test/membership_core/cooperative_test.exs checks the Elixir function against the same rules exhaustively over two records and 25 days, but no artifact links the code to the model",
         "that the records are the cooperative's: the projection (CoopSubstrate.Projections.Membership.entity_memberships/3) and the MembershipDuesPaid append gate are tested in apps/coop_substrate/test/membership_dues_test.exs, not modelled",
-        "certificate signing and the cooperative key's custody (StorefrontHost.MemberCert)"
+        "certificate signing and the cooperative key's custody (StorefrontHost.MemberCert)",
+        "the upper bound: the code refuses any membership that would run past 9999-12-31, grace included (MembershipCore.Membership.fits?/2), where the model's days are unbounded; within the bound the derivation is the one proved"
       ]
     },
     "order_core.authorization": {

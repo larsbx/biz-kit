@@ -49,6 +49,12 @@ defmodule MembershipCore.CooperativeTest do
     end
   end
 
+  test "a record running past 9999-12-31 is refused, not computed" do
+    assert_raise ArgumentError, fn ->
+      Cooperative.membership(@home, [rec(:member, on(10), 10 ** 30)])
+    end
+  end
+
   describe "C2 no record, no membership" do
     test "an entity with no records is lapsed on every day" do
       for day <- days(), do: assert(Membership.status(Cooperative.none(@home), day) == :lapsed)

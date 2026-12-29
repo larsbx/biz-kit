@@ -46,6 +46,20 @@ defmodule StorefrontHost.MemberCertTest do
     cert
   end
 
+  # The bytes MemberCert signs, to test what verify refuses even when signed.
+  defp resign_payload(doc),
+    do:
+      LicenceCore.Canonical.encode("biz-kit.member.v2", [
+        doc["chapter"],
+        doc["entity"],
+        doc["actor"],
+        doc["fingerprint"],
+        doc["paid_through"],
+        Integer.to_string(doc["grace_days"]),
+        doc["issued_on"],
+        doc["key_id"]
+      ])
+
   defp feed(c, seq, store, cert),
     do: Feed.document(store, @actor, seq, Demo.signer(c.seller), cert)
 
@@ -134,6 +148,28 @@ defmodule StorefrontHost.MemberCertTest do
 
       assert MemberCert.verify(c.cert, %{"other" => c.coop.public}) == {:error, :forged}
       assert MemberCert.verify(%{"schema" => "x"}, c.trust) == {:error, :malformed}
+    end
+
+    test "a certificate running past 9999-12-31 is malformed, even if signed", c do
+      sign = Demo.signer(c.coop)
+
+      for {paid, grace} <- [{"2027-01-31", 10 ** 30}, {"9999-12-31", 1}] do
+        doc = %{c.cert | "paid_through" => paid, "grace_days" => grace}
+        doc = %{doc | "signature" => Base.encode64(sign.(resign_payload(doc)))}
+        assert MemberCert.verify(doc, c.trust) == {:error, :malformed}
+      end
+    end
+
+    test "is not issued from records that would run past 9999-12-31", c do
+      assert_raise ArgumentError, fn ->
+        MemberCert.issue(
+          subject(@actor, c.seller.public),
+          [%{state: :member, paid_through: ~D[2027-01-31], grace_days: 10 ** 30}],
+          ~D[2026-12-17],
+          "coop-1",
+          Demo.signer(c.coop)
+        )
+      end
     end
 
     test "a vendor-signed v1 certificate no longer counts", c do

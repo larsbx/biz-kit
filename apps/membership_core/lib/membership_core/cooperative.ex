@@ -37,7 +37,7 @@ defmodule MembershipCore.Cooperative do
   def membership(home, records) when is_binary(home) and is_list(records) do
     case for %{state: :member, paid_through: %Date{} = through, grace_days: grace} <- records,
              is_integer(grace) and grace >= 0,
-             do: {through, Date.add(through, grace)} do
+             do: {through, grace_end!(through, grace)} do
       [] ->
         none(home)
 
@@ -48,6 +48,15 @@ defmodule MembershipCore.Cooperative do
         through = Enum.max(throughs, Date)
         Membership.new(home, through, Date.diff(Enum.max(grace_ends, Date), through))
     end
+  end
+
+  # The cooperative's Log admits no dues past 9999-12-31; a record that claims
+  # them is refused before any date arithmetic, which takes time in its size.
+  defp grace_end!(through, grace) do
+    unless Membership.fits?(through, grace),
+      do: raise(ArgumentError, "a membership record must end by 9999-12-31, grace included")
+
+    Date.add(through, grace)
   end
 
   @doc "The membership of a home the cooperative does not vouch for: lapsed on every day (C2)."

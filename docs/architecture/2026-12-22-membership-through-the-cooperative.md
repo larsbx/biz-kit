@@ -30,8 +30,13 @@ Obligation: `membership_core.cooperative` in
   signs `MembershipDuesPaid` (member, entity, `paid_on`, `days`,
   `grace_days`). The append gate refuses it for an unknown membership
   (`{:no_membership, member, entity}`), one that has ended
-  (`{:membership_ended, state}`), or a malformed day or period
-  (`:malformed_dues`). The fold extends the paid-through day by G7 of the
+  (`{:membership_ended, state}`), a malformed day or period
+  (`:malformed_dues`), or dues that would run past 9999-12-31, grace included
+  (`:dues_out_of_range`). That last bound, the last day with a four-digit ISO
+  8601 date, is checked on day numbers (`MembershipCore.Membership.fits?/2`)
+  before any date arithmetic: `Date.add/2` takes time in the size of its
+  argument, so an unbounded `days` would stall the Log. Certificates and the
+  derivation refuse the same. The fold extends the paid-through day by G7 of the
   gate, through the same function (`MembershipCore.Membership.renew/3`), and
   lifecycle events keep the dues. Dues never change the lifecycle state.
 - **The key fence is unchanged.** `MembershipDuesPaid` has no `:pubkey` field

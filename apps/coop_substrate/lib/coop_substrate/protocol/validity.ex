@@ -1360,6 +1360,7 @@ defmodule CoopSubstrate.Protocol.Validity do
       record == nil -> {:error, {:no_membership, p["member_id"], p["entity_id"]}}
       Lifecycle.terminal?(record.state) -> {:error, {:membership_ended, record.state}}
       Membership.dues(p) == :error -> {:error, :malformed_dues}
+      Membership.extend(record, p) == :error -> {:error, :dues_out_of_range}
       true -> :ok
     end
   end

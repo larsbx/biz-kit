@@ -659,21 +659,11 @@ defmodule CoopSubstrate.Projections.Membership do
   def handle_event(%Envelope{type: "MembershipDuesPaid", chapter_id: ch, payload: p}, state) do
     key = {ch, p["member_id"], p["entity_id"]}
 
-    case {state.memberships[key], dues(p)} do
-      {%{} = record, {:ok, paid_on, days, grace}} ->
-        # G7, by the platform's one rule: extend from the later of the
-        # payment day and the paid-through day. The extension does not read
-        # the home, so a fixed one keeps the fold total for any entity id.
-        paid =
-          "dues"
-          |> MembershipCore.Membership.new(record.paid_through || paid_on, grace)
-          |> MembershipCore.Membership.renew(paid_on, days)
-
-        record = %{record | paid_through: paid.paid_through, grace_days: grace}
-        put_in(state, [:memberships, Access.key(key)], record)
-
-      _gated_away ->
-        state
+    with %{} = record <- state.memberships[key],
+         {:ok, record} <- extend(record, p) do
+      put_in(state, [:memberships, Access.key(key)], record)
+    else
+      _gated_away -> state
     end
   end
 
@@ -735,6 +725,29 @@ defmodule CoopSubstrate.Projections.Membership do
   end
 
   def dues(_payload), do: :error
+
+  @doc """
+  `record` with the dues of a `MembershipDuesPaid` payload: G7, by the
+  platform's one rule, extends the paid-through day from the later of the
+  payment day and the day already paid through. `:error` unless the dues are
+  well formed and the membership, grace included, still ends by 9999-12-31
+  (`MembershipCore.Membership.fits?/2`). The gate and the fold share it.
+  """
+  def extend(record, payload) do
+    with {:ok, paid_on, days, grace} <- dues(payload),
+         from = Enum.max([paid_on | List.wrap(record.paid_through)], Date),
+         true <- MembershipCore.Membership.fits?(from, days + grace) do
+      # The extension does not read the home, so a fixed one keeps it total.
+      paid =
+        "dues"
+        |> MembershipCore.Membership.new(record.paid_through || paid_on, grace)
+        |> MembershipCore.Membership.renew(paid_on, days)
+
+      {:ok, %{record | paid_through: paid.paid_through, grace_days: grace}}
+    else
+      _ -> :error
+    end
+  end
 
   @doc "All of one member's memberships in a chapter: `[{entity_id, record}]`."
   def memberships_of(state, chapter_id, member_id) do

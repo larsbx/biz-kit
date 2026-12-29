@@ -117,6 +117,27 @@ defmodule CoopSubstrate.MembershipDuesTest do
     end
   end
 
+  test "oversized dues are refused at the gate, quickly, and never folded", ctx do
+    :ok = confirm!(ctx)
+
+    for {days, grace} <- [{10 ** 18, 0}, {30, 10 ** 18}, {2 ** 63 - 1, 2 ** 63 - 1}] do
+      assert_rejected(dues(ctx.steward, "2026-01-10", days, grace), :dues_out_of_range)
+    end
+
+    assert %{paid_through: nil, grace_days: nil} = record()
+  end
+
+  test "dues may run to 9999-12-31, grace included, and no further", ctx do
+    :ok = confirm!(ctx)
+    last = Date.diff(~D[9999-12-31], ~D[2026-01-10])
+    {:ok, _} = Log.append(dues(ctx.steward, "2026-01-10", last - 7, 7))
+    assert %{paid_through: ~D[9999-12-24], grace_days: 7} = record()
+
+    # G7 extends from the paid-through day, so even one more day overruns.
+    assert_rejected(dues(ctx.steward, "2026-01-10", 1, 7), :dues_out_of_range)
+    assert %{paid_through: ~D[9999-12-24]} = record()
+  end
+
   test "only a steward records dues", ctx do
     :ok = confirm!(ctx)
     payload = Map.merge(ids(), %{"paid_on" => "2026-01-10", "days" => 30, "grace_days" => 0})
