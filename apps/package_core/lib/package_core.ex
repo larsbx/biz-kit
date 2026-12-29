@@ -11,6 +11,8 @@ defmodule PackageCore do
     * `install/5` (K2-K5): the lock, every component's digest, the
       entitlement (`EntitlementCore.verify/4`) and the runtime licence, in
       that order; the first failing check is the reason.
+    * `install_wire/5` (N3): `install/5` on the JSON documents a buyer
+      downloads (`PackageCore.Wire`), the lock checked by hashing.
     * `permits?/2` (K6): an install permits running its product only.
 
   Pure functions: no network, clock, seller, listing or membership at
@@ -21,7 +23,7 @@ defmodule PackageCore do
   alias BizKit.Extension.ReleaseLock
   alias EntitlementCore.Entitlement
   alias LicenceCore.Canonical
-  alias PackageCore.{Installed, Package, RuntimeLicence}
+  alias PackageCore.{Installed, Package, RuntimeLicence, Wire}
 
   @type build_error :: :lapsed | :lock | :bundle
   @type install_error ::
@@ -88,12 +90,41 @@ defmodule PackageCore do
   @spec install(Package.t(), term(), term(), String.t(), %{String.t() => binary()}) ::
           {:ok, Installed.t()} | {:error, install_error()}
   def install(%Package{} = package, entitlement, licence, holder, keys) do
-    lock = package.release["manifest_sha256"]
-
     cond do
       not locked?(package.release, package.manifest) ->
         {:error, :lock}
 
+      true ->
+        bound(package, entitlement, licence, holder, keys)
+    end
+  end
+
+  @doc """
+  Installs a package and runtime licence in their wire forms (`PackageCore.Wire`,
+  gate N3): `install/5`, with the lock checked by hashing the package's
+  shipped preimage. A document that does not decode is `:malformed`.
+  """
+  @spec install_wire(term(), term(), term(), String.t(), %{String.t() => binary()}) ::
+          {:ok, Installed.t()} | {:error, install_error() | :malformed}
+  def install_wire(package_doc, licence_doc, entitlement, holder, keys) do
+    with {:ok, package, preimage} <- Wire.decode_package(package_doc),
+         {:ok, licence} <- Wire.decode_licence(licence_doc) do
+      cond do
+        not preimage_locked?(package.release, preimage) ->
+          {:error, :lock}
+
+        true ->
+          bound(package, entitlement, licence, holder, keys)
+      end
+    end
+  end
+
+  # K3-K5, after the lock (K2): what a locked package's install shares
+  # whichever form it came in.
+  defp bound(package, entitlement, licence, holder, keys) do
+    lock = package.release["manifest_sha256"]
+
+    cond do
       not components?(package) ->
         {:error, :component}
 
@@ -122,6 +153,9 @@ defmodule PackageCore do
 
   defp pinned?(%{"app" => app, "version" => version}, available),
     do: match?({^version, bytes} when is_binary(bytes), available[app])
+
+  defp preimage_locked?(release, preimage),
+    do: Package.digest(preimage) == release["manifest_sha256"]
 
   defp locked?(release, manifest),
     do:

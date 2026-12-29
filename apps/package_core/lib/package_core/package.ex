@@ -4,6 +4,9 @@ defmodule PackageCore.Package do
   item), the manifest it ships, the pinned components with each one's
   SHA-256, and their bytes. The same package is shipped to every buyer; what
   is the buyer's own is its entitlement and runtime licence.
+
+  A package read from its wire form (`PackageCore.Wire`) has no manifest:
+  its lock is checked from the shipped preimage instead.
   """
 
   @enforce_keys [:release, :manifest, :pins, :payloads]
@@ -12,7 +15,7 @@ defmodule PackageCore.Package do
   @type pin :: %{String.t() => String.t()}
   @type t :: %__MODULE__{
           release: %{String.t() => term()},
-          manifest: map(),
+          manifest: map() | nil,
           pins: [pin()],
           payloads: %{String.t() => binary()}
         }

@@ -247,13 +247,21 @@ process per step restoring and saving the home; on the lapsed home all of
 that works on site and only the relay read is refused. The relay read is
 the call a relay would make: no relay service is built.
 
-The plain buyer gets only the entitlement: serving and installing the
-standalone package itself over HTTP is not built.
+The plain buyer also gets the standalone package itself (gate N3,
+`scripts/standalone-delivery.sh`): a home selling a release in standalone
+form serves each delivered order a bundle (`POST /orders/:id/package`) of
+the package, a runtime licence made out to the buyer, and the entitlement.
+The buyer checks it with the seller's verifier page's own code
+(`scripts/install-standalone.mjs`): the lock by hashing the shipped
+preimage, every component's digest, the entitlement and the licence, in
+`PackageCore.install_wire/5`'s order, and installs it; it refuses a changed
+component, another seller's package and another holder, writing nothing.
 
-**Next: the network MVP.** C0–C4 run as separate processes on one machine,
-and the `home` release serves a durable seller home that survives SIGKILL
-(gate N1). A virtual distributed network, standalone delivery
-over HTTP, key custody, ledger-backed homes and hosting are gates N1–N7 of
+**Next: the network MVP.** C0–C4 run as separate processes on one machine;
+the `home` release serves a durable seller home that survives SIGKILL
+(gate N1), three homes trade on a virtual network (N2), and a buyer with no
+Biz-kit installs a standalone package delivered over HTTP (N3). Key custody,
+ledger-backed homes and hosting are gates N4–N7 of
 [the roadmap](../roadmap.md#the-network-mvp), with the owner's decisions D1–D6
 of 2026-12-29 in [its decisions table](../roadmap.md#owner-decisions).
 
