@@ -18,7 +18,7 @@ defmodule StorefrontHost.Phases.C1Test do
   use ExUnitProperties
 
   alias LicenceCore.{Certificate, Trust}
-  alias MembershipCore.Membership
+  alias MembershipCore.{Cooperative, Membership}
   alias StorefrontCore.Receipt
   alias StorefrontHost.{C1, Demo, Home, Marketplace}
 
@@ -156,7 +156,8 @@ defmodule StorefrontHost.Phases.C1Test do
            ]
   end
 
-  test "C1: a lapsed home still grants and revokes; only the relay waits for renewal", ctx do
+  test "C1: a lapsed home still grants and revokes; only the relay waits for the cooperative",
+       ctx do
     home = home(lapsed(), ctx)
     {:ok, home} = Home.run(home, {:local, {:grant, @advisor, "ledger", ~D[2026-12-31]}}, @today)
     {:ok, home} = Home.run(home, {:local, {:read, @advisor, "ledger"}}, @today)
@@ -164,7 +165,15 @@ defmodule StorefrontHost.Phases.C1Test do
     {{:error, :not_member}, home} =
       Home.run(home, {:network, {:relay_read, @advisor, "ledger"}}, @today)
 
-    home = Home.renew(home, @today, 365)
+    home =
+      Home.adopt(
+        home,
+        Cooperative.membership(@home, [
+          %{state: :member, paid_through: Date.add(@today, 365), grace_days: 14}
+        ])
+      )
+
+    assert_raise FunctionClauseError, fn -> Home.adopt(home, Cooperative.none("Other Shop")) end
     assert {:ok, _} = Home.run(home, {:network, {:relay_read, @advisor, "ledger"}}, @today)
   end
 end

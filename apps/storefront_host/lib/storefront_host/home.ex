@@ -60,10 +60,13 @@ defmodule StorefrontHost.Home do
       guidance: Ledger.new(id)
     }
 
-  @doc "Renews the membership for `days` from `today` (G7)."
-  @spec renew(t(), Date.t(), pos_integer()) :: t()
-  def renew(%__MODULE__{} = home, %Date{} = today, days),
-    do: %{home | membership: Membership.renew(home.membership, today, days)}
+  @doc """
+  Adopts a membership for this home only. The host must first verify the
+  vendor certificate. This pure function only checks the subject.
+  """
+  @spec adopt(t(), Membership.t()) :: t()
+  def adopt(%__MODULE__{id: id} = home, %Membership{home: id} = membership),
+    do: %{home | membership: membership}
 
   @doc "Runs `request` on `today`, through the membership gate."
   @spec run(t(), {:local, local()} | {:network, network()}, Date.t()) :: {result(), t()}

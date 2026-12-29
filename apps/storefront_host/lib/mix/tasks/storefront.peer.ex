@@ -5,6 +5,8 @@ defmodule Mix.Tasks.Storefront.Peer do
   its own process and reads and writes only `DIR` and the followed URLs.
 
       mix storefront.peer init DIR HOLDER [TRUST_FILE]
+      mix storefront.peer provision DIR TRUST_FILE
+      mix storefront.peer recover DIR
       mix storefront.peer follow DIR ACTOR URL [FINGERPRINT]
       mix storefront.peer sync DIR
       mix storefront.peer list DIR
@@ -13,7 +15,8 @@ defmodule Mix.Tasks.Storefront.Peer do
       mix storefront.peer unfollow DIR ACTOR
 
   `init` trusts the vendor keys in `TRUST_FILE` (`trust.json`), or the demo
-  vendor's when none is given. `follow` without a fingerprint follows by the
+  vendor's when none is given. `provision` supplies vendor keys to a home
+  with empty trust. `recover` replays recorded purchases offline. `follow` without a fingerprint follows by the
   peer's membership certificate. Prints one line per result; exits
   non-zero, naming the reason, on a refusal. The `home` release runs the
   same commands (`StorefrontHost.CLI`).

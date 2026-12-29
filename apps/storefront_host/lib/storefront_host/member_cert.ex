@@ -67,6 +67,7 @@ defmodule StorefrontHost.MemberCert do
          true <- Enum.all?(@fields -- ["grace_days"], &Canonical.text?(doc[&1])),
          true <- is_integer(doc["grace_days"]) and doc["grace_days"] >= 0,
          {:ok, paid} <- Date.from_iso8601(doc["paid_through"]),
+         true <- Membership.fits?(paid, doc["grace_days"]),
          {:ok, _} <- Date.from_iso8601(doc["issued_on"]),
          {:ok, signature} <- Base.decode64(doc["signature"]) do
       {:ok, paid, signature}

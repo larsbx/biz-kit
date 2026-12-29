@@ -8,16 +8,21 @@ defmodule StorefrontHost.Install do
     trust.json        the vendor keys the home pins, key id to Base64
     entitlement.json  the bought release's entitlement (StorefrontCore.Receipt)
     keys.json         the seller's published keys, key id to Base64
-    install.json      the home's name, release line, the package's lock, the
-                      seller, and its membership (paid-through day and grace)
+    install.json      the home's name, release line, the package's lock and
+                      the seller
+    member.json       optional vendor v1 certificate naming the home as actor.
+                      cooperative.json is ignored and grants no authority.
 
   `install/1` verifies the licence (O2) and the entitlement (S3) and
   installs the release through `StorefrontHost.Home`, then writes the home
   to `home.state` in the same directory. `run/1` restores it, runs the
   release, and records an on-site guidance grant and read (O1: the home
   reads and writes its own data). Neither opens a socket, reads the clock
-  for a decision, or asks a membership service: the membership in
-  `install.json` is carried, never checked, by every local command (M1).
+  for a decision, or asks a membership service. The home's membership is
+  what a `member.json` signed by a trusted vendor key grants the
+  business the home is named for; with none, or a forged one, or one for
+  another business, the home is lapsed. It is carried, never checked, by
+  every local command (M1), so it never changes whether a release installs.
 
   Phase C1 across separately started processes: `suite/1` runs the C1 local
   suite (`StorefrontHost.C1`) on a fresh home built from the directory and
@@ -30,9 +35,9 @@ defmodule StorefrontHost.Install do
 
   alias EntitlementCore.Owner
   alias LicenceCore.{Certificate, Trust}
-  alias MembershipCore.Membership
+  alias MembershipCore.{Cooperative, Membership}
   alias StorefrontCore.Receipt
-  alias StorefrontHost.{C1, Home}
+  alias StorefrontHost.{C1, Home, MemberCert}
 
   @schema "biz-kit.licence.v1"
   @state "home.state"
@@ -196,12 +201,22 @@ defmodule StorefrontHost.Install do
   defp home(dir, config) do
     with {:ok, keys} <- keys(dir, "keys.json"),
          {:ok, trust} <- keys(dir, "trust.json"),
-         {:ok, paid_through} <- Date.from_iso8601(config["paid_through"] || ""),
-         name when is_binary(name) and name != "" <- config["home"],
-         grace when is_integer(grace) and grace >= 0 <- config["grace_days"] do
-      {:ok, Home.new(name, Membership.new(name, paid_through, grace), Trust.new(trust), keys)}
+         name when is_binary(name) and name != "" <- config["home"] do
+      {:ok, Home.new(name, membership(dir, name, trust), Trust.new(trust), keys)}
     else
       _ -> {:error, :malformed_install}
+    end
+  end
+
+  # What the vendor vouches for this home, or lapsed. The certificate's
+  # key fingerprint binds a federating home's feed (`StorefrontHost.Peers`);
+  # an installed home gates only its relay read on membership, not on a key.
+  defp membership(dir, name, keys) do
+    with {:ok, doc} <- read(dir, "member.json"),
+         {:ok, %{actor: ^name, membership: m}} <- MemberCert.verify(doc, keys) do
+      m
+    else
+      _ -> Cooperative.none(name)
     end
   end
 
@@ -233,8 +248,9 @@ defmodule StorefrontHost.Install do
 
   defp keys(dir, file) do
     with {:ok, %{} = doc} <- read(dir, file),
+         true <- Enum.all?(doc, fn {k, v} -> k != "" and is_binary(v) end),
          decoded = Map.new(doc, fn {k, v} -> {k, Base.decode64(v)} end),
-         true <- Enum.all?(decoded, &match?({_, {:ok, _}}, &1)) do
+         true <- Enum.all?(decoded, &match?({_, {:ok, <<_::256>>}}, &1)) do
       {:ok, Map.new(decoded, fn {k, {:ok, v}} -> {k, v} end)}
     else
       _ -> {:error, :malformed_install}
@@ -262,8 +278,14 @@ defmodule StorefrontHost.Install do
     Enum.each(@state_modules, &Code.ensure_loaded!/1)
 
     case File.read(Path.join(dir, @state)) do
-      {:ok, bytes} -> {:ok, :erlang.binary_to_term(bytes, [:safe])}
-      {:error, _} -> {:error, :not_installed}
+      {:ok, bytes} ->
+        # Old home.state cached unsigned install.json dues. Keep ownership
+        # and guidance, but rederive membership under the saved licence trust.
+        home = :erlang.binary_to_term(bytes, [:safe])
+        {:ok, Home.adopt(home, membership(dir, home.id, home.trust.keys))}
+
+      {:error, _} ->
+        {:error, :not_installed}
     end
   end
 

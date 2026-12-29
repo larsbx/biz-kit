@@ -78,15 +78,62 @@ defmodule StorefrontHost.InstallTest do
     assert {:ok, %{runs: true}} = Install.run(dir)
   end
 
+  test "unsigned dues and malformed optional metadata never grant a relay or block local use", %{
+    dir: dir
+  } do
+    edit_json!(
+      dir,
+      "install.json",
+      &Map.merge(&1, %{"paid_through" => "2099-01-01", "grace_days" => 10 ** 18})
+    )
+
+    for bad <- [%{"coop" => nil}, %{"coop" => 1}, %{"coop" => "bad!"}, [], nil] do
+      File.write!(Path.join(dir, "cooperative.json"), Jason.encode!(bad))
+      File.write!(Path.join(dir, "member.json"), Jason.encode!(bad))
+      assert {:ok, _} = Install.suite(dir)
+      assert {:ok, _} = Install.install(dir)
+      assert {:ok, %{runs: true}} = Install.run(dir)
+      assert {:error, :not_member} = Install.command(["relay", dir, "A", "ledger", "2026-12-18"])
+    end
+  end
+
+  test "required keys fail closed without raising", %{dir: dir} do
+    for file <- ["keys.json", "trust.json"] do
+      path = Path.join(dir, file)
+      original = File.read!(path)
+
+      for bad <- [nil, 123, "!", "YQ=="] do
+        File.write!(path, Jason.encode!(%{"bad" => bad}))
+        assert {:error, :malformed_install} = Install.install(dir)
+      end
+
+      File.write!(path, original)
+    end
+  end
+
+  test "restore cannot resurrect cached dues after losing vendor proof", %{dir: dir} do
+    path = Path.join(dir, "member.json")
+    File.cp!(Path.join(dir, "demo-member.json"), path)
+    assert {:ok, _} = Install.install(dir)
+    relay = ["relay", dir, "A", "ledger", "2026-12-18"]
+    assert {:error, :no_grant} = Install.command(relay)
+    edit_json!(dir, "member.json", &Map.put(&1, "paid_through", "2199-01-01"))
+    assert {:error, :not_member} = Install.command(relay)
+    File.rm!(path)
+    assert {:ok, %{runs: true}} = Install.run(dir)
+    assert {:error, :not_member} = Install.command(relay)
+  end
+
   describe "C1 across processes: each call restores and saves the home in its directory" do
     defp member!(dir),
-      do: edit_json!(dir, "install.json", &Map.put(&1, "paid_through", "2099-01-01"))
+      do: File.cp!(Path.join(dir, "demo-member.json"), Path.join(dir, "member.json"))
 
     defp copy!(dir, name) do
       copy = Path.join(dir, name)
       File.mkdir_p!(copy)
 
-      for f <- ~w(licence.json trust.json entitlement.json keys.json install.json),
+      for f <-
+            ~w(licence.json trust.json entitlement.json keys.json install.json demo-member.json),
           do: File.cp!(Path.join(dir, f), Path.join(copy, f))
 
       copy

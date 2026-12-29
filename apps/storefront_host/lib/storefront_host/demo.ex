@@ -152,8 +152,8 @@ defmodule StorefrontHost.Demo do
   a licence for the home "Demo Home" signed by a fresh vendor key and that
   key as `trust.json`; an entitlement to the demo release bought from the
   demo store and the store's keys as `keys.json`; and `install.json`, which
-  names the home, the release line, the package's lock and a membership
-  that has already lapsed. Every key is fresh, so nothing here is a real
+  names the home, the release line and the package's lock. A separate
+  vendor-signed fixture only takes effect if copied to member.json. Every key is fresh, so nothing here is a real
   licence.
   """
   def install_files(dir) do
@@ -180,6 +180,16 @@ defmodule StorefrontHost.Demo do
     {:ok, entitlement} = StorefrontCore.deliver(store, "demo-order-1", "tok")
 
     files = %{
+      "demo-member.json" =>
+        StorefrontHost.MemberCert.issue(
+          home,
+          StorefrontHost.Feed.fingerprint(keypair().public),
+          ~D[2099-01-01],
+          14,
+          ~D[2026-12-17],
+          vendor_key,
+          signer(vendor)
+        ),
       "licence.json" => StorefrontHost.Install.licence_document(certificate),
       "trust.json" => %{vendor_key => Base.encode64(vendor.public)},
       "entitlement.json" => entitlement,
@@ -188,9 +198,7 @@ defmodule StorefrontHost.Demo do
         "home" => home,
         "line" => 1,
         "seller" => @seller,
-        "lock" => fingerprint(@release),
-        "paid_through" => "2026-01-01",
-        "grace_days" => 14
+        "lock" => fingerprint(@release)
       }
     }
 

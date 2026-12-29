@@ -121,6 +121,9 @@ defmodule StorefrontHost.Durable do
     ArgumentError -> {:error, :malformed}
   end
 
+  @doc "Atomically replace buyer state using the same file and directory sync as the seller."
+  def write_state!(path, bytes), do: write!(Path.dirname(path), Path.basename(path), bytes, 0o600)
+
   defp write!(dir, name, bytes, mode \\ 0o644) do
     path = Path.join(dir, name)
     tmp = path <> ".tmp"

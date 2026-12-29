@@ -19,7 +19,20 @@ defmodule StorefrontHost.Federation do
   @doc "Creates an empty home in `dir` that buys as `holder` and trusts the vendor keys `trust`."
   def init(dir, holder, trust) do
     File.mkdir_p!(dir)
-    save(dir, Peers.new(holder, trust))
+
+    case load(dir) do
+      {:error, :no_home} -> save(dir, Peers.new(holder, trust))
+      {:ok, _} -> {:error, :already_initialized}
+      error -> error
+    end
+  end
+
+  @doc "Provision an untrusted migrated home without reinitializing its purchases."
+  def provision(dir, trust) when is_map(trust) and map_size(trust) > 0 do
+    with {:ok, home} <- load(dir),
+         true <- map_size(home.trust) == 0 || {:error, :already_trusted} do
+      save(dir, %{home | trust: trust})
+    end
   end
 
   @doc "F1: follows `actor` at `url`, pinning the key whose fingerprint was given out of band."
@@ -80,10 +93,31 @@ defmodule StorefrontHost.Federation do
            ) ||
              {:error, :not_listed},
          {:ok, doc} <- purchase(url, release, home.holder),
-         {:ok, home} <- Peers.accept(home, actor, release, doc, Date.utc_today()) do
-      keep(dir, actor, release, doc, Peers.pinned(home, actor))
+         {:ok, home} <- Peers.observe(home, actor, release, doc, Date.utc_today()),
+         :ok <- save(dir, home) do
+      finish(dir, home, {actor, doc["id"]})
+    end
+  end
+
+  @doc "Complete any purchase interrupted between durable observation and installation."
+  def recover(dir) do
+    with {:ok, home} <- load(dir) do
+      Enum.reduce_while(Enum.sort(Map.keys(home.purchases)), :ok, fn ref, :ok ->
+        with {:ok, latest} <- load(dir), {:ok, _} <- finish(dir, latest, ref) do
+          {:cont, :ok}
+        else
+          error -> {:halt, error}
+        end
+      end)
+    end
+  end
+
+  defp finish(dir, home, ref) do
+    with {:ok, home} <- Peers.install_recorded(home, ref) do
+      %{entry: entry, doc: doc, key: key} = Map.fetch!(home.purchases, ref)
+      keep(dir, entry.actor, entry.release, doc, key)
       :ok = save(dir, home)
-      {:ok, List.last(Peers.installed(home))}
+      {:ok, entry}
     end
   end
 
