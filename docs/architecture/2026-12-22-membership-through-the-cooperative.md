@@ -33,12 +33,20 @@ Obligation: `membership_core.cooperative` in
   (`{:membership_ended, state}`), a malformed day or period
   (`:malformed_dues`), or dues that would run past 9999-12-31, grace included
   (`:dues_out_of_range`). That last bound, the last day with a four-digit ISO
-  8601 date, is checked on day numbers (`MembershipCore.Membership.fits?/2`)
-  before any date arithmetic: `Date.add/2` takes time in the size of its
-  argument, so an unbounded `days` would stall the Log. Certificates and the
-  derivation refuse the same. The fold extends the paid-through day by G7 of the
-  gate, through the same function (`MembershipCore.Membership.renew/3`), and
-  lifecycle events keep the dues. Dues never change the lifecycle state.
+  8601 date, is checked on day numbers before any date arithmetic:
+  `Date.add/2` takes time in the size of its argument, so an unbounded `days`
+  would stall the Log. Certificates and the derivation refuse the same
+  (`MembershipCore.Membership.fits?/2`). The fold extends the paid-through day
+  by G7 of the gate, and lifecycle events keep the dues. Dues never change the
+  lifecycle state.
+- **One rule, stated twice, held equal.** The core names no domain (P10 of the
+  [domain port](2026-12-22-domain-port.md)), so `coop_substrate` cannot call
+  `MembershipCore`. `Projections.Membership.extend/2`, which the gate and the
+  fold share, states G7 and the bound itself. A property test
+  (`apps/coop_substrate/test/membership_dues_rule_test.exs`, membership_core a
+  test-only dependency) holds it to `Membership.renew/3` and `fits?/2` on every
+  input, refusals included; changing the core's copy so G7 extends from the
+  payment day alone fails it.
 - **The key fence is unchanged.** `MembershipDuesPaid` has no `:pubkey` field
   and binds no key. The reviewed type inventory hash of
   `coop_substrate.key_fence` (`types_reviewed_sha256` in

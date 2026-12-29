@@ -726,24 +726,28 @@ defmodule CoopSubstrate.Projections.Membership do
 
   def dues(_payload), do: :error
 
+  # The last day with a four-digit ISO 8601 date, which certificates need.
+  @last_day ~D[9999-12-31]
+
   @doc """
-  `record` with the dues of a `MembershipDuesPaid` payload: G7, by the
-  platform's one rule, extends the paid-through day from the later of the
-  payment day and the day already paid through. `:error` unless the dues are
-  well formed and the membership, grace included, still ends by 9999-12-31
-  (`MembershipCore.Membership.fits?/2`). The gate and the fold share it.
+  `record` with the dues of a `MembershipDuesPaid` payload, or `:error` unless
+  they are well formed and the membership, grace included, still ends by
+  9999-12-31. G7: the paid-through day is extended from the later of the
+  payment day and the day already paid through. The bound is checked on day
+  numbers before any date arithmetic, since `Date.add/2` takes time in the
+  size of its argument. The gate and the fold share it.
+
+  The core names no domain (P10 of docs/architecture/2026-12-22-domain-port.md),
+  so this states the rule of `MembershipCore.Membership.renew/3` and `fits?/2`
+  itself; test/membership_dues_rule_test.exs holds the two equal on every
+  input.
   """
   def extend(record, payload) do
     with {:ok, paid_on, days, grace} <- dues(payload),
          from = Enum.max([paid_on | List.wrap(record.paid_through)], Date),
-         true <- MembershipCore.Membership.fits?(from, days + grace) do
-      # The extension does not read the home, so a fixed one keeps it total.
-      paid =
-        "dues"
-        |> MembershipCore.Membership.new(record.paid_through || paid_on, grace)
-        |> MembershipCore.Membership.renew(paid_on, days)
-
-      {:ok, %{record | paid_through: paid.paid_through, grace_days: grace}}
+         true <-
+           Date.to_gregorian_days(from) + days + grace <= Date.to_gregorian_days(@last_day) do
+      {:ok, %{record | paid_through: Date.add(from, days), grace_days: grace}}
     else
       _ -> :error
     end
