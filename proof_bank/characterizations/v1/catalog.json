@@ -1481,10 +1481,10 @@
         "apps/storefront_host/lib/storefront_host/federation.ex": "6e6f63f3b17399858c77ac6631423dda599091f7",
         "apps/storefront_host/lib/storefront_host/feed.ex": "a89481bb346a5d37a273e7488f023e316048bb10",
         "apps/storefront_host/lib/storefront_host/home.ex": "ffa9555de7d560b4c5b55d56cea89d01881b4c4a",
-        "apps/storefront_host/lib/storefront_host/install.ex": "4d53b73b8edc5503613e4370dac6c261bbe8d2f7",
+        "apps/storefront_host/lib/storefront_host/install.ex": "05f4e90628970434ea06bbeb4ba6fcbb326522e4",
         "apps/storefront_host/lib/storefront_host/marketplace.ex": "f3a02c93ec94f51fa6cd637107b15d74c3e81ff8",
         "apps/storefront_host/lib/storefront_host/member_cert.ex": "40380b02854d5a5592ee853d2bd4a3d744ad16b0",
-        "apps/storefront_host/lib/storefront_host/peers.ex": "58f34ad8b9fafe6b89638a262a1d9f405c529755",
+        "apps/storefront_host/lib/storefront_host/peers.ex": "b9344017d5839b3a1beb21c026e3e291c4cdd42a",
         "apps/storefront_host/lib/storefront_host/server.ex": "1f40320f57d4d9a91dd290cd413905cf3c654877",
         "apps/storefront_host/lib/storefront_host/verify.ex": "e9466fd2a1dad38d563616633baa662acf513947",
         "apps/storefront_host/lib/storefront_host/web.ex": "4dbe57513273b3ac36b6a4975614c23d64cbfc6d",
@@ -2275,6 +2275,18 @@
         "apps/storefront_host/lib/storefront_host/install.ex",
         "apps/storefront_host/lib/storefront_host/marketplace.ex",
         "apps/storefront_host/lib/storefront_host/member_cert.ex",
+        "apps/storefront_host/lib/storefront_host/peers.ex"
+      ],
+      "renamed": {},
+      "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"
+    },
+    {
+      "at_sha": "2513dc67520fcdb0bec984e4570a3b0f9756321a",
+      "date": "2026-12-29",
+      "decision": "owner: register and refresh; re-characterize at the next milestone",
+      "registered": [],
+      "refreshed_paths": [
+        "apps/storefront_host/lib/storefront_host/install.ex",
         "apps/storefront_host/lib/storefront_host/peers.ex"
       ],
       "renamed": {},
