@@ -13,7 +13,7 @@ Date: 2026-10-20. The shortest path to a running deployment.
 | `orchestration` | the ledger (`coop_substrate`), identity, cluster, the task host (`task_host`: sign-in, web view, API, change feed), SpruceGoose (CLI service, until it retires) | the settings below are set |
 | `biz_kit` | all of the above, plus `dispatch` and `keel` | dispatch's integrations are configured too |
 | `restaurant` | the ledger and the rebuilt eatsbot's host (`restaurant_host`) | the [restaurant settings](#the-restaurant-release) are set |
-| `home` | the owned-software home (`storefront_host`): licence, entitlement, membership and guidance, with no web server, database or network service | always: it installs and runs with networking off (`scripts/home-release-offline.sh`). Serving a storefront and peers from a release is roadmap gate N1 |
+| `home` | the owned-software home (`storefront_host`): licence, entitlement, membership and guidance; with no database, and no network service unless asked for one | always: it installs and runs with networking off (`scripts/home-release-offline.sh`). `bin/home eval "StorefrontHost.CLI.main([\"home\", ...])"` serves a durable seller home from a directory, and `[\"peer\", ...]` runs buyer commands (roadmap gate N1, `scripts/network-home-release.sh`) |
 
 Eatsbot is the `restaurant` release described below: the rebuilt eatsbot,
 started with an empty restaurant ledger. The legacy `apps/eatsbot*` apps and

@@ -1,9 +1,9 @@
 defmodule StorefrontHost.MixProject do
   use Mix.Project
 
-  # A local, in-memory host for the public storefront: it seeds one truthful
-  # listing, serves StorefrontCore.Web with Bandit, and verifies a bought
-  # entitlement offline. Payments go through PaymentPort.TestAdapter only:
+  # A host for the public storefront: it seeds one truthful listing, serves
+  # StorefrontCore.Web with Bandit, in memory or durably from a directory
+  # (StorefrontHost.Durable), and verifies a bought entitlement offline. Payments go through PaymentPort.TestAdapter only:
   # no card is ever charged.
   def project do
     [

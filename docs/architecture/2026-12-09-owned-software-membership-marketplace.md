@@ -250,8 +250,9 @@ the call a relay would make: no relay service is built.
 The plain buyer gets only the entitlement: serving and installing the
 standalone package itself over HTTP is not built.
 
-**Next: the network MVP.** C0–C4 run as separate processes on one machine.
-Durable network homes, a virtual distributed network, standalone delivery
+**Next: the network MVP.** C0–C4 run as separate processes on one machine,
+and the `home` release serves a durable seller home that survives SIGKILL
+(gate N1). A virtual distributed network, standalone delivery
 over HTTP, key custody, ledger-backed homes and hosting are gates N1–N7 of
 [the roadmap](../roadmap.md#the-network-mvp), with the owner's decisions D1–D6
 of 2026-12-29 in [its decisions table](../roadmap.md#owner-decisions).

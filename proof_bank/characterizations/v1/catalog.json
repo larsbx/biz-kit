@@ -338,7 +338,7 @@
       "proof_status": "not_proven",
       "runtime_conformance": "not_established",
       "evidence_git_blobs": {
-        "mix.exs": "e11cdd15c5011983fabfb915f06534d2fca1eaff",
+        "mix.exs": "c66ce69808c12a80dfd3ba2cf978f8f1194f1718",
         "docs/architecture/2026-10-24-modular-business-platform.md": "2c6be683a48cbd269ace68383b6b9e5883466c6c"
       }
     },
@@ -925,7 +925,7 @@
       "evidence_git_blobs": {
         "apps/storefront_core/lib/storefront_core.ex": "b0643cab9e0275ffffc35ac46a15aa7cc0928701",
         "apps/storefront_core/lib/storefront_core/receipt.ex": "9a680a6a12e4e118e7c7f5ea5e2879a187c00d2f",
-        "apps/storefront_core/lib/storefront_core/web.ex": "1111988fbc1233272f70177413f191514bac34bc",
+        "apps/storefront_core/lib/storefront_core/web.ex": "3fdfb46d87172cae83c30d8c5ec697d01945ee2f",
         "apps/storefront_core/test/storefront_core_test.exs": "2d0ff4eac4590f858cbf99d0d41bfe971a9a81d8"
       }
     },
@@ -1485,9 +1485,9 @@
         "apps/storefront_host/lib/storefront_host/marketplace.ex": "8fb40975c38f1ebebf2667d3a3950d88e0e03b69",
         "apps/storefront_host/lib/storefront_host/member_cert.ex": "d2de3b6dcfdbcd7f8834fdd283b640c8e2de1f1b",
         "apps/storefront_host/lib/storefront_host/peers.ex": "57af9555f4ee730915bbe9351a37eacdbb72b712",
-        "apps/storefront_host/lib/storefront_host/server.ex": "1f40320f57d4d9a91dd290cd413905cf3c654877",
+        "apps/storefront_host/lib/storefront_host/server.ex": "63ded038162780aa821713e4b7246aea31908992",
         "apps/storefront_host/lib/storefront_host/verify.ex": "e9466fd2a1dad38d563616633baa662acf513947",
-        "apps/storefront_host/lib/storefront_host/web.ex": "4dbe57513273b3ac36b6a4975614c23d64cbfc6d",
+        "apps/storefront_host/lib/storefront_host/web.ex": "29d484642e5d74607dfc0efb66880e3319e0691e",
         "apps/storefront_host/test/storefront_host_test.exs": "b4f6aa8696395f31a58c50395cbbe3a8a5a0aacc"
       }
     }
@@ -2268,6 +2268,20 @@
       "registered": [],
       "refreshed_paths": [
         "apps/storefront_host/lib/storefront_host/peers.ex"
+      ],
+      "renamed": {},
+      "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"
+    },
+    {
+      "at_sha": "95f825d6eaa0daaca584dcc70f13810bced58cbf",
+      "date": "2026-12-29",
+      "decision": "owner: register and refresh; re-characterize at the next milestone",
+      "registered": [],
+      "refreshed_paths": [
+        "apps/storefront_core/lib/storefront_core/web.ex",
+        "apps/storefront_host/lib/storefront_host/server.ex",
+        "apps/storefront_host/lib/storefront_host/web.ex",
+        "mix.exs"
       ],
       "renamed": {},
       "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"
