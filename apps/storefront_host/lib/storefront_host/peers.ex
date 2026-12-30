@@ -155,7 +155,8 @@ defmodule StorefrontHost.Peers do
   def unfollow(%__MODULE__{} = home, actor), do: %{home | peers: Map.delete(home.peers, actor)}
 
   @doc "Writes the home to `path`."
-  def save!(%__MODULE__{} = home, path), do: File.write!(path, :erlang.term_to_binary(home))
+  def save!(%__MODULE__{} = home, path),
+    do: StorefrontHost.Durable.write!(path, :erlang.term_to_binary(home))
 
   @doc "Reads a home saved by `save!/2`."
   @spec restore(Path.t()) :: {:ok, t()} | {:error, :none | :malformed}

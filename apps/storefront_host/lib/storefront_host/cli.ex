@@ -27,7 +27,7 @@ defmodule StorefrontHost.CLI do
   prints the lines and, on a refusal, the message, exiting non-zero.
   """
 
-  alias StorefrontHost.{Demo, Federation, Feed, Server}
+  alias StorefrontHost.{Demo, Durable, Federation, Feed, Server}
 
   @home [
     dir: :string,
@@ -94,7 +94,7 @@ defmodule StorefrontHost.CLI do
     fingerprint = Feed.fingerprint(Server.public(server))
     info = %{"actor" => actor, "url" => url, "fingerprint" => fingerprint, "pid" => System.pid()}
 
-    if path = opts[:info], do: File.write!(path, Jason.encode!(info))
+    if path = opts[:info], do: Durable.write!(path, Jason.encode!(info))
     IO.puts("home #{actor} at #{url}, key #{fingerprint}")
     Process.sleep(:infinity)
   end
