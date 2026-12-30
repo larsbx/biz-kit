@@ -17,10 +17,12 @@
 #      syncs, and buys and installs both of their releases: six purchases;
 #      (C3) each checks both kept entitlements offline and refuses one
 #      against the other's lock;
-#   2. (C3) the plain buyer, with curl and Node only, buys alpha's release,
-#      downloads the entitlement, alpha's keys, its verifier page and the
-#      standalone package, and with its own link down checks the
-#      entitlement and installs the package from those files alone;
+#   2. (C3) the plain buyer, with curl, Node and an independently provisioned
+#      verifier (docs/n3-buyer-trust.md), buys alpha's release, downloads the
+#      entitlement, alpha's keys and certificate and the standalone package,
+#      pins the purchase against the demo vendor key and alpha's fingerprint,
+#      and with its own link down checks the entitlement and installs the
+#      package from its purchase record and the bundle alone;
 #   3. beta is killed with SIGKILL and restarted on its directory; it keeps
 #      its key, and alpha and gamma sync it again and accept its feed;
 #   4. gamma's link is taken down: alpha's sync reaches beta and not gamma,
@@ -172,14 +174,20 @@ fetch() { in_home plain curl -fsS "${@:3}" "$(url alpha)$1" -o "$p/$2" || fail "
 fetch "/orders/$id/entitlement" entitlement.json -X POST --data-urlencode "token=$token"
 fetch "/orders/$id/package" bundle.json -X POST --data-urlencode "token=$token"
 fetch /keys.json keys.json
-fetch /verify verify.html
+fetch /member.json member.json
+# The buyer's own expectations: alpha's fingerprint by the operator channel,
+# the lock the member homes installed; neither comes from the bundle.
 alpha_lock=$(lock_of "$(cli beta peer installed "$work/beta/buyer")" alpha)
+digest=$(in_home plain bash -c '. scripts/demo-purchase.sh && pin_demo_purchase "$@"' _ \
+  "$p/member.json" "$p/keys.json" "$p/entitlement.json" "$(actor alpha)" "$(field "$work/alpha.json" fingerprint)" \
+  "$id" "${release[alpha]}" "$alpha_lock" "Plain Buyer" "$p/purchase.json") ||
+  fail "the plain buyer could not pin its purchase"
 link plain down
 ! in_home plain curl -sf --max-time 2 "$(url alpha)/" >/dev/null || fail "the plain buyer is still on the network"
-check() { in_home plain node scripts/verify-entitlement.mjs "$p/verify.html" "$p/entitlement.json" "$p/keys.json" "$@"; }
+check() { in_home plain node scripts/verify-entitlement.mjs --purchase "$p/purchase.json" "$digest" "$p/entitlement.json" "$@"; }
 [ "$(check "Plain Buyer" "$alpha_lock")" = ok ] || fail "the plain buyer's entitlement does not verify"
 [ "$(check "Eve Shop" "$alpha_lock" || true)" = wrong_holder ] || fail "the plain buyer's check accepted another holder"
-[ "$(in_home plain node scripts/install-standalone.mjs "$p/verify.html" "$p/bundle.json" "$p/keys.json" \
+[ "$(in_home plain node scripts/install-standalone.mjs --purchase "$p/purchase.json" "$digest" "$p/bundle.json" \
   "Plain Buyer" "$p/${release[alpha]}")" = ok ] || fail "the plain buyer could not install alpha's package"
 [ "$(field "$p/${release[alpha]}/installed.json" lock)" = "$alpha_lock" ] ||
   fail "the plain buyer installed another lock than the member homes"
@@ -200,8 +208,8 @@ link gamma down
 if out=$(cli alpha peer sync "$work/alpha/buyer" 2>&1); then fail "alpha synced a partitioned gamma"; fi
 sync_line "$out" beta ":ok" "alpha lost beta during gamma's partition"
 sync_line "$out" gamma "{:error, :unreachable}" "alpha's sync of gamma did not fail as unreachable"
-cli alpha peer list "$work/alpha/buyer" | grep -q "^$(actor gamma) school " || fail "alpha dropped gamma's listing"
-cli alpha peer installed "$work/alpha/buyer" | grep -q "^$(actor gamma) school " || fail "alpha lost gamma's install"
+grep -q "^$(actor gamma) school " <<<"$(cli alpha peer list "$work/alpha/buyer")" || fail "alpha dropped gamma's listing"
+grep -q "^$(actor gamma) school " <<<"$(cli alpha peer installed "$work/alpha/buyer")" || fail "alpha lost gamma's install"
 if cli gamma peer sync "$work/gamma/buyer" >/dev/null 2>&1; then fail "gamma reached a peer while partitioned"; fi
 
 # C1 on the cut-off gamma: the local suite and an advisor grant need no network.
@@ -245,11 +253,11 @@ for h in alpha gamma; do
   for o in alpha gamma; do
     [ "$o" = "$h" ] || sync_line "$out" "$o" ":ok" "$h lost $o after beta's revocation"
   done
-  ! cli "$h" peer list "$work/$h/buyer" | grep -q "^$(actor beta) " || fail "$h still shows beta's listing"
+  ! grep -q "^$(actor beta) " <<<"$(cli "$h" peer list "$work/$h/buyer")" || fail "$h still shows beta's listing"
   if cli "$h" peer buy "$work/$h/buyer" "$(actor beta)" "${release[beta]}" >/dev/null 2>&1; then
     fail "$h bought from a revoked beta"
   fi
-  cli "$h" peer installed "$work/$h/buyer" | grep -q "^$(actor beta) ${release[beta]} " ||
+  grep -q "^$(actor beta) ${release[beta]} " <<<"$(cli "$h" peer installed "$work/$h/buyer")" ||
     fail "$h lost what it bought from beta"
 done
 

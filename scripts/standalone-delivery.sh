@@ -2,13 +2,12 @@
 # Gate N3 of docs/roadmap.md: "A buyer with no Biz-kit downloads the
 # standalone package itself, checks its lock and runtime licence, and
 # installs and runs it." Sellers run from the `home` release; the buyer has
-# curl and Node only, and Biz-kit's code reaches it only as the seller's own
-# verifier page (GET /verify):
+# curl, Node and an independently provisioned verifier.
 #
 #   1. Acme sells `clinic` in standalone form from a directory; the buyer
 #      checks out over HTTP, fetches its entitlement and then its bundle
 #      (POST /orders/:id/package: package, runtime licence, entitlement),
-#      the seller's keys and its verifier page; a wrong token is refused;
+#      the seller's keys and certificate; a wrong token is refused;
 #   2. Acme is killed with SIGKILL and restarted on its directory, and the
 #      same order's bundle downloads byte for byte the same;
 #   3. with every seller gone, scripts/install-standalone.mjs checks the
@@ -33,6 +32,7 @@ trap cleanup EXIT
 fail() { echo "N3 gate: $*" >&2; exit 1; }
 
 . scripts/home-release-lib.sh
+. scripts/demo-purchase.sh
 build_home_release
 
 acme=https://acme.example/actor
@@ -75,11 +75,24 @@ start acme "$acme" clinic --dir "$work/acme"
 start bakery "$bakery" school
 b="$work/buyer"
 mkdir "$b"
+# The fixture uses the operator channel for the expected fingerprint and
+# the demo release definition for the lock. Neither comes from the bundle.
+fp=$(field "$work/acme.json" fingerprint)
+lock=$("$home" eval 'IO.puts(StorefrontHost.Demo.fingerprint("clinic"))')
 read -r id token < <(buy acme clinic "Plain Buyer" "$b/bundle.json")
 buy bakery school "Plain Buyer" "$b/other.json" >/dev/null
 acme_url="http://127.0.0.1:${port[acme]}"
 curl -sf "$acme_url/keys.json" >"$b/keys.json"
-curl -sf "$acme_url/verify" >"$b/verify.html"
+curl -sf "$acme_url/member.json" >"$b/member.json"
+curl -sf -X POST "$acme_url/orders/$id/entitlement" --data-urlencode "token=$token" >"$b/receipt.json"
+digest=$(pin_demo_purchase "$b/member.json" "$b/keys.json" "$b/receipt.json" \
+  "$acme" "$fp" "$id" clinic "$lock" "Plain Buyer" "$b/purchase.json")
+curl -sf "http://127.0.0.1:${port[bakery]}/keys.json" >"$b/other-keys.json"
+if pin_demo_purchase "$b/member.json" "$b/other-keys.json" "$b/receipt.json" \
+  "$acme" "$fp" "$id" clinic "$lock" "Plain Buyer" "$b/wrong.json"; then
+  fail "accepted a different seller key"
+fi
+[ ! -e "$b/wrong.json" ] || fail "saved a refused purchase"
 status=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$acme_url/orders/$id/package" --data-urlencode token=wrong)
 [ "$status" = 403 ] || fail "a wrong token got $status, not 403"
 
@@ -89,10 +102,10 @@ start acme "$acme" clinic --dir "$work/acme"
 curl -sf -X POST "$acme_url/orders/$id/package" --data-urlencode "token=$token" |
   cmp -s - "$b/bundle.json" || fail "the order's bundle changed across a restart"
 
-# 3. Every seller gone: check and install from the downloaded files alone.
+# 3. Every seller gone: check and install from buyer records and bundle.
 stop acme
 stop bakery
-install() { node scripts/install-standalone.mjs "$b/verify.html" "$1" "$b/keys.json" "$2" "$3"; }
+install() { node scripts/install-standalone.mjs --purchase "$b/purchase.json" "$digest" "$1" "$2" "$3"; }
 [ "$(install "$b/bundle.json" "Plain Buyer" "$b/clinic")" = ok ] || fail "the genuine bundle did not install"
 python3 - "$b" <<'PY' || fail "the install is not the package's"
 import base64, hashlib, json, os, sys
