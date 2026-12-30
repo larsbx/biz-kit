@@ -193,6 +193,35 @@ defmodule StorefrontHost.StandaloneTest do
     end
   end
 
+  describe "offer/7" do
+    test "builds only under a certificate naming this seller and this home's key" do
+      pair = Demo.keypair()
+      other = Demo.keypair()
+      paid = Date.add(Date.utc_today(), 365)
+
+      offer =
+        &Standalone.offer(
+          Demo.seller(),
+          pair.public,
+          "school",
+          ["standalone"],
+          &1,
+          Date.utc_today()
+        )
+
+      assert %{package: %PackageCore.Package{}} =
+               offer.(Demo.member(Demo.seller(), pair.public, paid))
+
+      for cert <- [
+            Demo.member("https://eve.example/actor", pair.public, paid),
+            Demo.member(Demo.seller(), other.public, paid),
+            nil
+          ] do
+        assert %{package: nil, membership: nil} = offer.(cert)
+      end
+    end
+  end
+
   describe "POST /orders/:id/package" do
     defp start(opts) do
       paid = Date.add(Date.utc_today(), Keyword.get(opts, :paid, 365))
@@ -201,6 +230,7 @@ defmodule StorefrontHost.StandaloneTest do
         start_supervised!(
           {Server,
            port: 0,
+           dir: opts[:dir],
            release: "school",
            forms: Keyword.get(opts, :forms, ["extension", "standalone"]),
            member: &Demo.member(Demo.seller(), &1, paid)}
@@ -234,6 +264,27 @@ defmodule StorefrontHost.StandaloneTest do
       assert PackageCore.permits?(installed, {:run, "school"})
       assert {200, ^body} = post(base <> "/orders/#{id}/package", token: token)
       assert {:error, :entitlement} = Standalone.check(bundle, keys(base), "Eve Shop")
+    end
+
+    @tag :tmp_dir
+    test "a sale keeps its download after a restart that cannot build (S4)", %{tmp_dir: dir} do
+      base = start(dir: dir)
+      {id, token} = bought(base)
+      {200, _} = post(base <> "/orders/#{id}/entitlement", token: token)
+      {200, body} = post(base <> "/orders/#{id}/package", token: token)
+      stop_supervised!(Server)
+
+      # In grace the seller is no longer active, so it cannot build (K1);
+      # the package it built while active is still served for its sale.
+      grace = start(dir: dir, paid: -10)
+      assert {200, ^body} = post(grace <> "/orders/#{id}/package", token: token)
+      stop_supervised!(Server)
+
+      # Lapsed, it sells no new download.
+      lapsed = start(dir: dir, paid: -30)
+      {later, later_token} = bought(lapsed)
+      {200, _} = post(lapsed <> "/orders/#{later}/entitlement", token: later_token)
+      assert {404, _} = post(lapsed <> "/orders/#{later}/package", token: later_token)
     end
 
     test "is refused without the order's token" do

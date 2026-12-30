@@ -15,8 +15,9 @@
 #      bundle (lock, components, entitlement, licence) and installs it, for
 #      running `clinic` only;
 #   4. it refuses, writing nothing, a changed component, another seller's
-#      sound package substituted into the bundle, and an install for
-#      another holder.
+#      sound package substituted into the bundle, an install for another
+#      holder, and an install over a staging directory an interrupted one
+#      left.
 #
 # Locally and in CI (the network-home job of the storefront_host workflow).
 set -euo pipefail
@@ -125,5 +126,14 @@ refused() {
 refused "$b/changed.json" "Plain Buyer" component
 refused "$b/substituted.json" "Plain Buyer" entitlement
 refused "$b/bundle.json" "Eve Shop" entitlement
+
+# A staging directory left by an interrupted install is never reused: what
+# lies in it was not checked.
+mkdir -p "$b/again.partial/components"
+echo unchecked >"$b/again.partial/components/extra"
+if install "$b/bundle.json" "Plain Buyer" "$b/again" >/dev/null 2>&1; then
+  fail "an install reused a leftover staging directory"
+fi
+[ ! -e "$b/again" ] || fail "an install over a leftover staging directory left files"
 
 echo "N3 gate passed"

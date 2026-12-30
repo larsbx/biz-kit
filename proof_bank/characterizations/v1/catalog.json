@@ -1485,9 +1485,9 @@
         "apps/storefront_host/lib/storefront_host/marketplace.ex": "8fb40975c38f1ebebf2667d3a3950d88e0e03b69",
         "apps/storefront_host/lib/storefront_host/member_cert.ex": "d2de3b6dcfdbcd7f8834fdd283b640c8e2de1f1b",
         "apps/storefront_host/lib/storefront_host/peers.ex": "f1f59cdbfd4ed0b65ca861d2c1b95d80aa54e995",
-        "apps/storefront_host/lib/storefront_host/server.ex": "b2a6d41d7296b824d6cec8772c56e17b969aa652",
+        "apps/storefront_host/lib/storefront_host/server.ex": "e34e20bbe0d34630255069eee5d7b381ee953d41",
         "apps/storefront_host/lib/storefront_host/verify.ex": "e9466fd2a1dad38d563616633baa662acf513947",
-        "apps/storefront_host/lib/storefront_host/web.ex": "2307de4862a8cd1778c1397dec19cc9176524679",
+        "apps/storefront_host/lib/storefront_host/web.ex": "6799e088e5297dbc166f28a28200d42a9f0d77ba",
         "apps/storefront_host/test/storefront_host_test.exs": "b4f6aa8696395f31a58c50395cbbe3a8a5a0aacc"
       }
     }
@@ -2306,6 +2306,18 @@
       "registered": [],
       "refreshed_paths": [
         "apps/package_core/lib/package_core.ex",
+        "apps/storefront_host/lib/storefront_host/server.ex",
+        "apps/storefront_host/lib/storefront_host/web.ex"
+      ],
+      "renamed": {},
+      "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"
+    },
+    {
+      "at_sha": "00bab6f391bcc7c9f79fdb1caf8bcc2201a597da",
+      "date": "2026-12-30",
+      "decision": "owner: register and refresh; re-characterize at the next milestone",
+      "registered": [],
+      "refreshed_paths": [
         "apps/storefront_host/lib/storefront_host/server.ex",
         "apps/storefront_host/lib/storefront_host/web.ex"
       ],

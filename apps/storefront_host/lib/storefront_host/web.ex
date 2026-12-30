@@ -7,7 +7,8 @@ defmodule StorefrontHost.Web do
   and `POST /orders/:id/package` (token), a delivered order's standalone
   package, runtime licence and entitlement (`StorefrontHost.Standalone`,
   gate N3): 403 for a wrong token, 409 before the entitlement is issued,
-  404 when the home has no package of the order's release.
+  404 when the home has no package of the order's release or sold it on a
+  day it was not a member.
   The feed's sequence is the time of the request in microseconds, so a later
   fetch always supersedes an earlier one.
   """
@@ -54,7 +55,7 @@ defmodule StorefrontHost.Web do
              (is_binary(token) and StorefrontCore.authorized?(store, id, token)) ||
                {:error, :token},
            {:ok, doc} <- StorefrontCore.deliver(store, id, token),
-           do: StorefrontHost.Standalone.bundle(opts[:package], doc, opts[:sign])
+           do: StorefrontHost.Standalone.bundle(opts[:standalone] || %{}, doc, opts[:sign])
 
     case result do
       {:ok, bundle} -> json(conn, bundle)

@@ -10,7 +10,8 @@
 //
 // On ok it writes each component to DIR/components/APP and DIR/installed.json,
 // which permits running that one product (K6), and exits 0. Otherwise it
-// prints the verdict, writes nothing and exits 1. DIR must not exist yet.
+// prints the verdict, writes nothing and exits 1. Neither DIR nor
+// DIR.partial may exist yet.
 import { existsSync, mkdirSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { load, readJson } from "./verify-core.mjs";
@@ -20,9 +21,15 @@ if (dir === undefined) {
   console.error("usage: install-standalone.mjs verify.html bundle.json keys.json HOLDER DIR");
   process.exit(2);
 }
-if (existsSync(dir)) {
-  console.error(dir + " exists");
-  process.exit(2);
+// Written beside DIR and renamed into place, so DIR holds a whole install
+// or nothing; a staging directory left by an interrupted install holds
+// unchecked files, so it is never reused.
+const staging = dir + ".partial";
+for (const path of [dir, staging]) {
+  if (existsSync(path)) {
+    console.error(path + " exists");
+    process.exit(2);
+  }
 }
 
 const { BizKitPackage } = load(page);
@@ -33,9 +40,8 @@ if (verdict === "ok" && !bundle.package.pins.every((p) => /^[a-z][a-z0-9_]{0,63}
 console.log(verdict);
 if (verdict !== "ok") process.exit(1);
 
-// Written beside DIR and renamed into place, so DIR holds a whole install or nothing.
-const staging = dir + ".partial";
-mkdirSync(join(staging, "components"), { recursive: true });
+mkdirSync(staging); // fails if it appeared meanwhile
+mkdirSync(join(staging, "components"));
 const { payloads } = BizKitPackage.decodePackage(bundle.package);
 for (const [app, bytes] of payloads) writeFileSync(join(staging, "components", app), bytes);
 const { holder: who, seller, product, lock, pins } = bundle.licence;
