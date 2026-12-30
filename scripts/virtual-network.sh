@@ -203,8 +203,8 @@ link gamma down
 if out=$(cli alpha peer sync "$work/alpha/buyer" 2>&1); then fail "alpha synced a partitioned gamma"; fi
 sync_line "$out" beta ":ok" "alpha lost beta during gamma's partition"
 sync_line "$out" gamma "{:error, :unreachable}" "alpha's sync of gamma did not fail as unreachable"
-cli alpha peer list "$work/alpha/buyer" | grep -q "^$(actor gamma) school " || fail "alpha dropped gamma's listing"
-cli alpha peer installed "$work/alpha/buyer" | grep -q "^$(actor gamma) school " || fail "alpha lost gamma's install"
+grep -q "^$(actor gamma) school " <<<"$(cli alpha peer list "$work/alpha/buyer")" || fail "alpha dropped gamma's listing"
+grep -q "^$(actor gamma) school " <<<"$(cli alpha peer installed "$work/alpha/buyer")" || fail "alpha lost gamma's install"
 if cli gamma peer sync "$work/gamma/buyer" >/dev/null 2>&1; then fail "gamma reached a peer while partitioned"; fi
 
 # C1 on the cut-off gamma: the local suite and an advisor grant need no network.
