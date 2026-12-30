@@ -25,7 +25,9 @@ defmodule StorefrontHost.Peers do
     V2 a feed is accepted, and its listings shown, only while the held
        certificate is active or in grace.
     V3 in grace a feed may not add a release the home has not seen.
-    V4 a purchase is installed only while the seller is a member.
+    V4 a purchase installs only if its entitlement was issued on a day the
+       seller was a member, and not after today; it then installs whatever
+       the seller's status now (S4: what was bought is owned for good).
     V5 a certificate in a feed must name the pinned key; the held one is
        replaced only by one paid further.
 
@@ -138,10 +140,10 @@ defmodule StorefrontHost.Peers do
           | {:error, :not_followed | :not_member | :not_listed | :lock_mismatch | atom()}
   def accept(%__MODULE__{} = home, actor, release, doc, today) do
     with {:ok, peer} <- peer(home, actor),
-         :ok <- if(member?(peer.member, today), do: :ok, else: {:error, :not_member}),
          {:ok, lock} <- listed_lock(peer, release),
          {id, key} = peer.key,
-         :ok <- verify(doc, home.holder, lock, %{id => key}) do
+         :ok <- verify(doc, home.holder, lock, %{id => key}),
+         :ok <- sold_while_member(peer.member, doc, today) do
       entry = %{actor: actor, release: release, lock: lock}
       {:ok, %{home | installed: Enum.uniq(home.installed ++ [entry])}}
     end
@@ -230,6 +232,12 @@ defmodule StorefrontHost.Peers do
       Enum.all?(listings, &(&1["release"] in seen)) -> :ok
       true -> {:error, :grace}
     end
+  end
+
+  # V4: the sale's signed date, not today, must fall while the seller was a member.
+  defp sold_while_member(member, doc, today) do
+    {:ok, %{issued_on: on}} = Receipt.decode(doc)
+    if member?(member, on) and not Date.after?(on, today), do: :ok, else: {:error, :not_member}
   end
 
   defp listed_lock(peer, release) do

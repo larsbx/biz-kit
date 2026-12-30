@@ -90,9 +90,9 @@ defmodule StorefrontHost.MemberCertTest do
     store
   end
 
-  defp buy(store, holder) do
+  defp buy(store, holder, on) do
     {:ok, store} = StorefrontCore.checkout(store, "bakery", holder, "o-1", "tok")
-    {store, :captured} = StorefrontCore.pay(store, "o-1", ~D[2026-12-17])
+    {store, :captured} = StorefrontCore.pay(store, "o-1", on)
     {:ok, doc} = StorefrontCore.deliver(store, "o-1", "tok")
     doc
   end
@@ -284,16 +284,25 @@ defmodule StorefrontHost.MemberCertTest do
     end
   end
 
-  describe "V4 bought only while shown" do
-    test "a purchase is installed while a member and refused after the grace", c do
+  describe "V4 sold only while a member, owned for good" do
+    test "a purchase made while the seller was a member installs after it lapses", c do
       {:ok, home} = Peers.ingest(followed(c), @actor, feed(c, 1, c.store, c.cert), @active)
-      doc = buy(c.store, "Beta Home")
-      assert {:ok, bought} = Peers.accept(home, @actor, "bakery", doc, @grace)
-      assert Peers.accept(home, @actor, "bakery", doc, @lapsed) == {:error, :not_member}
+      doc = buy(c.store, "Beta Home", @grace)
+      assert {:ok, bought} = Peers.accept(home, @actor, "bakery", doc, @lapsed)
 
       # S4: lapse withdraws listings, never installs.
       assert [%{release: "bakery"}] = Peers.installed(bought)
       assert Peers.listings(bought, @lapsed) == []
+    end
+
+    test "a sale dated after the grace, or after today, is refused", c do
+      {:ok, home} = Peers.ingest(followed(c), @actor, feed(c, 1, c.store, c.cert), @active)
+
+      assert Peers.accept(home, @actor, "bakery", buy(c.store, "Beta Home", @lapsed), @lapsed) ==
+               {:error, :not_member}
+
+      assert Peers.accept(home, @actor, "bakery", buy(c.store, "Beta Home", @grace), @active) ==
+               {:error, :not_member}
     end
   end
 

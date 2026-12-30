@@ -13,7 +13,10 @@ defmodule StorefrontCore.Web do
   The order id and token are fresh random values; the token is shown once,
   on the checkout's response, and travels only in request bodies, never in
   a URL. Every value written into HTML is escaped. `:today` (default
-  `Date.utc_today/0`) is the issue date.
+  `Date.utc_today/0`) is the issue date. `:commit` (default: none) is called
+  with the store after each change, in the store's process and before the
+  response is sent, so a host that writes it to disk never answers with a
+  sale it could lose.
   """
 
   use Plug.Router, copy_opts_to_assign: :storefront
@@ -31,7 +34,8 @@ defmodule StorefrontCore.Web do
   plug(:dispatch)
 
   @impl true
-  def init(opts), do: Keyword.put_new(opts, :today, &Date.utc_today/0)
+  def init(opts),
+    do: opts |> Keyword.put_new(:today, &Date.utc_today/0) |> Keyword.put_new(:commit, &commit/1)
 
   @impl true
   def call(conn, opts), do: super(conn, opts)
@@ -73,6 +77,7 @@ defmodule StorefrontCore.Web do
         case StorefrontCore.checkout(store, release, holder, id, token) do
           {:ok, store} ->
             {store, event} = StorefrontCore.pay(store, id, conn.assigns.storefront[:today].())
+            :ok = conn.assigns.storefront[:commit].(store)
             {{:ok, event}, store}
 
           error ->
@@ -99,6 +104,7 @@ defmodule StorefrontCore.Web do
       Agent.get_and_update(conn.assigns.storefront[:store], fn store ->
         if is_binary(token) and StorefrontCore.authorized?(store, id, token) do
           {store, _} = StorefrontCore.reconcile(store, id, conn.assigns.storefront[:today].())
+          :ok = conn.assigns.storefront[:commit].(store)
           {StorefrontCore.deliver(store, id, token), store}
         else
           {{:error, :token}, store}
@@ -115,6 +121,8 @@ defmodule StorefrontCore.Web do
   match _ do
     send_resp(conn, 404, "not found")
   end
+
+  defp commit(_store), do: :ok
 
   defp page(p) do
     """

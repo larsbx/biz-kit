@@ -209,14 +209,19 @@ certificate at `/member.json` and carries it in its feed. Then a buyer:
 - **V2** shows and buys a seller's listings only while the certificate is
   active or in grace, and withdraws them after grace.
 - **V3** refuses in grace a feed that adds a release (M2).
-- **V4** installs a purchase only while the seller is a member; an install
-  already made is never removed (S4).
+- **V4** installs a purchase whose entitlement is dated on a day the seller
+  was a member, and not after today, whatever the seller's status since: a
+  seller's lapse, withdrawal or disappearance never strands what was bought
+  (S4; owner decision D3, 2026-12-29). An install already made is never
+  removed.
 - **V5** accepts a certificate only for the pinned key, and replaces the held
   one only with one paid further.
 
 The C4 gate now follows by certificate and refuses a home with no
-certificate and one whose membership has lapsed. A certificate cannot be
-withdrawn before its paid-through day, and the buyer's clock is trusted.
+certificate and one whose membership has lapsed. A certificate cannot yet be
+withdrawn before its paid-through day; the owner has decided it will be,
+stopping new sales only (D3, gate N4). The buyer's clock is trusted, and an
+entitlement's date is the seller's signed claim.
 
 C2 and C3 also run across separately running installations:
 `scripts/marketplace-separate-homes.sh` starts Biz-kit's own home, selling
@@ -245,10 +250,12 @@ the call a relay would make: no relay service is built.
 The plain buyer gets only the entitlement: serving and installing the
 standalone package itself over HTTP is not built.
 
-**Next: the network MVP.** C0–C4 run as separate processes on one machine.
-Durable network homes, a virtual distributed network, standalone delivery
+**Next: the network MVP.** C0–C4 run as separate processes on one machine,
+and the `home` release serves a durable seller home that survives SIGKILL
+(gate N1). A virtual distributed network, standalone delivery
 over HTTP, key custody, ledger-backed homes and hosting are gates N1–N7 of
-[the roadmap](../roadmap.md#the-network-mvp).
+[the roadmap](../roadmap.md#the-network-mvp), with the owner's decisions D1–D6
+of 2026-12-29 in [its decisions table](../roadmap.md#owner-decisions).
 
 ## Consequences
 
@@ -290,6 +297,8 @@ over HTTP, key custody, ledger-backed homes and hosting are gates N1–N7 of
    from its entity's cooperative membership records, and dues are recorded on
    the cooperative's Log
    ([membership through the cooperative](2026-12-22-membership-through-the-cooperative.md)).
+   *2026-12-29:* the $250 contribution, membership dues, licences and seller
+   revenue are accounted for separately; the contribution's legal form is #328.
 5. **Licence scope.** Per business, per home, or per device, and how a
    business moves a licence between machines.
 6. **Source access.** Does "own it" include the source of the purchased line,
@@ -298,7 +307,9 @@ over HTTP, key custody, ledger-backed homes and hosting are gates N1–N7 of
    certificates (V1-V5 above), or should membership across homes rest on
    something else, such as a member directory or the peers' own word? And
    must a certificate be revocable before its paid-through day, for fraud or
-   a chargeback?
-   *Decided 2026-12-22, in part: the cooperative signs them*, from its Log
+   a chargeback? *Decided 2026-12-29 (D3), clarified 2026-12-30:* a vendor is
+   a member, and paying dues is membership, so its certificate is signed with
+   the cooperative's key from the cooperative's Log
    ([membership through the cooperative](2026-12-22-membership-through-the-cooperative.md)).
-   Revocation before the paid-through day is still open.
+   It is revocable early; revocation stops new listings and sales and never
+   affects a purchase already made. Early revocation is not built yet.
