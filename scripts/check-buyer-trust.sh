@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Supplemental check. No change to the formal registry or default lake targets.
+# Local check for the buyer contract, also built and audited by the proof shards.
 set -euo pipefail
 cd "$(dirname "$0")/../formal/lean"
 out=$(mktemp -d)

@@ -112,8 +112,8 @@ the authentic archive and the result of package checks. The Lean proof does
 not establish the Node implementation, the truth of the sale or filesystem
 atomicity under a hostile local writer. The fixture tests exercise that
 implementation separately. No formal registry level or protected evidence
-digest changes. The supplemental Lean check runs separately from the
-existing registered proof jobs.
+digest changes. The new Lake target participates in the existing
+proof shards. The supplemental shell check also runs locally.
 
 For full integration also run `scripts/network-home-release.sh`,
 `scripts/marketplace-separate-homes.sh` and `scripts/standalone-delivery.sh`
