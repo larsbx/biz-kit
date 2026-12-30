@@ -7,8 +7,9 @@ import BizKitKeyFenceVectors
 §1.7–1.8). Each subcommand takes an obligation `<ob>` with a codec (a `SamenessSpec`):
 
 * `list`: `<ob> <model> <Quint file stem> <spec>` per codec.
-* `gen <ob>`: the obligation's committed vector file (`BizKitKeyFence.Conformance.links`) on stdout,
-  deterministic; exit 1 if a required verdict class occurs on no fenced step.
+* `gen <ob>`: the obligation's committed vector file (its entry of `links`, a `BizKitVectors.Link`)
+  on stdout, deterministic; exit 1, the error on stderr, on any error of `Link.text`, whose
+  docstring gives their sources.
 * `quint-local <ob> <dir>`: (E2) on 𝔽 of the Lean shape of every action instance, in both
   modes, as `quint test` runs on the components; and (E1) as `verify` lines, Apalache's
   verdicts on the initial states: none is outside Lean's (`initIsLean`), each of Lean's is one
@@ -178,7 +179,7 @@ def callText (spec : SamenessSpec) (a : spec.Action) : String :=
   s!"{name}({", ".intercalate args})"
 
 def holds (spec : SamenessSpec) (σ : spec.State) : String :=
-  s!"{spec.invariant.1} == {BizKitKeyFence.Codec.bool (spec.invariant.2 σ)}"
+  s!"{spec.invariant.1} == {BizKitVectors.Codec.bool (spec.invariant.2 σ)}"
 
 /-- (E2) at one state: the components after the action, or its refusal. -/
 def localRun (spec : SamenessSpec) (g : Bool) (a : spec.Action) (σ : spec.State) : String :=
@@ -207,7 +208,7 @@ def pad (n : Nat) : String := let s := toString n; "".pushn '0' (3 - s.length) +
 
 def header (spec : SamenessSpec) (sub name : String) (g : Bool) : String :=
   s!"// Written by `formal_vectors {sub} {spec.obligation}` for the sameness links; never edit.\n" ++
-    s!"module {name} \{\n  import {spec.spec}({spec.guard} = {BizKitKeyFence.Codec.bool g}).* from \"./{spec.file}\"\n"
+    s!"module {name} \{\n  import {spec.spec}({spec.guard} = {BizKitVectors.Codec.bool g}).* from \"./{spec.file}\"\n"
 
 /-- The runs in consecutive shards of at most 200 runs and about 100 KB: Quint's typecheck,
 about 90 ms per KB, dominates a shard's time, and shards run in parallel. -/
@@ -310,16 +311,11 @@ def quintLocal (spec : SamenessSpec) (dir : System.FilePath) : IO UInt32 := do
 def quintSma (spec : SamenessSpec) (dir : System.FilePath) : IO UInt32 := do
   report (← readShape spec dir) (shards spec dir "quint-sma" "sma" true ((chunks 50 spec.pairs).map (smaRun spec)))
 
-/-- A walk of `n` actions drawn from the alphabet: each edge, the state moving where Lean steps. -/
-def walk (spec : SamenessSpec) (g : Bool) : Nat → spec.State → StdGen → List (spec.State × spec.Action) × StdGen
-  | 0, _, gen => ([], gen)
-  | n + 1, σ, gen =>
-    let (i, gen) := randNat gen 0 (spec.alphabet.length - 1)
-    match spec.alphabet[i]? with
-    | some a =>
-      let (rest, gen) := walk spec g n ((spec.step g σ a).getD σ) gen
-      ((σ, a) :: rest, gen)
-    | none => ([], gen)
+/-- A walk of `n` actions drawn from the alphabet: each edge, the state moving where Lean steps.
+The generator's seeded walk (`BizKitVectors.seededWalk`), over the whole alphabet. -/
+def walk (spec : SamenessSpec) (g : Bool) (n : Nat) (σ : spec.State) (gen : StdGen) :
+    List (spec.State × spec.Action) × StdGen :=
+  seededWalk (fun _ => spec.alphabet) (fun σ a => (spec.step g σ a).getD σ) n σ gen
 
 def walks (spec : SamenessSpec) (g : Bool) (count : Nat) (gen : StdGen) : List (spec.State × spec.Action) × StdGen :=
   (List.range count).foldl (init := ([], gen)) fun (acc, gen) w =>
@@ -411,10 +407,10 @@ def probe (spec : SamenessSpec) (guarded : Bool) (where_ : String) (σ : spec.St
     Except String Seen :=
   toks.foldlM (init := { s with probes := s.probes + 1 }) fun s tok => do
     let [name, q] := tok.splitOn "=" | throw s!"{where_}: the probe token {tok}"
-    let quint ← BizKitKeyFence.Codec.boolOf q
+    let quint ← BizKitVectors.Codec.boolOf q
     let some f := spec.predicates.lookup name | throw s!"{where_}: {spec.model} has no predicate {name}"
     let v := f σ
-    if v != quint then throw s!"{where_}: {name} is {q} in Quint, {BizKitKeyFence.Codec.bool v} in Lean"
+    if v != quint then throw s!"{where_}: {name} is {q} in Quint, {BizKitVectors.Codec.bool v} in Lean"
     if guarded && name == spec.invariant.1 && !v then throw s!"{where_}: the fenced walk breaks {name}"
     return s.note (name, v)
 
@@ -446,7 +442,7 @@ def replay (spec : SamenessSpec) (s : Seen) (t : Trace) : Seen :=
 /-- Each value a registered predicate never takes on the walks, probed or not. -/
 def unseen (spec : SamenessSpec) (s : Seen) : List String :=
   spec.predicates.flatMap fun (n, _) => [true, false].filterMap fun v =>
-    if s.probed.contains (n, v) then none else some s!"{n} is never {BizKitKeyFence.Codec.bool v} on the walks"
+    if s.probed.contains (n, v) then none else some s!"{n} is never {BizKitVectors.Codec.bool v} on the walks"
 
 -- A registered predicate no probe records is unseen both ways.
 #guard unseen BizKitKeyFence.Codec.restaurant { probed := [("obligation", true), ("obligation", false)] } ==
@@ -498,22 +494,28 @@ def certify (spec : SamenessSpec) (target : String) (dir : System.FilePath) (the
       s!"\n/-! S3: Apalache's shortest trace of {spec.spec} to {target}, replayed in Lean. Written by\n" ++
       s!"`formal_vectors certify {spec.obligation} {target}`; never edit. -/\n\n" ++
       s!"theorem certificate : {prop} := by\n  exact {spec.existsRun} ({spec.leanState σ₀} : {spec.stateType})\n" ++
-      s!"    {BizKitKeyFence.Codec.leanList (acts.map spec.leanAction)} (by decide) (by decide)\n\n" ++
+      s!"    {BizKitVectors.Codec.leanList (acts.map spec.leanAction)} (by decide) (by decide)\n\n" ++
       s!"/-- The registered theorem states the certified proposition. -/\nexample : {prop} := @{theorem_}\n")
     IO.println file
     return 0
 
 /-! ## Command line -/
 
+/-- The codecs, one per obligation with sameness links; `list` prints them in this order. -/
+def codecs : List SamenessSpec := [BizKitKeyFence.Codec.coop, BizKitKeyFence.Codec.restaurant]
+
+/-- The vector links, one per obligation with a committed vector file. -/
+def links : List Link := [BizKitKeyFence.Conformance.coop, BizKitKeyFence.Conformance.restaurant]
+
 /-- `k` of the obligation's codec. -/
 def codec (ob : String) (k : SamenessSpec → IO UInt32) : IO UInt32 :=
-  match BizKitKeyFence.Codec.all.find? (·.obligation == ob) with
+  match codecs.find? (·.obligation == ob) with
   | some spec => k spec
   | none => throw (IO.userError s!"no codec for {ob}")
 
 /-- The committed vector file of the obligation's link. -/
 def gen (ob : String) : IO UInt32 := do
-  let some link := BizKitKeyFence.Conformance.links.find? (·.obligation == ob)
+  let some link := links.find? (·.obligation == ob)
     | throw (IO.userError s!"no vector link for {ob}")
   match link.text with
   | .ok text => IO.print text; return 0
@@ -525,7 +527,7 @@ def usage : String :=
 
 def run : List String → IO UInt32
   | ["list"] => do
-    for spec in BizKitKeyFence.Codec.all do IO.println s!"{spec.obligation} {spec.model} {spec.file} {spec.spec}"
+    for spec in codecs do IO.println s!"{spec.obligation} {spec.model} {spec.file} {spec.spec}"
     return 0
   | ["quint-local", ob, dir] => do codec ob (quintLocal · (← IO.FS.realPath dir))
   | ["quint-sma", ob, dir] => do codec ob (quintSma · (← IO.FS.realPath dir))

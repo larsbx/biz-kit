@@ -12,6 +12,12 @@ tokens as literals, nothing `checkAll` evaluates builds, joins or splits a strin
 definition it evaluates is structurally recursive. `tokenize` alone uses `String.splitOn`,
 which the kernel cannot reduce: it is compiled code that `vector_lines%` runs, and
 `checkAll` never references it.
+
+The rest is compiled code `checkAll` never references either: the generator of every
+obligation's committed file (`Link`, its `Part`s and hooks, `formal_vectors gen`), the walk
+it shares with S1 (`seededWalk`), how the sameness links read a file (`VectorSpec.trace`),
+the sameness codec (`SamenessSpec`), and in `Codec` the literal and token helpers every codec
+uses, with field tables, a codec's state half built from a row per Quint var.
 -/
 
 namespace BizKitVectors
@@ -418,7 +424,9 @@ def sortedLines (ls : Lines) : List String := (ls.map line).mergeSort fun a b =>
 def VectorSpec.headerLines (spec : VectorSpec) : List String := spec.header.map line
 
 /-- The lines of the vector `spec` computes for `h`: each step's record, its delta and probe, then
-the `inv` line and the final state; and the verdict tokens of its fenced steps. -/
+the `inv` line and the final state; and the verdict tokens of its fenced steps. It refuses `h`
+when the spec lacks its initial state at its instance, when a step's tokens do not decode there,
+and at a probed step when an event of the instance's alphabet does not decode. -/
 def VectorSpec.write (spec : VectorSpec) (h : History) : Except String (List String × Lines) := do
   let some σ₀ := spec.init h.init h.inst | throw s!"vector {h.id}: no initial state {h.init} at {h.inst}"
   let (σ, body, fenced) ← h.steps.foldlM (init := (σ₀, ([] : List String), ([] : Lines)))
@@ -449,6 +457,174 @@ def VectorSpec.trace (spec : VectorSpec) (ls : Lines) : Except String (List (Boo
       let some e := spec.decode v.inst s.event | throw s!"vector {v.id}: `{line s.event}` is no event of {v.inst}"
       pure ((spec.step (g && s.fenced) σ e).2, out ++ [(g && s.fenced, σ, e)])
     pure out
+
+/-! ## The generator (compiled; `formal_vectors gen`)
+
+A `Link` is an obligation's committed file: the exhaustive depth 1, then its parts, each drawn
+by `mkStdGen 1` or, for a `cover` part, by no draw at all. The vectors are the spec's, whatever
+the walks: the kernel checks each committed token against `spec.step`. Every link's vectors
+start at the instance `I0`, Quint's ι₀, unless a part names another. -/
+
+/-- A seeded walk of `n` steps: at each state, one of the choices `choices` offers there, drawn
+uniformly from `gen`, and `next` moves the state; each step is the state it leaves and its
+choice. It ends early where nothing is offered. The generator's walks and S1's seeded walks
+(`formal_vectors quint-edges` without a file) are both this walk, so their draws are one rule. -/
+def seededWalk {σ α : Type} (choices : σ → List α) (next : σ → α → σ) :
+    Nat → σ → StdGen → List (σ × α) × StdGen
+  | 0, _, gen => ([], gen)
+  | n + 1, s, gen =>
+    let cs := choices s
+    let (j, gen) := randNat gen 0 (cs.length - 1)
+    match cs[j]? with
+    | some a => let (rest, gen) := seededWalk choices next n (next s a) gen; ((s, a) :: rest, gen)
+    | none => ([], gen)
+
+/-- `count` walks of `len` events at `inst`, from the link's initial states in turn, after `pre`
+unfenced events. `probes` walks, every `count / probes`-th, each probe the state after one of
+their steps, in turn; with `twins`, two of a walk's steps are a pair of the link's twins at
+`inst`, in order. -/
+structure Walks where
+  name : String
+  count : Nat
+  guarded : Bool := true
+  inst : String := "I0"
+  pre : Nat := 0
+  len : Nat := 12
+  probes : Nat := 0
+  twins : Bool := false
+
+/-- A part of a link's file. -/
+inductive Part where
+  /-- Seeded walks. -/
+  | walks (w : Walks)
+  /-- One fenced vector per presence class that no initial state is in: the shortest path of
+  accepted steps to it from the link's initial states at `inst`, at most `len` long, the first
+  found breadth first. It must reach exactly `classes` classes, or the file is not written. -/
+  | cover (inst : String) (len classes : Nat)
+
+/-- The part as the file's third line names it. -/
+def Part.plan : Part → String
+  | .walks p =>
+    s!"{p.name}={p.count}x{if p.pre == 0 then toString p.len else s!"({p.pre}+{p.len})"}" ++
+      (if p.twins then "+twins" else "") ++ (if p.probes == 0 then "" else s!" probes={p.probes}")
+  | .cover _ len classes => s!"cover={classes}x<={len}"
+
+/-- The walk's events with a random pair of `pairs` at two random steps, in order. -/
+def paired {α : Type} (pairs : List (α × α)) (es : List α) (gen : StdGen) : List α × StdGen :=
+  let (j, gen) := randNat gen 0 (pairs.length - 1)
+  let (a, gen) := randNat gen 0 (es.length - 2)
+  let (b, gen) := randNat gen (a + 1) (es.length - 1)
+  match pairs[j]? with
+  | some (e, e') => ((es.set a e).set b e', gen)
+  | none => (es, gen)
+
+/-- An obligation's committed file: its spec, the events its walks draw from, its initial states,
+its parts after the exhaustive depth 1 at `I0`, and the verdict classes some fenced step must
+take. The hooks: `twins`, the pairs a `twins` walk places; `tables`, comment lines the header
+carries for the adapter; `presence` and `accepts`, a state's presence class and the verdicts of
+an accepted step, which `cover` parts read (by default no step is accepted). -/
+structure Link where
+  obligation : String
+  specName : Lean.Name
+  spec : VectorSpec
+  /-- The events offered at an instance and state, in order. -/
+  choices : String → spec.State → List spec.Event
+  /-- An event's tokens, as `spec.decode` reads them. -/
+  tokens : spec.Event → List String
+  inits : List String
+  parts : List Part
+  required : List spec.Verdict
+  twins : String → List (spec.Event × spec.Event) := fun _ => []
+  tables : List String := []
+  presence : spec.State → String := fun _ => ""
+  accepts : spec.Verdict → Bool := fun _ => false
+
+/-- `n` events drawn from `choices inst`, the state moving by the step in mode `g`. -/
+def Link.walk (l : Link) (inst : String) (g : Bool) (n : Nat) (σ : l.spec.State) (gen : StdGen) :
+    List l.spec.Event × StdGen :=
+  let (steps, gen) := seededWalk (l.choices inst) (fun σ e => (l.spec.step g σ e).2) n σ gen
+  (steps.map (·.2), gen)
+
+def Link.after (l : Link) (g : Bool) (σ : l.spec.State) (es : List l.spec.Event) : l.spec.State :=
+  es.foldl (fun σ e => (l.spec.step g σ e).2) σ
+
+/-- A `walks` part's histories, numbered from `first`. An initial state the spec lacks at `inst`
+gives a vector without steps, which `spec.write` refuses. -/
+def Link.walks (l : Link) (p : Walks) (first : Nat) (gen : StdGen) : List History × StdGen :=
+  (List.range p.count).foldl (init := ([], gen)) fun (hs, gen) w =>
+    let init := l.inits.getD (w % l.inits.length) "plain"
+    match l.spec.init init p.inst with
+    | none => (hs ++ [⟨s!"v{first + w}", p.guarded, init, p.inst, []⟩], gen)
+    | some σ₀ =>
+      let (pre, gen) := l.walk p.inst false p.pre σ₀ gen
+      let (es, gen) := l.walk p.inst p.guarded p.len (l.after false σ₀ pre) gen
+      let (es, gen) := if p.twins then paired (l.twins p.inst) es gen else (es, gen)
+      let stride := max 1 (p.count / max 1 p.probes)
+      let probed := if w % stride == 0 && w / stride < p.probes then some (w / stride % p.len) else none
+      let steps := pre.map (fun e => (false, l.tokens e, false)) ++
+        es.zipIdx.map fun (e, j) => (true, l.tokens e, probed == some j)
+      (hs ++ [⟨s!"v{first + w}", p.guarded, init, p.inst, steps⟩], gen)
+
+/-- Breadth first from all the link's initial states at `inst` at once, over the fenced steps of
+`choices` the link accepts, at most `len` deep: for each presence class no initial state is in, in
+the order found, the initial state and the first path found to it, of the fewest steps from any of
+them. Each level keeps the order its states were found in, the initial states the link's. States
+are told apart by their rendered lines, ghosts included. -/
+def Link.cover (l : Link) (inst : String) (len : Nat) : List (String × List l.spec.Event) :=
+  let starts := l.inits.filterMap fun init => (l.spec.init init inst).map (init, ·, ([] : List l.spec.Event))
+  let seen := starts.map fun (_, σ, _) => sortedLines (l.spec.render σ)
+  let known := starts.map fun (_, σ, _) => l.presence σ
+  let (_, _, _, found) := (List.range len).foldl (init := (starts, seen, known, [])) fun (frontier, seen, known, found) _ =>
+    frontier.foldl (init := ([], seen, known, found)) fun (next, seen, known, found) (init, σ, path) =>
+      (l.choices inst σ).foldl (init := (next, seen, known, found)) fun (next, seen, known, found) e =>
+        let (v, σ') := l.spec.step true σ e
+        let key := sortedLines (l.spec.render σ')
+        if !l.accepts v || seen.contains key then (next, seen, known, found)
+        else
+          let c := l.presence σ'
+          (next ++ [(init, σ', path ++ [e])], key :: seen, if known.contains c then known else known ++ [c],
+            if known.contains c then found else found ++ [(init, path ++ [e])])
+  found
+
+/-- Every event `choices` offers at an initial state of `I0`, alone, from each initial state,
+fenced and unfenced. -/
+def Link.depth1 (l : Link) : List History :=
+  let hs := [true, false].flatMap fun g => l.inits.flatMap fun init =>
+    (((l.spec.init init "I0").map (l.choices "I0")).getD []).map fun e => (g, init, e)
+  hs.zipIdx.map fun ((g, init, e), n) => ⟨s!"v{n}", g, init, "I0", [(true, l.tokens e, false)]⟩
+
+/-- Depth 1, then each part in order, numbered on; one `StdGen` runs through the walks. It fails
+when a `cover` part reaches another number of presence classes than it names. -/
+def Link.histories (l : Link) : Except String (List History) := do
+  let (hs, _) ← l.parts.foldlM (init := (l.depth1, mkStdGen 1)) fun (hs, gen) p => match p with
+    | .walks w => let (more, gen) := l.walks w hs.length gen; pure (hs ++ more, gen)
+    | .cover inst len classes => do
+      let found := l.cover inst len
+      unless found.length == classes do
+        throw s!"{l.obligation}: a cover part names {classes} presence classes at {inst} and reaches \
+          {found.length} within {len} accepted steps"
+      pure (hs ++ found.zipIdx.map (fun ((init, path), n) =>
+        ⟨s!"v{hs.length + n}", true, init, inst, path.map fun e => (true, l.tokens e, false)⟩), gen)
+  return hs
+
+/-- The file `formal_vectors gen` writes, or the first error met; `gen` exits 1 on any. The errors
+come from three sources: every error of `Link.histories`, every history `VectorSpec.write`
+refuses (their docstrings say when), and this function's own two checks, that the spec has each
+of the link's initial states at `I0` (checked first) and that some fenced step takes each
+required verdict class (checked last). -/
+def Link.text (l : Link) : Except String String := do
+  if let some init := l.inits.find? (l.spec.init · "I0" |>.isNone) then
+    throw s!"{l.obligation}: no initial state {init} at I0"
+  let written ← (← l.histories).mapM l.spec.write
+  let fenced := written.flatMap (·.2)
+  let missing := l.required.filter fun v => !fenced.contains (l.spec.encode v)
+  unless missing.isEmpty do
+    throw s!"{l.obligation}: no fenced step takes {", ".intercalate (missing.map (line ∘ l.spec.encode))}"
+  let plan := " ".intercalate (s!"seed=1 depth1={l.depth1.length}" :: l.parts.map Part.plan)
+  return "\n".intercalate ([s!"# biz-kit.vectors.v2 obligation={l.obligation} spec={l.specName}",
+    s!"# generator=formal_vectors gen {l.obligation}",
+    s!"# {plan}; regenerate with `lake exe formal_vectors gen {l.obligation}`, never edit"] ++
+    l.tables ++ l.spec.headerLines ++ written.flatMap (·.1)) ++ "\n"
 
 /-! ## Sameness codecs
 
@@ -520,5 +696,204 @@ def SamenessSpec.certificate (spec : SamenessSpec) (target : String) : Option (B
     some (false, s!"∃ σ : {spec.stateType}, {spec.reachable false} σ ∧ ¬ {spec.invariantProp} σ")
   else (spec.witnesses.find? (·.1 == target)).map fun (_, found, _) =>
     (true, s!"∃ σ : {spec.stateType}, {spec.reachable true} σ ∧ {found} σ")
+
+namespace Codec
+
+/-! ### Literals and tokens
+
+What every codec writes and reads: Quint and Lean literals, and the tokens of a
+`biz-kit.histories.v1` line (formal/sameness/itf.py). -/
+
+/-- A Quint (and Lean) string literal of an atom: atoms hold no quote or backslash. -/
+def str (s : String) : String := "\"" ++ s ++ "\""
+
+def bool (b : Bool) : String := if b then "true" else "false"
+
+def tuple (xs : List String) : String := "(" ++ ", ".intercalate xs ++ ")"
+
+def record (fields : List (String × String)) : String :=
+  "{ " ++ ", ".intercalate (fields.map fun (f, v) => f ++ ": " ++ v) ++ " }"
+
+/-- A Quint set of these element literals, sorted, each once. -/
+def set (xs : List String) : String :=
+  "Set(" ++ ", ".intercalate (xs.mergeSort (fun a b => decide (a ≤ b))).eraseDups ++ ")"
+
+def lean (fields : List String) : String := "⟨" ++ ", ".intercalate fields ++ "⟩"
+
+def leanList (xs : List String) : String := "[" ++ ", ".intercalate xs ++ "]"
+
+/-- Set equality of two lists. -/
+def sameList {α : Type} [DecidableEq α] (a b : List α) : Bool := a.all (b.contains ·) && b.all (a.contains ·)
+
+/-- A history line's `field=value` tokens; a string value is written as it is, `""` for the
+empty string (itf.py). -/
+def fields (toks : List String) : Except String (List (String × String)) :=
+  toks.mapM fun t => match t.splitOn "=" with
+    | [k, v] => pure (k, v)
+    | _ => throw s!"the token {t} is not field=value"
+
+/-- The values of these fields, in this order: the tokens hold exactly them. -/
+def exactly (toks : List String) (names : List String) : Except String (List String) := do
+  let fs ← fields toks
+  if (fs.map (·.1)).mergeSort (fun a b => decide (a ≤ b)) != names.mergeSort (fun a b => decide (a ≤ b)) then
+    throw s!"the fields {fs.map (·.1)} are not {names}"
+  names.mapM fun n => pure ((fs.lookup n).getD "")
+
+def pick (picks : List (String × String)) (name : String) : Except String String :=
+  match picks.lookup name with
+  | some v => pure v
+  | none => throw s!"no pick {name}"
+
+def boolOf : String → Except String Bool
+  | "true" => pure true
+  | "false" => pure false
+  | s => throw s!"{s} is not a boolean"
+
+/-- A pair var's element, `_1=… _2=…`. -/
+def pairOf (toks : List String) : Except String (String × String) := do
+  match ← exactly toks ["_1", "_2"] with
+  | [a, b] => pure (a, b)
+  | _ => throw "unreachable"
+
+/-! ### Field tables
+
+A twin whose state is a record of Quint vars, each a boolean, an integer, an atom or a set of
+atoms, gets the state half of its codec from a table: a row per var gives its name, its kind,
+the printer (the var's value in a state) and the parser's write (a state with the var set to a
+value read back). `Table.vars`, `Table.decodeState` and `Table.leanState` are then
+`SamenessSpec`'s fields of those names, and `Table.lines` the `state` lines itf.py writes of a
+state. A Lean source state is the anonymous constructor of the rows' values in order: the state
+structure's fields are the rows, a `Bool`, an `Int`, a `String` and a `List String` for each
+kind. -/
+
+/-- A var's value. -/
+inductive Value where
+  | bool (b : Bool)
+  | int (n : Int)
+  | atom (a : String)
+  | atoms (as : List String)
+  deriving DecidableEq, Repr
+
+/-- A var's kind; an atom is one of the instance's atoms the var can hold, `among`. -/
+inductive Kind where
+  | bool
+  | int
+  | atom (among : List String)
+  | atoms (among : List String)
+
+/-- A row of a table. -/
+structure Field (State : Type) where
+  var : String
+  kind : Kind
+  get : State → Value
+  put : State → Value → State
+
+/-- The rows and the state a decode starts from; every row then sets its var. -/
+structure Table (State : Type) where
+  fields : List (Field State)
+  blank : State
+
+def Value.quint : Value → String
+  | .bool b => Codec.bool b
+  | .int n => toString n
+  | .atom a => str a
+  | .atoms as => Codec.set (as.map str)
+
+def Value.lean : Value → String
+  | .bool b => Codec.bool b
+  | .int n => if n < 0 then s!"({n})" else toString n
+  | .atom a => str a
+  | .atoms as => leanList (as.map str)
+
+/-- An atom's token: itf.py writes the empty string as `""`. -/
+def atomTok (a : String) : String := if a.isEmpty then "\"\"" else a
+
+/-- Its tokens on the var's lines: a line per element of a set, one line otherwise. -/
+def Value.tokens : Value → List (List String)
+  | .bool b => [[Codec.bool b]]
+  | .int n => [[toString n]]
+  | .atom a => [[atomTok a]]
+  | .atoms as => as.map fun a => [atomTok a]
+
+/-- Equal values, a set's elements in any order. -/
+def Value.same : Value → Value → Bool
+  | .atoms as, .atoms bs => sameList as bs
+  | v, w => v == w
+
+def atomOf (among : List String) (t : String) : Except String String :=
+  let a := if t == "\"\"" then "" else t
+  if among.contains a then pure a else throw s!"{t} is not one of {among}"
+
+/-- An integer in decimal, as itf.py writes it: no sign but `-`, no leading zero. -/
+def intOf (t : String) : Except String Int :=
+  match t.toInt? with
+  | some n => if toString n == t then pure n else throw s!"{t} is not an integer as itf.py writes it"
+  | none => throw s!"{t} is not an integer"
+
+/-- A value of this kind from the tokens of the var's lines: one line of one token, or for a set
+a line of one token per element, each once. -/
+def Kind.read : Kind → List (List String) → Except String Value
+  | .atoms u, lines => do
+    let as ← lines.mapM fun
+      | [t] => atomOf u t
+      | toks => throw s!"{toks} is not one atom"
+    if as.eraseDups.length != as.length then throw s!"{as} repeats an element"
+    return .atoms as
+  | .bool, [[t]] => .bool <$> boolOf t
+  | .int, [[t]] => .int <$> intOf t
+  | .atom u, [[t]] => .atom <$> atomOf u t
+  | _, lines => throw s!"{lines} is not one line of one token"
+
+namespace Field
+
+def bool {σ : Type} (var : String) (get : σ → Bool) (put : σ → Bool → σ) : Field σ :=
+  { var, kind := .bool, get := (.bool ∘ get), put := fun s v => match v with | .bool b => put s b | _ => s }
+
+def int {σ : Type} (var : String) (get : σ → Int) (put : σ → Int → σ) : Field σ :=
+  { var, kind := .int, get := (.int ∘ get), put := fun s v => match v with | .int n => put s n | _ => s }
+
+def atom {σ : Type} (var : String) (among : List String) (get : σ → String) (put : σ → String → σ) :
+    Field σ :=
+  { var, kind := .atom among, get := (.atom ∘ get), put := fun s v => match v with | .atom a => put s a | _ => s }
+
+def atoms {σ : Type} (var : String) (among : List String) (get : σ → List String)
+    (put : σ → List String → σ) : Field σ :=
+  { var, kind := .atoms among, get := (.atoms ∘ get),
+    put := fun s v => match v with | .atoms as => put s as | _ => s }
+
+end Field
+
+namespace Table
+
+variable {σ : Type}
+
+/-- Each var with its value as a Quint literal. -/
+def vars (t : Table σ) (s : σ) : List (String × String) := t.fields.map fun f => (f.var, (f.get s).quint)
+
+/-- The `<var> <token>` lines of a state, sorted. -/
+def lines (t : Table σ) (s : σ) : List (List String) :=
+  (t.fields.flatMap fun f => (f.get s).tokens.map (f.var :: ·)).mergeSort fun a b => decide (line a ≤ line b)
+
+/-- A state from its `<var> <token>…` lines: every line names a row's var, and every row reads
+its value from its own lines. -/
+def decodeState (t : Table σ) (lines : List (List String)) : Except String σ := do
+  for l in lines do
+    match l with
+    | v :: _ => unless t.fields.any (·.var == v) do throw s!"no var {v}"
+    | [] => throw "an empty state line"
+  t.fields.foldlM (init := t.blank) fun s f => do
+    let v ← (f.kind.read (lines.filterMap fun l => if l.head? == some f.var then some l.tail else none)).mapError
+      (s!"{f.var}: " ++ ·)
+    pure (f.put s v)
+
+/-- Lean source of a state: the anonymous constructor of the rows' values. -/
+def leanState (t : Table σ) (s : σ) : String := Codec.lean (t.fields.map fun f => (f.get s).lean)
+
+/-- The same value in every var. -/
+def same (t : Table σ) (s s' : σ) : Bool := t.fields.all fun f => (f.get s).same (f.get s')
+
+end Table
+
+end Codec
 
 end BizKitVectors

@@ -2,12 +2,13 @@ import BizKitKeyFence
 import BizKitVectors
 
 /-!
-# BizKitKeyFenceVectors — the key fence's vector specs, generator and codecs
+# BizKitKeyFenceVectors — the key fence's vector specs, links and codecs
 
 * `Conformance`: `P` at the conformance instances ι₀ and ι₁ as the two links' `VectorSpec`s,
   `coopSpec` (every event kind of `P`) and `restaurantSpec` (the events
-  RestaurantCore judges), and the deterministic generator of their committed files
-  (`formal_vectors gen`, formal_layer §4.1). BizKitKeyFenceCheck proves by `decide +kernel` that
+  RestaurantCore judges), and their links, `coop` and `restaurant`: the generic generator's
+  (`BizKitVectors.Link`, `formal_vectors gen`, formal_layer §4.1) with the key fence's hooks,
+  the ι₁ `twins` and the dispatcher tables. BizKitKeyFenceCheck proves by `decide +kernel` that
   each committed file is a run of `P`; its `example`s, and RegistryPins from the registry, pin
   the `inv` tokens to the two Quint obligations, which `P.reachable_key_fence` and
   `P.reachable_restaurant_key_fence` prove.
@@ -15,8 +16,9 @@ import BizKitVectors
   `key_fence_spec` and `restaurant_key_fence_spec` (formal_layer §1.7–1.8): the instance's
   constants, action alphabets and initial states, the Quint literals of their states and
   actions, their `local` families, how a history's tokens read back into them, the edges a
-  committed vector file's projections traverse (S1), and the propositions S3 certifies. Both
-  twins forget Quint's ghost `revoked`, which no guard and not the invariant reads (`toSt`).
+  committed vector file's projections traverse (S1), and the propositions S3 certifies, built
+  on the literal and token helpers of `BizKitVectors.Codec`. Both twins forget Quint's ghost
+  `revoked`, which no guard and not the invariant reads (`toSt`).
 
 The `#guard`s check what the `local` argument needs of the instance: every element an action
 instance adds, and every element of an initial state, lies within the universes the families
@@ -315,23 +317,11 @@ example : ∀ σ : PS, restaurantSpec.inv σ = [decide (K.Obligation σ.k), deci
   ["catalog", "a", "k1", "n1", "on"], ["catalog", "a", "n1", "k1", "of"], ["catalog", "a", "n1", "k1"]].all
   fun t => (decode i0 t).isNone
 
-/-! ## The generator (compiled; `formal_vectors gen`)
+/-! ## The generator's links (compiled; `formal_vectors gen`)
 
-Deterministic: `mkStdGen 1` draws every walk. The vectors are `P`'s, whatever the walks: the
-kernel checks each committed token against `P.pstep`. -/
-
-/-- `n` events, each drawn from those `choices` offers at the state the walk has reached in mode
-`g`. -/
-def walk (choices : PS → List PE) (g : Bool) : Nat → PS → StdGen → List PE × StdGen
-  | 0, _, gen => ([], gen)
-  | n + 1, σ, gen =>
-    let cs := choices σ
-    let (j, gen) := randNat gen 0 (cs.length - 1)
-    match cs[j]? with
-    | some e => let (es, gen) := walk choices g n (P.pstep g σ e).2 gen; (e :: es, gen)
-    | none => ([], gen)
-
-def after (g : Bool) (σ : PS) (es : List PE) : PS := es.foldl (fun σ e => (P.pstep g σ e).2) σ
+The two links of the generic generator (`BizKitVectors.Link`), with the pilots' hooks: the coop
+link's ι₁ walks each take a pair of `twins`, and its header lists the dispatcher tables. Their
+files are byte for byte those of the generator this module held before it was generic. -/
 
 /-- Claims the code tells apart by an atom of ι₁ and `P` does not, or the converse: one chapter's
 two operator ids on one key, or two key ids of one tenant's dispatchers on one key; two active
@@ -365,106 +355,29 @@ def twins (i : Inst) : List (PE × PE) :=
   (twins i1).length == 120 && (twins i1).eraseDups.length == 120 && acct.length == 32 &&
     acct.count (true, false) == 16 && acct.count (false, true) == 16 && cat.length == 8 && cat.all id
 
-/-- A part of a link's file: `count` walks of `len` events at `inst`, from the link's initial states
-in turn, after `pre` unfenced events. `probes` walks, every `count / probes`-th, each probe the
-state after one of their steps, in turn; with `twins`, two of a walk's steps are a pair of
-`twins inst`, in order. -/
-structure Part where
-  name : String
-  count : Nat
-  guarded : Bool := true
-  inst : Inst := i0
-  pre : Nat := 0
-  len : Nat := 12
-  probes : Nat := 0
-  twins : Bool := false
-
-def Part.plan (p : Part) : String :=
-  s!"{p.name}={p.count}x{if p.pre == 0 then toString p.len else s!"({p.pre}+{p.len})"}" ++
-    (if p.twins then "+twins" else "") ++ (if p.probes == 0 then "" else s!" probes={p.probes}")
-
-def initState : String → PS
-  | "seeded" => seeded
-  | _ => plain
-
-/-- The walk's events with a random pair of `twins i` at two random steps, in order. -/
-def paired (i : Inst) (es : List PE) (gen : StdGen) : List PE × StdGen :=
-  let pairs := twins i
-  let (j, gen) := randNat gen 0 (pairs.length - 1)
-  let (a, gen) := randNat gen 0 (es.length - 2)
-  let (b, gen) := randNat gen (a + 1) (es.length - 1)
-  match pairs[j]? with
-  | some (e, e') => ((es.set a e).set b e', gen)
-  | none => (es, gen)
-
-def Part.histories (p : Part) (choices : Inst → PS → List PE) (inits : List String) (first : Nat)
-    (gen : StdGen) : List History × StdGen :=
-  (List.range p.count).foldl (init := ([], gen)) fun (hs, gen) w =>
-    let init := inits.getD (w % inits.length) "plain"
-    let (pre, gen) := walk (choices p.inst) false p.pre (initState init) gen
-    let (es, gen) := walk (choices p.inst) p.guarded p.len (after false (initState init) pre) gen
-    let (es, gen) := if p.twins then paired p.inst es gen else (es, gen)
-    let stride := max 1 (p.count / max 1 p.probes)
-    let probed := if w % stride == 0 && w / stride < p.probes then some (w / stride % p.len) else none
-    let steps := pre.map (fun e => (false, eventToks e, false)) ++
-      es.zipIdx.map fun (e, j) => (true, eventToks e, probed == some j)
-    (hs ++ [⟨s!"v{first + w}", p.guarded, init, p.inst.name, steps⟩], gen)
-
-/-- A link's committed file: its spec, the events its walks draw from, its initial states, its
-parts after the exhaustive depth 1 at ι₀, and the verdict classes some fenced step must take. -/
-structure Link where
-  obligation : String
-  specName : Lean.Name
-  spec : VectorSpec
-  choices : Inst → PS → List PE
-  inits : List String
-  parts : List Part
-  required : List P.Verdict
-
-/-- Every event `choices` offers at an initial state of ι₀, alone, from each initial state, fenced
-and unfenced. -/
-def Link.depth1 (l : Link) : List History :=
-  let hs := [true, false].flatMap fun g => l.inits.flatMap fun init =>
-    (l.choices i0 (initState init)).map fun e => (g, init, e)
-  hs.zipIdx.map fun ((g, init, e), n) => ⟨s!"v{n}", g, init, "I0", [(true, eventToks e, false)]⟩
-
-def Link.histories (l : Link) : List History :=
-  (l.parts.foldl (init := (l.depth1, mkStdGen 1)) fun (hs, gen) p =>
-    let (more, gen) := p.histories l.choices l.inits hs.length gen
-    (hs ++ more, gen)).1
-
 /-- The instance table of each instance whose probe alphabet names a dispatcher: the (tenant, key
 id) each dispatcher atom stands for, which the adapter's `DispatchDispatcherGrantedV1` carries
 and `P` does not read. The header lists it so that the adapter's table is this one: `twins`
 pairs dispatchers by tenant. -/
-def Link.tables (l : Link) : List String :=
-  (l.spec.instances.filterMap inst?).filter (fun i => (l.spec.alphabet i.name).any (·.head? == some "dispatcher"))
+def dispatcherTables (spec : VectorSpec) : List String :=
+  (spec.instances.filterMap inst?).filter (fun i => (spec.alphabet i.name).any (·.head? == some "dispatcher"))
     |>.flatMap fun i => i.dispatchers.map fun (x, t, k) => s!"# dispatcher {i.name} {x} tenant={t} key_id={k}"
-
-/-- The file `formal_vectors gen` writes; an error names a required verdict class no fenced step
-takes. -/
-def Link.text (l : Link) : Except String String := do
-  let written ← l.histories.mapM l.spec.write
-  let fenced := written.flatMap (·.2)
-  let missing := l.required.filter fun v => !fenced.contains (encode v)
-  unless missing.isEmpty do
-    throw s!"{l.obligation}: no fenced step takes {", ".intercalate (missing.map (line ∘ encode))}"
-  let plan := " ".intercalate (s!"seed=1 depth1={l.depth1.length}" :: l.parts.map Part.plan)
-  return "\n".intercalate ([s!"# biz-kit.vectors.v2 obligation={l.obligation} spec={l.specName}",
-    s!"# generator=formal_vectors gen {l.obligation}",
-    s!"# {plan}; regenerate with `lake exe formal_vectors gen {l.obligation}`, never edit"] ++
-    l.tables ++ l.spec.headerLines ++ written.flatMap (·.1)) ++ "\n"
 
 /-- The coop link draws every event and frame. Its ι₁ walks each take a pair of `twins`. -/
 def coop : Link where
   obligation := "coop_substrate.key_fence"
   specName := ``coopSpec
   spec := coopSpec
-  choices i _ := events i ++ frameEvents
+  choices i _ := ((inst? i).map fun i => events i ++ frameEvents).getD []
+  tokens := eventToks
   inits := ["plain", "seeded"]
-  parts := [{ name := "walks", count := 200, probes := 64 }, { name := "control", count := 100, guarded := false },
-            { name := "prefixed", count := 100, pre := 12 }, { name := "i1", count := 150, inst := i1, twins := true }]
-  required := classes.filter (· != .frame)
+  parts := [.walks { name := "walks", count := 200, probes := 64 },
+            .walks { name := "control", count := 100, guarded := false },
+            .walks { name := "prefixed", count := 100, pre := 12 },
+            .walks { name := "i1", count := 150, inst := "I1", twins := true }]
+  required := (classes.filter (· != .frame) : List P.Verdict)
+  twins i := ((inst? i).map twins).getD []
+  tables := dispatcherTables coopSpec
 
 /-- The restaurant link draws role declarations on free slots, role revocations of declared ones,
 grants and their revocations: RestaurantCore judges each but a role revocation, which only changes
@@ -473,18 +386,19 @@ def restaurant : Link where
   obligation := "restaurant_core.key_fence"
   specName := ``restaurantSpec
   spec := restaurantSpec
-  choices i σ := (events i).filter fun e => match e with
+  choices i σ := ((inst? i).map fun i => (events i).filter fun e => match e with
     | .declare c s _ => !decide (R.SlotUsed σ.r c s)
     | .revokeRole c s => decide (R.SlotUsed σ.r c s)
-    | e => restaurantEvent e
+    | e => restaurantEvent e).getD []
+  tokens := eventToks
   inits := ["plain"]
-  parts := [{ name := "walks", count := 96, probes := 32 }, { name := "control", count := 40, guarded := false },
-            { name := "prefixed", count := 40, pre := 12 }, { name := "i1", count := 40, inst := i1 }]
+  parts := [.walks { name := "walks", count := 96, probes := 32 },
+            .walks { name := "control", count := 40, guarded := false },
+            .walks { name := "prefixed", count := 40, pre := 12 },
+            .walks { name := "i1", count := 40, inst := "I1" }]
   required := [.ok, .fence .deviceDispatch, .fence .deviceRole, .fence .dispatchRole, .fence .dispatchCrossTenant,
                .fence .merchantReuse, .domain .grantKeyIdUsed, .domain .deviceNotActive]
-
-/-- The links `formal_vectors gen` writes. -/
-def links : List Link := [coop, restaurant]
+  tables := dispatcherTables restaurantSpec
 
 -- The coop link's header gives every dispatcher of ι₀ and ι₁; the restaurant link's events name none.
 #guard coop.tables.length == (i0.dispatchers ++ i1.dispatchers).length && restaurant.tables.isEmpty
@@ -496,8 +410,8 @@ def links : List Link := [coop, restaurant]
   fence dispatch_role_key_reuse, fence dispatch_cross_tenant_key_reuse, fence merchant_key_reuse, domain grant_key_id_used"
 -- Nor does an unfenced step count: control walks alone, and unfenced prefixes alone, refuse reused
 -- grant key ids, and no fenced step of theirs does.
-#guard [({ name := "control", count := 20, guarded := false } : Part),
-    { name := "prefixed", count := 20, pre := 12, len := 0 }].all fun p =>
+#guard [Part.walks { name := "control", count := 20, guarded := false },
+    .walks { name := "prefixed", count := 20, pre := 12, len := 0 }].all fun p =>
   let l : Link := { restaurant with parts := [p], required := [.domain .grantKeyIdUsed] }
   l.text matches .error "restaurant_core.key_fence: no fenced step takes domain grant_key_id_used" &&
     ({ l with required := [] }.text.toOption.any fun (text : String) =>
@@ -507,60 +421,9 @@ end BizKitKeyFence.Conformance
 
 namespace BizKitKeyFence.Codec
 
-open BizKitSetModel BizKitVectors Instances
-
-/-! ## Literals and tokens -/
-
-/-- A Quint (and Lean) string literal of an atom: atoms hold no quote or backslash. -/
-def str (s : String) : String := "\"" ++ s ++ "\""
-
-def bool (b : Bool) : String := if b then "true" else "false"
-
-def tuple (xs : List String) : String := "(" ++ ", ".intercalate xs ++ ")"
-
-def record (fields : List (String × String)) : String :=
-  "{ " ++ ", ".intercalate (fields.map fun (f, v) => f ++ ": " ++ v) ++ " }"
-
-/-- A Quint set of these element literals, sorted, each once. -/
-def set (xs : List String) : String :=
-  "Set(" ++ ", ".intercalate (xs.mergeSort (fun a b => decide (a ≤ b))).eraseDups ++ ")"
-
-def lean (fields : List String) : String := "⟨" ++ ", ".intercalate fields ++ "⟩"
-
-def leanList (xs : List String) : String := "[" ++ ", ".intercalate xs ++ "]"
-
-/-- Set equality of two lists. -/
-def sameList {α : Type} [DecidableEq α] (a b : List α) : Bool := a.all (b.contains ·) && b.all (a.contains ·)
-
-/-- A history line's `field=value` tokens; a string value is written as it is, `""` for the
-empty string (itf.py). -/
-def fields (toks : List String) : Except String (List (String × String)) :=
-  toks.mapM fun t => match t.splitOn "=" with
-    | [k, v] => pure (k, v)
-    | _ => throw s!"the token {t} is not field=value"
-
-/-- The values of these fields, in this order: the tokens hold exactly them. -/
-def exactly (toks : List String) (names : List String) : Except String (List String) := do
-  let fs ← fields toks
-  if (fs.map (·.1)).mergeSort (fun a b => decide (a ≤ b)) != names.mergeSort (fun a b => decide (a ≤ b)) then
-    throw s!"the fields {fs.map (·.1)} are not {names}"
-  names.mapM fun n => pure ((fs.lookup n).getD "")
-
-def pick (picks : List (String × String)) (name : String) : Except String String :=
-  match picks.lookup name with
-  | some v => pure v
-  | none => throw s!"no pick {name}"
-
-def boolOf : String → Except String Bool
-  | "true" => pure true
-  | "false" => pure false
-  | s => throw s!"{s} is not a boolean"
-
-/-- A pair var's element, `_1=… _2=…`. -/
-def pairOf (toks : List String) : Except String (String × String) := do
-  match ← exactly toks ["_1", "_2"] with
-  | [a, b] => pure (a, b)
-  | _ => throw "unreachable"
+open BizKitSetModel Instances
+open BizKitVectors hiding record
+open BizKitVectors.Codec
 
 /-! ## K at ι₀: `key_fence_spec` -/
 
@@ -968,8 +831,5 @@ example (σ : RS) :
     R.Obligation σ ↔ (∀ g ∈ σ.grants, ∀ h ∈ σ.grants, R.Obligation (⟨[g, h], [], []⟩ : RS)) ∧
       ∀ g ∈ σ.grants, ∀ r ∈ σ.roleKeys, R.Obligation (⟨[g], [r], []⟩ : RS) :=
   R.obligation_local σ
-
-/-- The codecs `formal_vectors` knows. -/
-def all : List SamenessSpec := [coop, restaurant]
 
 end BizKitKeyFence.Codec
