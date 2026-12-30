@@ -851,7 +851,7 @@
       "runtime_conformance": "not_established",
       "registered_at_sha": "23ca5838e9409b1941f59e31427bf095e6302390",
       "evidence_git_blobs": {
-        "apps/package_core/lib/package_core.ex": "75dc2eb21dbb32ee0319bb37b49da984a78c1df7",
+        "apps/package_core/lib/package_core.ex": "69e58e2f6f61f250429adc5624dad7425941f32d",
         "apps/package_core/lib/package_core/runtime_licence.ex": "a0aea039c75da8ee1ded437fb7f675f9fd383e93",
         "apps/package_core/test/package_core_test.exs": "7778393d1f460db87022d8821ad38d3805b29ac4"
       }
@@ -1485,9 +1485,9 @@
         "apps/storefront_host/lib/storefront_host/marketplace.ex": "8fb40975c38f1ebebf2667d3a3950d88e0e03b69",
         "apps/storefront_host/lib/storefront_host/member_cert.ex": "d2de3b6dcfdbcd7f8834fdd283b640c8e2de1f1b",
         "apps/storefront_host/lib/storefront_host/peers.ex": "f1f59cdbfd4ed0b65ca861d2c1b95d80aa54e995",
-        "apps/storefront_host/lib/storefront_host/server.ex": "63ded038162780aa821713e4b7246aea31908992",
+        "apps/storefront_host/lib/storefront_host/server.ex": "e34e20bbe0d34630255069eee5d7b381ee953d41",
         "apps/storefront_host/lib/storefront_host/verify.ex": "e9466fd2a1dad38d563616633baa662acf513947",
-        "apps/storefront_host/lib/storefront_host/web.ex": "29d484642e5d74607dfc0efb66880e3319e0691e",
+        "apps/storefront_host/lib/storefront_host/web.ex": "6799e088e5297dbc166f28a28200d42a9f0d77ba",
         "apps/storefront_host/test/storefront_host_test.exs": "b4f6aa8696395f31a58c50395cbbe3a8a5a0aacc"
       }
     }
@@ -2295,6 +2295,31 @@
         "apps/storefront_host/lib/storefront_host/federation.ex",
         "apps/storefront_host/lib/storefront_host/install.ex",
         "apps/storefront_host/lib/storefront_host/peers.ex"
+      ],
+      "renamed": {},
+      "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"
+    },
+    {
+      "at_sha": "ea502fb262826914bee374017fb4bd49edc5d4ce",
+      "date": "2026-12-29",
+      "decision": "owner: register and refresh; re-characterize at the next milestone",
+      "registered": [],
+      "refreshed_paths": [
+        "apps/package_core/lib/package_core.ex",
+        "apps/storefront_host/lib/storefront_host/server.ex",
+        "apps/storefront_host/lib/storefront_host/web.ex"
+      ],
+      "renamed": {},
+      "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"
+    },
+    {
+      "at_sha": "00bab6f391bcc7c9f79fdb1caf8bcc2201a597da",
+      "date": "2026-12-30",
+      "decision": "owner: register and refresh; re-characterize at the next milestone",
+      "registered": [],
+      "refreshed_paths": [
+        "apps/storefront_host/lib/storefront_host/server.ex",
+        "apps/storefront_host/lib/storefront_host/web.ex"
       ],
       "renamed": {},
       "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"

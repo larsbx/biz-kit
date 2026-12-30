@@ -1,0 +1,1539 @@
+{
+  "cases": [
+    {
+      "bundle": {
+        "entitlement": {
+          "holder": "Plain Buyer",
+          "id": "order-1",
+          "issued_on": "2026-12-29",
+          "key_id": "acme-1",
+          "lock": "891013250d4b17acaef8da19645d94f639e289586407af12b36f103d1ae14805",
+          "release": "school",
+          "schema": "biz-kit.entitlement.v1",
+          "seller": "https://acme.example/actor",
+          "signature": "g19371Q8KySxagdUFMUXgPGeM2LkzokoPPbWkSZGA5neheDFAbFFUzdNz/TZTwQZVUy5luZcoOyBDlixdauQDA=="
+        },
+        "licence": {
+          "holder": "Plain Buyer",
+          "id": "order-1",
+          "issued_on": "2026-12-29",
+          "key_id": "acme-1",
+          "lock": "891013250d4b17acaef8da19645d94f639e289586407af12b36f103d1ae14805",
+          "pins": [
+            {
+              "app": "licence_core",
+              "sha256": "de2912dd6075e4e7e6576de1a74d0a23f37d1e6ff4379caf5210ce6da62356f1",
+              "version": "0.1.0"
+            }
+          ],
+          "product": "school",
+          "schema": "biz-kit.runtime-licence.v1",
+          "scope": "run",
+          "seller": "https://acme.example/actor",
+          "signature": "ScaURDfKf6mL/ImEK19aRlnwWW40qFnsyqt35CfKOHlMBd5CBlbwYv0UX2VyXr2qxzzUiefdze7AQoTsT4jhCw==",
+          "source_commit": "0000000000000000000000000000000000000000"
+        },
+        "package": {
+          "lock_preimage": "Qml6S2l0LkV4dGVuc2lvblYxLk1hbmlmZXN0AG0AAAANYQAAAAphY3RpdmF0aW9uYQAAAAZtYW51YWxhAAAADGNhcGFiaWxpdGllc2wAAAABcwAAAAtzY2hvb2wucmVhZGEAAAAIY29tbWFuZHNsAAAAAGEAAAAQY29udHJhY3RfdmVyc2lvbmkAAAABMWEAAAAMZGVwZW5kZW5jaWVzbAAAAABhAAAACmRlcGxveW1lbnRhAAAACmludGVncmF0ZWRhAAAABmV2ZW50c2wAAAAAYQAAAAZoZWFsdGhhAAAABGhvc3RhAAAAAmlkcwAAAAZzY2hvb2xhAAAACm1pZ3JhdGlvbnNsAAAAAGEAAAALcHJvamVjdGlvbnNsAAAAAGEAAAAQcmVxdWVzdGVkX2dyYW50c2wAAAAAYQAAAAd2ZXJzaW9ucwAAAAUwLjEuMA==",
+          "payloads": {
+            "licence_core": "bGljZW5jZV9jb3JlIGJlYW0gYnl0ZXMgKGRlbW8p"
+          },
+          "pins": [
+            {
+              "app": "licence_core",
+              "sha256": "de2912dd6075e4e7e6576de1a74d0a23f37d1e6ff4379caf5210ce6da62356f1",
+              "version": "0.1.0"
+            }
+          ],
+          "release": {
+            "contract_version": 1,
+            "id": "school",
+            "manifest_sha256": "891013250d4b17acaef8da19645d94f639e289586407af12b36f103d1ae14805",
+            "source_commit": "0000000000000000000000000000000000000000",
+            "version": "0.1.0"
+          },
+          "schema": "biz-kit.package.v1"
+        }
+      },
+      "holder": "Plain Buyer",
+      "keys": {
+        "acme-1": "7UkoxijRwsbq6QM4kFmVYSlZJzpcY/k2NsFGFKyHN9E="
+      },
+      "name": "genuine",
+      "verdict": "ok"
+    },
+    {
+      "bundle": {
+        "entitlement": {
+          "holder": "Café Ümit Şahin 東京",
+          "id": "order-1",
+          "issued_on": "2026-12-29",
+          "key_id": "acme-1",
+          "lock": "891013250d4b17acaef8da19645d94f639e289586407af12b36f103d1ae14805",
+          "release": "school",
+          "schema": "biz-kit.entitlement.v1",
+          "seller": "https://acme.example/actor",
+          "signature": "lxa0DfEj+otqINQXJIzL8Xm4s31U5AV6XxXsl6WbDETdXYGGi5kePyq2+17a+r9mRioxMoe1O2mxOEOZftvGBQ=="
+        },
+        "licence": {
+          "holder": "Café Ümit Şahin 東京",
+          "id": "order-1",
+          "issued_on": "2026-12-29",
+          "key_id": "acme-1",
+          "lock": "891013250d4b17acaef8da19645d94f639e289586407af12b36f103d1ae14805",
+          "pins": [
+            {
+              "app": "licence_core",
+              "sha256": "de2912dd6075e4e7e6576de1a74d0a23f37d1e6ff4379caf5210ce6da62356f1",
+              "version": "0.1.0"
+            }
+          ],
+          "product": "school",
+          "schema": "biz-kit.runtime-licence.v1",
+          "scope": "run",
+          "seller": "https://acme.example/actor",
+          "signature": "GOy0KHgnWDwCpb94g6d1MLeBgN21xNrl5OP+MUCu2d9H13jLbHO4wxnRHdHBjJCZg2NkMrv1m6hMZrjaIJSBAA==",
+          "source_commit": "0000000000000000000000000000000000000000"
+        },
+        "package": {
+          "lock_preimage": "Qml6S2l0LkV4dGVuc2lvblYxLk1hbmlmZXN0AG0AAAANYQAAAAphY3RpdmF0aW9uYQAAAAZtYW51YWxhAAAADGNhcGFiaWxpdGllc2wAAAABcwAAAAtzY2hvb2wucmVhZGEAAAAIY29tbWFuZHNsAAAAAGEAAAAQY29udHJhY3RfdmVyc2lvbmkAAAABMWEAAAAMZGVwZW5kZW5jaWVzbAAAAABhAAAACmRlcGxveW1lbnRhAAAACmludGVncmF0ZWRhAAAABmV2ZW50c2wAAAAAYQAAAAZoZWFsdGhhAAAABGhvc3RhAAAAAmlkcwAAAAZzY2hvb2xhAAAACm1pZ3JhdGlvbnNsAAAAAGEAAAALcHJvamVjdGlvbnNsAAAAAGEAAAAQcmVxdWVzdGVkX2dyYW50c2wAAAAAYQAAAAd2ZXJzaW9ucwAAAAUwLjEuMA==",
+          "payloads": {
+            "licence_core": "bGljZW5jZV9jb3JlIGJlYW0gYnl0ZXMgKGRlbW8p"
+          },
+          "pins": [
+            {
+              "app": "licence_core",
+              "sha256": "de2912dd6075e4e7e6576de1a74d0a23f37d1e6ff4379caf5210ce6da62356f1",
+              "version": "0.1.0"
+            }
+          ],
+          "release": {
+            "contract_version": 1,
+            "id": "school",
+            "manifest_sha256": "891013250d4b17acaef8da19645d94f639e289586407af12b36f103d1ae14805",
+            "source_commit": "0000000000000000000000000000000000000000",
+            "version": "0.1.0"
+          },
+          "schema": "biz-kit.package.v1"
+        }
+      },
+      "holder": "Café Ümit Şahin 東京",
+      "keys": {
+        "acme-1": "7UkoxijRwsbq6QM4kFmVYSlZJzpcY/k2NsFGFKyHN9E="
+      },
+      "name": "genuine, non-ASCII holder",
+      "verdict": "ok"
+    },
+    {
+      "bundle": "bundle",
+      "holder": "Plain Buyer",
+      "keys": {
+        "acme-1": "7UkoxijRwsbq6QM4kFmVYSlZJzpcY/k2NsFGFKyHN9E="
+      },
+      "name": "not an object",
+      "verdict": "malformed"
+    },
+    {
+      "bundle": {
+        "entitlement": {
+          "holder": "Plain Buyer",
+          "id": "order-1",
+          "issued_on": "2026-12-29",
+          "key_id": "acme-1",
+          "lock": "891013250d4b17acaef8da19645d94f639e289586407af12b36f103d1ae14805",
+          "release": "school",
+          "schema": "biz-kit.entitlement.v1",
+          "seller": "https://acme.example/actor",
+          "signature": "g19371Q8KySxagdUFMUXgPGeM2LkzokoPPbWkSZGA5neheDFAbFFUzdNz/TZTwQZVUy5luZcoOyBDlixdauQDA=="
+        },
+        "licence": {
+          "holder": "Plain Buyer",
+          "id": "order-1",
+          "issued_on": "2026-12-29",
+          "key_id": "acme-1",
+          "lock": "891013250d4b17acaef8da19645d94f639e289586407af12b36f103d1ae14805",
+          "pins": [
+            {
+              "app": "licence_core",
+              "sha256": "de2912dd6075e4e7e6576de1a74d0a23f37d1e6ff4379caf5210ce6da62356f1",
+              "version": "0.1.0"
+            }
+          ],
+          "product": "school",
+          "schema": "biz-kit.runtime-licence.v1",
+          "scope": "run",
+          "seller": "https://acme.example/actor",
+          "signature": "ScaURDfKf6mL/ImEK19aRlnwWW40qFnsyqt35CfKOHlMBd5CBlbwYv0UX2VyXr2qxzzUiefdze7AQoTsT4jhCw==",
+          "source_commit": "0000000000000000000000000000000000000000"
+        },
+        "package": {
+          "lock_preimage": "Qml6S2l0LkV4dGVuc2lvblYxLk1hbmlmZXN0AG0AAAANYQAAAAphY3RpdmF0aW9uYQAAAAZtYW51YWxhAAAADGNhcGFiaWxpdGllc2wAAAABcwAAAAtzY2hvb2wucmVhZGEAAAAIY29tbWFuZHNsAAAAAGEAAAAQY29udHJhY3RfdmVyc2lvbmkAAAABMWEAAAAMZGVwZW5kZW5jaWVzbAAAAABhAAAACmRlcGxveW1lbnRhAAAACmludGVncmF0ZWRhAAAABmV2ZW50c2wAAAAAYQAAAAZoZWFsdGhhAAAABGhvc3RhAAAAAmlkcwAAAAZzY2hvb2xhAAAACm1pZ3JhdGlvbnNsAAAAAGEAAAALcHJvamVjdGlvbnNsAAAAAGEAAAAQcmVxdWVzdGVkX2dyYW50c2wAAAAAYQAAAAd2ZXJzaW9ucwAAAAUwLjEuMA==",
+          "payloads": {
+            "licence_core": "bGljZW5jZV9jb3JlIGJlYW0gYnl0ZXMgKGRlbW8p"
+          },
+          "release": {
+            "contract_version": 1,
+            "id": "school",
+            "manifest_sha256": "891013250d4b17acaef8da19645d94f639e289586407af12b36f103d1ae14805",
+            "source_commit": "0000000000000000000000000000000000000000",
+            "version": "0.1.0"
+          },
+          "schema": "biz-kit.package.v1"
+        }
+      },
+      "holder": "Plain Buyer",
+      "keys": {
+        "acme-1": "7UkoxijRwsbq6QM4kFmVYSlZJzpcY/k2NsFGFKyHN9E="
+      },
+      "name": "package without pins",
+      "verdict": "malformed"
+    },
+    {
+      "bundle": {
+        "entitlement": {
+          "holder": "Plain Buyer",
+          "id": "order-1",
+          "issued_on": "2026-12-29",
+          "key_id": "acme-1",
+          "lock": "891013250d4b17acaef8da19645d94f639e289586407af12b36f103d1ae14805",
+          "release": "school",
+          "schema": "biz-kit.entitlement.v1",
+          "seller": "https://acme.example/actor",
+          "signature": "g19371Q8KySxagdUFMUXgPGeM2LkzokoPPbWkSZGA5neheDFAbFFUzdNz/TZTwQZVUy5luZcoOyBDlixdauQDA=="
+        },
+        "licence": {
+          "holder": "Plain Buyer",
+          "id": "order-1",
+          "issued_on": "2026-12-29",
+          "key_id": "acme-1",
+          "lock": "891013250d4b17acaef8da19645d94f639e289586407af12b36f103d1ae14805",
+          "pins": [
+            {
+              "app": "licence_core",
+              "sha256": "de2912dd6075e4e7e6576de1a74d0a23f37d1e6ff4379caf5210ce6da62356f1",
+              "version": "0.1.0"
+            }
+          ],
+          "product": "school",
+          "schema": "biz-kit.runtime-licence.v1",
+          "scope": "run",
+          "seller": "https://acme.example/actor",
+          "signature": "ScaURDfKf6mL/ImEK19aRlnwWW40qFnsyqt35CfKOHlMBd5CBlbwYv0UX2VyXr2qxzzUiefdze7AQoTsT4jhCw==",
+          "source_commit": "0000000000000000000000000000000000000000"
+        },
+        "package": {
+          "lock_preimage": "Qml6S2l0LkV4dGVuc2lvblYxLk1hbmlmZXN0AG0AAAANYQAAAAphY3RpdmF0aW9uYQAAAAZtYW51YWxhAAAADGNhcGFiaWxpdGllc2wAAAABcwAAAAtzY2hvb2wucmVhZGEAAAAIY29tbWFuZHNsAAAAAGEAAAAQY29udHJhY3RfdmVyc2lvbmkAAAABMWEAAAAMZGVwZW5kZW5jaWVzbAAAAABhAAAACmRlcGxveW1lbnRhAAAACmludGVncmF0ZWRhAAAABmV2ZW50c2wAAAAAYQAAAAZoZWFsdGhhAAAABGhvc3RhAAAAAmlkcwAAAAZzY2hvb2xhAAAACm1pZ3JhdGlvbnNsAAAAAGEAAAALcHJvamVjdGlvbnNsAAAAAGEAAAAQcmVxdWVzdGVkX2dyYW50c2wAAAAAYQAAAAd2ZXJzaW9ucwAAAAUwLjEuMA==",
+          "payloads": {
+            "licence_core": "bGljZW5jZV9jb3JlIGJlYW0gYnl0ZXMgKGRlbW8p"
+          },
+          "pins": [
+            {
+              "app": "licence_core",
+              "sha256": "de2912dd6075e4e7e6576de1a74d0a23f37d1e6ff4379caf5210ce6da62356f1",
+              "version": "0.1.0"
+            }
+          ],
+          "release": {
+            "contract_version": 1,
+            "id": "school",
+            "manifest_sha256": "891013250d4b17acaef8da19645d94f639e289586407af12b36f103d1ae14805",
+            "source_commit": "0000000000000000000000000000000000000000",
+            "version": "0.1.0"
+          },
+          "schema": "biz-kit.entitlement.v1"
+        }
+      },
+      "holder": "Plain Buyer",
+      "keys": {
+        "acme-1": "7UkoxijRwsbq6QM4kFmVYSlZJzpcY/k2NsFGFKyHN9E="
+      },
+      "name": "package of another schema",
+      "verdict": "malformed"
+    },
+    {
+      "bundle": {
+        "entitlement": {
+          "holder": "Plain Buyer",
+          "id": "order-1",
+          "issued_on": "2026-12-29",
+          "key_id": "acme-1",
+          "lock": "891013250d4b17acaef8da19645d94f639e289586407af12b36f103d1ae14805",
+          "release": "school",
+          "schema": "biz-kit.entitlement.v1",
+          "seller": "https://acme.example/actor",
+          "signature": "g19371Q8KySxagdUFMUXgPGeM2LkzokoPPbWkSZGA5neheDFAbFFUzdNz/TZTwQZVUy5luZcoOyBDlixdauQDA=="
+        },
+        "licence": {
+          "holder": "Plain Buyer",
+          "id": "order-1",
+          "issued_on": "2026-12-29",
+          "key_id": "acme-1",
+          "lock": "891013250d4b17acaef8da19645d94f639e289586407af12b36f103d1ae14805",
+          "pins": [
+            {
+              "app": "licence_core",
+              "sha256": "de2912dd6075e4e7e6576de1a74d0a23f37d1e6ff4379caf5210ce6da62356f1",
+              "version": "0.1.0"
+            }
+          ],
+          "product": "school",
+          "schema": "biz-kit.runtime-licence.v1",
+          "scope": "run",
+          "seller": "https://acme.example/actor",
+          "signature": "ScaURDfKf6mL/ImEK19aRlnwWW40qFnsyqt35CfKOHlMBd5CBlbwYv0UX2VyXr2qxzzUiefdze7AQoTsT4jhCw==",
+          "source_commit": "0000000000000000000000000000000000000000"
+        },
+        "package": {
+          "lock_preimage": "%%%",
+          "payloads": {
+            "licence_core": "bGljZW5jZV9jb3JlIGJlYW0gYnl0ZXMgKGRlbW8p"
+          },
+          "pins": [
+            {
+              "app": "licence_core",
+              "sha256": "de2912dd6075e4e7e6576de1a74d0a23f37d1e6ff4379caf5210ce6da62356f1",
+              "version": "0.1.0"
+            }
+          ],
+          "release": {
+            "contract_version": 1,
+            "id": "school",
+            "manifest_sha256": "891013250d4b17acaef8da19645d94f639e289586407af12b36f103d1ae14805",
+            "source_commit": "0000000000000000000000000000000000000000",
+            "version": "0.1.0"
+          },
+          "schema": "biz-kit.package.v1"
+        }
+      },
+      "holder": "Plain Buyer",
+      "keys": {
+        "acme-1": "7UkoxijRwsbq6QM4kFmVYSlZJzpcY/k2NsFGFKyHN9E="
+      },
+      "name": "preimage not Base64",
+      "verdict": "malformed"
+    },
+    {
+      "bundle": {
+        "entitlement": {
+          "holder": "Plain Buyer",
+          "id": "order-1",
+          "issued_on": "2026-12-29",
+          "key_id": "acme-1",
+          "lock": "891013250d4b17acaef8da19645d94f639e289586407af12b36f103d1ae14805",
+          "release": "school",
+          "schema": "biz-kit.entitlement.v1",
+          "seller": "https://acme.example/actor",
+          "signature": "g19371Q8KySxagdUFMUXgPGeM2LkzokoPPbWkSZGA5neheDFAbFFUzdNz/TZTwQZVUy5luZcoOyBDlixdauQDA=="
+        },
+        "licence": {
+          "holder": "Plain Buyer",
+          "id": "order-1",
+          "issued_on": "2026-12-29",
+          "key_id": "acme-1",
+          "lock": "891013250d4b17acaef8da19645d94f639e289586407af12b36f103d1ae14805",
+          "pins": [
+            {
+              "app": "licence_core",
+              "sha256": "de2912dd6075e4e7e6576de1a74d0a23f37d1e6ff4379caf5210ce6da62356f1",
+              "version": "0.1.0"
+            }
+          ],
+          "product": "school",
+          "schema": "biz-kit.runtime-licence.v1",
+          "scope": "run",
+          "seller": "https://acme.example/actor",
+          "signature": "ScaURDfKf6mL/ImEK19aRlnwWW40qFnsyqt35CfKOHlMBd5CBlbwYv0UX2VyXr2qxzzUiefdze7AQoTsT4jhCw==",
+          "source_commit": "0000000000000000000000000000000000000000"
+        },
+        "package": {
+          "lock_preimage": "Qml6S2l0LkV4dGVuc2lvblYxLk1hbmlmZXN0AG0AAAANYQAAAAphY3RpdmF0aW9uYQAAAAZtYW51YWxhAAAADGNhcGFiaWxpdGllc2wAAAABcwAAAAtzY2hvb2wucmVhZGEAAAAIY29tbWFuZHNsAAAAAGEAAAAQY29udHJhY3RfdmVyc2lvbmkAAAABMWEAAAAMZGVwZW5kZW5jaWVzbAAAAABhAAAACmRlcGxveW1lbnRhAAAACmludGVncmF0ZWRhAAAABmV2ZW50c2wAAAAAYQAAAAZoZWFsdGhhAAAABGhvc3RhAAAAAmlkcwAAAAZzY2hvb2xhAAAACm1pZ3JhdGlvbnNsAAAAAGEAAAALcHJvamVjdGlvbnNsAAAAAGEAAAAQcmVxdWVzdGVkX2dyYW50c2wAAAAAYQAAAAd2ZXJzaW9ucwAAAAUwLjEuMA==",
+          "payloads": {
+            "licence_core": "%%%"
+          },
+          "pins": [
+            {
+              "app": "licence_core",
+              "sha256": "de2912dd6075e4e7e6576de1a74d0a23f37d1e6ff4379caf5210ce6da62356f1",
+              "version": "0.1.0"
+            }
+          ],
+          "release": {
+            "contract_version": 1,
+            "id": "school",
+            "manifest_sha256": "891013250d4b17acaef8da19645d94f639e289586407af12b36f103d1ae14805",
+            "source_commit": "0000000000000000000000000000000000000000",
+            "version": "0.1.0"
+          },
+          "schema": "biz-kit.package.v1"
+        }
+      },
+      "holder": "Plain Buyer",
+      "keys": {
+        "acme-1": "7UkoxijRwsbq6QM4kFmVYSlZJzpcY/k2NsFGFKyHN9E="
+      },
+      "name": "component not Base64",
+      "verdict": "malformed"
+    },
+    {
+      "bundle": {
+        "entitlement": {
+          "holder": "Plain Buyer",
+          "id": "order-1",
+          "issued_on": "2026-12-29",
+          "key_id": "acme-1",
+          "lock": "891013250d4b17acaef8da19645d94f639e289586407af12b36f103d1ae14805",
+          "release": "school",
+          "schema": "biz-kit.entitlement.v1",
+          "seller": "https://acme.example/actor",
+          "signature": "g19371Q8KySxagdUFMUXgPGeM2LkzokoPPbWkSZGA5neheDFAbFFUzdNz/TZTwQZVUy5luZcoOyBDlixdauQDA=="
+        },
+        "licence": {
+          "holder": "Plain Buyer",
+          "id": "order-1",
+          "issued_on": "2026-12-29",
+          "key_id": "acme-1",
+          "lock": "891013250d4b17acaef8da19645d94f639e289586407af12b36f103d1ae14805",
+          "pins": [
+            {
+              "app": "licence_core",
+              "sha256": "de2912dd6075e4e7e6576de1a74d0a23f37d1e6ff4379caf5210ce6da62356f1",
+              "version": "0.1.0"
+            }
+          ],
+          "product": "school",
+          "schema": "biz-kit.runtime-licence.v1",
+          "scope": "run",
+          "seller": "https://acme.example/actor",
+          "signature": "ScaURDfKf6mL/ImEK19aRlnwWW40qFnsyqt35CfKOHlMBd5CBlbwYv0UX2VyXr2qxzzUiefdze7AQoTsT4jhCw==",
+          "source_commit": "0000000000000000000000000000000000000000"
+        },
+        "package": {
+          "lock_preimage": "Qml6S2l0LkV4dGVuc2lvblYxLk1hbmlmZXN0AG0AAAANYQAAAAphY3RpdmF0aW9uYQAAAAZtYW51YWxhAAAADGNhcGFiaWxpdGllc2wAAAABcwAAAAtzY2hvb2wucmVhZGEAAAAIY29tbWFuZHNsAAAAAGEAAAAQY29udHJhY3RfdmVyc2lvbmkAAAABMWEAAAAMZGVwZW5kZW5jaWVzbAAAAABhAAAACmRlcGxveW1lbnRhAAAACmludGVncmF0ZWRhAAAABmV2ZW50c2wAAAAAYQAAAAZoZWFsdGhhAAAABGhvc3RhAAAAAmlkcwAAAAZzY2hvb2xhAAAACm1pZ3JhdGlvbnNsAAAAAGEAAAALcHJvamVjdGlvbnNsAAAAAGEAAAAQcmVxdWVzdGVkX2dyYW50c2wAAAAAYQAAAAd2ZXJzaW9ucwAAAAUwLjEuMA==",
+          "payloads": {
+            "licence_core": "bGljZW5jZV9jb3JlIGJlYW0gYnl0ZXMgKGRlbW8p"
+          },
+          "pins": [
+            {
+              "app": "licence_core",
+              "note": "x",
+              "sha256": "de2912dd6075e4e7e6576de1a74d0a23f37d1e6ff4379caf5210ce6da62356f1",
+              "version": "0.1.0"
+            }
+          ],
+          "release": {
+            "contract_version": 1,
+            "id": "school",
+            "manifest_sha256": "891013250d4b17acaef8da19645d94f639e289586407af12b36f103d1ae14805",
+            "source_commit": "0000000000000000000000000000000000000000",
+            "version": "0.1.0"
+          },
+          "schema": "biz-kit.package.v1"
+        }
+      },
+      "holder": "Plain Buyer",
+      "keys": {
+        "acme-1": "7UkoxijRwsbq6QM4kFmVYSlZJzpcY/k2NsFGFKyHN9E="
+      },
+      "name": "pin with an extra key",
+      "verdict": "malformed"
+    },
+    {
+      "bundle": {
+        "entitlement": {
+          "holder": "Plain Buyer",
+          "id": "order-1",
+          "issued_on": "2026-12-29",
+          "key_id": "acme-1",
+          "lock": "891013250d4b17acaef8da19645d94f639e289586407af12b36f103d1ae14805",
+          "release": "school",
+          "schema": "biz-kit.entitlement.v1",
+          "seller": "https://acme.example/actor",
+          "signature": "g19371Q8KySxagdUFMUXgPGeM2LkzokoPPbWkSZGA5neheDFAbFFUzdNz/TZTwQZVUy5luZcoOyBDlixdauQDA=="
+        },
+        "licence": {
+          "holder": "Plain Buyer",
+          "id": "order-1",
+          "issued_on": "2026-13-01",
+          "key_id": "acme-1",
+          "lock": "891013250d4b17acaef8da19645d94f639e289586407af12b36f103d1ae14805",
+          "pins": [
+            {
+              "app": "licence_core",
+              "sha256": "de2912dd6075e4e7e6576de1a74d0a23f37d1e6ff4379caf5210ce6da62356f1",
+              "version": "0.1.0"
+            }
+          ],
+          "product": "school",
+          "schema": "biz-kit.runtime-licence.v1",
+          "scope": "run",
+          "seller": "https://acme.example/actor",
+          "signature": "ScaURDfKf6mL/ImEK19aRlnwWW40qFnsyqt35CfKOHlMBd5CBlbwYv0UX2VyXr2qxzzUiefdze7AQoTsT4jhCw==",
+          "source_commit": "0000000000000000000000000000000000000000"
+        },
+        "package": {
+          "lock_preimage": "Qml6S2l0LkV4dGVuc2lvblYxLk1hbmlmZXN0AG0AAAANYQAAAAphY3RpdmF0aW9uYQAAAAZtYW51YWxhAAAADGNhcGFiaWxpdGllc2wAAAABcwAAAAtzY2hvb2wucmVhZGEAAAAIY29tbWFuZHNsAAAAAGEAAAAQY29udHJhY3RfdmVyc2lvbmkAAAABMWEAAAAMZGVwZW5kZW5jaWVzbAAAAABhAAAACmRlcGxveW1lbnRhAAAACmludGVncmF0ZWRhAAAABmV2ZW50c2wAAAAAYQAAAAZoZWFsdGhhAAAABGhvc3RhAAAAAmlkcwAAAAZzY2hvb2xhAAAACm1pZ3JhdGlvbnNsAAAAAGEAAAALcHJvamVjdGlvbnNsAAAAAGEAAAAQcmVxdWVzdGVkX2dyYW50c2wAAAAAYQAAAAd2ZXJzaW9ucwAAAAUwLjEuMA==",
+          "payloads": {
+            "licence_core": "bGljZW5jZV9jb3JlIGJlYW0gYnl0ZXMgKGRlbW8p"
+          },
+          "pins": [
+            {
+              "app": "licence_core",
+              "sha256": "de2912dd6075e4e7e6576de1a74d0a23f37d1e6ff4379caf5210ce6da62356f1",
+              "version": "0.1.0"
+            }
+          ],
+          "release": {
+            "contract_version": 1,
+            "id": "school",
+            "manifest_sha256": "891013250d4b17acaef8da19645d94f639e289586407af12b36f103d1ae14805",
+            "source_commit": "0000000000000000000000000000000000000000",
+            "version": "0.1.0"
+          },
+          "schema": "biz-kit.package.v1"
+        }
+      },
+      "holder": "Plain Buyer",
+      "keys": {
+        "acme-1": "7UkoxijRwsbq6QM4kFmVYSlZJzpcY/k2NsFGFKyHN9E="
+      },
+      "name": "licence date not a date",
+      "verdict": "malformed"
+    },
+    {
+      "bundle": {
+        "entitlement": {
+          "holder": "Plain Buyer",
+          "id": "order-1",
+          "issued_on": "2026-12-29",
+          "key_id": "acme-1",
+          "lock": "891013250d4b17acaef8da19645d94f639e289586407af12b36f103d1ae14805",
+          "release": "school",
+          "schema": "biz-kit.entitlement.v1",
+          "seller": "https://acme.example/actor",
+          "signature": "g19371Q8KySxagdUFMUXgPGeM2LkzokoPPbWkSZGA5neheDFAbFFUzdNz/TZTwQZVUy5luZcoOyBDlixdauQDA=="
+        },
+        "licence": {
+          "holder": "Plain Buyer",
+          "id": "order-1",
+          "issued_on": "2026-12-29",
+          "key_id": "acme-1",
+          "lock": "891013250d4b17acaef8da19645d94f639e289586407af12b36f103d1ae14805",
+          "pins": [
+            {
+              "app": "licence_core",
+              "sha256": "de2912dd6075e4e7e6576de1a74d0a23f37d1e6ff4379caf5210ce6da62356f1",
+              "version": "0.1.0"
+            }
+          ],
+          "product": "school",
+          "schema": "biz-kit.runtime-licence.v1",
+          "scope": "run",
+          "seller": "https://acme.example/actor",
+          "signature": "%%%",
+          "source_commit": "0000000000000000000000000000000000000000"
+        },
+        "package": {
+          "lock_preimage": "Qml6S2l0LkV4dGVuc2lvblYxLk1hbmlmZXN0AG0AAAANYQAAAAphY3RpdmF0aW9uYQAAAAZtYW51YWxhAAAADGNhcGFiaWxpdGllc2wAAAABcwAAAAtzY2hvb2wucmVhZGEAAAAIY29tbWFuZHNsAAAAAGEAAAAQY29udHJhY3RfdmVyc2lvbmkAAAABMWEAAAAMZGVwZW5kZW5jaWVzbAAAAABhAAAACmRlcGxveW1lbnRhAAAACmludGVncmF0ZWRhAAAABmV2ZW50c2wAAAAAYQAAAAZoZWFsdGhhAAAABGhvc3RhAAAAAmlkcwAAAAZzY2hvb2xhAAAACm1pZ3JhdGlvbnNsAAAAAGEAAAALcHJvamVjdGlvbnNsAAAAAGEAAAAQcmVxdWVzdGVkX2dyYW50c2wAAAAAYQAAAAd2ZXJzaW9ucwAAAAUwLjEuMA==",
+          "payloads": {
+            "licence_core": "bGljZW5jZV9jb3JlIGJlYW0gYnl0ZXMgKGRlbW8p"
+          },
+          "pins": [
+            {
+              "app": "licence_core",
+              "sha256": "de2912dd6075e4e7e6576de1a74d0a23f37d1e6ff4379caf5210ce6da62356f1",
+              "version": "0.1.0"
+            }
+          ],
+          "release": {
+            "contract_version": 1,
+            "id": "school",
+            "manifest_sha256": "891013250d4b17acaef8da19645d94f639e289586407af12b36f103d1ae14805",
+            "source_commit": "0000000000000000000000000000000000000000",
+            "version": "0.1.0"
+          },
+          "schema": "biz-kit.package.v1"
+        }
+      },
+      "holder": "Plain Buyer",
+      "keys": {
+        "acme-1": "7UkoxijRwsbq6QM4kFmVYSlZJzpcY/k2NsFGFKyHN9E="
+      },
+      "name": "licence signature not Base64",
+      "verdict": "malformed"
+    },
+    {
+      "bundle": {
+        "entitlement": {
+          "holder": "Plain Buyer",
+          "id": "order-1",
+          "issued_on": "2026-12-29",
+          "key_id": "acme-1",
+          "lock": "891013250d4b17acaef8da19645d94f639e289586407af12b36f103d1ae14805",
+          "release": "school",
+          "schema": "biz-kit.entitlement.v1",
+          "seller": "https://acme.example/actor",
+          "signature": "g19371Q8KySxagdUFMUXgPGeM2LkzokoPPbWkSZGA5neheDFAbFFUzdNz/TZTwQZVUy5luZcoOyBDlixdauQDA=="
+        },
+        "licence": {
+          "holder": "Plain Buyer",
+          "id": "order-1",
+          "issued_on": "2026-12-29",
+          "key_id": "acme-1",
+          "lock": "891013250d4b17acaef8da19645d94f639e289586407af12b36f103d1ae14805",
+          "product": "school",
+          "schema": "biz-kit.runtime-licence.v1",
+          "scope": "run",
+          "seller": "https://acme.example/actor",
+          "signature": "ScaURDfKf6mL/ImEK19aRlnwWW40qFnsyqt35CfKOHlMBd5CBlbwYv0UX2VyXr2qxzzUiefdze7AQoTsT4jhCw==",
+          "source_commit": "0000000000000000000000000000000000000000"
+        },
+        "package": {
+          "lock_preimage": "Qml6S2l0LkV4dGVuc2lvblYxLk1hbmlmZXN0AG0AAAANYQAAAAphY3RpdmF0aW9uYQAAAAZtYW51YWxhAAAADGNhcGFiaWxpdGllc2wAAAABcwAAAAtzY2hvb2wucmVhZGEAAAAIY29tbWFuZHNsAAAAAGEAAAAQY29udHJhY3RfdmVyc2lvbmkAAAABMWEAAAAMZGVwZW5kZW5jaWVzbAAAAABhAAAACmRlcGxveW1lbnRhAAAACmludGVncmF0ZWRhAAAABmV2ZW50c2wAAAAAYQAAAAZoZWFsdGhhAAAABGhvc3RhAAAAAmlkcwAAAAZzY2hvb2xhAAAACm1pZ3JhdGlvbnNsAAAAAGEAAAALcHJvamVjdGlvbnNsAAAAAGEAAAAQcmVxdWVzdGVkX2dyYW50c2wAAAAAYQAAAAd2ZXJzaW9ucwAAAAUwLjEuMA==",
+          "payloads": {
+            "licence_core": "bGljZW5jZV9jb3JlIGJlYW0gYnl0ZXMgKGRlbW8p"
+          },
+          "pins": [
+            {
+              "app": "licence_core",
+              "sha256": "de2912dd6075e4e7e6576de1a74d0a23f37d1e6ff4379caf5210ce6da62356f1",
+              "version": "0.1.0"
+            }
+          ],
+          "release": {
+            "contract_version": 1,
+            "id": "school",
+            "manifest_sha256": "891013250d4b17acaef8da19645d94f639e289586407af12b36f103d1ae14805",
+            "source_commit": "0000000000000000000000000000000000000000",
+            "version": "0.1.0"
+          },
+          "schema": "biz-kit.package.v1"
+        }
+      },
+      "holder": "Plain Buyer",
+      "keys": {
+        "acme-1": "7UkoxijRwsbq6QM4kFmVYSlZJzpcY/k2NsFGFKyHN9E="
+      },
+      "name": "licence without pins",
+      "verdict": "malformed"
+    },
+    {
+      "bundle": {
+        "entitlement": {
+          "holder": "Plain Buyer",
+          "id": "order-1",
+          "issued_on": "2026-12-29",
+          "key_id": "acme-1",
+          "lock": "891013250d4b17acaef8da19645d94f639e289586407af12b36f103d1ae14805",
+          "release": "school",
+          "schema": "biz-kit.entitlement.v1",
+          "seller": "https://acme.example/actor",
+          "signature": "g19371Q8KySxagdUFMUXgPGeM2LkzokoPPbWkSZGA5neheDFAbFFUzdNz/TZTwQZVUy5luZcoOyBDlixdauQDA=="
+        },
+        "licence": {
+          "holder": "Plain Buyer",
+          "id": "order-1",
+          "issued_on": "2026-12-29",
+          "key_id": "acme-1",
+          "lock": "891013250d4b17acaef8da19645d94f639e289586407af12b36f103d1ae14805",
+          "pins": [
+            {
+              "app": "licence_core",
+              "sha256": "de2912dd6075e4e7e6576de1a74d0a23f37d1e6ff4379caf5210ce6da62356f1",
+              "version": "0.1.0"
+            }
+          ],
+          "product": "school",
+          "schema": "biz-kit.runtime-licence.v1",
+          "scope": "run",
+          "seller": "https://acme.example/actor",
+          "signature": "ScaURDfKf6mL/ImEK19aRlnwWW40qFnsyqt35CfKOHlMBd5CBlbwYv0UX2VyXr2qxzzUiefdze7AQoTsT4jhCw==",
+          "source_commit": "0000000000000000000000000000000000000000"
+        },
+        "package": {
+          "lock_preimage": "Qml6S2l0LkV4dGVuc2lvblYxLk1hbmlmZXN0AG0AAAANYQAAAAphY3RpdmF0aW9uYQAAAAZtYW51YWxhAAAADGNhcGFiaWxpdGllc2wAAAABcwAAAAtjbGluaWMucmVhZGEAAAAIY29tbWFuZHNsAAAAAGEAAAAQY29udHJhY3RfdmVyc2lvbmkAAAABMWEAAAAMZGVwZW5kZW5jaWVzbAAAAABhAAAACmRlcGxveW1lbnRhAAAACmludGVncmF0ZWRhAAAABmV2ZW50c2wAAAAAYQAAAAZoZWFsdGhhAAAABGhvc3RhAAAAAmlkcwAAAAZjbGluaWNhAAAACm1pZ3JhdGlvbnNsAAAAAGEAAAALcHJvamVjdGlvbnNsAAAAAGEAAAAQcmVxdWVzdGVkX2dyYW50c2wAAAAAYQAAAAd2ZXJzaW9ucwAAAAUwLjEuMA==",
+          "payloads": {
+            "licence_core": "bGljZW5jZV9jb3JlIGJlYW0gYnl0ZXMgKGRlbW8p"
+          },
+          "pins": [
+            {
+              "app": "licence_core",
+              "sha256": "de2912dd6075e4e7e6576de1a74d0a23f37d1e6ff4379caf5210ce6da62356f1",
+              "version": "0.1.0"
+            }
+          ],
+          "release": {
+            "contract_version": 1,
+            "id": "school",
+            "manifest_sha256": "891013250d4b17acaef8da19645d94f639e289586407af12b36f103d1ae14805",
+            "source_commit": "0000000000000000000000000000000000000000",
+            "version": "0.1.0"
+          },
+          "schema": "biz-kit.package.v1"
+        }
+      },
+      "holder": "Plain Buyer",
+      "keys": {
+        "acme-1": "7UkoxijRwsbq6QM4kFmVYSlZJzpcY/k2NsFGFKyHN9E="
+      },
+      "name": "another release's preimage",
+      "verdict": "lock"
+    },
+    {
+      "bundle": {
+        "entitlement": {
+          "holder": "Plain Buyer",
+          "id": "order-1",
+          "issued_on": "2026-12-29",
+          "key_id": "acme-1",
+          "lock": "891013250d4b17acaef8da19645d94f639e289586407af12b36f103d1ae14805",
+          "release": "school",
+          "schema": "biz-kit.entitlement.v1",
+          "seller": "https://acme.example/actor",
+          "signature": "g19371Q8KySxagdUFMUXgPGeM2LkzokoPPbWkSZGA5neheDFAbFFUzdNz/TZTwQZVUy5luZcoOyBDlixdauQDA=="
+        },
+        "licence": {
+          "holder": "Plain Buyer",
+          "id": "order-1",
+          "issued_on": "2026-12-29",
+          "key_id": "acme-1",
+          "lock": "891013250d4b17acaef8da19645d94f639e289586407af12b36f103d1ae14805",
+          "pins": [
+            {
+              "app": "licence_core",
+              "sha256": "de2912dd6075e4e7e6576de1a74d0a23f37d1e6ff4379caf5210ce6da62356f1",
+              "version": "0.1.0"
+            }
+          ],
+          "product": "school",
+          "schema": "biz-kit.runtime-licence.v1",
+          "scope": "run",
+          "seller": "https://acme.example/actor",
+          "signature": "ScaURDfKf6mL/ImEK19aRlnwWW40qFnsyqt35CfKOHlMBd5CBlbwYv0UX2VyXr2qxzzUiefdze7AQoTsT4jhCw==",
+          "source_commit": "0000000000000000000000000000000000000000"
+        },
+        "package": {
+          "lock_preimage": "Qml6S2l0LkV4dGVuc2lvblYxLk1hbmlmZXN0AG0AAAANYQAAAAphY3RpdmF0aW9uYQAAAAZtYW51YWxhAAAADGNhcGFiaWxpdGllc2wAAAABcwAAAAtzY2hvb2wucmVhZGEAAAAIY29tbWFuZHNsAAAAAGEAAAAQY29udHJhY3RfdmVyc2lvbmkAAAABMWEAAAAMZGVwZW5kZW5jaWVzbAAAAABhAAAACmRlcGxveW1lbnRhAAAACmludGVncmF0ZWRhAAAABmV2ZW50c2wAAAAAYQAAAAZoZWFsdGhhAAAABGhvc3RhAAAAAmlkcwAAAAZzY2hvb2xhAAAACm1pZ3JhdGlvbnNsAAAAAGEAAAALcHJvamVjdGlvbnNsAAAAAGEAAAAQcmVxdWVzdGVkX2dyYW50c2wAAAAAYQAAAAd2ZXJzaW9ucwAAAAUwLjEuMA==",
+          "payloads": {
+            "licence_core": "b3RoZXIgYnl0ZXM="
+          },
+          "pins": [
+            {
+              "app": "licence_core",
+              "sha256": "de2912dd6075e4e7e6576de1a74d0a23f37d1e6ff4379caf5210ce6da62356f1",
+              "version": "0.1.0"
+            }
+          ],
+          "release": {
+            "contract_version": 1,
+            "id": "school",
+            "manifest_sha256": "891013250d4b17acaef8da19645d94f639e289586407af12b36f103d1ae14805",
+            "source_commit": "0000000000000000000000000000000000000000",
+            "version": "0.1.0"
+          },
+          "schema": "biz-kit.package.v1"
+        }
+      },
+      "holder": "Plain Buyer",
+      "keys": {
+        "acme-1": "7UkoxijRwsbq6QM4kFmVYSlZJzpcY/k2NsFGFKyHN9E="
+      },
+      "name": "component changed",
+      "verdict": "component"
+    },
+    {
+      "bundle": {
+        "entitlement": {
+          "holder": "Plain Buyer",
+          "id": "order-1",
+          "issued_on": "2026-12-29",
+          "key_id": "acme-1",
+          "lock": "891013250d4b17acaef8da19645d94f639e289586407af12b36f103d1ae14805",
+          "release": "school",
+          "schema": "biz-kit.entitlement.v1",
+          "seller": "https://acme.example/actor",
+          "signature": "g19371Q8KySxagdUFMUXgPGeM2LkzokoPPbWkSZGA5neheDFAbFFUzdNz/TZTwQZVUy5luZcoOyBDlixdauQDA=="
+        },
+        "licence": {
+          "holder": "Plain Buyer",
+          "id": "order-1",
+          "issued_on": "2026-12-29",
+          "key_id": "acme-1",
+          "lock": "891013250d4b17acaef8da19645d94f639e289586407af12b36f103d1ae14805",
+          "pins": [
+            {
+              "app": "licence_core",
+              "sha256": "de2912dd6075e4e7e6576de1a74d0a23f37d1e6ff4379caf5210ce6da62356f1",
+              "version": "0.1.0"
+            }
+          ],
+          "product": "school",
+          "schema": "biz-kit.runtime-licence.v1",
+          "scope": "run",
+          "seller": "https://acme.example/actor",
+          "signature": "ScaURDfKf6mL/ImEK19aRlnwWW40qFnsyqt35CfKOHlMBd5CBlbwYv0UX2VyXr2qxzzUiefdze7AQoTsT4jhCw==",
+          "source_commit": "0000000000000000000000000000000000000000"
+        },
+        "package": {
+          "lock_preimage": "Qml6S2l0LkV4dGVuc2lvblYxLk1hbmlmZXN0AG0AAAANYQAAAAphY3RpdmF0aW9uYQAAAAZtYW51YWxhAAAADGNhcGFiaWxpdGllc2wAAAABcwAAAAtzY2hvb2wucmVhZGEAAAAIY29tbWFuZHNsAAAAAGEAAAAQY29udHJhY3RfdmVyc2lvbmkAAAABMWEAAAAMZGVwZW5kZW5jaWVzbAAAAABhAAAACmRlcGxveW1lbnRhAAAACmludGVncmF0ZWRhAAAABmV2ZW50c2wAAAAAYQAAAAZoZWFsdGhhAAAABGhvc3RhAAAAAmlkcwAAAAZzY2hvb2xhAAAACm1pZ3JhdGlvbnNsAAAAAGEAAAALcHJvamVjdGlvbnNsAAAAAGEAAAAQcmVxdWVzdGVkX2dyYW50c2wAAAAAYQAAAAd2ZXJzaW9ucwAAAAUwLjEuMA==",
+          "payloads": {},
+          "pins": [
+            {
+              "app": "licence_core",
+              "sha256": "de2912dd6075e4e7e6576de1a74d0a23f37d1e6ff4379caf5210ce6da62356f1",
+              "version": "0.1.0"
+            }
+          ],
+          "release": {
+            "contract_version": 1,
+            "id": "school",
+            "manifest_sha256": "891013250d4b17acaef8da19645d94f639e289586407af12b36f103d1ae14805",
+            "source_commit": "0000000000000000000000000000000000000000",
+            "version": "0.1.0"
+          },
+          "schema": "biz-kit.package.v1"
+        }
+      },
+      "holder": "Plain Buyer",
+      "keys": {
+        "acme-1": "7UkoxijRwsbq6QM4kFmVYSlZJzpcY/k2NsFGFKyHN9E="
+      },
+      "name": "component missing",
+      "verdict": "component"
+    },
+    {
+      "bundle": {
+        "entitlement": {
+          "holder": "Plain Buyer",
+          "id": "order-1",
+          "issued_on": "2026-12-29",
+          "key_id": "acme-1",
+          "lock": "891013250d4b17acaef8da19645d94f639e289586407af12b36f103d1ae14805",
+          "release": "school",
+          "schema": "biz-kit.entitlement.v1",
+          "seller": "https://acme.example/actor",
+          "signature": "g19371Q8KySxagdUFMUXgPGeM2LkzokoPPbWkSZGA5neheDFAbFFUzdNz/TZTwQZVUy5luZcoOyBDlixdauQDA=="
+        },
+        "licence": {
+          "holder": "Plain Buyer",
+          "id": "order-1",
+          "issued_on": "2026-12-29",
+          "key_id": "acme-1",
+          "lock": "891013250d4b17acaef8da19645d94f639e289586407af12b36f103d1ae14805",
+          "pins": [
+            {
+              "app": "licence_core",
+              "sha256": "de2912dd6075e4e7e6576de1a74d0a23f37d1e6ff4379caf5210ce6da62356f1",
+              "version": "0.1.0"
+            }
+          ],
+          "product": "school",
+          "schema": "biz-kit.runtime-licence.v1",
+          "scope": "run",
+          "seller": "https://acme.example/actor",
+          "signature": "ScaURDfKf6mL/ImEK19aRlnwWW40qFnsyqt35CfKOHlMBd5CBlbwYv0UX2VyXr2qxzzUiefdze7AQoTsT4jhCw==",
+          "source_commit": "0000000000000000000000000000000000000000"
+        },
+        "package": {
+          "lock_preimage": "Qml6S2l0LkV4dGVuc2lvblYxLk1hbmlmZXN0AG0AAAANYQAAAAphY3RpdmF0aW9uYQAAAAZtYW51YWxhAAAADGNhcGFiaWxpdGllc2wAAAABcwAAAAtzY2hvb2wucmVhZGEAAAAIY29tbWFuZHNsAAAAAGEAAAAQY29udHJhY3RfdmVyc2lvbmkAAAABMWEAAAAMZGVwZW5kZW5jaWVzbAAAAABhAAAACmRlcGxveW1lbnRhAAAACmludGVncmF0ZWRhAAAABmV2ZW50c2wAAAAAYQAAAAZoZWFsdGhhAAAABGhvc3RhAAAAAmlkcwAAAAZzY2hvb2xhAAAACm1pZ3JhdGlvbnNsAAAAAGEAAAALcHJvamVjdGlvbnNsAAAAAGEAAAAQcmVxdWVzdGVkX2dyYW50c2wAAAAAYQAAAAd2ZXJzaW9ucwAAAAUwLjEuMA==",
+          "payloads": {
+            "extra": "eA==",
+            "licence_core": "bGljZW5jZV9jb3JlIGJlYW0gYnl0ZXMgKGRlbW8p"
+          },
+          "pins": [
+            {
+              "app": "licence_core",
+              "sha256": "de2912dd6075e4e7e6576de1a74d0a23f37d1e6ff4379caf5210ce6da62356f1",
+              "version": "0.1.0"
+            }
+          ],
+          "release": {
+            "contract_version": 1,
+            "id": "school",
+            "manifest_sha256": "891013250d4b17acaef8da19645d94f639e289586407af12b36f103d1ae14805",
+            "source_commit": "0000000000000000000000000000000000000000",
+            "version": "0.1.0"
+          },
+          "schema": "biz-kit.package.v1"
+        }
+      },
+      "holder": "Plain Buyer",
+      "keys": {
+        "acme-1": "7UkoxijRwsbq6QM4kFmVYSlZJzpcY/k2NsFGFKyHN9E="
+      },
+      "name": "extra component",
+      "verdict": "component"
+    },
+    {
+      "bundle": {
+        "entitlement": {
+          "holder": "Plain Buyer",
+          "id": "order-1",
+          "issued_on": "2026-12-29",
+          "key_id": "acme-1",
+          "lock": "891013250d4b17acaef8da19645d94f639e289586407af12b36f103d1ae14805",
+          "release": "school",
+          "schema": "biz-kit.entitlement.v1",
+          "seller": "https://acme.example/actor",
+          "signature": "g19371Q8KySxagdUFMUXgPGeM2LkzokoPPbWkSZGA5neheDFAbFFUzdNz/TZTwQZVUy5luZcoOyBDlixdauQDA=="
+        },
+        "licence": {
+          "holder": "Plain Buyer",
+          "id": "order-1",
+          "issued_on": "2026-12-29",
+          "key_id": "acme-1",
+          "lock": "891013250d4b17acaef8da19645d94f639e289586407af12b36f103d1ae14805",
+          "pins": [
+            {
+              "app": "licence_core",
+              "sha256": "de2912dd6075e4e7e6576de1a74d0a23f37d1e6ff4379caf5210ce6da62356f1",
+              "version": "0.1.0"
+            }
+          ],
+          "product": "school",
+          "schema": "biz-kit.runtime-licence.v1",
+          "scope": "run",
+          "seller": "https://acme.example/actor",
+          "signature": "ScaURDfKf6mL/ImEK19aRlnwWW40qFnsyqt35CfKOHlMBd5CBlbwYv0UX2VyXr2qxzzUiefdze7AQoTsT4jhCw==",
+          "source_commit": "0000000000000000000000000000000000000000"
+        },
+        "package": {
+          "lock_preimage": "Qml6S2l0LkV4dGVuc2lvblYxLk1hbmlmZXN0AG0AAAANYQAAAAphY3RpdmF0aW9uYQAAAAZtYW51YWxhAAAADGNhcGFiaWxpdGllc2wAAAABcwAAAAtjbGluaWMucmVhZGEAAAAIY29tbWFuZHNsAAAAAGEAAAAQY29udHJhY3RfdmVyc2lvbmkAAAABMWEAAAAMZGVwZW5kZW5jaWVzbAAAAABhAAAACmRlcGxveW1lbnRhAAAACmludGVncmF0ZWRhAAAABmV2ZW50c2wAAAAAYQAAAAZoZWFsdGhhAAAABGhvc3RhAAAAAmlkcwAAAAZjbGluaWNhAAAACm1pZ3JhdGlvbnNsAAAAAGEAAAALcHJvamVjdGlvbnNsAAAAAGEAAAAQcmVxdWVzdGVkX2dyYW50c2wAAAAAYQAAAAd2ZXJzaW9ucwAAAAUwLjEuMA==",
+          "payloads": {
+            "licence_core": "bGljZW5jZV9jb3JlIGJlYW0gYnl0ZXMgKGRlbW8p"
+          },
+          "pins": [
+            {
+              "app": "licence_core",
+              "sha256": "de2912dd6075e4e7e6576de1a74d0a23f37d1e6ff4379caf5210ce6da62356f1",
+              "version": "0.1.0"
+            }
+          ],
+          "release": {
+            "contract_version": 1,
+            "id": "clinic",
+            "manifest_sha256": "cc33a926ba8b6d90c3d81eb5d94212260daa938c9f5c0e21e23fbacb137ea4ba",
+            "source_commit": "0000000000000000000000000000000000000000",
+            "version": "0.1.0"
+          },
+          "schema": "biz-kit.package.v1"
+        }
+      },
+      "holder": "Plain Buyer",
+      "keys": {
+        "acme-1": "7UkoxijRwsbq6QM4kFmVYSlZJzpcY/k2NsFGFKyHN9E="
+      },
+      "name": "substituted package, sound in itself",
+      "verdict": "entitlement"
+    },
+    {
+      "bundle": {
+        "entitlement": {
+          "holder": "Plain Buyer",
+          "id": "order-1",
+          "issued_on": "2026-12-29",
+          "key_id": "acme-1",
+          "lock": "891013250d4b17acaef8da19645d94f639e289586407af12b36f103d1ae14805",
+          "release": "school",
+          "schema": "biz-kit.entitlement.v1",
+          "seller": "https://acme.example/actor",
+          "signature": "g19371Q8KySxagdUFMUXgPGeM2LkzokoPPbWkSZGA5neheDFAbFFUzdNz/TZTwQZVUy5luZcoOyBDlixdauQDA=="
+        },
+        "licence": {
+          "holder": "Plain Buyer",
+          "id": "order-1",
+          "issued_on": "2026-12-29",
+          "key_id": "acme-1",
+          "lock": "891013250d4b17acaef8da19645d94f639e289586407af12b36f103d1ae14805",
+          "pins": [
+            {
+              "app": "licence_core",
+              "sha256": "de2912dd6075e4e7e6576de1a74d0a23f37d1e6ff4379caf5210ce6da62356f1",
+              "version": "0.1.0"
+            }
+          ],
+          "product": "school",
+          "schema": "biz-kit.runtime-licence.v1",
+          "scope": "run",
+          "seller": "https://acme.example/actor",
+          "signature": "ScaURDfKf6mL/ImEK19aRlnwWW40qFnsyqt35CfKOHlMBd5CBlbwYv0UX2VyXr2qxzzUiefdze7AQoTsT4jhCw==",
+          "source_commit": "0000000000000000000000000000000000000000"
+        },
+        "package": {
+          "lock_preimage": "Qml6S2l0LkV4dGVuc2lvblYxLk1hbmlmZXN0AG0AAAANYQAAAAphY3RpdmF0aW9uYQAAAAZtYW51YWxhAAAADGNhcGFiaWxpdGllc2wAAAABcwAAAAtzY2hvb2wucmVhZGEAAAAIY29tbWFuZHNsAAAAAGEAAAAQY29udHJhY3RfdmVyc2lvbmkAAAABMWEAAAAMZGVwZW5kZW5jaWVzbAAAAABhAAAACmRlcGxveW1lbnRhAAAACmludGVncmF0ZWRhAAAABmV2ZW50c2wAAAAAYQAAAAZoZWFsdGhhAAAABGhvc3RhAAAAAmlkcwAAAAZzY2hvb2xhAAAACm1pZ3JhdGlvbnNsAAAAAGEAAAALcHJvamVjdGlvbnNsAAAAAGEAAAAQcmVxdWVzdGVkX2dyYW50c2wAAAAAYQAAAAd2ZXJzaW9ucwAAAAUwLjEuMA==",
+          "payloads": {
+            "licence_core": "bGljZW5jZV9jb3JlIGJlYW0gYnl0ZXMgKGRlbW8p"
+          },
+          "pins": [
+            {
+              "app": "licence_core",
+              "sha256": "de2912dd6075e4e7e6576de1a74d0a23f37d1e6ff4379caf5210ce6da62356f1",
+              "version": "0.1.0"
+            }
+          ],
+          "release": {
+            "contract_version": 1,
+            "id": "school",
+            "manifest_sha256": "891013250d4b17acaef8da19645d94f639e289586407af12b36f103d1ae14805",
+            "source_commit": "0000000000000000000000000000000000000000",
+            "version": "0.1.0"
+          },
+          "schema": "biz-kit.package.v1"
+        }
+      },
+      "holder": "Eve Shop",
+      "keys": {
+        "acme-1": "7UkoxijRwsbq6QM4kFmVYSlZJzpcY/k2NsFGFKyHN9E="
+      },
+      "name": "checked for another holder",
+      "verdict": "entitlement"
+    },
+    {
+      "bundle": {
+        "licence": {
+          "holder": "Plain Buyer",
+          "id": "order-1",
+          "issued_on": "2026-12-29",
+          "key_id": "acme-1",
+          "lock": "891013250d4b17acaef8da19645d94f639e289586407af12b36f103d1ae14805",
+          "pins": [
+            {
+              "app": "licence_core",
+              "sha256": "de2912dd6075e4e7e6576de1a74d0a23f37d1e6ff4379caf5210ce6da62356f1",
+              "version": "0.1.0"
+            }
+          ],
+          "product": "school",
+          "schema": "biz-kit.runtime-licence.v1",
+          "scope": "run",
+          "seller": "https://acme.example/actor",
+          "signature": "ScaURDfKf6mL/ImEK19aRlnwWW40qFnsyqt35CfKOHlMBd5CBlbwYv0UX2VyXr2qxzzUiefdze7AQoTsT4jhCw==",
+          "source_commit": "0000000000000000000000000000000000000000"
+        },
+        "package": {
+          "lock_preimage": "Qml6S2l0LkV4dGVuc2lvblYxLk1hbmlmZXN0AG0AAAANYQAAAAphY3RpdmF0aW9uYQAAAAZtYW51YWxhAAAADGNhcGFiaWxpdGllc2wAAAABcwAAAAtzY2hvb2wucmVhZGEAAAAIY29tbWFuZHNsAAAAAGEAAAAQY29udHJhY3RfdmVyc2lvbmkAAAABMWEAAAAMZGVwZW5kZW5jaWVzbAAAAABhAAAACmRlcGxveW1lbnRhAAAACmludGVncmF0ZWRhAAAABmV2ZW50c2wAAAAAYQAAAAZoZWFsdGhhAAAABGhvc3RhAAAAAmlkcwAAAAZzY2hvb2xhAAAACm1pZ3JhdGlvbnNsAAAAAGEAAAALcHJvamVjdGlvbnNsAAAAAGEAAAAQcmVxdWVzdGVkX2dyYW50c2wAAAAAYQAAAAd2ZXJzaW9ucwAAAAUwLjEuMA==",
+          "payloads": {
+            "licence_core": "bGljZW5jZV9jb3JlIGJlYW0gYnl0ZXMgKGRlbW8p"
+          },
+          "pins": [
+            {
+              "app": "licence_core",
+              "sha256": "de2912dd6075e4e7e6576de1a74d0a23f37d1e6ff4379caf5210ce6da62356f1",
+              "version": "0.1.0"
+            }
+          ],
+          "release": {
+            "contract_version": 1,
+            "id": "school",
+            "manifest_sha256": "891013250d4b17acaef8da19645d94f639e289586407af12b36f103d1ae14805",
+            "source_commit": "0000000000000000000000000000000000000000",
+            "version": "0.1.0"
+          },
+          "schema": "biz-kit.package.v1"
+        }
+      },
+      "holder": "Plain Buyer",
+      "keys": {
+        "acme-1": "7UkoxijRwsbq6QM4kFmVYSlZJzpcY/k2NsFGFKyHN9E="
+      },
+      "name": "entitlement missing",
+      "verdict": "entitlement"
+    },
+    {
+      "bundle": {
+        "entitlement": {
+          "holder": "Plain Buyer",
+          "id": "order-1",
+          "issued_on": "2026-12-29",
+          "key_id": "acme-1",
+          "lock": "891013250d4b17acaef8da19645d94f639e289586407af12b36f103d1ae14805",
+          "release": "school",
+          "schema": "biz-kit.entitlement.v1",
+          "seller": "https://acme.example/actor",
+          "signature": "78LuEZqj/YRt2aPdHiIdpx0C4Th0UHLyZbMtvIewqkiblP71F/PX+xda9YD/aINTGHi7/ZpfIQw9HXdbDdppDA=="
+        },
+        "licence": {
+          "holder": "Plain Buyer",
+          "id": "order-1",
+          "issued_on": "2026-12-29",
+          "key_id": "acme-1",
+          "lock": "891013250d4b17acaef8da19645d94f639e289586407af12b36f103d1ae14805",
+          "pins": [
+            {
+              "app": "licence_core",
+              "sha256": "de2912dd6075e4e7e6576de1a74d0a23f37d1e6ff4379caf5210ce6da62356f1",
+              "version": "0.1.0"
+            }
+          ],
+          "product": "school",
+          "schema": "biz-kit.runtime-licence.v1",
+          "scope": "run",
+          "seller": "https://acme.example/actor",
+          "signature": "ScaURDfKf6mL/ImEK19aRlnwWW40qFnsyqt35CfKOHlMBd5CBlbwYv0UX2VyXr2qxzzUiefdze7AQoTsT4jhCw==",
+          "source_commit": "0000000000000000000000000000000000000000"
+        },
+        "package": {
+          "lock_preimage": "Qml6S2l0LkV4dGVuc2lvblYxLk1hbmlmZXN0AG0AAAANYQAAAAphY3RpdmF0aW9uYQAAAAZtYW51YWxhAAAADGNhcGFiaWxpdGllc2wAAAABcwAAAAtzY2hvb2wucmVhZGEAAAAIY29tbWFuZHNsAAAAAGEAAAAQY29udHJhY3RfdmVyc2lvbmkAAAABMWEAAAAMZGVwZW5kZW5jaWVzbAAAAABhAAAACmRlcGxveW1lbnRhAAAACmludGVncmF0ZWRhAAAABmV2ZW50c2wAAAAAYQAAAAZoZWFsdGhhAAAABGhvc3RhAAAAAmlkcwAAAAZzY2hvb2xhAAAACm1pZ3JhdGlvbnNsAAAAAGEAAAALcHJvamVjdGlvbnNsAAAAAGEAAAAQcmVxdWVzdGVkX2dyYW50c2wAAAAAYQAAAAd2ZXJzaW9ucwAAAAUwLjEuMA==",
+          "payloads": {
+            "licence_core": "bGljZW5jZV9jb3JlIGJlYW0gYnl0ZXMgKGRlbW8p"
+          },
+          "pins": [
+            {
+              "app": "licence_core",
+              "sha256": "de2912dd6075e4e7e6576de1a74d0a23f37d1e6ff4379caf5210ce6da62356f1",
+              "version": "0.1.0"
+            }
+          ],
+          "release": {
+            "contract_version": 1,
+            "id": "school",
+            "manifest_sha256": "891013250d4b17acaef8da19645d94f639e289586407af12b36f103d1ae14805",
+            "source_commit": "0000000000000000000000000000000000000000",
+            "version": "0.1.0"
+          },
+          "schema": "biz-kit.package.v1"
+        }
+      },
+      "holder": "Plain Buyer",
+      "keys": {
+        "acme-1": "7UkoxijRwsbq6QM4kFmVYSlZJzpcY/k2NsFGFKyHN9E="
+      },
+      "name": "entitlement signed by another key",
+      "verdict": "entitlement"
+    },
+    {
+      "bundle": {
+        "entitlement": {
+          "holder": "Plain Buyer",
+          "id": "order-1",
+          "issued_on": "2026-12-29",
+          "key_id": "acme-1",
+          "lock": "891013250d4b17acaef8da19645d94f639e289586407af12b36f103d1ae14805",
+          "release": "school",
+          "schema": "biz-kit.entitlement.v1",
+          "seller": "https://acme.example/actor",
+          "signature": "g19371Q8KySxagdUFMUXgPGeM2LkzokoPPbWkSZGA5neheDFAbFFUzdNz/TZTwQZVUy5luZcoOyBDlixdauQDA=="
+        },
+        "licence": {
+          "holder": "Plain Buyer",
+          "id": "order-1",
+          "issued_on": "2026-12-29",
+          "key_id": "acme-1",
+          "lock": "891013250d4b17acaef8da19645d94f639e289586407af12b36f103d1ae14805",
+          "pins": [
+            {
+              "app": "licence_core",
+              "sha256": "de2912dd6075e4e7e6576de1a74d0a23f37d1e6ff4379caf5210ce6da62356f1",
+              "version": "0.1.0"
+            }
+          ],
+          "product": "school",
+          "schema": "biz-kit.runtime-licence.v1",
+          "scope": "run",
+          "seller": "https://acme.example/actor",
+          "signature": "q2rPC1c5ORViGEVC96E85JfDLWfM7UVYB+Dsa7NVaqzfs9XGlJn+n+2+zHzZoXYr/UML6F1Nq81E3EaslLNaCg==",
+          "source_commit": "0000000000000000000000000000000000000000"
+        },
+        "package": {
+          "lock_preimage": "Qml6S2l0LkV4dGVuc2lvblYxLk1hbmlmZXN0AG0AAAANYQAAAAphY3RpdmF0aW9uYQAAAAZtYW51YWxhAAAADGNhcGFiaWxpdGllc2wAAAABcwAAAAtzY2hvb2wucmVhZGEAAAAIY29tbWFuZHNsAAAAAGEAAAAQY29udHJhY3RfdmVyc2lvbmkAAAABMWEAAAAMZGVwZW5kZW5jaWVzbAAAAABhAAAACmRlcGxveW1lbnRhAAAACmludGVncmF0ZWRhAAAABmV2ZW50c2wAAAAAYQAAAAZoZWFsdGhhAAAABGhvc3RhAAAAAmlkcwAAAAZzY2hvb2xhAAAACm1pZ3JhdGlvbnNsAAAAAGEAAAALcHJvamVjdGlvbnNsAAAAAGEAAAAQcmVxdWVzdGVkX2dyYW50c2wAAAAAYQAAAAd2ZXJzaW9ucwAAAAUwLjEuMA==",
+          "payloads": {
+            "licence_core": "bGljZW5jZV9jb3JlIGJlYW0gYnl0ZXMgKGRlbW8p"
+          },
+          "pins": [
+            {
+              "app": "licence_core",
+              "sha256": "de2912dd6075e4e7e6576de1a74d0a23f37d1e6ff4379caf5210ce6da62356f1",
+              "version": "0.1.0"
+            }
+          ],
+          "release": {
+            "contract_version": 1,
+            "id": "school",
+            "manifest_sha256": "891013250d4b17acaef8da19645d94f639e289586407af12b36f103d1ae14805",
+            "source_commit": "0000000000000000000000000000000000000000",
+            "version": "0.1.0"
+          },
+          "schema": "biz-kit.package.v1"
+        }
+      },
+      "holder": "Plain Buyer",
+      "keys": {
+        "acme-1": "7UkoxijRwsbq6QM4kFmVYSlZJzpcY/k2NsFGFKyHN9E="
+      },
+      "name": "licence signed by another key",
+      "verdict": "licence_forged"
+    },
+    {
+      "bundle": {
+        "entitlement": {
+          "holder": "Plain Buyer",
+          "id": "order-1",
+          "issued_on": "2026-12-29",
+          "key_id": "acme-1",
+          "lock": "891013250d4b17acaef8da19645d94f639e289586407af12b36f103d1ae14805",
+          "release": "school",
+          "schema": "biz-kit.entitlement.v1",
+          "seller": "https://acme.example/actor",
+          "signature": "g19371Q8KySxagdUFMUXgPGeM2LkzokoPPbWkSZGA5neheDFAbFFUzdNz/TZTwQZVUy5luZcoOyBDlixdauQDA=="
+        },
+        "licence": {
+          "holder": "Plain Buyer",
+          "id": "order-1",
+          "issued_on": "2026-12-29",
+          "key_id": "acme-1",
+          "lock": "891013250d4b17acaef8da19645d94f639e289586407af12b36f103d1ae14805",
+          "pins": [
+            {
+              "app": "licence_core",
+              "sha256": "de2912dd6075e4e7e6576de1a74d0a23f37d1e6ff4379caf5210ce6da62356f1",
+              "version": "0.1.0"
+            }
+          ],
+          "product": "school",
+          "schema": "biz-kit.runtime-licence.v1",
+          "scope": "run",
+          "seller": "https://eve.example/actor",
+          "signature": "ScaURDfKf6mL/ImEK19aRlnwWW40qFnsyqt35CfKOHlMBd5CBlbwYv0UX2VyXr2qxzzUiefdze7AQoTsT4jhCw==",
+          "source_commit": "0000000000000000000000000000000000000000"
+        },
+        "package": {
+          "lock_preimage": "Qml6S2l0LkV4dGVuc2lvblYxLk1hbmlmZXN0AG0AAAANYQAAAAphY3RpdmF0aW9uYQAAAAZtYW51YWxhAAAADGNhcGFiaWxpdGllc2wAAAABcwAAAAtzY2hvb2wucmVhZGEAAAAIY29tbWFuZHNsAAAAAGEAAAAQY29udHJhY3RfdmVyc2lvbmkAAAABMWEAAAAMZGVwZW5kZW5jaWVzbAAAAABhAAAACmRlcGxveW1lbnRhAAAACmludGVncmF0ZWRhAAAABmV2ZW50c2wAAAAAYQAAAAZoZWFsdGhhAAAABGhvc3RhAAAAAmlkcwAAAAZzY2hvb2xhAAAACm1pZ3JhdGlvbnNsAAAAAGEAAAALcHJvamVjdGlvbnNsAAAAAGEAAAAQcmVxdWVzdGVkX2dyYW50c2wAAAAAYQAAAAd2ZXJzaW9ucwAAAAUwLjEuMA==",
+          "payloads": {
+            "licence_core": "bGljZW5jZV9jb3JlIGJlYW0gYnl0ZXMgKGRlbW8p"
+          },
+          "pins": [
+            {
+              "app": "licence_core",
+              "sha256": "de2912dd6075e4e7e6576de1a74d0a23f37d1e6ff4379caf5210ce6da62356f1",
+              "version": "0.1.0"
+            }
+          ],
+          "release": {
+            "contract_version": 1,
+            "id": "school",
+            "manifest_sha256": "891013250d4b17acaef8da19645d94f639e289586407af12b36f103d1ae14805",
+            "source_commit": "0000000000000000000000000000000000000000",
+            "version": "0.1.0"
+          },
+          "schema": "biz-kit.package.v1"
+        }
+      },
+      "holder": "Plain Buyer",
+      "keys": {
+        "acme-1": "7UkoxijRwsbq6QM4kFmVYSlZJzpcY/k2NsFGFKyHN9E="
+      },
+      "name": "licence changed after signing",
+      "verdict": "licence_forged"
+    },
+    {
+      "bundle": {
+        "entitlement": {
+          "holder": "Plain Buyer",
+          "id": "order-1",
+          "issued_on": "2026-12-29",
+          "key_id": "acme-1",
+          "lock": "891013250d4b17acaef8da19645d94f639e289586407af12b36f103d1ae14805",
+          "release": "school",
+          "schema": "biz-kit.entitlement.v1",
+          "seller": "https://acme.example/actor",
+          "signature": "g19371Q8KySxagdUFMUXgPGeM2LkzokoPPbWkSZGA5neheDFAbFFUzdNz/TZTwQZVUy5luZcoOyBDlixdauQDA=="
+        },
+        "licence": {
+          "holder": "Plain Buyer",
+          "id": "order-1",
+          "issued_on": "2026-12-29",
+          "key_id": "acme-1",
+          "lock": "891013250d4b17acaef8da19645d94f639e289586407af12b36f103d1ae14805",
+          "pins": [
+            {
+              "app": "licence_core",
+              "sha256": "de2912dd6075e4e7e6576de1a74d0a23f37d1e6ff4379caf5210ce6da62356f1",
+              "version": "0.1.0"
+            }
+          ],
+          "product": "school",
+          "schema": "biz-kit.runtime-licence.v1",
+          "scope": "",
+          "seller": "https://acme.example/actor",
+          "signature": "G5GQeyFp8PsEJosjSNU2r7E4tBIDJnrD0YeFaqQi3AV7nIv4tfCufDcdpkC4F71tB1xHIi/BkBmd3Eb49aFaDg==",
+          "source_commit": "0000000000000000000000000000000000000000"
+        },
+        "package": {
+          "lock_preimage": "Qml6S2l0LkV4dGVuc2lvblYxLk1hbmlmZXN0AG0AAAANYQAAAAphY3RpdmF0aW9uYQAAAAZtYW51YWxhAAAADGNhcGFiaWxpdGllc2wAAAABcwAAAAtzY2hvb2wucmVhZGEAAAAIY29tbWFuZHNsAAAAAGEAAAAQY29udHJhY3RfdmVyc2lvbmkAAAABMWEAAAAMZGVwZW5kZW5jaWVzbAAAAABhAAAACmRlcGxveW1lbnRhAAAACmludGVncmF0ZWRhAAAABmV2ZW50c2wAAAAAYQAAAAZoZWFsdGhhAAAABGhvc3RhAAAAAmlkcwAAAAZzY2hvb2xhAAAACm1pZ3JhdGlvbnNsAAAAAGEAAAALcHJvamVjdGlvbnNsAAAAAGEAAAAQcmVxdWVzdGVkX2dyYW50c2wAAAAAYQAAAAd2ZXJzaW9ucwAAAAUwLjEuMA==",
+          "payloads": {
+            "licence_core": "bGljZW5jZV9jb3JlIGJlYW0gYnl0ZXMgKGRlbW8p"
+          },
+          "pins": [
+            {
+              "app": "licence_core",
+              "sha256": "de2912dd6075e4e7e6576de1a74d0a23f37d1e6ff4379caf5210ce6da62356f1",
+              "version": "0.1.0"
+            }
+          ],
+          "release": {
+            "contract_version": 1,
+            "id": "school",
+            "manifest_sha256": "891013250d4b17acaef8da19645d94f639e289586407af12b36f103d1ae14805",
+            "source_commit": "0000000000000000000000000000000000000000",
+            "version": "0.1.0"
+          },
+          "schema": "biz-kit.package.v1"
+        }
+      },
+      "holder": "Plain Buyer",
+      "keys": {
+        "acme-1": "7UkoxijRwsbq6QM4kFmVYSlZJzpcY/k2NsFGFKyHN9E="
+      },
+      "name": "licence with an empty scope",
+      "verdict": "licence_forged"
+    },
+    {
+      "bundle": {
+        "entitlement": {
+          "holder": "Plain Buyer",
+          "id": "order-1",
+          "issued_on": "2026-12-29",
+          "key_id": "acme-1",
+          "lock": "891013250d4b17acaef8da19645d94f639e289586407af12b36f103d1ae14805",
+          "release": "school",
+          "schema": "biz-kit.entitlement.v1",
+          "seller": "https://acme.example/actor",
+          "signature": "g19371Q8KySxagdUFMUXgPGeM2LkzokoPPbWkSZGA5neheDFAbFFUzdNz/TZTwQZVUy5luZcoOyBDlixdauQDA=="
+        },
+        "licence": {
+          "holder": "Eve Shop",
+          "id": "order-1",
+          "issued_on": "2026-12-29",
+          "key_id": "acme-1",
+          "lock": "891013250d4b17acaef8da19645d94f639e289586407af12b36f103d1ae14805",
+          "pins": [
+            {
+              "app": "licence_core",
+              "sha256": "de2912dd6075e4e7e6576de1a74d0a23f37d1e6ff4379caf5210ce6da62356f1",
+              "version": "0.1.0"
+            }
+          ],
+          "product": "school",
+          "schema": "biz-kit.runtime-licence.v1",
+          "scope": "run",
+          "seller": "https://acme.example/actor",
+          "signature": "FohVgEJcMFeUmWRozevPzCtlH+gC16LyfbLjhi9s7hXyvdGmcCDaTVmhXLn+eX6b0ez/G2aUT4LlT6oh56FqDA==",
+          "source_commit": "0000000000000000000000000000000000000000"
+        },
+        "package": {
+          "lock_preimage": "Qml6S2l0LkV4dGVuc2lvblYxLk1hbmlmZXN0AG0AAAANYQAAAAphY3RpdmF0aW9uYQAAAAZtYW51YWxhAAAADGNhcGFiaWxpdGllc2wAAAABcwAAAAtzY2hvb2wucmVhZGEAAAAIY29tbWFuZHNsAAAAAGEAAAAQY29udHJhY3RfdmVyc2lvbmkAAAABMWEAAAAMZGVwZW5kZW5jaWVzbAAAAABhAAAACmRlcGxveW1lbnRhAAAACmludGVncmF0ZWRhAAAABmV2ZW50c2wAAAAAYQAAAAZoZWFsdGhhAAAABGhvc3RhAAAAAmlkcwAAAAZzY2hvb2xhAAAACm1pZ3JhdGlvbnNsAAAAAGEAAAALcHJvamVjdGlvbnNsAAAAAGEAAAAQcmVxdWVzdGVkX2dyYW50c2wAAAAAYQAAAAd2ZXJzaW9ucwAAAAUwLjEuMA==",
+          "payloads": {
+            "licence_core": "bGljZW5jZV9jb3JlIGJlYW0gYnl0ZXMgKGRlbW8p"
+          },
+          "pins": [
+            {
+              "app": "licence_core",
+              "sha256": "de2912dd6075e4e7e6576de1a74d0a23f37d1e6ff4379caf5210ce6da62356f1",
+              "version": "0.1.0"
+            }
+          ],
+          "release": {
+            "contract_version": 1,
+            "id": "school",
+            "manifest_sha256": "891013250d4b17acaef8da19645d94f639e289586407af12b36f103d1ae14805",
+            "source_commit": "0000000000000000000000000000000000000000",
+            "version": "0.1.0"
+          },
+          "schema": "biz-kit.package.v1"
+        }
+      },
+      "holder": "Plain Buyer",
+      "keys": {
+        "acme-1": "7UkoxijRwsbq6QM4kFmVYSlZJzpcY/k2NsFGFKyHN9E="
+      },
+      "name": "licence for another holder",
+      "verdict": "licence_holder"
+    },
+    {
+      "bundle": {
+        "entitlement": {
+          "holder": "Plain Buyer",
+          "id": "order-1",
+          "issued_on": "2026-12-29",
+          "key_id": "acme-1",
+          "lock": "891013250d4b17acaef8da19645d94f639e289586407af12b36f103d1ae14805",
+          "release": "school",
+          "schema": "biz-kit.entitlement.v1",
+          "seller": "https://acme.example/actor",
+          "signature": "g19371Q8KySxagdUFMUXgPGeM2LkzokoPPbWkSZGA5neheDFAbFFUzdNz/TZTwQZVUy5luZcoOyBDlixdauQDA=="
+        },
+        "licence": {
+          "holder": "Plain Buyer",
+          "id": "order-1",
+          "issued_on": "2026-12-29",
+          "key_id": "acme-1",
+          "lock": "cc33a926ba8b6d90c3d81eb5d94212260daa938c9f5c0e21e23fbacb137ea4ba",
+          "pins": [
+            {
+              "app": "licence_core",
+              "sha256": "de2912dd6075e4e7e6576de1a74d0a23f37d1e6ff4379caf5210ce6da62356f1",
+              "version": "0.1.0"
+            }
+          ],
+          "product": "clinic",
+          "schema": "biz-kit.runtime-licence.v1",
+          "scope": "run",
+          "seller": "https://acme.example/actor",
+          "signature": "uukjs+/1eUMEo+vYt1qAvXLtB0PwG5qSaW72n/EI2S+8LAxFLhIJJuhuLtsvia33yDZTq5FqHEb2nQj3zn3+DQ==",
+          "source_commit": "0000000000000000000000000000000000000000"
+        },
+        "package": {
+          "lock_preimage": "Qml6S2l0LkV4dGVuc2lvblYxLk1hbmlmZXN0AG0AAAANYQAAAAphY3RpdmF0aW9uYQAAAAZtYW51YWxhAAAADGNhcGFiaWxpdGllc2wAAAABcwAAAAtzY2hvb2wucmVhZGEAAAAIY29tbWFuZHNsAAAAAGEAAAAQY29udHJhY3RfdmVyc2lvbmkAAAABMWEAAAAMZGVwZW5kZW5jaWVzbAAAAABhAAAACmRlcGxveW1lbnRhAAAACmludGVncmF0ZWRhAAAABmV2ZW50c2wAAAAAYQAAAAZoZWFsdGhhAAAABGhvc3RhAAAAAmlkcwAAAAZzY2hvb2xhAAAACm1pZ3JhdGlvbnNsAAAAAGEAAAALcHJvamVjdGlvbnNsAAAAAGEAAAAQcmVxdWVzdGVkX2dyYW50c2wAAAAAYQAAAAd2ZXJzaW9ucwAAAAUwLjEuMA==",
+          "payloads": {
+            "licence_core": "bGljZW5jZV9jb3JlIGJlYW0gYnl0ZXMgKGRlbW8p"
+          },
+          "pins": [
+            {
+              "app": "licence_core",
+              "sha256": "de2912dd6075e4e7e6576de1a74d0a23f37d1e6ff4379caf5210ce6da62356f1",
+              "version": "0.1.0"
+            }
+          ],
+          "release": {
+            "contract_version": 1,
+            "id": "school",
+            "manifest_sha256": "891013250d4b17acaef8da19645d94f639e289586407af12b36f103d1ae14805",
+            "source_commit": "0000000000000000000000000000000000000000",
+            "version": "0.1.0"
+          },
+          "schema": "biz-kit.package.v1"
+        }
+      },
+      "holder": "Plain Buyer",
+      "keys": {
+        "acme-1": "7UkoxijRwsbq6QM4kFmVYSlZJzpcY/k2NsFGFKyHN9E="
+      },
+      "name": "licence for another product",
+      "verdict": "licence_product"
+    },
+    {
+      "bundle": {
+        "entitlement": {
+          "holder": "Plain Buyer",
+          "id": "order-1",
+          "issued_on": "2026-12-29",
+          "key_id": "acme-1",
+          "lock": "891013250d4b17acaef8da19645d94f639e289586407af12b36f103d1ae14805",
+          "release": "school",
+          "schema": "biz-kit.entitlement.v1",
+          "seller": "https://acme.example/actor",
+          "signature": "g19371Q8KySxagdUFMUXgPGeM2LkzokoPPbWkSZGA5neheDFAbFFUzdNz/TZTwQZVUy5luZcoOyBDlixdauQDA=="
+        },
+        "licence": {
+          "holder": "Plain Buyer",
+          "id": "order-1",
+          "issued_on": "2026-12-29",
+          "key_id": "acme-1",
+          "lock": "891013250d4b17acaef8da19645d94f639e289586407af12b36f103d1ae14805",
+          "pins": [
+            {
+              "app": "licence_core",
+              "sha256": "de2912dd6075e4e7e6576de1a74d0a23f37d1e6ff4379caf5210ce6da62356f1",
+              "version": "0.1.0"
+            }
+          ],
+          "product": "school",
+          "schema": "biz-kit.runtime-licence.v1",
+          "scope": "run",
+          "seller": "https://acme.example/actor",
+          "signature": "7RNCAGOf3QQ1KcbDaiCfi2zHPOEQhK2hQscFf3oRbEEvYA442k+pG3IU8iMHzLunWSdLNC2HySxYnClvr7R5DQ==",
+          "source_commit": "1111111111111111111111111111111111111111"
+        },
+        "package": {
+          "lock_preimage": "Qml6S2l0LkV4dGVuc2lvblYxLk1hbmlmZXN0AG0AAAANYQAAAAphY3RpdmF0aW9uYQAAAAZtYW51YWxhAAAADGNhcGFiaWxpdGllc2wAAAABcwAAAAtzY2hvb2wucmVhZGEAAAAIY29tbWFuZHNsAAAAAGEAAAAQY29udHJhY3RfdmVyc2lvbmkAAAABMWEAAAAMZGVwZW5kZW5jaWVzbAAAAABhAAAACmRlcGxveW1lbnRhAAAACmludGVncmF0ZWRhAAAABmV2ZW50c2wAAAAAYQAAAAZoZWFsdGhhAAAABGhvc3RhAAAAAmlkcwAAAAZzY2hvb2xhAAAACm1pZ3JhdGlvbnNsAAAAAGEAAAALcHJvamVjdGlvbnNsAAAAAGEAAAAQcmVxdWVzdGVkX2dyYW50c2wAAAAAYQAAAAd2ZXJzaW9ucwAAAAUwLjEuMA==",
+          "payloads": {
+            "licence_core": "bGljZW5jZV9jb3JlIGJlYW0gYnl0ZXMgKGRlbW8p"
+          },
+          "pins": [
+            {
+              "app": "licence_core",
+              "sha256": "de2912dd6075e4e7e6576de1a74d0a23f37d1e6ff4379caf5210ce6da62356f1",
+              "version": "0.1.0"
+            }
+          ],
+          "release": {
+            "contract_version": 1,
+            "id": "school",
+            "manifest_sha256": "891013250d4b17acaef8da19645d94f639e289586407af12b36f103d1ae14805",
+            "source_commit": "0000000000000000000000000000000000000000",
+            "version": "0.1.0"
+          },
+          "schema": "biz-kit.package.v1"
+        }
+      },
+      "holder": "Plain Buyer",
+      "keys": {
+        "acme-1": "7UkoxijRwsbq6QM4kFmVYSlZJzpcY/k2NsFGFKyHN9E="
+      },
+      "name": "licence at another source commit",
+      "verdict": "licence_product"
+    },
+    {
+      "bundle": {
+        "entitlement": {
+          "holder": "Plain Buyer",
+          "id": "order-1",
+          "issued_on": "2026-12-29",
+          "key_id": "acme-1",
+          "lock": "891013250d4b17acaef8da19645d94f639e289586407af12b36f103d1ae14805",
+          "release": "school",
+          "schema": "biz-kit.entitlement.v1",
+          "seller": "https://acme.example/actor",
+          "signature": "g19371Q8KySxagdUFMUXgPGeM2LkzokoPPbWkSZGA5neheDFAbFFUzdNz/TZTwQZVUy5luZcoOyBDlixdauQDA=="
+        },
+        "licence": {
+          "holder": "Plain Buyer",
+          "id": "order-1",
+          "issued_on": "2026-12-29",
+          "key_id": "acme-1",
+          "lock": "891013250d4b17acaef8da19645d94f639e289586407af12b36f103d1ae14805",
+          "pins": [
+            {
+              "app": "licence_core",
+              "sha256": "de2912dd6075e4e7e6576de1a74d0a23f37d1e6ff4379caf5210ce6da62356f1",
+              "version": "0.1.0"
+            }
+          ],
+          "product": "school",
+          "schema": "biz-kit.runtime-licence.v1",
+          "scope": "build",
+          "seller": "https://acme.example/actor",
+          "signature": "GDkGgy/8tGjI4crTmI5giAI6gmxg6k67F+TpVVA/N6RSmLD8KIVW9f3ci84avOGPhXfNGl2woWnzTmpfNJDhBA==",
+          "source_commit": "0000000000000000000000000000000000000000"
+        },
+        "package": {
+          "lock_preimage": "Qml6S2l0LkV4dGVuc2lvblYxLk1hbmlmZXN0AG0AAAANYQAAAAphY3RpdmF0aW9uYQAAAAZtYW51YWxhAAAADGNhcGFiaWxpdGllc2wAAAABcwAAAAtzY2hvb2wucmVhZGEAAAAIY29tbWFuZHNsAAAAAGEAAAAQY29udHJhY3RfdmVyc2lvbmkAAAABMWEAAAAMZGVwZW5kZW5jaWVzbAAAAABhAAAACmRlcGxveW1lbnRhAAAACmludGVncmF0ZWRhAAAABmV2ZW50c2wAAAAAYQAAAAZoZWFsdGhhAAAABGhvc3RhAAAAAmlkcwAAAAZzY2hvb2xhAAAACm1pZ3JhdGlvbnNsAAAAAGEAAAALcHJvamVjdGlvbnNsAAAAAGEAAAAQcmVxdWVzdGVkX2dyYW50c2wAAAAAYQAAAAd2ZXJzaW9ucwAAAAUwLjEuMA==",
+          "payloads": {
+            "licence_core": "bGljZW5jZV9jb3JlIGJlYW0gYnl0ZXMgKGRlbW8p"
+          },
+          "pins": [
+            {
+              "app": "licence_core",
+              "sha256": "de2912dd6075e4e7e6576de1a74d0a23f37d1e6ff4379caf5210ce6da62356f1",
+              "version": "0.1.0"
+            }
+          ],
+          "release": {
+            "contract_version": 1,
+            "id": "school",
+            "manifest_sha256": "891013250d4b17acaef8da19645d94f639e289586407af12b36f103d1ae14805",
+            "source_commit": "0000000000000000000000000000000000000000",
+            "version": "0.1.0"
+          },
+          "schema": "biz-kit.package.v1"
+        }
+      },
+      "holder": "Plain Buyer",
+      "keys": {
+        "acme-1": "7UkoxijRwsbq6QM4kFmVYSlZJzpcY/k2NsFGFKyHN9E="
+      },
+      "name": "licence to build, not run",
+      "verdict": "licence_scope"
+    }
+  ],
+  "note": "Generated by StorefrontHost.StandaloneTest.Vectors from fixed demo seeds; do not edit by hand."
+}

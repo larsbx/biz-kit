@@ -34,10 +34,19 @@ defmodule BizKit.Extension.ReleaseLock do
   """
   @spec fingerprint(term()) :: {:ok, String.t()} | {:error, term()}
   def fingerprint(manifest) do
-    with {:ok, canonical} <- Manifest.validate(manifest) do
-      digest = :crypto.hash(:sha256, @domain <> IO.iodata_to_binary(encode(canonical)))
-      {:ok, Base.encode16(digest, case: :lower)}
-    end
+    with {:ok, preimage} <- preimage(manifest),
+         do: {:ok, Base.encode16(:crypto.hash(:sha256, preimage), case: :lower)}
+  end
+
+  @doc """
+  The bytes `fingerprint/1` hashes: the domain, then the validated manifest's
+  canonical encoding. Shipped with a standalone package, it lets a buyer with
+  no Biz-kit check a lock by hashing alone.
+  """
+  @spec preimage(term()) :: {:ok, binary()} | {:error, term()}
+  def preimage(manifest) do
+    with {:ok, canonical} <- Manifest.validate(manifest),
+         do: {:ok, @domain <> IO.iodata_to_binary(encode(canonical))}
   end
 
   @doc """

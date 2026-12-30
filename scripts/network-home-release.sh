@@ -24,9 +24,6 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 root=$PWD
 
-export MIX_ENV=prod RELEASE_DISTRIBUTION=none
-mix release home --overwrite >/dev/null
-
 work=$(mktemp -d)
 seller_pid= # the release script's process; the home's own BEAM is beam_pid
 beam_pid=
@@ -37,16 +34,9 @@ cleanup() {
 trap cleanup EXIT
 fail() { echo "N1 gate: $*" >&2; exit 1; }
 
-mkdir "$work/rel"
-tarballs=(_build/prod/home-*.tar.gz)
-[ "${#tarballs[@]}" = 1 ] || fail "expected one home tarball, found: ${tarballs[*]}"
-tar -xzf "${tarballs[0]}" -C "$work/rel"
-home="$work/rel/bin/home"
-
-# Runs StorefrontHost.CLI.main with the given arguments in the release.
-cli() { "$home" eval "StorefrontHost.CLI.main($(python3 -c 'import json,sys; print(json.dumps(sys.argv[1:]))' "$@"))"; }
-field() { python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))[sys.argv[2]])' "$1" "$2"; }
-port=$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')
+. scripts/home-release-lib.sh
+build_home_release
+port=$(free_port)
 
 alpha=https://alpha.example/actor
 seller_dir="$work/alpha"

@@ -81,10 +81,10 @@ dd{margin:0;font-family:ui-monospace,monospace;overflow-wrap:anywhere}
 
   // LicenceCore.Canonical.encode/2: the tag, then each field as a 4-byte
   // big-endian byte length and its UTF-8 bytes.
-  function payload(doc) {
-    const parts = [utf8(TAG)];
-    for (const f of SIGNED) {
-      const bytes = utf8(doc[f]);
+  function encode(tag, fields) {
+    const parts = [utf8(tag)];
+    for (const field of fields) {
+      const bytes = utf8(field);
       const len = new Uint8Array(4);
       new DataView(len.buffer).setUint32(0, bytes.length);
       parts.push(len, bytes);
@@ -95,11 +95,15 @@ dd{margin:0;font-family:ui-monospace,monospace;overflow-wrap:anywhere}
     return out;
   }
 
-  async function signed(doc, signature, key) {
+  const payload = (doc) => encode(TAG, SIGNED.map((f) => doc[f]));
+
+  async function signedBy(message, signature, key) {
     if (signature.length !== 64 || key.length !== 32) return false;
     const k = await crypto.subtle.importKey("raw", key, { name: "Ed25519" }, false, ["verify"]);
-    return crypto.subtle.verify({ name: "Ed25519" }, k, signature, payload(doc));
+    return crypto.subtle.verify({ name: "Ed25519" }, k, signature, message);
   }
+
+  const signed = (doc, signature, key) => signedBy(payload(doc), signature, key);
 
   // keys: { key id: Base64 public key }, as the seller's /keys.json.
   async function verify(doc, keys, holder, lock) {
@@ -119,6 +123,88 @@ dd{margin:0;font-family:ui-monospace,monospace;overflow-wrap:anywhere}
   }
 
   root.BizKitReceipt = { verify, payload };
+
+  // Gate N3: PackageCore.install_wire/5 on a downloaded bundle, the package,
+  // its runtime licence and the entitlement, checked in the same order.
+  // Verdicts: ok, malformed, lock, component, entitlement, licence_forged,
+  // licence_holder, licence_product, licence_scope.
+  const PACKAGE = "biz-kit.package.v1";
+  const LICENCE = "biz-kit.runtime-licence.v1";
+  const RELEASE = ["id", "version", "source_commit", "manifest_sha256"];
+  const LICENSED = ["id", "holder", "seller", "product", "source_commit", "lock", "scope", "key_id"];
+  const PIN = ["app", "version", "sha256"];
+  const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+  const isObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+  const isPin = (p) => isObject(p) && Object.keys(p).length === 3 && PIN.every((k) => typeof p[k] === "string");
+  const pinsOf = (v) => (Array.isArray(v) && v.every(isPin) ? v : null);
+  const strings = (o, fields) => fields.every((f) => typeof o[f] === "string");
+
+  async function sha256(bytes) {
+    const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+    return Array.from(digest, (b) => b.toString(16).padStart(2, "0")).join("");
+  }
+
+  // PackageCore.Wire.decode_package/1: the payloads as bytes, or null.
+  function decodePackage(doc) {
+    if (!isObject(doc) || doc.schema !== PACKAGE || !isObject(doc.release) || !strings(doc.release, RELEASE)) return null;
+    const preimage = base64(doc.lock_preimage);
+    if (preimage === null || pinsOf(doc.pins) === null || !isObject(doc.payloads)) return null;
+    const payloads = new Map();
+    for (const app of Object.keys(doc.payloads)) {
+      const bytes = base64(doc.payloads[app]);
+      if (bytes === null) return null;
+      payloads.set(app, bytes);
+    }
+    return { preimage, payloads };
+  }
+
+  // PackageCore.Wire.decode_licence/1: the signature as bytes, or null.
+  function decodeLicence(doc) {
+    if (!isObject(doc) || doc.schema !== LICENCE || !strings(doc, LICENSED)) return null;
+    if (pinsOf(doc.pins) === null || !isoDate(doc.issued_on)) return null;
+    return base64(doc.signature);
+  }
+
+  // PackageCore.RuntimeLicence.payload/1.
+  const licencePayload = (l) =>
+    encode(LICENCE, [...LICENSED.slice(0, 6).map((f) => l[f]), String(l.pins.length),
+      ...l.pins.flatMap((p) => PIN.map((k) => p[k])), l.scope, l.issued_on, l.key_id]);
+
+  const samePins = (a, b) => a.length === b.length && a.every((p, i) => PIN.every((k) => p[k] === b[i][k]));
+
+  async function components(pkg, payloads) {
+    const apps = [...payloads.keys()].sort(), pinned = pkg.pins.map((p) => p.app).sort();
+    if (apps.length !== pinned.length || apps.some((a, i) => a !== pinned[i])) return false;
+    for (const pin of pkg.pins) if ((await sha256(payloads.get(pin.app))) !== pin.sha256) return false;
+    return true;
+  }
+
+  async function forgedLicence(l, signature, keys) {
+    if (!LICENSED.every((f) => l[f] !== "") || !l.pins.every((p) => PIN.every((k) => p[k] !== ""))) return true;
+    if (!isObject(keys) || !own(keys, l.key_id)) return true;
+    const key = base64(keys[l.key_id]);
+    return key === null || !(await signedBy(licencePayload(l), signature, key));
+  }
+
+  // bundle: { package, licence, entitlement }, as POST /orders/:id/package.
+  async function check(bundle, keys, holder) {
+    if (!isObject(bundle)) return "malformed";
+    const { package: pkg, licence: l, entitlement } = bundle;
+    const decoded = decodePackage(pkg), signature = decodeLicence(l);
+    if (decoded === null || signature === null) return "malformed";
+    const release = pkg.release, lock = release.manifest_sha256;
+    if ((await sha256(decoded.preimage)) !== lock) return "lock";
+    if (!(await components(pkg, decoded.payloads))) return "component";
+    if ((await verify(entitlement, keys, holder, lock)) !== "ok" || entitlement.release !== release.id) return "entitlement";
+    if (await forgedLicence(l, signature, keys)) return "licence_forged";
+    if (l.holder !== holder) return "licence_holder";
+    if (l.product !== release.id || l.source_commit !== release.source_commit || l.lock !== lock || !samePins(l.pins, pkg.pins))
+      return "licence_product";
+    if (l.scope !== "run") return "licence_scope";
+    return "ok";
+  }
+
+  root.BizKitPackage = { check, decodePackage };
 })(globalThis);
 </script>
 
