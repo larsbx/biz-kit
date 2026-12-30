@@ -269,7 +269,8 @@ defmodule StorefrontHost.Install do
     end
   end
 
-  defp save!(dir, home), do: File.write!(Path.join(dir, @state), :erlang.term_to_binary(home))
+  defp save!(dir, home),
+    do: StorefrontHost.Durable.write!(Path.join(dir, @state), :erlang.term_to_binary(home))
 
   # The saved home is decoded with :safe, which refuses atoms the VM does not
   # know yet. A freshly booted release has not loaded these modules (or their

@@ -50,7 +50,11 @@ defmodule StorefrontHost.Durable do
   @doc "Writes `store` to `dir`, crash-safe."
   @spec commit(Path.t(), StorefrontCore.t()) :: :ok
   def commit(dir, %StorefrontCore{shop: shop} = store),
-    do: write!(dir, @store, :erlang.term_to_binary(%{store | shop: %{shop | signer: nil}}))
+    do:
+      write!(
+        Path.join(dir, @store),
+        :erlang.term_to_binary(%{store | shop: %{shop | signer: nil}})
+      )
 
   defp key(dir) do
     path = Path.join(dir, @key)
@@ -64,7 +68,7 @@ defmodule StorefrontHost.Durable do
 
       {:error, :enoent} ->
         pair = Demo.keypair()
-        write!(dir, @key, :erlang.term_to_binary(pair), 0o600)
+        write!(Path.join(dir, @key), :erlang.term_to_binary(pair), 0o600)
         {:ok, pair}
     end
   end
@@ -121,8 +125,12 @@ defmodule StorefrontHost.Durable do
     ArgumentError -> {:error, :malformed}
   end
 
-  defp write!(dir, name, bytes, mode \\ 0o644) do
-    path = Path.join(dir, name)
+  @doc """
+  Writes `bytes` to `path` crash-safe: a reader, or a process restarted
+  after a kill, sees the old file or the new one, never part of one.
+  """
+  @spec write!(Path.t(), iodata(), non_neg_integer()) :: :ok
+  def write!(path, bytes, mode \\ 0o644) do
     tmp = path <> ".tmp"
     {:ok, io} = :file.open(tmp, [:write, :raw, :binary])
 
@@ -135,7 +143,7 @@ defmodule StorefrontHost.Durable do
 
     File.chmod!(tmp, mode)
     File.rename!(tmp, path)
-    sync_dir!(dir)
+    sync_dir!(Path.dirname(path))
   end
 
   @doc """

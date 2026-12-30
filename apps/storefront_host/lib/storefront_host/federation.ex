@@ -12,7 +12,7 @@ defmodule StorefrontHost.Federation do
   command runs.
   """
 
-  alias StorefrontHost.Peers
+  alias StorefrontHost.{Durable, Peers}
 
   @state "peers.state"
 
@@ -106,8 +106,8 @@ defmodule StorefrontHost.Federation do
     name = :sha256 |> :crypto.hash(actor) |> Base.encode16(case: :lower) |> binary_part(0, 16)
     kept = Path.join([dir, "entitlements", "#{name}-#{release}"])
     File.mkdir_p!(kept)
-    File.write!(Path.join(kept, "entitlement.json"), Jason.encode!(doc))
-    File.write!(Path.join(kept, "keys.json"), Jason.encode!(%{id => Base.encode64(key)}))
+    Durable.write!(Path.join(kept, "entitlement.json"), Jason.encode!(doc))
+    Durable.write!(Path.join(kept, "keys.json"), Jason.encode!(%{id => Base.encode64(key)}))
   end
 
   defp load(dir) do
