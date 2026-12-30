@@ -10,8 +10,8 @@
 #   2. a browser-only buyer checks out over HTTP and gets its order's token;
 #      the seller is killed with SIGKILL before the entitlement is fetched;
 #   3. restarted on the same directory, the seller has the same key and
-#      keys.json, delivers that order's entitlement, which the seller's own
-#      verifier page checks with Node, and serves a feed the buyer accepts;
+#      keys.json, delivers that order's entitlement, which the buyer's local
+#      verifier checks with Node, and serves a feed the buyer accepts;
 #   4. the buyer home buys and installs the release; the seller is killed
 #      and restarted again, and the buyer's follow and install remain and
 #      its next sync is accepted;
@@ -35,6 +35,7 @@ trap cleanup EXIT
 fail() { echo "N1 gate: $*" >&2; exit 1; }
 
 . scripts/home-release-lib.sh
+. scripts/demo-purchase.sh
 build_home_release
 port=$(free_port)
 
@@ -64,6 +65,7 @@ kill_seller() {
 start_seller
 url=$(field "$work/alpha.json" url)
 fingerprint=$(field "$work/alpha.json" fingerprint)
+curl -sf "$url/member.json" >"$work/member.json"
 curl -sf "$url/keys.json" >"$work/keys-before.json"
 cli peer init "$work/b" "Beta Home"
 cli peer follow "$work/b" "$alpha" "$url"
@@ -85,9 +87,10 @@ start_seller
 curl -sf "$url/keys.json" | cmp -s - "$work/keys-before.json" || fail "keys.json changed across restart"
 curl -sf -X POST "$url/orders/$order/entitlement" --data-urlencode "token=$token" \
   >"$work/entitlement.json" || fail "order lost across restart"
-curl -sf "$url/verify" >"$work/verify.html"
-node scripts/verify-entitlement.mjs "$work/verify.html" "$work/entitlement.json" \
-  "$work/keys-before.json" "Ada Shop" "$lock"
+digest=$(pin_demo_purchase "$work/member.json" "$work/keys-before.json" "$work/entitlement.json" \
+  "$alpha" "$fingerprint" "$order" bakery "$lock" "Ada Shop" "$work/purchase.json")
+node scripts/verify-entitlement.mjs --purchase "$work/purchase.json" "$digest" \
+  "$work/entitlement.json" "Ada Shop" "$lock"
 cli peer sync "$work/b"
 
 # 4. The buyer home buys; another SIGKILL and restart keep both sides.
