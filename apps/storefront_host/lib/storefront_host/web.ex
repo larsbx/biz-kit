@@ -3,13 +3,20 @@ defmodule StorefrontHost.Web do
   A home's public HTTP face: `StorefrontCore.Web`, plus `GET /feed.json`,
   the home's signed feed of its shown listings (`StorefrontHost.Feed`) for
   other homes to follow (phase C4), and `GET /member.json`, its membership
-  certificate (`StorefrontHost.MemberCert`), which the feed also carries.
+  certificate (`StorefrontHost.MemberCert`), which the feed also carries;
+  and `POST /orders/:id/package` (token), a delivered order's standalone
+  package, runtime licence and entitlement (`StorefrontHost.Standalone`,
+  gate N3): 403 for a wrong token, 409 before the entitlement is issued,
+  404 when the home has no package of the order's release or sold it on a
+  day it was not a member.
   The feed's sequence is the time of the request in microseconds, so a later
   fetch always supersedes an earlier one.
   """
   @behaviour Plug
 
   import Plug.Conn
+
+  @parsers Plug.Parsers.init(parsers: [:urlencoded], pass: ["*/*"])
 
   @impl true
   def init(opts),
@@ -38,7 +45,33 @@ defmodule StorefrontHost.Web do
     end
   end
 
+  def call(%Plug.Conn{method: "POST", path_info: ["orders", id, "package"]} = conn, {opts, _}) do
+    conn = Plug.Parsers.call(conn, @parsers)
+    token = conn.body_params["token"]
+    store = Agent.get(opts[:store], & &1)
+
+    result =
+      with true <-
+             (is_binary(token) and StorefrontCore.authorized?(store, id, token)) ||
+               {:error, :token},
+           {:ok, doc} <- StorefrontCore.deliver(store, id, token),
+           do: StorefrontHost.Standalone.bundle(opts[:standalone] || %{}, doc, opts[:sign])
+
+    case result do
+      {:ok, bundle} -> json(conn, bundle)
+      {:error, :token} -> error(conn, 403, "token")
+      {:error, :unready} -> error(conn, 409, "unready")
+      {:error, :standalone} -> error(conn, 404, "standalone")
+    end
+  end
+
   def call(conn, {_, core}), do: StorefrontCore.Web.call(conn, core)
+
+  defp error(conn, status, reason) do
+    conn
+    |> put_resp_content_type("application/json")
+    |> send_resp(status, Jason.encode!(%{"error" => reason}))
+  end
 
   defp json(conn, doc) do
     conn

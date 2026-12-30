@@ -85,6 +85,16 @@ defmodule BizKit.Extension.ReleaseLockTest do
              })
   end
 
+  test "the fingerprint is the SHA-256 of the preimage, which a buyer can check by hashing alone" do
+    school = School.manifest()
+    assert {:ok, preimage} = ReleaseLock.preimage(school)
+    assert {:ok, digest} = ReleaseLock.fingerprint(school)
+    assert "BizKit.ExtensionV1.Manifest" <> <<0>> <> _ = preimage
+    assert Base.encode16(:crypto.hash(:sha256, preimage), case: :lower) == digest
+    assert {:ok, ^preimage} = ReleaseLock.preimage(%{school | contract_version: 1.0})
+    assert {:error, _} = ReleaseLock.preimage(%{school | id: ""})
+  end
+
   test "reordered required grant sets hash to the same canonical manifest" do
     original = School.manifest()
     grants = ["school.course.read", "school.lesson.preview"]

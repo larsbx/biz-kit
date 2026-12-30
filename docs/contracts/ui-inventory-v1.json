@@ -756,6 +756,7 @@
         "apps/package_core/lib/package_core/installed.ex",
         "apps/package_core/lib/package_core/package.ex",
         "apps/package_core/lib/package_core/runtime_licence.ex",
+        "apps/package_core/lib/package_core/wire.ex",
         "apps/package_core/mix.exs"
       ]
     },
@@ -1078,6 +1079,7 @@
         "apps/storefront_host/lib/storefront_host/member_cert.ex",
         "apps/storefront_host/lib/storefront_host/peers.ex",
         "apps/storefront_host/lib/storefront_host/server.ex",
+        "apps/storefront_host/lib/storefront_host/standalone.ex",
         "apps/storefront_host/lib/storefront_host/verify.ex",
         "apps/storefront_host/lib/storefront_host/web.ex",
         "apps/storefront_host/mix.exs"

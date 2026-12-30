@@ -12,6 +12,7 @@ on:
       - 'apps/listing_core/**'
       - 'apps/membership_core/**'
       - 'apps/package_core/**'
+      - 'apps/biz_kit_extension/**'
       - 'apps/guidance_core/**'
       - 'apps/licence_core/**'
       - 'mix.exs'
@@ -24,6 +25,10 @@ on:
       - 'scripts/network-home-release.sh'
       - 'scripts/virtual-network.sh'
       - 'scripts/verify-entitlement.mjs'
+      - 'scripts/standalone-delivery.sh'
+      - 'scripts/install-standalone.mjs'
+      - 'scripts/verify-core.mjs'
+      - 'scripts/home-release-lib.sh'
       - '.github/workflows/storefront-host.yml'
   push:
     branches: [main]
@@ -60,6 +65,11 @@ jobs:
       - name: Purchase over HTTP and offline verification
         working-directory: apps/storefront_host
         run: mix test
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - name: The verifier page's package check agrees with the host's on every vector (N3)
+        run: node --test apps/storefront_host/test/js/package.test.mjs
 
   # Phase C0 of ADR 2026-12-09: the home release, unpacked from its tarball,
   # verifies its licence, installs and runs inside a network namespace with
@@ -154,6 +164,8 @@ jobs:
         run: mix deps.get --check-locked
       - name: The home release serves a durable home that survives SIGKILL mid-checkout (N1)
         run: scripts/network-home-release.sh
+      - name: A buyer with curl and Node downloads, checks and installs a standalone package (N3)
+        run: scripts/standalone-delivery.sh
 
   virtual-network:
     runs-on: ubuntu-24.04

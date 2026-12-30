@@ -5,6 +5,9 @@ defmodule StorefrontHost.Durable do
 
     `key.bin`    the home's signing key pair, written once, mode 0600
     `store.bin`  the `StorefrontCore` store, without its signing function
+    `package.bin` the standalone package, once built while the seller was
+                  active (gate N3), so a sale keeps its download after a
+                  lapse and a restart (S4)
 
   Every write is crash-safe: the bytes go to `NAME.tmp`, are synced, and are
   renamed over `NAME`, then the directory is synced. A reader sees the old
@@ -22,6 +25,7 @@ defmodule StorefrontHost.Durable do
 
   @key "key.bin"
   @store "store.bin"
+  @package "package.bin"
 
   @type pair :: %{public: binary(), private: binary()}
 
@@ -55,6 +59,22 @@ defmodule StorefrontHost.Durable do
         Path.join(dir, @store),
         :erlang.term_to_binary(%{store | shop: %{shop | signer: nil}})
       )
+
+  @doc "Keeps `package`, built while the seller was active, in `dir`."
+  @spec keep_package!(Path.t(), PackageCore.Package.t()) :: :ok
+  def keep_package!(dir, %PackageCore.Package{} = package),
+    do: write!(Path.join(dir, @package), :erlang.term_to_binary(package))
+
+  @doc "The package kept in `dir`, if any."
+  @spec package(Path.t()) :: {:ok, PackageCore.Package.t()} | {:error, :enoent | :malformed}
+  def package(dir) do
+    with {:ok, bytes} <- File.read(Path.join(dir, @package)) do
+      decode(bytes, fn
+        %PackageCore.Package{} = package -> package
+        _ -> nil
+      end)
+    end
+  end
 
   defp key(dir) do
     path = Path.join(dir, @key)
@@ -97,10 +117,11 @@ defmodule StorefrontHost.Durable do
     end
   end
 
-  # The applications whose terms a store holds: storefront_core and the
-  # umbrella applications it depends on.
+  # The applications whose terms a store or package holds: storefront_core,
+  # package_core and the umbrella applications they depend on.
   @store_apps [
     :storefront_core,
+    :package_core,
     :listing_core,
     :biz_kit_extension,
     :federation_core,

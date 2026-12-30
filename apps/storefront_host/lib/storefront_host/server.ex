@@ -4,7 +4,10 @@ defmodule StorefrontHost.Server do
   together (`port: 0` picks a free port; `port/1` reads it back). By default
   it is the demo store; `:seller` and `:release` make it another home's,
   selling that one release in `:forms` (`["extension"]` by default), and
-  `:keypair` its signing key. `:member` is
+  `:keypair` its signing key. Selling in `"standalone"` form while its own
+  membership is active, it builds its package at start (a durable home
+  keeps it) and serves it with a runtime licence to each buyer of a sale
+  made while it was a member (`StorefrontHost.Standalone`). `:member` is
   the membership certificate it serves and carries in its feed (none by
   default), or a function of the home's public key that returns it.
 
@@ -57,7 +60,21 @@ defmodule StorefrontHost.Server do
           {Bandit,
            plug:
              {StorefrontHost.Web,
-              store: store, actor: seller, sign: Demo.signer(pair), member: member, commit: commit},
+              store: store,
+              actor: seller,
+              sign: Demo.signer(pair),
+              member: member,
+              commit: commit,
+              standalone:
+                StorefrontHost.Standalone.offer(
+                  seller,
+                  pair.public,
+                  Keyword.get(opts, :release, Demo.release()),
+                  Keyword.get(opts, :forms, ["extension"]),
+                  member,
+                  Date.utc_today(),
+                  opts[:dir]
+                )},
            ip: Keyword.get(opts, :ip, {127, 0, 0, 1}),
            port: Keyword.get(opts, :port, 4000)},
           id: :http
