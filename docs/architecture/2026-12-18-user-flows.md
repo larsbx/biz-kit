@@ -369,24 +369,63 @@ storefront and federation header sets.
 ## 9. Membership through the cooperative
 
 Every membership decision starts from the cooperative's Log
-([decision](2026-12-22-membership-through-the-cooperative.md)). Hosts derive
-it; none sets or renews it.
+([decision](2026-12-22-membership-through-the-cooperative.md)). A vendor is a
+member, and paying dues is membership (D3, clarified 2026-12-30). A steward
+records dues; the append gate refuses dues for an unknown or ended
+membership, malformed dues, or dues that would run past 9999-12-31. A
+business's membership is derived from its members' records: only a confirmed
+member with dues counts, and several members give the best status. The
+cooperative signs the certificate. Hosts only adopt what it grants, and a
+local command never depends on membership (M1).
 
 ```mermaid
 flowchart LR
-  ST([Steward]) -->|"signs MembershipDuesPaid"| GATE{append gate:<br/>membership exists, not ended,<br/>well-formed dues}
   MB([Member]) -->|"invite → probation → confirm<br/>(lifecycle events)"| LOG[(Cooperative Log)]
-  GATE -->|admitted| LOG
-  GATE -->|refused| X[nothing persisted]
+  ST([Steward]) -->|"signs MembershipDuesPaid<br/>member · entity · paid_on · days · grace"| GATE{"append gate"}
+  GATE -->|"no membership · ended ·<br/>malformed · past 9999-12-31"| X[refused, nothing persisted]
+  GATE -->|"admitted: paid-through extended<br/>from max(paid_on, held) · G7"| LOG
   LOG --> PROJ["Projections.Membership<br/>entity_memberships(chapter, entity)"]
-  PROJ --> DER["MembershipCore.Cooperative.membership<br/>only :member with dues counts · best of members"]
-  DER --> CERT["MemberCert v2<br/>signed by a cooperative key"]
-  DER -->|"adopt/2"| HOSTS[Home · Marketplace · Seller]
-  CERT -->|member.json| INST[Installed home]
-  CERT -->|"/member.json · feed"| PEER[Buyer home: Peers V1–V5]
-  INST --> ADMIT{"MembershipCore.admit/3"}
+  PROJ --> DER["Cooperative.membership<br/>only a confirmed :member with dues counts<br/>several members: the best status"]
+  DER -->|"issue, signed with<br/>the cooperative key"| CERT["MemberCert v2<br/>chapter · entity · actor · key fingerprint<br/>paid_through · grace"]
+  DER -->|"adopt/2"| HOSTS["Home · Marketplace · Seller"]
+  CERT -->|"member.json + cooperative.json"| INST["Installed home<br/>missing, forged, malformed<br/>or another business's → lapsed"]
+  CERT -->|"/member.json · in the signed feed"| PEER["Buyer home<br/>Peers V1–V5"]
+  INST --> ADMIT{"admit/3"}
   HOSTS --> ADMIT
-  PEER --> SHOW[listings shown / bought only while member]
-  ADMIT -->|local| OK[always admitted · M1]
-  ADMIT -->|network| NET[admitted only while active]
+  ADMIT -->|local command| OK["always admitted · M1"]
+  ADMIT -->|network service| NET["admitted only while active"]
+  PEER --> LIFE["see the seller's membership<br/>as the buyer sees it (next)"]
+```
+
+### 9b. A seller's membership, as a buyer home sees it
+
+A buyer home trusts a certificate only if the cooperative's key signed it for
+that seller and its pinned key (V1). While the seller is active it lists and
+sells. In grace it still sells but adds no releases (V3). Once lapsed its
+listings are withdrawn (V2). What was bought stays owned: a purchase dated
+while the seller was a member installs even after the seller lapses (V4), and
+an install is never removed (S4). Early revocation is decided (D3) but not
+built; it would stop new listings and sales only.
+
+```mermaid
+stateDiagram-v2
+  direction LR
+  [*] --> Unknown: follow by URL
+  Unknown --> Active: certificate verified<br/>cooperative key · names actor · pinned key (V1)
+  Unknown --> Refused: no certificate · untrusted key ·<br/>wrong actor · lapsed
+  Active --> Grace: past paid_through
+  Grace --> Active: renewed certificate,<br/>paid further only (V5)
+  Grace --> Lapsed: grace over
+  Lapsed --> Active: new certificate
+  Active --> Revoked: early revocation<br/>(D3, decided, not built)
+  Active: Active · listed and sells, may add releases
+  Grace: Grace · listed and sells, no new releases (V3)
+  Lapsed: Lapsed · listings withdrawn, no new sales (V2)
+  Revoked: Revoked · no new listings or sales
+  note right of Lapsed
+    V4: a purchase dated while the seller
+    was a member, and not after today,
+    still installs. An install is never
+    removed (S4, owned for good).
+  end note
 ```
