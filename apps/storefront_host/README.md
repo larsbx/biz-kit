@@ -81,13 +81,11 @@ separate OS processes: Biz-kit's own home sells its extension, a member's
 home sells its release as an extension and, with `--standalone`, as a
 standalone product. A member home buys and installs both and checks both
 entitlements offline, refusing one against another lock. A buyer with no
-Biz-kit uses only curl and Node: it buys over plain HTTP, downloads the
-entitlement, keys and `/verify` page, and after the seller stops runs that
-page's check with `scripts/verify-entitlement.mjs`:
-
-```sh
-node scripts/verify-entitlement.mjs verify.html entitlement.json keys.json "Plain Buyer" LOCK
-```
+Biz-kit uses curl, Node and independently provisioned buyer tools. It saves
+the seller's certificate, keys and entitlement, pins the verified purchase
+and checks the entitlement offline after the seller stops. See the
+[N3 buyer procedure](../../docs/n3-buyer-trust.md) for both commands, the
+independent trust inputs and the limits of the demo keys.
 
 `scripts/c1-separate-homes.sh` runs the C1 gate one OS process per command
 (`mix storefront.local`): the C1 local suite gives a lapsed and a member home
