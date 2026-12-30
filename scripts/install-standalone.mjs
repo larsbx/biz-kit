@@ -1,49 +1,41 @@
 #!/usr/bin/env node
-// Gate N3: a buyer with no Biz-kit installs a standalone product it bought.
-// The bundle is what the seller's POST /orders/:id/package answered: the
-// package, a runtime licence and the entitlement. It is checked with the
-// check of the seller's verifier page (GET /verify), the code a browser
-// runs, against the seller's keys (GET /keys.json): the lock, every
-// component's digest, the entitlement and the licence. Nothing is fetched.
-//
-//   node scripts/install-standalone.mjs verify.html bundle.json keys.json HOLDER DIR
-//
-// On ok it writes each component to DIR/components/APP and DIR/installed.json,
-// which permits running that one product (K6), and exits 0. Otherwise it
-// prints the verdict, writes nothing and exits 1. Neither DIR nor
-// DIR.partial may exist yet.
-import { existsSync, mkdirSync, renameSync, writeFileSync } from "node:fs";
+// Offline, with the buyer's purchase digest. Use a private parent directory.
+import { lstatSync, mkdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { load, readJson } from "./verify-core.mjs";
+import { invalid, load, purchase, readJson, refuse, verifierId } from "./buyer-bootstrap.mjs";
 
-const [page, bundlePath, keysPath, holder, dir] = process.argv.slice(2);
-if (dir === undefined) {
-  console.error("usage: install-standalone.mjs verify.html bundle.json keys.json HOLDER DIR");
+const args = process.argv.slice(2);
+if (args.length !== 6 || args[0] !== "--purchase") {
+  console.error("usage: install-standalone.mjs --purchase PURCHASE DIGEST BUNDLE HOLDER DIR");
   process.exit(2);
 }
-// Written beside DIR and renamed into place, so DIR holds a whole install
-// or nothing; a staging directory left by an interrupted install holds
-// unchecked files, so it is never reused.
+const [, path, id, bundlePath, holder, dir] = args;
 const staging = dir + ".partial";
-for (const path of [dir, staging]) {
-  if (existsSync(path)) {
-    console.error(path + " exists");
-    process.exit(2);
+let created = false;
+try {
+  for (const target of [dir, staging]) {
+    if (lstatSync(target, { throwIfNoEntry: false })) refuse("exists");
   }
+  const { install, BizKitPackage } = await load();
+  const p = purchase(path, id), bundle = readJson(bundlePath);
+  const verdict = await install(p, bundle, holder);
+  if (verdict !== "ok") refuse(verdict);
+
+  const { payloads } = BizKitPackage.decodePackage(bundle.package);
+  const { seller, product, lock, pins } = bundle.licence;
+  const installed = {
+    holder, seller, product, lock, pins, permits: ["run"], order: p.order,
+    verifier_sha256: verifierId, purchase_sha256: id, seller_fingerprint: p.fingerprint,
+  };
+  mkdirSync(staging, { mode: 0o700 });
+  created = true;
+  mkdirSync(join(staging, "components"));
+  for (const [app, bytes] of payloads) writeFileSync(join(staging, "components", app), bytes, { flag: "wx" });
+  writeFileSync(join(staging, "installed.json"), JSON.stringify(installed, null, 2) + "\n", { flag: "wx" });
+  renameSync(staging, dir);
+  created = false;
+  console.log("ok");
+} catch (error) {
+  if (created) rmSync(staging, { recursive: true, force: true });
+  invalid(error);
 }
-
-const { BizKitPackage } = load(page);
-const bundle = readJson(bundlePath);
-let verdict = await BizKitPackage.check(bundle, readJson(keysPath), holder);
-// A component is written under its pinned name, so only a plain name installs.
-if (verdict === "ok" && !bundle.package.pins.every((p) => /^[a-z][a-z0-9_]{0,63}$/.test(p.app))) verdict = "unsafe_name";
-console.log(verdict);
-if (verdict !== "ok") process.exit(1);
-
-mkdirSync(staging); // fails if it appeared meanwhile
-mkdirSync(join(staging, "components"));
-const { payloads } = BizKitPackage.decodePackage(bundle.package);
-for (const [app, bytes] of payloads) writeFileSync(join(staging, "components", app), bytes);
-const { holder: who, seller, product, lock, pins } = bundle.licence;
-writeFileSync(join(staging, "installed.json"), JSON.stringify({ holder: who, seller, product, lock, pins, permits: ["run"] }, null, 2) + "\n");
-renameSync(staging, dir);

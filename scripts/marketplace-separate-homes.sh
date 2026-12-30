@@ -19,8 +19,8 @@
 #      refuses the `clinic` entitlement against another lock;
 #   2. a buyer with no Biz-kit uses only curl and Node: it buys `clinic` over
 #      plain HTTP, downloads the entitlement, the seller's keys and the
-#      one-file verifier page, then, after the seller has stopped, checks the
-#      entitlement with that page's code (scripts/verify-entitlement.mjs),
+#      membership certificate, then, after the seller has stopped, checks the
+#      entitlement with buyer code (scripts/verify-entitlement.mjs),
 #      which refuses another holder and another lock.
 #
 # Payments use the test adapter. Locally and in CI (the c2-c3-separate-homes
@@ -28,6 +28,7 @@
 set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
 cd "$root/apps/storefront_host"
+. "$root/scripts/demo-purchase.sh"
 
 export MIX_ENV=dev
 mix compile >/dev/null
@@ -89,15 +90,17 @@ token=$(sed -n 's/.*data-token="\([^"]*\)".*/\1/p' <<<"$order" | head -1)
 [ -n "$id" ] && [ -n "$token" ] || fail "checkout gave no order"
 curl -fsS -X POST --data-urlencode "token=$token" "$acme_url/orders/$id/entitlement" -o "$b/entitlement.json"
 curl -fsS "$acme_url/keys.json" -o "$b/keys.json"
-curl -fsS "$acme_url/verify" -o "$b/verify.html"
+curl -fsS "$acme_url/member.json" -o "$b/member.json"
+digest=$(pin_demo_purchase "$b/member.json" "$b/keys.json" "$b/entitlement.json" \
+  "$acme" "$(field "$work/acme.json" fingerprint)" "$id" clinic "$clinic_lock" "Plain Buyer" "$b/purchase.json")
 shown_lock=$(curl -fsS "$acme_url/" | grep -o 'lock [0-9a-f]\{64\}' | head -1 | cut -d' ' -f2)
 [ "$shown_lock" = "$clinic_lock" ] || fail "the page shows another lock than the member installed"
 
-# The seller is gone; the check needs only the downloaded files.
+# The seller is gone; the check needs the saved purchase and receipt.
 kill "${pids[1]}"; wait "${pids[1]}" 2>/dev/null || true
 if curl -fsS "$acme_url/keys.json" >/dev/null 2>&1; then fail "the seller is still up"; fi
 
-check() { node "$root/scripts/verify-entitlement.mjs" "$b/verify.html" "$b/entitlement.json" "$b/keys.json" "$1" "$2"; }
+check() { node "$root/scripts/verify-entitlement.mjs" --purchase "$b/purchase.json" "$digest" "$b/entitlement.json" "$1" "$2"; }
 [ "$(check "Plain Buyer" "$shown_lock")" = ok ] || fail "the plain buyer's entitlement does not verify"
 [ "$(check "Other Buyer" "$shown_lock" || true)" = wrong_holder ] || fail "another holder was accepted"
 [ "$(check "Plain Buyer" "$school_lock" || true)" = lock_mismatch ] || fail "another lock was accepted"
