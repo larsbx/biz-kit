@@ -28,7 +28,11 @@
 #      (C1) cut off, gamma runs the C1 local suite on a lapsed and a member
 #      install and gets one digest, and issues, uses and revokes an advisor
 #      grant on each, the lapsed one refusing only the relay read;
-#   5. the link comes back up and every home syncs every peer again.
+#   5. the link comes back up and every home syncs every peer again;
+#   6. (N4) the vendor revokes beta from today: every home serves the signed
+#      list, alpha and gamma learn it when they sync, show none of beta's
+#      listings and refuse its feed and a new purchase, and keep what they
+#      bought from it.
 #
 # Needs iproute2 and root (it uses sudo when not root). Locally and in CI
 # (the virtual-network job of the storefront_host workflow).
@@ -104,7 +108,8 @@ start() {
   [ "$h" = alpha ] && forms=(--standalone)
   rm -f "$work/$h.json"
   cli "$h" home "$(actor "$h")" "${release[$h]}" --dir "$work/$h/seller" --ip "${ip[$h]}" \
-    --port 4000 --url "$(url "$h")" --info "$work/$h.json" "${forms[@]}" >"$work/$h.log" 2>&1 &
+    --port 4000 --url "$(url "$h")" --info "$work/$h.json" --revocations "$work/revocations.json" \
+    "${forms[@]}" >"$work/$h.log" 2>&1 &
   seller_pid[$h]=$!
   for _ in $(seq 120); do [ -s "$work/$h.json" ] && break; sleep 0.5; done
   [ -s "$work/$h.json" ] || { cat "$work/$h.log" >&2; fail "$h did not start"; }
@@ -229,6 +234,23 @@ for h in "${homes[@]}"; do
   for _ in $(seq 10); do cli "$h" peer sync "$work/$h/buyer" >/dev/null 2>&1 && { ok=1; break; }; sleep 1; done
   [ -n "$ok" ] || fail "$h did not resync after the partition healed"
   [ "$(cli "$h" peer installed "$work/$h/buyer" | wc -l)" = 2 ] || fail "$h lost an install"
+done
+
+# 6. The vendor revokes beta from today; the list reaches alpha and gamma
+# through their peers, and only beta's new sales stop.
+cli alpha vendor revoke "$work/revocations.json" 1 "$(actor beta)" "$(date -u +%F)" >/dev/null
+for h in alpha gamma; do
+  if out=$(cli "$h" peer sync "$work/$h/buyer" 2>&1); then fail "$h still accepts a revoked beta"; fi
+  sync_line "$out" beta "{:error, :revoked}" "$h did not refuse beta's feed as revoked"
+  for o in alpha gamma; do
+    [ "$o" = "$h" ] || sync_line "$out" "$o" ":ok" "$h lost $o after beta's revocation"
+  done
+  ! cli "$h" peer list "$work/$h/buyer" | grep -q "^$(actor beta) " || fail "$h still shows beta's listing"
+  if cli "$h" peer buy "$work/$h/buyer" "$(actor beta)" "${release[beta]}" >/dev/null 2>&1; then
+    fail "$h bought from a revoked beta"
+  fi
+  cli "$h" peer installed "$work/$h/buyer" | grep -q "^$(actor beta) ${release[beta]} " ||
+    fail "$h lost what it bought from beta"
 done
 
 echo "N2 gate passed"

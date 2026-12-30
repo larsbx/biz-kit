@@ -63,6 +63,17 @@ defmodule StorefrontHost.Demo do
         signer(vendor())
       )
 
+  @doc "The demo vendor's revocation list numbered `seq`, revoking each `{actor, from}` (D3, gate N4)."
+  def revocations(seq, revoked, issued_on \\ Date.utc_today()),
+    do:
+      StorefrontHost.Revocations.issue(
+        seq,
+        revoked,
+        issued_on,
+        "biz-kit-demo-vendor",
+        signer(vendor())
+      )
+
   @doc "A fresh signing key pair."
   def keypair do
     {public, private} = :crypto.generate_key(:eddsa, :ed25519)

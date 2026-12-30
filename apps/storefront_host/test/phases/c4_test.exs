@@ -15,10 +15,13 @@ defmodule StorefrontHost.Phases.C4Test do
   @beta "https://beta.example/actor"
 
   # A home serving a demo membership certificate paid through `paid` (none when nil).
-  defp home(actor, release, id \\ nil, paid \\ Date.add(Date.utc_today(), 365)) do
+  defp home(actor, release, id \\ nil, paid \\ Date.add(Date.utc_today(), 365), opts \\ []) do
     pair = Demo.keypair()
     member = if paid, do: Demo.member(actor, pair.public, paid)
-    spec = {Server, port: 0, keypair: pair, seller: actor, release: release, member: member}
+
+    spec =
+      {Server, [port: 0, keypair: pair, seller: actor, release: release, member: member] ++ opts}
+
     server = start_supervised!(spec, id: id || actor)
 
     %{
@@ -125,5 +128,39 @@ defmodule StorefrontHost.Phases.C4Test do
     assert Federation.follow(dir, @alpha, a.url) == {:error, {:http, 404}}
     :ok = Federation.follow(dir, @alpha, a.url, a.fingerprint)
     assert Federation.sync(dir) == [{@alpha, {:error, :not_member}}]
+  end
+
+  @tag :tmp_dir
+  test "R1-R3: a revocation carried by one peer stops another's sales, keeping what was bought",
+       %{tmp_dir: dir} do
+    list = Path.join(dir, "revocations.json")
+    a = home(@alpha, "bakery", nil, Date.add(Date.utc_today(), 365), revocations: list)
+    b = home(@beta, "garage")
+    buyer = Path.join(dir, "gamma")
+    :ok = Federation.init(buyer, "Gamma Home", Demo.trust())
+    :ok = Federation.follow(buyer, @alpha, a.url)
+    :ok = Federation.follow(buyer, @beta, b.url)
+
+    # Before the vendor revokes anyone, alpha serves no list.
+    assert {:ok, 404, _} = get(a.url <> "/revocations.json")
+    assert Federation.sync(buyer) == [{@alpha, :ok}, {@beta, :ok}]
+    assert {:ok, %{release: "garage"}} = Federation.buy(buyer, @beta, "garage")
+
+    # The vendor revokes beta from today; alpha carries the list.
+    today = Date.utc_today()
+    File.write!(list, Jason.encode!(Demo.revocations(1, [{@beta, today}])))
+    assert {:ok, 200, _} = get(a.url <> "/revocations.json")
+    assert Federation.sync(buyer) == [{@alpha, :ok}, {@beta, {:error, :revoked}}]
+    assert [%{actor: @alpha}] = Federation.listings(buyer)
+    assert Federation.buy(buyer, @beta, "garage") == {:error, :not_listed}
+    assert [%{actor: @beta, release: "garage"}] = Federation.installed(buyer)
+
+    # A buyer can also be handed the list directly; an older one is refused.
+    assert {:error, :stale} = Federation.learn(buyer, list)
+  end
+
+  defp get(url) do
+    {:ok, {{_, status, _}, _, body}} = :httpc.request(:get, {String.to_charlist(url), []}, [], [])
+    {:ok, status, body}
   end
 end

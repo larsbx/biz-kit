@@ -8,7 +8,10 @@ defmodule StorefrontHost.Web do
   package, runtime licence and entitlement (`StorefrontHost.Standalone`,
   gate N3): 403 for a wrong token, 409 before the entitlement is issued,
   404 when the home has no package of the order's release or sold it on a
-  day it was not a member.
+  day it was not a member. `GET /revocations.json` is the vendor's
+  revocation list the home was given (`:revocations`, a file read on each
+  request, so it can be replaced while the home runs; 404 while there is
+  none), which buyers pick up when they sync (gate N4, rule R1).
   The feed's sequence is the time of the request in microseconds, so a later
   fetch always supersedes an earlier one.
   """
@@ -42,6 +45,15 @@ defmodule StorefrontHost.Web do
     case opts[:member] do
       nil -> send_resp(conn, 404, "no membership certificate")
       cert -> json(conn, cert)
+    end
+  end
+
+  def call(%Plug.Conn{method: "GET", path_info: ["revocations.json"]} = conn, {opts, _}) do
+    with path when is_binary(path) <- opts[:revocations],
+         {:ok, body} <- File.read(path) do
+      conn |> put_resp_content_type("application/json") |> send_resp(200, body)
+    else
+      _ -> send_resp(conn, 404, "no revocation list")
     end
   end
 

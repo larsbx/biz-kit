@@ -24,4 +24,28 @@ defmodule StorefrontHost.CLITest do
       assert {:error, "usage: " <> _} = CLI.run(["local", "nonsense", dir])
     end
   end
+
+  describe "vendor revoke and peer learn" do
+    test "a signed list written by the demo vendor is learned once", %{tmp_dir: dir} do
+      out = Path.join(dir, "revocations.json")
+      buyer = Path.join(dir, "buyer")
+
+      assert {:ok, ["ok: revocation list 2 with 1 entries"]} =
+               CLI.run(["vendor", "revoke", out, "2", "https://beta.example/actor", "2026-12-30"])
+
+      assert {:ok, %{seq: 2}} =
+               out
+               |> File.read!()
+               |> Jason.decode!()
+               |> StorefrontHost.Revocations.verify(StorefrontHost.Demo.trust())
+
+      assert {:ok, ["ok"]} = CLI.run(["peer", "init", buyer, "Buyer Home"])
+      assert {:ok, ["ok"]} = CLI.run(["peer", "learn", buyer, out])
+      assert {:error, "refused: :stale"} = CLI.run(["peer", "learn", buyer, out])
+
+      for bad <- [["0"], ["x"], ["2", "https://beta.example/actor"], ["2", "a", "someday"]] do
+        assert {:error, "usage: vendor revoke" <> _} = CLI.run(["vendor", "revoke", out | bad])
+      end
+    end
+  end
 end

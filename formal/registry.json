@@ -2017,9 +2017,35 @@
         "refinement: no replay links StorefrontHost.Peers or StorefrontHost.MemberCert to the model; 14 contract tests, thirteen hand mutants, the in-process C4 tests and scripts/federation-two-homes.sh across separate OS processes stand in",
         "the model has one buyer home and one peer, days as integers, GRACE = 2, signatures as verdicts and two releases; Ed25519 is assumed unforgeable",
         "trust in the vendor key is configuration (trust.json); the demo vendor key is public and derived from a fixed seed, so demo certificates prove nothing",
-        "revocation: a certificate cannot be withdrawn before its paid-through day; a refund or chargeback does not end a membership early (owner decision D3, 2026-12-29: early revocation will stop new sales only, never purchases already made)",
+        "revocation is a separate obligation (storefront_host.revocation, owner decision D3): a vendor-signed list ends a membership before its paid-through day for new sales only; a refund or chargeback does not revoke by itself, the vendor must issue the list",
         "an entitlement's date is the seller's signed claim: a lapsed seller can still sign one dated inside its membership, which the buyer installs; only the buyer's own record of when it bought would close this",
         "the home's clock is trusted: a buyer whose clock runs slow keeps showing a lapsed seller"
+      ]
+    },
+    "storefront_host.revocation": {
+      "app": "storefront_host",
+      "catalog_role": "additional",
+      "statement": "Biz-kit, as vendor, can revoke a seller's membership before its paid-through day (owner decision D3): StorefrontHost.Peers holds a revocation list only if it is signed by a vendor key the buyer home trusts and numbered above the held one, so a replayed older list never undoes a revocation; from the day a held list revokes a seller it shows none of that seller's listings, refuses its feeds and new follows, and installs no entitlement the seller dated that day or later; an entitlement dated before that day still installs, and nothing removes an install (owned for good).",
+      "level": "modeled",
+      "model_fit": "abstracted",
+      "quint": {
+        "file": "formal/quint/obligations/storefront_host_revocation.qnt",
+        "spec": "storefront_host_revocation_spec",
+        "main": "storefront_host_revocation",
+        "control": "storefront_host_revocation_control",
+        "invariant": "obligation",
+        "witnesses": [
+          "obligationWitness"
+        ],
+        "max_steps": 7
+      },
+      "vacuous_conjuncts": [],
+      "not_established": [
+        "refinement: no replay links StorefrontHost.Revocations or StorefrontHost.Peers to the model; contract tests, hand mutants and scripts/virtual-network.sh across homes on a virtual network stand in",
+        "the model has one buyer, one seller otherwise active, days 0..6 and at most three published lists; signatures are verdicts and Ed25519 is assumed unforgeable",
+        "a buyer learns of a revocation only when some peer's feed carries the list (or it is imported by hand): one that syncs no carrying peer keeps showing a revoked seller, and a sale it makes then installs at once",
+        "an entitlement's date is the seller's signed claim: a revoked seller can still sign one dated before its revocation, which the buyer installs; only the buyer's own record of when it bought would close this",
+        "the vendor's lists are cumulative by its own discipline: the buyer does not check that a newer list keeps every entry of the held one; the demo vendor key is public and derived from a fixed seed"
       ]
     },
     "restaurant_core.stock": {
