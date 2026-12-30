@@ -656,6 +656,17 @@ defmodule CoopSubstrate.Projections.Membership do
     |> apply_lifecycle(ch, p, env)
   end
 
+  def handle_event(%Envelope{type: "MembershipDuesPaid", chapter_id: ch, payload: p}, state) do
+    key = {ch, p["member_id"], p["entity_id"]}
+
+    with %{} = record <- state.memberships[key],
+         {:ok, record} <- extend(record, p) do
+      put_in(state, [:memberships, Access.key(key)], record)
+    else
+      _gated_away -> state
+    end
+  end
+
   def handle_event(%Envelope{type: type, chapter_id: ch, payload: p} = env, state) do
     if Lifecycle.lifecycle_event?(type) do
       apply_lifecycle(state, ch, p, env)
@@ -676,10 +687,12 @@ defmodule CoopSubstrate.Projections.Membership do
 
     case Lifecycle.apply(current && current.state, type) do
       {:ok, next} ->
-        record = %{
-          class: (current && current.class) || Map.get(p, "class"),
-          state: next
-        }
+        # Dues (`MembershipDuesPaid`) survive every lifecycle step.
+        record =
+          Map.merge(current || %{paid_through: nil, grace_days: nil}, %{
+            class: (current && current.class) || Map.get(p, "class"),
+            state: next
+          })
 
         put_in(state, [:memberships, Access.key(key)], record)
 
@@ -698,11 +711,67 @@ defmodule CoopSubstrate.Projections.Membership do
     state.memberships[{chapter_id, member_id, entity_id}]
   end
 
+  @doc """
+  The dues a `MembershipDuesPaid` payload states, `{:ok, paid_on, days,
+  grace_days}`, or `:error` unless `paid_on` is an ISO 8601 day, `days` is
+  positive and `grace_days` is not negative. The gate and the fold share it.
+  """
+  def dues(%{"paid_on" => on, "days" => days, "grace_days" => grace})
+      when is_binary(on) and is_integer(days) and days > 0 and is_integer(grace) and grace >= 0 do
+    case Date.from_iso8601(on) do
+      {:ok, day} -> {:ok, day, days, grace}
+      {:error, _} -> :error
+    end
+  end
+
+  def dues(_payload), do: :error
+
+  # The last day with a four-digit ISO 8601 date, which certificates need.
+  @last_day ~D[9999-12-31]
+
+  @doc """
+  `record` with the dues of a `MembershipDuesPaid` payload, or `:error` unless
+  they are well formed and the membership, grace included, still ends by
+  9999-12-31. G7: the paid-through day is extended from the later of the
+  payment day and the day already paid through. The bound is checked on day
+  numbers before any date arithmetic, since `Date.add/2` takes time in the
+  size of its argument. The gate and the fold share it.
+
+  The core names no domain (P10 of docs/architecture/2026-12-22-domain-port.md),
+  so this states the rule of `MembershipCore.Membership.renew/3` and `fits?/2`
+  itself; test/membership_dues_rule_test.exs holds the two equal on every
+  input.
+  """
+  def extend(record, payload) do
+    with {:ok, paid_on, days, grace} <- dues(payload),
+         from = Enum.max([paid_on | List.wrap(record.paid_through)], Date),
+         true <-
+           Date.to_gregorian_days(from) + days + grace <= Date.to_gregorian_days(@last_day) do
+      {:ok, %{record | paid_through: Date.add(from, days), grace_days: grace}}
+    else
+      _ -> :error
+    end
+  end
+
   @doc "All of one member's memberships in a chapter: `[{entity_id, record}]`."
   def memberships_of(state, chapter_id, member_id) do
     for {{^chapter_id, ^member_id, entity_id}, record} <- state.memberships do
       {entity_id, record}
     end
+  end
+
+  @doc """
+  Every member's membership record with one entity in a chapter, as
+  `%{member_id, state, class, paid_through, grace_days}` sorted by member:
+  the records `MembershipCore.Cooperative.membership/2` derives a home's
+  platform membership from (docs/architecture/2026-12-22-membership-through-
+  the-cooperative.md).
+  """
+  def entity_memberships(state, chapter_id, entity_id) do
+    for {{^chapter_id, member_id, ^entity_id}, record} <- state.memberships do
+      Map.put(record, :member_id, member_id)
+    end
+    |> Enum.sort_by(& &1.member_id)
   end
 
   @doc "The gate's remaining balance (credited − redeemed) for (chapter, member, entity)."

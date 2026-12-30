@@ -70,10 +70,10 @@ each other by URL alone (the certificate vouches for the key), sync each
 other's feed, buy each other's listing and install it. A home serving the
 same actor under another key, a home with no certificate and one whose
 membership has lapsed are refused, and a buyer keeps its install after the
-seller stops and is unfollowed. Listings are shown and bought only while
+seller stops and is unfollowed. Listings are shown, and sold, only while
 the seller's certificate is active or in grace (rules V1-V5,
 `StorefrontHost.MemberCert`). Demo certificates are signed by a public demo
-vendor key from a fixed seed, so they prove nothing. `test/phases/c4_test.exs` runs the
+cooperative key from a fixed seed, so they prove nothing. `test/phases/c4_test.exs` runs the
 same flow over HTTP in one test process.
 
 `scripts/marketplace-separate-homes.sh` runs the C2 and C3 gates across
@@ -105,7 +105,7 @@ mix storefront.local revoke /tmp/h "Bea Books" 2026-12-19
 
 ```sh
 mix storefront.home https://alpha.example/actor bakery --port 4101 --info alpha.json
-# in another shell (init trusts the demo vendor key unless given a trust.json):
+# in another shell (init trusts the demo cooperative key unless given a keys file):
 mix storefront.peer init /tmp/b "Beta Home"
 mix storefront.peer follow /tmp/b https://alpha.example/actor http://127.0.0.1:4101
 mix storefront.peer sync /tmp/b

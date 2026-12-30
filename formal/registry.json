@@ -472,7 +472,7 @@
           "RestaurantMenuPublishedV1",
           "ProcurementBusinessEnrolledV1"
         ],
-        "types_reviewed_sha256": "35239050fb1f6ac01447044b7a4feb5fe01cd2ae87905ae43a3e7b83869dd8ae",
+        "types_reviewed_sha256": "1725333ff9e0259055a99631767ba7bced967ab32c9239707c7ff05bdb6a56bd",
         "min": {
           "vectors": 1300,
           "steps": 8500,
@@ -1297,6 +1297,39 @@
         "the model has one period (two days) and one grace length (one day); the code takes both as parameters, and the contract tests check zero grace and other days"
       ]
     },
+    "membership_core.cooperative": {
+      "app": "membership_core",
+      "catalog_role": "additional",
+      "statement": "MembershipCore.Cooperative.membership/2 derives a home's platform membership only from its entity's membership records on the cooperative's Log: a record in any lifecycle state but member grants nothing, so an entity with no confirmed, paid-up member is lapsed on every day (C1, C2); and on every day the entity is active exactly when one of its records alone would make it active and lapsed exactly when every one of them would, so its status is the best of its members' (C3).",
+      "level": "modeled",
+      "model_fit": "abstracted",
+      "lean": {
+        "modules": [
+          "BizKitMembershipCooperative"
+        ],
+        "model_theorem": {
+          "name": "BizKitMembershipCooperative.obligation",
+          "statement": "(∀ r : BizKitMembershipCooperative.Record, r.state ≠ BizKitMembershipCooperative.MState.member → BizKitMembershipCooperative.counts r = none) ∧ ∀ (rs : List BizKitMembershipCooperative.Record) (d : Nat), (BizKitMembershipCooperative.status (BizKitMembershipCooperative.derive rs) d = BizKitMembershipCooperative.Status.active ↔ ∃ r ∈ rs, BizKitMembershipCooperative.status (BizKitMembershipCooperative.derive [r]) d = BizKitMembershipCooperative.Status.active) ∧ (BizKitMembershipCooperative.status (BizKitMembershipCooperative.derive rs) d ≠ BizKitMembershipCooperative.Status.lapsed ↔ ∃ r ∈ rs, BizKitMembershipCooperative.status (BizKitMembershipCooperative.derive [r]) d ≠ BizKitMembershipCooperative.Status.lapsed)"
+        },
+        "also": [
+          "BizKitMembershipCooperative.no_member_lapsed",
+          "BizKitMembershipCooperative.active_iff",
+          "BizKitMembershipCooperative.live_iff",
+          "BizKitMembershipCooperative.derive_wf",
+          "BizKitMembershipCooperative.Instances.witness",
+          "BizKitMembershipCooperative.Instances.witness_best",
+          "BizKitMembershipCooperative.Instances.control_violates"
+        ],
+        "witnesses": {}
+      },
+      "vacuous_conjuncts": [],
+      "not_established": [
+        "refinement: the model states and proves the derivation; apps/membership_core/test/membership_core/cooperative_test.exs checks the Elixir function against the same rules exhaustively over two records and 25 days, but no artifact links the code to the model",
+        "that the records are the cooperative's: the projection (CoopSubstrate.Projections.Membership.entity_memberships/3) and the MembershipDuesPaid append gate are tested in apps/coop_substrate/test/membership_dues_test.exs, not modelled",
+        "certificate signing and the cooperative key's custody (StorefrontHost.MemberCert)",
+        "the upper bound: the code refuses any membership that would run past 9999-12-31, grace included (MembershipCore.Membership.fits?/2), where the model's days are unbounded; within the bound the derivation is the one proved"
+      ]
+    },
     "order_core.authorization": {
       "app": "order_core",
       "catalog_role": "first_formal_obligation",
@@ -1998,7 +2031,7 @@
     "storefront_host.membership": {
       "app": "storefront_host",
       "catalog_role": "additional",
-      "statement": "Across homes only a member sells: StorefrontHost.Peers counts a membership certificate only if it is signed by a vendor key the buyer home trusts and names the followed actor and its pinned key; shows and sells from a peer's listings only while that certificate is active or in grace; refuses in grace a feed that adds a release; withdraws the listings after grace; never lets a certificate paid less far replace the held one; never removes an install; and installs a purchase whose entitlement is dated on a day the seller was a member, and not after today, whatever the seller's status since (owned for good).",
+      "statement": "Across homes only a member sells: StorefrontHost.Peers counts a membership certificate only if it is signed by a cooperative key the buyer home trusts and names the followed actor and its pinned key; shows and sells from a peer's listings only while that certificate is active or in grace; refuses in grace a feed that adds a release; withdraws the listings after grace; never lets a certificate paid less far replace the held one; never removes an install; and installs a purchase whose entitlement is dated on a day the seller was a member, and not after today, whatever the seller's status since (owned for good).",
       "level": "modeled",
       "model_fit": "abstracted",
       "quint": {
@@ -2017,6 +2050,7 @@
         "refinement: no replay links StorefrontHost.Peers or StorefrontHost.MemberCert to the model; 14 contract tests, thirteen hand mutants, the in-process C4 tests and scripts/federation-two-homes.sh across separate OS processes stand in",
         "the model has one buyer home and one peer, days as integers, GRACE = 2, signatures as verdicts and two releases; Ed25519 is assumed unforgeable",
         "trust in the vendor key is configuration (trust.json); the demo vendor key is public and derived from a fixed seed, so demo certificates prove nothing",
+        "trust in the cooperative key is configuration (Peers.new/2, cooperative.json); its custody, publication and rotation are gate N4; the demo cooperative key is public and derived from a fixed seed, so demo certificates prove nothing",
         "revocation: a certificate cannot be withdrawn before its paid-through day; a refund or chargeback does not end a membership early (owner decision D3, 2026-12-29: early revocation will stop new sales only, never purchases already made)",
         "an entitlement's date is the seller's signed claim: a lapsed seller can still sign one dated inside its membership, which the buyer installs; only the buyer's own record of when it bought would close this",
         "the home's clock is trusted: a buyer whose clock runs slow keeps showing a lapsed seller"

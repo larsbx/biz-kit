@@ -105,10 +105,10 @@ defmodule StorefrontHost.CLI do
     e in [File.Error, Jason.DecodeError, ArgumentError] -> {:error, Exception.message(e)}
   end
 
-  defp command(["init", dir, holder]), do: Federation.init(dir, holder, Demo.trust())
+  defp command(["init", dir, holder]), do: Federation.init(dir, holder, Demo.cooperative_keys())
 
-  defp command(["init", dir, holder, trust]),
-    do: Federation.init(dir, holder, trust |> File.read!() |> Jason.decode!() |> decode_keys())
+  defp command(["init", dir, holder, keys]),
+    do: Federation.init(dir, holder, keys |> File.read!() |> Jason.decode!() |> decode_keys())
 
   defp command(["follow", dir, actor, url]), do: Federation.follow(dir, actor, url)
   defp command(["follow", dir, actor, url, fp]), do: Federation.follow(dir, actor, url, fp)

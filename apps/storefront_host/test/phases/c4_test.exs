@@ -33,8 +33,8 @@ defmodule StorefrontHost.Phases.C4Test do
     a = home(@alpha, "bakery")
     b = home(@beta, "garage")
     {da, db} = {Path.join(dir, "alpha"), Path.join(dir, "beta")}
-    :ok = Federation.init(da, "Alpha Home", Demo.trust())
-    :ok = Federation.init(db, "Beta Home", Demo.trust())
+    :ok = Federation.init(da, "Alpha Home", Demo.cooperative_keys())
+    :ok = Federation.init(db, "Beta Home", Demo.cooperative_keys())
 
     :ok = Federation.follow(da, @beta, b.url, b.fingerprint)
     :ok = Federation.follow(db, @alpha, a.url, a.fingerprint)
@@ -63,7 +63,7 @@ defmodule StorefrontHost.Phases.C4Test do
   test "a home serving another key under a followed name is refused", %{tmp_dir: dir} do
     a = home(@alpha, "bakery")
     mallory = home(@alpha, "bakery", :mallory)
-    :ok = Federation.init(dir, "Beta Home", Demo.trust())
+    :ok = Federation.init(dir, "Beta Home", Demo.cooperative_keys())
 
     assert Federation.follow(dir, @alpha, mallory.url, a.fingerprint) == {:error, :fingerprint}
     :ok = Federation.follow(dir, @alpha, a.url, a.fingerprint)
@@ -74,7 +74,7 @@ defmodule StorefrontHost.Phases.C4Test do
   @tag :tmp_dir
   test "nothing is bought from a home that was never followed", %{tmp_dir: dir} do
     _a = home(@alpha, "bakery")
-    :ok = Federation.init(dir, "Beta Home", Demo.trust())
+    :ok = Federation.init(dir, "Beta Home", Demo.cooperative_keys())
     assert Federation.buy(dir, @alpha, "bakery") == {:error, :not_followed}
     assert Federation.installed(dir) == []
   end
@@ -82,7 +82,7 @@ defmodule StorefrontHost.Phases.C4Test do
   @tag :tmp_dir
   test "a release the feed did not list is not bought", %{tmp_dir: dir} do
     a = home(@alpha, "bakery")
-    :ok = Federation.init(dir, "Beta Home", Demo.trust())
+    :ok = Federation.init(dir, "Beta Home", Demo.cooperative_keys())
     :ok = Federation.follow(dir, @alpha, a.url, a.fingerprint)
     [{@alpha, :ok}] = Federation.sync(dir)
     assert Federation.buy(dir, @alpha, "school") == {:error, :not_listed}
@@ -91,7 +91,7 @@ defmodule StorefrontHost.Phases.C4Test do
   @tag :tmp_dir
   test "V1: a home follows another by its membership certificate alone", %{tmp_dir: dir} do
     a = home(@alpha, "bakery")
-    :ok = Federation.init(dir, "Beta Home", Demo.trust())
+    :ok = Federation.init(dir, "Beta Home", Demo.cooperative_keys())
     :ok = Federation.follow(dir, @alpha, a.url)
     assert [{@alpha, :ok}] = Federation.sync(dir)
     assert {:ok, %{release: "bakery"}} = Federation.buy(dir, @alpha, "bakery")
@@ -102,7 +102,7 @@ defmodule StorefrontHost.Phases.C4Test do
     tmp_dir: dir
   } do
     lapsed = home(@alpha, "bakery", nil, Date.add(Date.utc_today(), -30))
-    :ok = Federation.init(dir, "Beta Home", Demo.trust())
+    :ok = Federation.init(dir, "Beta Home", Demo.cooperative_keys())
     assert Federation.follow(dir, @alpha, lapsed.url) == {:error, :lapsed}
 
     :ok = Federation.follow(dir, @alpha, lapsed.url, lapsed.fingerprint)
@@ -112,16 +112,19 @@ defmodule StorefrontHost.Phases.C4Test do
   end
 
   @tag :tmp_dir
-  test "V1: a home trusting another vendor follows no one by certificate", %{tmp_dir: dir} do
+  test "V1: a home trusting another cooperative follows no one by certificate", %{tmp_dir: dir} do
     a = home(@alpha, "bakery")
-    :ok = Federation.init(dir, "Beta Home", %{"biz-kit-demo-vendor" => Demo.keypair().public})
+
+    :ok =
+      Federation.init(dir, "Beta Home", %{"biz-kit-demo-cooperative" => Demo.keypair().public})
+
     assert Federation.follow(dir, @alpha, a.url) == {:error, :tampered}
   end
 
   @tag :tmp_dir
   test "a home with no certificate is not a member", %{tmp_dir: dir} do
     a = home(@alpha, "bakery", nil, nil)
-    :ok = Federation.init(dir, "Beta Home", Demo.trust())
+    :ok = Federation.init(dir, "Beta Home", Demo.cooperative_keys())
     assert Federation.follow(dir, @alpha, a.url) == {:error, {:http, 404}}
     :ok = Federation.follow(dir, @alpha, a.url, a.fingerprint)
     assert Federation.sync(dir) == [{@alpha, {:error, :not_member}}]

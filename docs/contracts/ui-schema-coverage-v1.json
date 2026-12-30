@@ -1,6 +1,6 @@
 {
  "version": 1,
- "event_schema_snapshot_sha256": "86dc1eb4f7c60daf43f2deac993999d1e9faac36e9d114ce1e177cc10da82ef5",
+ "event_schema_snapshot_sha256": "60e424541df7503a4335f7f174d6b52f30952127faa4aa46456a83dbe14f9930",
  "event_types": [
   {
    "type": "AccrualRuleActivated",
@@ -1927,6 +1927,33 @@
     },
     {
      "name": "reason",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "MembershipDuesPaid",
+   "app": "coop_substrate",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "days",
+     "status": "pending"
+    },
+    {
+     "name": "entity_id",
+     "status": "pending"
+    },
+    {
+     "name": "grace_days",
+     "status": "pending"
+    },
+    {
+     "name": "member_id",
+     "status": "pending"
+    },
+    {
+     "name": "paid_on",
      "status": "pending"
     }
    ]

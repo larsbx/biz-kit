@@ -28,40 +28,54 @@ defmodule StorefrontHost.Demo do
            )
            |> Base.encode16(case: :lower)
 
+  @cooperative_key "biz-kit-demo-cooperative"
+  @chapter "chapter-demo"
+
   def release, do: @release
   def seller, do: @seller
   def key_id, do: @key_id
   def price, do: @price
 
   @doc """
-  The demo vendor's key pair, from a fixed seed so that separately started
-  homes agree on it: it signs the demo membership certificates
-  (`StorefrontHost.MemberCert`) and is what `trust/0` trusts. A public demo
-  key, never a real vendor's.
+  The demo cooperative's key pair, from a fixed seed so that separately
+  started homes agree on it: it signs the demo membership certificates
+  (`StorefrontHost.MemberCert`) and is what `cooperative_keys/0` trusts. A
+  public demo key, never a real cooperative's.
   """
-  def vendor do
+  def cooperative do
     {public, private} = :crypto.generate_key(:eddsa, :ed25519, :binary.copy(<<9>>, 32))
     %{public: public, private: private}
   end
 
-  @doc "The vendor keys a demo home trusts: the demo vendor's alone."
-  def trust, do: %{"biz-kit-demo-vendor" => vendor().public}
+  @doc "The cooperative keys a demo home trusts for membership: the demo cooperative's alone."
+  def cooperative_keys, do: %{@cooperative_key => cooperative().public}
+
+  @doc "The demo cooperative's chapter."
+  def chapter, do: @chapter
 
   @doc """
-  A demo membership certificate for `seller`'s key `public`, paid through
-  `paid_through` with 14 days of grace, signed by the demo vendor.
+  A demo membership certificate for `seller`, a business of the demo chapter
+  whose home signs with `public`: issued from one confirmed member's record
+  paid through `paid_through` with 14 days of grace, as the cooperative's Log
+  would hold it, and signed by the demo cooperative.
   """
-  def member(seller, public, paid_through, today \\ Date.utc_today()),
-    do:
+  def member(seller, public, paid_through, today \\ Date.utc_today()) do
+    {:ok, cert} =
       StorefrontHost.MemberCert.issue(
-        seller,
-        StorefrontHost.Feed.fingerprint(public),
-        paid_through,
-        14,
+        %{
+          chapter: @chapter,
+          entity: seller,
+          actor: seller,
+          fingerprint: StorefrontHost.Feed.fingerprint(public)
+        },
+        [%{state: :member, paid_through: paid_through, grace_days: 14}],
         today,
-        "biz-kit-demo-vendor",
-        signer(vendor())
+        @cooperative_key,
+        signer(cooperative())
       )
+
+    cert
+  end
 
   @doc "A fresh signing key pair."
   def keypair do
@@ -152,8 +166,9 @@ defmodule StorefrontHost.Demo do
   a licence for the home "Demo Home" signed by a fresh vendor key and that
   key as `trust.json`; an entitlement to the demo release bought from the
   demo store and the store's keys as `keys.json`; and `install.json`, which
-  names the home, the release line, the package's lock and a membership
-  that has already lapsed. Every key is fresh, so nothing here is a real
+  names the home, the release line and the package's lock; and the demo
+  cooperative's keys as `cooperative.json`. There is no `member.json`, so the
+  home is lapsed until `member_file/2` writes one. Every key is fresh, so nothing here is a real
   licence.
   """
   def install_files(dir) do
@@ -184,17 +199,29 @@ defmodule StorefrontHost.Demo do
       "trust.json" => %{vendor_key => Base.encode64(vendor.public)},
       "entitlement.json" => entitlement,
       "keys.json" => %{@key_id => Base.encode64(seller.public)},
+      "cooperative.json" => Map.new(cooperative_keys(), fn {id, k} -> {id, Base.encode64(k)} end),
       "install.json" => %{
         "home" => home,
         "line" => 1,
         "seller" => @seller,
-        "lock" => fingerprint(@release),
-        "paid_through" => "2026-01-01",
-        "grace_days" => 14
+        "lock" => fingerprint(@release)
       }
     }
 
     Enum.each(files, fn {name, doc} -> File.write!(Path.join(dir, name), Jason.encode!(doc)) end)
+  end
+
+  @doc """
+  Writes `member.json` into the install directory `dir`: the demo
+  cooperative's certificate for the home `install.json` names, as a business
+  of the demo chapter paid through `paid_through`.
+  """
+  def member_file(dir, %Date{} = paid_through) do
+    home =
+      dir |> Path.join("install.json") |> File.read!() |> Jason.decode!() |> Map.fetch!("home")
+
+    cert = member(home, keypair().public, paid_through, ~D[2026-12-17])
+    File.write!(Path.join(dir, "member.json"), Jason.encode!(cert))
   end
 
   @doc "`seller`'s listing of `release` in `forms`; a standalone form bundles its pins."

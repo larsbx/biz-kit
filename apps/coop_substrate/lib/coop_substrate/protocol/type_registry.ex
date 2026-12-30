@@ -161,6 +161,25 @@ defmodule CoopSubstrate.Protocol.TypeRegistry do
         optional: %{"estate_ref" => :string}
       }
     },
+    "MembershipDuesPaid" => %{
+      # Platform membership dues (docs/architecture/2026-12-22-membership-
+      # through-the-cooperative.md): the steward records a payment of `days`
+      # made on `paid_on` (ISO 8601); the fold extends the paid-through day
+      # from the later of the two (G7). Not a lifecycle event.
+      required_roles: ["steward"],
+      disclosure_class: :commons,
+      stream: {:payload_fields, "memberships", ["member_id", "entity_id"]},
+      payload: %{
+        required: %{
+          "member_id" => :string,
+          "entity_id" => :string,
+          "paid_on" => :string,
+          "days" => :int,
+          "grace_days" => :int
+        },
+        optional: %{}
+      }
+    },
 
     # -- Phase 1B: capital accounts (hand-off §2.3) ----------------------------
     "AccrualRuleActivated" => %{

@@ -92,7 +92,7 @@ defmodule StorefrontHost.Standalone do
   defp vouched(seller, public, cert) do
     fingerprint = Feed.fingerprint(public)
 
-    case MemberCert.verify(cert || %{}, Demo.trust()) do
+    case MemberCert.verify(cert || %{}, Demo.cooperative_keys()) do
       {:ok, %{actor: ^seller, fingerprint: ^fingerprint, membership: m}} -> m
       _ -> nil
     end

@@ -22,7 +22,7 @@ defmodule StorefrontHost.PeersTest do
 
     {:ok, peers} =
       Peers.follow(
-        Peers.new("Beta Home", Demo.trust()),
+        Peers.new("Beta Home", Demo.cooperative_keys()),
         @actor,
         "http://a",
         keys,
@@ -82,7 +82,7 @@ defmodule StorefrontHost.PeersTest do
       other = Demo.keypair()
 
       assert Peers.follow(
-               Peers.new("Beta Home", Demo.trust()),
+               Peers.new("Beta Home", Demo.cooperative_keys()),
                @actor,
                "http://a",
                keys,
@@ -92,7 +92,7 @@ defmodule StorefrontHost.PeersTest do
     end
 
     test "an unfollowed actor's feed is refused", %{feed: feed} do
-      assert Peers.ingest(Peers.new("Beta Home", Demo.trust()), @actor, feed, @today) ==
+      assert Peers.ingest(Peers.new("Beta Home", Demo.cooperative_keys()), @actor, feed, @today) ==
                {:error, :not_followed}
     end
   end
@@ -192,7 +192,7 @@ defmodule StorefrontHost.PeersTest do
 
     test "refuses before following", %{store: store} do
       assert Peers.accept(
-               Peers.new("Beta Home", Demo.trust()),
+               Peers.new("Beta Home", Demo.cooperative_keys()),
                @actor,
                "bakery",
                buy(store, "Beta Home"),
@@ -228,6 +228,34 @@ defmodule StorefrontHost.PeersTest do
       path = Path.join(dir, "peers.state")
       :ok = Peers.save!(peers, path)
       assert Peers.restore(path) == {:ok, peers}
+    end
+
+    @tag :tmp_dir
+    test "a home saved before cooperative membership keeps its installs, not its members",
+         %{peers: peers, feed: feed, store: store, tmp_dir: dir} do
+      {:ok, peers} = Peers.ingest(peers, @actor, feed, @today)
+      {:ok, peers} = Peers.accept(peers, @actor, "bakery", buy(store, "Beta Home"), @today)
+      assert [_] = Peers.listings(peers, @today)
+
+      # The shape saved before this change: vendor keys under `trust`, and
+      # memberships taken from vendor-signed certificates.
+      legacy =
+        peers
+        |> Map.from_struct()
+        |> Map.delete(:cooperative)
+        |> Map.put(:trust, %{"vendor" => "key"})
+        |> Map.put(:__struct__, Peers)
+
+      path = Path.join(dir, "peers.state")
+      File.write!(path, :erlang.term_to_binary(legacy))
+
+      assert {:ok, restored} = Peers.restore(path)
+      assert restored.cooperative == %{}
+      assert Peers.installed(restored) == Peers.installed(peers)
+      assert Peers.listings(restored, @today) == []
+
+      assert Peers.accept(restored, @actor, "bakery", buy(store, "Beta Home"), @today) ==
+               {:error, :not_member}
     end
 
     @tag :tmp_dir

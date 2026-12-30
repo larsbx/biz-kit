@@ -300,9 +300,13 @@ of 2026-12-29 in [its decisions table](../roadmap.md#owner-decisions).
    updates of a standalone product?
 4. **Relation to cooperative membership.** The producer-capital preview models
    an annual membership class. Is the platform membership the same
-   instrument, a separate one, or a tier of it? *Partly decided 2026-12-29:*
-   the $250 contribution, membership, licences and seller revenue are
-   accounted for separately; the contribution's legal form is #328.
+   instrument, a separate one, or a tier of it?
+   *Decided 2026-12-22: the same.* A home's platform membership is derived
+   from its entity's cooperative membership records, and dues are recorded on
+   the cooperative's Log
+   ([membership through the cooperative](2026-12-22-membership-through-the-cooperative.md)).
+   *2026-12-29:* the $250 contribution, membership dues, licences and seller
+   revenue are accounted for separately; the contribution's legal form is #328.
 5. **Licence scope.** Per business, per home, or per device, and how a
    business moves a licence between machines.
 6. **Source access.** Does "own it" include the source of the purchased line,
@@ -311,6 +315,9 @@ of 2026-12-29 in [its decisions table](../roadmap.md#owner-decisions).
    certificates (V1-V5 above), or should membership across homes rest on
    something else, such as a member directory or the peers' own word? And
    must a certificate be revocable before its paid-through day, for fraud or
-   a chargeback? *Decided 2026-12-29 (D3):* vendor-signed, and revocable
-   early; revocation stops new listings and sales and never affects a
-   purchase already made.
+   a chargeback? *Decided 2026-12-29 (D3), clarified 2026-12-30:* a vendor is
+   a member, and paying dues is membership, so its certificate is signed with
+   the cooperative's key from the cooperative's Log
+   ([membership through the cooperative](2026-12-22-membership-through-the-cooperative.md)).
+   It is revocable early; revocation stops new listings and sales and never
+   affects a purchase already made. Early revocation is not built yet.

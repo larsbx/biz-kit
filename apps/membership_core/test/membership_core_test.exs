@@ -32,6 +32,15 @@ defmodule MembershipCoreTest do
       assert Membership.status(m, on(2)) == :lapsed
     end
 
+    test "a membership ends by 9999-12-31, grace included, checked without date arithmetic" do
+      assert Membership.fits?(~D[9999-12-24], 7)
+      refute Membership.fits?(~D[9999-12-24], 8)
+      refute Membership.fits?(@day, 10 ** 30)
+      assert_raise ArgumentError, fn -> Membership.new("acme", ~D[9999-12-31], 1) end
+      assert_raise ArgumentError, fn -> Membership.new("acme", @day, 10 ** 30) end
+      assert_raise ArgumentError, fn -> Membership.renew(membership(), @day, 10 ** 30) end
+    end
+
     test "refuses a malformed membership" do
       assert_raise ArgumentError, fn -> Membership.new("", on(2), 1) end
       assert_raise ArgumentError, fn -> Membership.new("acme", on(2), -1) end

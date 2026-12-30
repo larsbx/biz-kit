@@ -60,10 +60,15 @@ defmodule StorefrontHost.Home do
       guidance: Ledger.new(id)
     }
 
-  @doc "Renews the membership for `days` from `today` (G7)."
-  @spec renew(t(), Date.t(), pos_integer()) :: t()
-  def renew(%__MODULE__{} = home, %Date{} = today, days),
-    do: %{home | membership: Membership.renew(home.membership, today, days)}
+  @doc """
+  Takes the membership the cooperative now grants this home
+  (`MembershipCore.Cooperative`, as a verified `StorefrontHost.MemberCert`
+  carries it). No host renews a membership: dues are paid to the cooperative
+  and recorded on its Log. Another home's membership is refused.
+  """
+  @spec adopt(t(), Membership.t()) :: t()
+  def adopt(%__MODULE__{id: id} = home, %Membership{home: id} = membership),
+    do: %{home | membership: membership}
 
   @doc "Runs `request` on `today`, through the membership gate."
   @spec run(t(), {:local, local()} | {:network, network()}, Date.t()) :: {result(), t()}

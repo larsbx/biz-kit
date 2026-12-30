@@ -5,6 +5,7 @@ defmodule Mix.Tasks.Storefront.Local do
   each call its own process; the home is restored from `DIR` and saved back.
 
       mix storefront.local demo-files DIR
+      mix storefront.local demo-member DIR PAID_THROUGH
       mix storefront.local install DIR
       mix storefront.local suite DIR
       mix storefront.local grant DIR ADVISOR SCOPE UNTIL ON
@@ -14,7 +15,8 @@ defmodule Mix.Tasks.Storefront.Local do
       mix storefront.local export DIR ON
 
   `demo-files` writes a demo install directory (`StorefrontHost.Demo.install_files/1`)
-  whose membership has lapsed. `suite` prints `digest HEX`, the C1 local
+  whose membership has lapsed; `demo-member` gives it a demo cooperative
+  certificate paid through `PAID_THROUGH` (`Demo.member_file/2`). `suite` prints `digest HEX`, the C1 local
   suite's digest, membership aside. Days are `YYYY-MM-DD`. Exits non-zero,
   naming the reason, on a refusal.
   """
@@ -27,6 +29,12 @@ defmodule Mix.Tasks.Storefront.Local do
     Mix.Task.run("app.start")
     File.mkdir_p!(dir)
     Demo.install_files(dir)
+    Mix.shell().info("ok")
+  end
+
+  def run(["demo-member", dir, paid_through]) do
+    Mix.Task.run("app.start")
+    Demo.member_file(dir, Date.from_iso8601!(paid_through))
     Mix.shell().info("ok")
   end
 

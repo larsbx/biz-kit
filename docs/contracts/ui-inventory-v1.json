@@ -728,6 +728,7 @@
       "source_files": [
         "apps/membership_core/README.md",
         "apps/membership_core/lib/membership_core.ex",
+        "apps/membership_core/lib/membership_core/cooperative.ex",
         "apps/membership_core/lib/membership_core/membership.ex",
         "apps/membership_core/lib/membership_core/seller.ex",
         "apps/membership_core/mix.exs"
