@@ -2049,6 +2049,7 @@
       "not_established": [
         "refinement: no replay links StorefrontHost.Peers or StorefrontHost.MemberCert to the model; 14 contract tests, thirteen hand mutants, the in-process C4 tests and scripts/federation-two-homes.sh across separate OS processes stand in",
         "the model has one buyer home and one peer, days as integers, GRACE = 2, signatures as verdicts and two releases; Ed25519 is assumed unforgeable",
+        "trust in the vendor key is configuration (trust.json); the demo vendor key is public and derived from a fixed seed, so demo certificates prove nothing",
         "trust in the cooperative key is configuration (Peers.new/2, cooperative.json); its custody, publication and rotation are gate N4; the demo cooperative key is public and derived from a fixed seed, so demo certificates prove nothing",
         "revocation: a certificate cannot be withdrawn before its paid-through day; a refund or chargeback does not end a membership early (owner decision D3, 2026-12-29: early revocation will stop new sales only, never purchases already made)",
         "an entitlement's date is the seller's signed claim: a lapsed seller can still sign one dated inside its membership, which the buyer installs; only the buyer's own record of when it bought would close this",
