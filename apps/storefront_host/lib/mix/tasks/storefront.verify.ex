@@ -13,25 +13,11 @@ defmodule Mix.Tasks.Storefront.Verify do
 
   @impl true
   def run(args) do
-    with {opts, [entitlement, keys], []} <-
-           OptionParser.parse(args, strict: [holder: :string, lock: :string]),
-         {:ok, holder} <- Keyword.fetch(opts, :holder),
-         {:ok, lock} <- Keyword.fetch(opts, :lock) do
-      check(entitlement, keys, holder, lock)
-    else
-      _ ->
-        Mix.raise(
-          "usage: mix storefront.verify ENTITLEMENT.json KEYS.json --holder NAME --lock LOCK"
-        )
-    end
-  end
-
-  defp check(entitlement, keys, holder, lock) do
     {:ok, _} = Application.ensure_all_started(:crypto)
 
-    case StorefrontHost.Verify.verify(File.read!(entitlement), File.read!(keys), holder, lock) do
-      :ok -> Mix.shell().info("ok: a genuine entitlement of #{holder} to #{lock}")
-      {:error, reason} -> Mix.raise("not verified: #{inspect(reason)}")
+    case StorefrontHost.CLI.run(["verify" | args]) do
+      {:ok, lines} -> Enum.each(lines, &Mix.shell().info(&1))
+      {:error, message} -> Mix.raise(message)
     end
   end
 end

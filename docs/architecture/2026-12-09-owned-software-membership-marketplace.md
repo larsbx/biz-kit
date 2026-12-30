@@ -257,10 +257,11 @@ preimage, every component's digest, the entitlement and the licence, in
 `PackageCore.install_wire/5`'s order, and installs it; it refuses a changed
 component, another seller's package and another holder, writing nothing.
 
-**Next: the network MVP.** C0–C4 run as separate processes on one machine;
-the `home` release serves a durable seller home that survives SIGKILL
-(gate N1), three homes trade on a virtual network (N2), and a buyer with no
-Biz-kit installs a standalone package delivered over HTTP (N3). Key custody,
+**Next: the network MVP.** The `home` release serves a durable seller home
+that survives SIGKILL (gate N1); a buyer with no Biz-kit installs a
+standalone package delivered over HTTP (N3); and C0–C4 run as separate
+processes on one machine, with C1–C4 also passing among three homes and a
+plain buyer, each in its own namespace on a virtual network (N2). Key custody,
 ledger-backed homes and hosting are gates N4–N7 of
 [the roadmap](../roadmap.md#the-network-mvp), with the owner's decisions D1–D6
 of 2026-12-29 in [its decisions table](../roadmap.md#owner-decisions).

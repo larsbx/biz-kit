@@ -1488,7 +1488,7 @@
         "apps/storefront_host/lib/storefront_host/server.ex": "e34e20bbe0d34630255069eee5d7b381ee953d41",
         "apps/storefront_host/lib/storefront_host/verify.ex": "e9466fd2a1dad38d563616633baa662acf513947",
         "apps/storefront_host/lib/storefront_host/web.ex": "6799e088e5297dbc166f28a28200d42a9f0d77ba",
-        "apps/storefront_host/test/storefront_host_test.exs": "b4f6aa8696395f31a58c50395cbbe3a8a5a0aacc"
+        "apps/storefront_host/test/storefront_host_test.exs": "d5cdc21cbf9f0eee59dea6c37faa143be706db32"
       }
     }
   ],
@@ -2320,6 +2320,17 @@
       "refreshed_paths": [
         "apps/storefront_host/lib/storefront_host/server.ex",
         "apps/storefront_host/lib/storefront_host/web.ex"
+      ],
+      "renamed": {},
+      "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"
+    },
+    {
+      "at_sha": "4d43fbc5a29d675fe7d8a12849a3a36b3f05628e",
+      "date": "2026-12-30",
+      "decision": "owner: register and refresh; re-characterize at the next milestone",
+      "registered": [],
+      "refreshed_paths": [
+        "apps/storefront_host/test/storefront_host_test.exs"
       ],
       "renamed": {},
       "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"

@@ -76,6 +76,23 @@ defmodule StorefrontHostTest do
     assert_raise Mix.Error, ~r/usage/, fn -> Mix.Tasks.Storefront.Verify.run([e]) end
   end
 
+  @tag :tmp_dir
+  test "the release's verify command gives the same verdicts", %{base: base, tmp_dir: dir} do
+    {200, home} = get(base <> "/")
+    [_, lock] = Regex.run(~r/lock ([0-9a-f]{64})/, home)
+    {200, order} = post(base <> "/checkout", release: Demo.release(), holder: "Ada Shop")
+    [_, id, token] = Regex.run(~r/data-order="([^"]+)" data-token="([^"]+)"/, order)
+    {200, doc} = post(base <> "/orders/#{id}/entitlement", token: token)
+    {200, keys} = get(base <> "/keys.json")
+    File.write!(e = Path.join(dir, "entitlement.json"), doc)
+    File.write!(k = Path.join(dir, "keys.json"), keys)
+    verify = &StorefrontHost.CLI.run(["verify", e, k, "--holder", &1, "--lock", lock])
+
+    assert {:ok, ["ok: a genuine entitlement of Ada Shop to " <> ^lock]} = verify.("Ada Shop")
+    assert {:error, "not verified: " <> _} = verify.("Eve")
+    assert {:error, "usage: " <> _} = StorefrontHost.CLI.run(["verify", e, k])
+  end
+
   test "verification reads only what it is given: no keys, no pass" do
     assert {:error, :malformed} = Verify.verify("{}", "{}", "Ada Shop", "lock")
     assert {:error, :malformed} = Verify.verify("not json", "{}", "Ada Shop", "lock")
