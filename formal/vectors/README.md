@@ -54,8 +54,9 @@ part draws nothing: from the initial states it takes the shortest path of
 accepted fenced steps to each presence class no initial state is in, and the
 generator fails unless it reaches exactly the number of classes the part names.
 Hooks give a link its twin pairs, its table comment lines, and the presence
-classes and accepted verdicts a `cover` part reads. `gen` exits 1 on any error
-of `BizKitVectors.Link.text`, whose docstring gives their sources.
+classes a `cover` part reads; the verdicts it accepts are the spec's
+(`VectorSpec.accepts`), which S1's projection rule reads too. `gen` exits 1 on
+any error of `BizKitVectors.Link.text`, whose docstring gives their sources.
 `BizKitVectorsSelfTest.ToySpec` pins a whole toy file through every kind of
 part, and `coverHolds` checks `cover` against every accepted run of two toys.
 

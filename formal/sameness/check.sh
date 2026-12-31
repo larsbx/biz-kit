@@ -14,8 +14,12 @@
 #          has no quint-reach, their family, before formal_layer F2 (the audit refuses both
 #          methods); method sampled: nothing.
 #   S1     Lean → Quint: every distinct edge the projections of the obligation's committed
-#          vectors traverse, each in the mode its step was judged in; without vector
-#          conformance, the edges of seeded Lean walks of the twin, both modes (sampled).
+#          vectors traverse, each in the mode its step was judged in, once every committed
+#          step commutes with the projection (each step P takes that projects to an action
+#          is the twin's step between the projected states, every other step leaves the
+#          projected state as it was; else formal_vectors prints `FAIL projection: …` and
+#          no shard runs); without vector conformance, the edges of seeded Lean walks of
+#          the twin, both modes (sampled).
 #   S2     Quint → Lean: seeded `quint run --mbt` walks of the probe modules (probe_module.py),
 #          guarded and control, as itf.py histories that Lean replays in one call, each trace
 #          in its own mode: every registered predicate must be seen true and false, and the
@@ -46,8 +50,9 @@
 #   certify <ob> <witness>|control <dir> <theorem> reads one history on stdin and prints
 #   the path of the Lean module of `decide` certificates it writes, which pins <theorem>,
 #   the registered Lean theorem, to the proposition certified.
-# A refusal, a replay or a certificate that disagrees prints `FAIL <reason>` lines and exits 1,
-# which refutes the link; FAIL lines with any other exit status are a tool error.
+# A refusal, a committed step that does not commute with the projection, a replay or a
+# certificate that disagrees prints `FAIL <reason>` lines and exits 1, which refutes the link;
+# FAIL lines with any other exit status are a tool error.
 #
 # Every shard runs once, with `quint test --backend=typescript --match='^r[0-9]+$'`, in
 # parallel, and must report exactly its runs passing: `quint test` that matches nothing

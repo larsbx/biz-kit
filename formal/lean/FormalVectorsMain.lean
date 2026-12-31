@@ -23,7 +23,9 @@ import BizKitKeyFenceVectors
 * `quint-edges <ob> <dir> [<vectors>]`: S1, each run asserting enabledness, the whole successor
   and the invariant before and after: every distinct edge the projections of a committed vector
   file traverse, in the mode its step was judged in, or without one the edges of seeded Lean
-  walks of both modes from each initial state.
+  walks of both modes from each initial state. With a file it first checks that each committed
+  step commutes with the codec's projection (`BizKitVectors.Projection.edges`) and refutes the
+  link, writing no shard, with a `FAIL projection: …` line per step that does not.
 * `itf-replay <ob>`: S2 on the histories on stdin (formal/sameness/itf.py): every initial
   state is Lean's, every step Lean's successor, every probed predicate Lean's value; every
   registered predicate is seen true and false, the fenced walks keep the invariant, and each of
@@ -327,21 +329,23 @@ def walks (spec : SamenessSpec) (g : Bool) (count : Nat) (gen : StdGen) : List (
 def distinct (l : List String) : List String :=
   (l.mergeSort (fun a b => decide (a ≤ b))).foldr (fun x acc => if acc.head? == some x then acc else x :: acc) []
 
-/-- The (mode, state, action) edges S1 runs: a committed file's, or seeded walks'. -/
-def edges (spec : SamenessSpec) : Option System.FilePath → IO (List (Bool × spec.State × spec.Action))
+/-- The (mode, state, action) edges S1 runs, a committed file's through the codec's projection
+or seeded walks', and the reasons of the committed steps that break the projection rule. -/
+def edges (spec : SamenessSpec) : Option System.FilePath → IO (List String × List (Bool × spec.State × spec.Action))
   | some file => do
-    match tokenize (← IO.FS.readFile file) >>= spec.vectorEdges with
-    | .ok es => return es
+    let some p := spec.projection | throw (IO.userError s!"{file}: the codec of {spec.obligation} has no projection")
+    match tokenize (← IO.FS.readFile file) >>= p.edges spec.step spec.same with
+    | .ok r => return r
     | .error e => throw (IO.userError s!"{file}: {e}")
   | none =>
     let (guarded, gen) := walks spec true 80 (mkStdGen 1)
     let (control, _) := walks spec false 80 gen
-    return guarded.map (fun (σ, a) => (true, σ, a)) ++ control.map fun (σ, a) => (false, σ, a)
+    return ([], guarded.map (fun (σ, a) => (true, σ, a)) ++ control.map fun (σ, a) => (false, σ, a))
 
 def quintEdges (spec : SamenessSpec) (dir : System.FilePath) (vectors : Option System.FilePath) : IO UInt32 := do
-  let es ← edges spec vectors
+  let (fails, es) ← edges spec vectors
   let runs (g : Bool) := distinct (es.filterMap fun (m, σ, a) => if m == g then some (edgeRun spec g σ a) else none)
-  report [] do
+  report fails do
     return (← shards spec dir "quint-edges" "edges_guarded" true (runs true)) ++
       (← shards spec dir "quint-edges" "edges_control" false (runs false))
 

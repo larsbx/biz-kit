@@ -2,7 +2,8 @@
 
 The fakes take their behaviour from the environment: FAKE_<SUBCOMMAND> = runs:passing:failed[:exit]
 for the shard formal_vectors writes (`none`: no shard line, `refuse`: FAIL lines and exit 1,
-`refuse-ok`: FAIL lines and exit 0), FAKE_RELATIVE=1 prints its path relative to formal/lean,
+`refuse-ok`: FAIL lines and exit 0; FAKE_FAIL = the reason they give, by default a components
+mismatch), FAKE_RELATIVE=1 prints its path relative to formal/lean,
 FAKE_SHARDS names the files it writes and lists, in order (default <subcommand>_000.qnt), each
 with the module <subcommand> (`-` as `_`); FAKE_REPLAY and FAKE_CERTIFY =
 ok|fail|fail-ok|crash|crash-fail for itf-replay and certify (fail-ok prints FAIL lines and exits
@@ -86,7 +87,7 @@ elif sub.startswith("quint-"):
         assert json.loads((Path(sys.argv[3]) / "shape.json").read_text())["rejected"] == []
     fake = os.environ.get("FAKE_" + sub[6:].upper(), "2:2:0")
     if fake.startswith("refuse"):
-        print("FAIL components: Quint's state is xs ys, Lean's xs")
+        print("FAIL " + os.environ.get("FAKE_FAIL", "components: Quint's state is xs ys, Lean's xs"))
         sys.exit(0 if fake == "refuse-ok" else 1)
     if fake != "none":
         for name in os.environ.get("FAKE_SHARDS", f"{sub}_000.qnt").split():
@@ -299,6 +300,20 @@ class CheckTest(unittest.TestCase):
         missing = self.check("--only", "S1", "toy.fence")
         self.assertEqual(2, missing.returncode, missing.stdout)
         self.assertIn("S1: no vector file apps/toy/test/fixtures/formal/toy.vec", missing.stderr)
+
+    def test_committed_steps_that_do_not_commute_with_the_projection_refute_s1(self):
+        """quint-edges checks that each committed step commutes with the codec's projection before it
+        writes a shard: its `FAIL projection: …` lines and exit 1 refute S1, and no shard runs."""
+        self.registry(vectors="apps/toy/test/fixtures/formal/toy.vec")
+        committed = self.root / "apps/toy/test/fixtures/formal/toy.vec"
+        committed.parent.mkdir(parents=True)
+        committed.write_text("# biz-kit.vectors.v2 obligation=toy.fence\n")
+        reason = "projection: vector v0 step 2 `claim k1 h2` (fenced): P refuses it, yet its projected state changes"
+        result = self.check("--only", "S1", "toy.fence", FAKE_EDGES="refuse", FAKE_FAIL=reason)
+        self.assertEqual((1, f"FAIL S1: {reason}\n"), (result.returncode, result.stdout), result.stderr)
+        [edges] = [c.split()[1:] for c in self.calls() if c.startswith("formal_vectors quint-edges")]
+        self.assertEqual(str(committed), edges[3])
+        self.assertEqual([], [c for c in self.calls() if c.startswith("quint test")])
 
     def test_a_link_with_no_shard_is_a_tool_error(self):
         """An empty manifest would pass with 0 runs."""

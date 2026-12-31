@@ -278,6 +278,7 @@ def coopSpec : VectorSpec where
   render σ := renderK σ ++ renderR σ
   inv σ := [decide (K.Obligation σ.k), decide (R.Obligation σ.r)]
   alphabet i := ((inst? i).map fun i => (events i).map eventToks).getD []
+  accepts v := v == .ok
 
 /-- The restaurant link: `P` on the events RestaurantCore judges, from no history, probed on the
 grant events; the state is `R`'s and the revoked grants. -/
@@ -297,6 +298,7 @@ def restaurantSpec : VectorSpec where
   render := renderR
   inv σ := [decide (K.Obligation σ.k), decide (R.Obligation σ.r)]
   alphabet i := ((inst? i).map fun i => ((events i).filter grantEvent).map eventToks).getD []
+  accepts v := v == .ok
 
 -- The `inv` tokens are the two Quint obligations, which `P.reachable_key_fence` and
 -- `P.reachable_restaurant_key_fence` prove of every state the fenced gate reaches. RegistryPins
@@ -533,7 +535,7 @@ def kHolder : P.Holder String String String String → Except String String
   | .accountant a => pure s!"accountant:{a}"
   | .catalog n => pure s!"catalog:{n}"
 
--- The accountant's strings, pinned without `P`: a `#guard` here or in `kVectorEdges`'s pin that
+-- The accountant's strings, pinned without `P`: a `#guard` here or in `kProjection`'s pin that
 -- applied `P.kproj` to an accountant event would turn a Lean mutant of that projection into a
 -- runner error of the kernel link (this module is in its import closure), not a kill. The kernel
 -- check and S1 check the projection on the committed vectors' accountant events instead.
@@ -558,13 +560,11 @@ def kActOfP :
   | .revokeRole c k => pure (.revokeRole c k)
   | .deactivate c s => return .deactivate c (← kPlace s)
 
-/-- S1's `K` edges: each step of the coop link's committed vectors that projects to a `K` action. -/
-def kVectorEdges (ls : Lines) : Except String (List (Bool × KS × KA)) := do
-  let steps ← Conformance.coopSpec.trace ls
-  steps.filterMapM fun ((g, σ, e) : Bool × Conformance.PS × Conformance.PE) =>
-    match P.kproj σ e with
-    | some a => return some (g, ← kOfP σ.k, ← kActOfP a)
-    | none => pure none
+/-- How `K` reads the coop link's committed vectors: `P`'s `K` component and `kproj`. -/
+def kProjection : Projection KS KA where
+  vectors := Conformance.coopSpec
+  sproj (σ : Conformance.PS) := kOfP σ.k
+  eproj (σ : Conformance.PS) (e : Conformance.PE) := (P.kproj σ e).mapM kActOfP
 
 /-- `K` at ι₀, the twin of `key_fence_spec` in coop_substrate.qnt. -/
 def coop : SamenessSpec where
@@ -587,7 +587,7 @@ def coop : SamenessSpec where
   witnesses := kWitnesses
   family g a := (family (K.shape g "role" a) kBinds kDeactivated).map kOf
   pairs := (upToTwo kBinds kDeactivated).map kOf
-  vectorEdges := kVectorEdges
+  projection := some kProjection
   decodeState := kDecode
   decodeAction := kAction
   imports := ["BizKitKeyFence"]
@@ -701,11 +701,12 @@ def rLeanAction (a : RA) : String :=
   let (name, args) := rCall a
   " ".intercalate (s!"BizKitKeyFence.R.Action.{name}" :: args)
 
-/-- S1's `R` edges: each step of the restaurant link's committed vectors that projects to an `R`
-action; `P`'s `R` component is the codec's state. -/
-def rVectorEdges (ls : Lines) : Except String (List (Bool × RS × RA)) := do
-  let steps ← Conformance.restaurantSpec.trace ls
-  return steps.filterMap fun ((g, σ, e) : Bool × Conformance.PS × Conformance.PE) => (P.rproj e).map (g, σ.r, ·)
+/-- How `R` reads the restaurant link's committed vectors: `P`'s `R` component, the codec's state,
+and `rproj`. -/
+def rProjection : Projection RS RA where
+  vectors := Conformance.restaurantSpec
+  sproj σ := pure σ.r
+  eproj _ (e : Conformance.PE) := pure (P.rproj e)
 
 /-- The vectors of the edge files, at ι₀, each claim `device <c> m1 <i> <k>`. Two claim k1 in a
 chapter under key id i1, then i2, which the fence refuses (merchant reuse) and the unfenced gate
@@ -745,15 +746,16 @@ and action: the fence refuses the guarded vector's first i2 claim, and the unfen
 second and the control vector's; the revocation fills `K`'s and `R`'s `revoked`, the deactivations
 `K`'s `deactivated`; the dispatcher's claim binds, and the declaration's prior state holds, x3 as
 Quint names it, holder and slot: `dispatcher:t1:x3`, its tenant and key id; x2's claim binds, and
-the revocation's prior state holds, `dispatcher:t2:x2`, under its own tenant t2, not t1. -/
+the revocation's prior state holds, `dispatcher:t2:x2`, under its own tenant t2, not t1. Every step
+of these files commutes with the projection: the rule refutes none. -/
 #guard
   let held (c k : String) : KS := ⟨[⟨c, k, "core", "grant", true⟩], [], []⟩
   let claim (c k : String) : KA := .bind c k "core" "grant"
   let off : List (String × String) := [("a", "route:c1"), ("a", "operator:c1")]
   let x3 := "dispatcher:t1:x3"
   let x2 := "dispatcher:t2:x2"
-  match edgeFile Conformance.coopSpec (edgeVectors ++ [slotVector]) >>= kVectorEdges with
-  | .ok es => es ==
+  match edgeFile Conformance.coopSpec (edgeVectors ++ [slotVector]) >>= kProjection.edges (K.step · "role") kSame with
+  | .ok (fails, es) => fails.isEmpty && es ==
     [(false, kPlain, claim "a" "k1"), (true, held "a" "k1", claim "a" "k1"), (false, held "a" "k1", claim "a" "k1"),
      (true, held "a" "k1", claim "a" "k2"), (false, kPlain, claim "b" "k1"), (false, held "b" "k1", claim "b" "k1"),
      (false, held "b" "k1", claim "b" "k2"), (true, kPlain, .bind "a" "k2" "core" "role"),
@@ -768,15 +770,15 @@ the revocation's prior state holds, `dispatcher:t2:x2`, under its own tenant t2,
        off, []⟩, .revokeRole "a" "k2")]
   | .error _ => false
 #guard match edgeFile Conformance.coopSpec (edgeVectors ++ [slotVector]) >>= Conformance.coopSpec.trace with
-  | .ok steps => steps.map (fun ((g, σ, _) : Bool × Conformance.PS × Conformance.PE) => (g, σ.r.grants.length)) ==
+  | .ok steps => steps.map (fun (s : Conformance.coopSpec.Replayed) => (s.fenced, (s.pre : Conformance.PS).r.grants.length)) ==
     [(false, 0), (true, 1), (false, 1), (true, 2), (false, 0), (false, 1), (false, 2), (true, 0), (true, 0),
      (true, 0), (true, 0), (true, 0), (true, 0), (true, 0), (true, 0), (true, 0)]
   | .error _ => false
 #guard
   let held (c : String) (ids : List String) : RS := ⟨ids.map (⟨c, "m1", ·, "k1", false, none⟩), [], []⟩
   let claim (c i k : String) : RA := .grant c "m1" i k false ""
-  match edgeFile Conformance.restaurantSpec edgeVectors >>= rVectorEdges with
-  | .ok es => es ==
+  match edgeFile Conformance.restaurantSpec edgeVectors >>= rProjection.edges R.step rSame with
+  | .ok (fails, es) => fails.isEmpty && es ==
     [(false, rInit, claim "a" "i1" "k1"), (true, held "a" ["i1"], claim "a" "i2" "k1"),
      (false, held "a" ["i1"], claim "a" "i2" "k1"), (true, held "a" ["i2", "i1"], claim "a" "i1" "k2"),
      (false, rInit, claim "b" "i1" "k1"), (false, held "b" ["i1"], claim "b" "i2" "k1"),
@@ -806,7 +808,7 @@ def restaurant : SamenessSpec where
   witnesses := rWitnesses
   family g a := (family (R.shape g a) rGrants rRoleKeys).map rOf
   pairs := (upToTwo rGrants rRoleKeys).map rOf
-  vectorEdges := rVectorEdges
+  projection := some rProjection
   decodeState := rDecode
   decodeAction := rAction
   imports := ["BizKitKeyFence"]

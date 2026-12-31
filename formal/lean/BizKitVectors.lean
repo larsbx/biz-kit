@@ -16,8 +16,9 @@ which the kernel cannot reduce: it is compiled code that `vector_lines%` runs, a
 The rest is compiled code `checkAll` never references either: the generator of every
 obligation's committed file (`Link`, its `Part`s and hooks, `formal_vectors gen`), the walk
 it shares with S1 (`seededWalk`), how the sameness links read a file (`VectorSpec.trace`),
-the sameness codec (`SamenessSpec`), and in `Codec` the literal and token helpers every codec
-uses, with field tables, a codec's state half built from a row per Quint var.
+the sameness codec (`SamenessSpec`) with the projection S1 checks a file's steps against
+(`Projection`), and in `Codec` the literal and token helpers every codec uses, with field
+tables, a codec's state half built from a row per Quint var.
 -/
 
 namespace BizKitVectors
@@ -49,6 +50,9 @@ structure VectorSpec where
   inv : State → List Bool
   /-- An instance's probe alphabet, as event tokens in canonical order. -/
   alphabet : String → Lines
+  /-- The verdicts with which `P` takes a step, which a link's `cover` parts and S1's projection
+  rule (`Projection.edges`) read. -/
+  accepts : Verdict → Bool
 
 /-- A `pre` (unfenced) or `step` (judged in the vector's mode) record, with the `+`, `-` and
 `probe` lines after it, which describe the state after the step. -/
@@ -445,17 +449,29 @@ def VectorSpec.write (spec : VectorSpec) (h : History) : Except String (List Str
   return (head :: body ++ line ("inv" :: (spec.inv σ).map boolTok) :: sortedLines (spec.render σ) ++ ["end"],
     fenced)
 
-/-- Each step of each vector of a tokenized file, as `spec` replays it: whether the fence judged
-it, the state before it and its event. The file must start with `spec.header`. -/
-def VectorSpec.trace (spec : VectorSpec) (ls : Lines) : Except String (List (Bool × spec.State × spec.Event)) := do
+/-- A step of a vector as `spec` replays it: where it is (`vector <id> step <n> `<event>``,
+counting from 1), whether the fence judged it, the state before it, its event, and the verdict
+and state `spec.step` gives. -/
+structure VectorSpec.Replayed (spec : VectorSpec) where
+  place : String
+  fenced : Bool
+  pre : spec.State
+  event : spec.Event
+  verdict : spec.Verdict
+  post : spec.State
+
+/-- Each step of each vector of a tokenized file, as `spec` replays it. The file must start with
+`spec.header`. -/
+def VectorSpec.trace (spec : VectorSpec) (ls : Lines) : Except String (List spec.Replayed) := do
   unless ls.take spec.header.length == spec.header do throw "the file does not start with the spec's header"
   let some vs := parse (ls.drop spec.header.length) | throw "the file's vectors do not parse"
   vs.foldlM (init := []) fun out v => do
     let (some g, some σ₀) := (mode v.mode, spec.init v.init v.inst)
       | throw s!"vector {v.id}: no mode {v.mode} or initial state {v.init} at {v.inst}"
-    let (_, out) ← v.steps.foldlM (init := (σ₀, out)) fun (σ, out) s => do
+    let (_, _, out) ← v.steps.foldlM (init := (σ₀, 1, out)) fun (σ, n, out) s => do
       let some e := spec.decode v.inst s.event | throw s!"vector {v.id}: `{line s.event}` is no event of {v.inst}"
-      pure ((spec.step (g && s.fenced) σ e).2, out ++ [(g && s.fenced, σ, e)])
+      let (r, σ') := spec.step (g && s.fenced) σ e
+      pure (σ', n + 1, out ++ [⟨s!"vector {v.id} step {n} `{line s.event}`", g && s.fenced, σ, e, r, σ'⟩])
     pure out
 
 /-! ## The generator (compiled; `formal_vectors gen`)
@@ -521,8 +537,8 @@ def paired {α : Type} (pairs : List (α × α)) (es : List α) (gen : StdGen) :
 /-- An obligation's committed file: its spec, the events its walks draw from, its initial states,
 its parts after the exhaustive depth 1 at `I0`, and the verdict classes some fenced step must
 take. The hooks: `twins`, the pairs a `twins` walk places; `tables`, comment lines the header
-carries for the adapter; `presence` and `accepts`, a state's presence class and the verdicts of
-an accepted step, which `cover` parts read (by default no step is accepted). -/
+carries for the adapter; `presence`, a state's presence class, which `cover` parts read with the
+spec's `accepts`. -/
 structure Link where
   obligation : String
   specName : Lean.Name
@@ -537,7 +553,6 @@ structure Link where
   twins : String → List (spec.Event × spec.Event) := fun _ => []
   tables : List String := []
   presence : spec.State → String := fun _ => ""
-  accepts : spec.Verdict → Bool := fun _ => false
 
 /-- `n` events drawn from `choices inst`, the state moving by the step in mode `g`. -/
 def Link.walk (l : Link) (inst : String) (g : Bool) (n : Nat) (σ : l.spec.State) (gen : StdGen) :
@@ -566,7 +581,7 @@ def Link.walks (l : Link) (p : Walks) (first : Nat) (gen : StdGen) : List Histor
       (hs ++ [⟨s!"v{first + w}", p.guarded, init, p.inst, steps⟩], gen)
 
 /-- Breadth first from all the link's initial states at `inst` at once, over the fenced steps of
-`choices` the link accepts, at most `len` deep: for each presence class no initial state is in, in
+`choices` the spec accepts, at most `len` deep: for each presence class no initial state is in, in
 the order found, the initial state and the first path found to it, of the fewest steps from any of
 them. Each level keeps the order its states were found in, the initial states the link's. States
 are told apart by their rendered lines, ghosts included. -/
@@ -579,7 +594,7 @@ def Link.cover (l : Link) (inst : String) (len : Nat) : List (String × List l.s
       (l.choices inst σ).foldl (init := (next, seen, known, found)) fun (next, seen, known, found) e =>
         let (v, σ') := l.spec.step true σ e
         let key := sortedLines (l.spec.render σ')
-        if !l.accepts v || seen.contains key then (next, seen, known, found)
+        if !l.spec.accepts v || seen.contains key then (next, seen, known, found)
         else
           let c := l.presence σ'
           (next ++ [(init, σ', path ++ [e])], key :: seen, if known.contains c then known else known ++ [c],
@@ -634,6 +649,44 @@ Quint literals of its states and actions, how a `biz-kit.histories.v1` history
 (formal/sameness/itf.py) reads back into them, and the Lean source of an S3 certificate. It is
 compiled code; the kernel never reduces it. -/
 
+/-- How a twin reads the vectors of `P`, the obligation's executable model, for S1 (F2 plan
+§3.1, D3): `P`'s spec, the twin's state of `P`'s (`sproj`), and the twin's action an event is at
+a state of `P`, `none` for a stutter (`eproj`). -/
+structure Projection (State Action : Type) where
+  vectors : VectorSpec
+  sproj : vectors.State → Except String State
+  eproj : vectors.State → vectors.Event → Except String (Option Action)
+
+/-- Each step of a committed vector file, as `p.vectors` replays it, with its projections: the
+twin's states before and after it, and the action it is. -/
+def Projection.vectorSteps {State Action : Type} (p : Projection State Action) (ls : Lines) :
+    Except String (List (p.vectors.Replayed × State × State × Option Action)) := do
+  (← p.vectors.trace ls).mapM fun s => return (s, ← p.sproj s.pre, ← p.sproj s.post, ← p.eproj s.pre s.event)
+
+/-- S1's projection rule on a committed vector file, with the twin's `step` and `same`. Each step
+`P` takes (its spec `accepts` the verdict) that projects to an action must be the twin's step on
+that action, in the step's mode, from the projection of the state before it to one `same true` as
+the projection of the state after it; every other step must leave the projection `same true` as
+it was. The result is a `projection: …` reason for each step that breaks the rule, in file order,
+and the twin's edges: each step's action from the projection of the state before it, in the mode
+the step was judged in, whatever `P`'s verdict. -/
+def Projection.edges {State Action : Type} (p : Projection State Action) (step : Bool → State → Action → Option State)
+    (same : Bool → State → State → Bool) (ls : Lines) :
+    Except String (List String × List (Bool × State × Action)) := do
+  let (fails, edges) := (← p.vectorSteps ls).foldl (init := (([] : List String), ([] : List (Bool × State × Action))))
+    fun (fails, edges) (s, σ, σ', a) =>
+      let at_ := s!"projection: {s.place} ({if s.fenced then "fenced" else "unfenced"})"
+      let fail := match a, p.vectors.accepts s.verdict with
+        | some a, true => match step s.fenced σ a with
+          | some τ => if same true τ σ' then none else some s!"{at_}: the twin's successor is not the projection of P's"
+          | none => some s!"{at_}: the twin refuses the projected action, which P takes"
+        | some _, false =>
+          if same true σ σ' then none else some s!"{at_}: P refuses it, yet its projected state changes"
+        | none, _ =>
+          if same true σ σ' then none else some s!"{at_}: it projects to no action, yet its projected state changes"
+      (fail.toList ++ fails, (a.map (s.fenced, σ, ·)).toList ++ edges)
+  return (fails.reverse, edges.reverse)
+
 /-- A Lean twin at Quint's instance, as the sameness links read and write it. -/
 structure SamenessSpec where
   /-- The registry obligation; the codec's name (`sameness.model`); the Quint file's stem, its
@@ -668,9 +721,9 @@ structure SamenessSpec where
   elements across the components (§1.8): the `local` families, their ghosts empty. -/
   family : Bool → Action → List State
   pairs : List State
-  /-- S1's edges: the mode, state and action of each step of a committed vector file whose
-  projection is an action of the twin, `none` for a stutter. -/
-  vectorEdges : Lines → Except String (List (Bool × State × Action))
+  /-- How the twin reads the obligation's committed vector file, which S1 checks with
+  `Projection.edges`; `none` while the obligation has none. -/
+  projection : Option (Projection State Action) := none
   /-- A state from its `<var> <token>…` lines; an action from its Quint name and nondet picks. -/
   decodeState : List (List String) → Except String State
   decodeAction : String → List String → Except String Action

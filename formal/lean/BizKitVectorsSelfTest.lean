@@ -18,7 +18,8 @@ line records the invariant, each key has one holder, and a witness, h2 holds k1.
 its `instances` list rejects a vector of another instance.
 
 `ToySpec`, a two-state lamp, tests the compiled half of the library: the generic generator
-(`BizKitVectors.Link`) and a field-table codec (`BizKitVectors.Codec.Table`).
+(`BizKitVectors.Link`) and a field-table codec (`BizKitVectors.Codec.Table`). `ProjToy`, a lamp
+that counts its presses, tests S1's projection rule (`BizKitVectors.Projection.edges`).
 -/
 
 namespace BizKitVectorsSelfTest
@@ -76,6 +77,9 @@ def toySpec : BizKitVectors.VectorSpec where
     | "T1" => [["claim", "k1", "h1"], ["claim", "k1", "h2"], ["release", "k1"]]
     | _ => [["claim", "k1", "h1"], ["claim", "k1", "h2"], ["claim", "k2", "h1"],
       ["claim", "k2", "h2"], ["release", "k1"], ["release", "k2"]]
+  accepts
+    | .ok => true
+    | _ => false
 
 /-- The toy with one code for every class, which no header can decode. -/
 def sharedCodesSpec : BizKitVectors.VectorSpec := { toySpec with code := fun _ => "o" }
@@ -159,9 +163,12 @@ def ToySpec : BizKitVectors.VectorSpec where
   alphabet
     | "I0" => [["switch", "on"], ["switch", "off"]]
     | _ => []
+  accepts
+    | .ok => true
+    | .already => false
 
-/-- Every kind of part and all four hooks: twin pairs, a table line, presence classes and accepted
-verdicts. -/
+/-- Every kind of part and all three hooks: twin pairs, a table line and presence classes, which
+the cover part reads with the spec's accepted verdicts. -/
 def ToySpec.link : BizKitVectors.Link where
   obligation := "self_test.lamp"
   specName := ``ToySpec
@@ -180,9 +187,6 @@ def ToySpec.link : BizKitVectors.Link where
   twins _ := [(.off, .on)]
   tables := ["# lamp I0 bulbs=b1 b2"]
   presence σ := if σ.lit then "lit" else "dark"
-  accepts
-    | .ok => true
-    | .already => false
 
 /-- The toy file's lines but its `+` and `-` lines. `mkStdGen 1` draws 1 0 1, 1 0 1 (walks), 0 1
 (control), 0 then 0 (prefixed), 1 1 (twins), then 0 0 1 place the twin pair `switch off`,
@@ -253,14 +257,14 @@ def ToySpec.skeleton : List String :=
     | .error e' => e' == e
     | .ok _ => false
 
-/-- The runs of at most `n` fenced steps from `σ` that `l` accepts: each path's tokens and the
-presence class it ends in. -/
+/-- The runs of at most `n` fenced steps from `σ` that `l`'s spec accepts: each path's tokens and
+the presence class it ends in. -/
 def accepted (l : BizKitVectors.Link) (inst : String) :
     Nat → l.spec.State → List (List (List String) × String)
   | 0, σ => [([], l.presence σ)]
   | n + 1, σ => ([], l.presence σ) :: (l.choices inst σ).flatMap fun e =>
     let (v, σ') := l.spec.step true σ e
-    if l.accepts v then (accepted l inst n σ').map fun (p, c) => (l.tokens e :: p, c) else []
+    if l.spec.accepts v then (accepted l inst n σ').map fun (p, c) => (l.tokens e :: p, c) else []
 
 /-- `Link.cover`'s contract, against every run: the classes that runs of at most `len` accepted
 fenced steps from the initial states at `inst` reach, but no initial state is in, are found once
@@ -293,16 +297,13 @@ def fenceLink : BizKitVectors.Link where
   presence σ := match σ.find? (·.1 == .k1) with
     | some (_, h) => h.tok
     | none => "free"
-  accepts
-    | .ok => true
-    | _ => false
 
 -- `cover` keeps its contract, with as many classes found as listed: on the lamp; on the lamp
 -- with one class for both states, or with no verdict accepted; on the key fence within one step
 -- and two, and from two initial states, `plain` reaching `h2` in one step.
 #guard [(ToySpec.link, "I0", 2, 1), ({ ToySpec.link with presence := fun _ => "lamp" }, "I0", 2, 0),
-    ({ ToySpec.link with accepts := fun _ => false }, "I0", 2, 0), (fenceLink, "T0", 1, 1),
-    (fenceLink, "T0", 2, 2), ({ fenceLink with inits := ["seeded", "plain"] }, "T0", 2, 1)].all
+    ({ ToySpec.link with spec := { ToySpec with accepts := fun _ => false } }, "I0", 2, 0),
+    (fenceLink, "T0", 1, 1), (fenceLink, "T0", 2, 2), ({ fenceLink with inits := ["seeded", "plain"] }, "T0", 2, 1)].all
   fun (l, inst, len, n) => coverHolds l inst len && (l.cover inst len).length == n
 
 -- The field table: the Quint literal of each var, and the Lean source of a state, which elaborates
@@ -348,5 +349,156 @@ example : (⟨true, 1, "bright", ["b1"]⟩ : Lamp) = Lamp.on := rfl
     match BizKitVectors.Codec.Kind.int.read [["-3"]] with
     | .ok w => w == v
     | .error _ => false
+
+/-! ## ProjToy: S1's projection rule
+
+A panel, the lamp as code keeps it: lit or not, whether it was ever lit, and how often it was
+pressed, refused presses included. Its step is written as code is, not through the projection,
+so a wrong projection does not move P with it. The twin is the lamp and a ghost, whether it was
+ever lit, which `same false` forgets: fenced, switching the lamp to the state it is in is refused.
+The projection reads the lamp, the ghost and each switch's turn; a tap is a stutter. The `#guard`s
+run the rule on a committed file of the panel through the projection, which no step breaks, and
+through wrong projections, which the rule refutes at the steps it names: a wrong lamp, a lost
+ghost, a wrong ghost and a wrong `eproj`. Only `same true` tells the ghosts apart, so the wrong
+ghost, refuted at a refused press, a tap and a switch P takes, pins each `same` of the rule. -/
+
+/-- P's state: whether the lamp is lit, whether it was ever lit, and how often it was pressed. -/
+structure Panel where
+  lit : Bool
+  wasLit : Bool
+  presses : Nat
+  deriving DecidableEq, Repr
+
+inductive Press | on | off | tap
+
+inductive Reply | ok | already
+
+/-- One press, counted whatever the verdict: fenced, switching the lamp to the state it is in is
+refused; a tap switches nothing. -/
+def press (fenced : Bool) (σ : Panel) (e : Press) : Reply × Panel :=
+  let σ := { σ with presses := σ.presses + 1 }
+  match e with
+  | .on => if fenced && σ.lit then (.already, σ) else (.ok, { σ with lit := true, wasLit := true })
+  | .off => if fenced && !σ.lit then (.already, σ) else (.ok, { σ with lit := false })
+  | .tap => (.ok, σ)
+
+/-- P of the projection toy, which takes a press with `ok`. -/
+def ProjToy : BizKitVectors.VectorSpec where
+  State := Panel
+  Event := Press
+  Verdict := Reply
+  instances := ["I0"]
+  init
+    | "plain", "I0" => some ⟨false, false, 0⟩
+    | _, _ => none
+  step := press
+  decode
+    | "I0", ["press", "on"] => some .on
+    | "I0", ["press", "off"] => some .off
+    | "I0", ["press", "tap"] => some .tap
+    | _, _ => none
+  encode | .ok => ["ok"] | .already => ["fence", "already"]
+  classes := [.ok, .already]
+  code | .ok => "o" | .already => "a"
+  render σ := [["lit", BizKitVectors.boolTok σ.lit], ["presses", toString σ.presses],
+    ["was", BizKitVectors.boolTok σ.wasLit]]
+  inv _ := []
+  alphabet
+    | "I0" => [["press", "on"], ["press", "off"], ["press", "tap"]]
+    | _ => []
+  accepts v := v matches .ok
+
+inductive Turn | on | off
+  deriving DecidableEq, Repr
+
+/-- The twin's state: whether the lamp is lit, and the ghost, whether it was ever lit. -/
+abbrev Bulb := Bool × Bool
+
+/-- The twin's step: the lamp after a turn, the ghost set by a turn on; `none` where the fence
+refuses it. -/
+def turn (g : Bool) (σ : Bulb) : Turn → Option Bulb
+  | .on => if g && σ.1 then none else some (true, true)
+  | .off => if g && !σ.1 then none else some (false, σ.2)
+
+/-- The twin's `same`: the lamp, and with `true` the ghost too. -/
+def Bulb.same (all : Bool) (a b : Bulb) : Bool := a.1 == b.1 && (!all || a.2 == b.2)
+
+/-- The projection: the lamp and its ghost, and each switch's turn. -/
+def ProjToy.projection : BizKitVectors.Projection Bulb Turn where
+  vectors := ProjToy
+  sproj (σ : Panel) := pure (σ.lit, σ.wasLit)
+  eproj _
+    | .on => pure (some .on)
+    | .off => pure (some .off)
+    | .tap => pure none
+
+/-- The committed file: fenced, a switch on, a refused one, a tap, a switch off and a refused
+one; unfenced, on twice and off; fenced, a tap and a switch on. -/
+def ProjToy.file : Except String BizKitVectors.Lines := do
+  let p (e : String) := (true, ["press", e], false)
+  let written ← [(⟨"v0", true, "plain", "I0", [p "on", p "on", p "tap", p "off", p "off"]⟩ : BizKitVectors.History),
+    ⟨"v1", false, "plain", "I0", [p "on", p "on", p "off"]⟩, ⟨"v2", true, "plain", "I0", [p "tap", p "on"]⟩].mapM
+    ProjToy.write
+  BizKitVectors.tokenize ("\n".intercalate (ProjToy.headerLines ++ written.flatMap (·.1)) ++ "\n")
+
+/-- The rule on the committed file through `p`: its FAIL reasons and the twin's edges. -/
+def ProjToy.edges (p : BizKitVectors.Projection Bulb Turn) :
+    Except String (List String × List (Bool × Bulb × Turn)) :=
+  ProjToy.file >>= p.edges turn Bulb.same
+
+-- Through the projection, no step breaks the rule. The edges are every step's that projects to a
+-- turn, refused ones included, each in its step's mode, from the projection of the state before it.
+#guard match ProjToy.edges ProjToy.projection with
+  | .ok (fails, edges) => fails.isEmpty && edges ==
+    [(true, (false, false), .on), (true, (true, true), .on), (true, (true, true), .off), (true, (false, true), .off),
+     (false, (false, false), .on), (false, (true, true), .on), (false, (true, true), .off), (true, (false, false), .on)]
+  | .error _ => false
+
+-- A wrong lamp, read from the parity of the presses, agrees with the lamp while every press
+-- switches it: the rule refutes it at each refused press and tap, and at each switch whose
+-- projections then disagree with the twin, refused there or taken to another state.
+#guard match ProjToy.edges { ProjToy.projection with sproj := fun (σ : Panel) => pure (σ.presses % 2 == 1, σ.wasLit) } with
+  | .ok (fails, _) => fails ==
+    ["projection: vector v0 step 2 `press on` (fenced): P refuses it, yet its projected state changes",
+     "projection: vector v0 step 3 `press tap` (fenced): it projects to no action, yet its projected state changes",
+     "projection: vector v0 step 5 `press off` (fenced): P refuses it, yet its projected state changes",
+     "projection: vector v1 step 2 `press on` (unfenced): the twin's successor is not the projection of P's",
+     "projection: vector v1 step 3 `press off` (unfenced): the twin's successor is not the projection of P's",
+     "projection: vector v2 step 1 `press tap` (fenced): it projects to no action, yet its projected state changes",
+     "projection: vector v2 step 2 `press on` (fenced): the twin refuses the projected action, which P takes"]
+  | .error _ => false
+
+-- A lost ghost, as a field projection that drops one: the rule refutes it at each switch on P
+-- takes, where the twin's successor sets the ghost and the projection of P's does not.
+#guard match ProjToy.edges { ProjToy.projection with sproj := fun (σ : Panel) => pure (σ.lit, false) } with
+  | .ok (fails, _) => fails ==
+    ["projection: vector v0 step 1 `press on` (fenced): the twin's successor is not the projection of P's",
+     "projection: vector v1 step 1 `press on` (unfenced): the twin's successor is not the projection of P's",
+     "projection: vector v1 step 2 `press on` (unfenced): the twin's successor is not the projection of P's",
+     "projection: vector v2 step 2 `press on` (fenced): the twin's successor is not the projection of P's"]
+  | .error _ => false
+
+-- A wrong ghost, the parity of the presses, with the lamp right: each step it is refuted at
+-- differs from the twin in the ghost alone, at a refused press, a tap and a switch P takes.
+#guard match ProjToy.edges { ProjToy.projection with sproj := fun (σ : Panel) => pure (σ.lit, σ.presses % 2 == 1) } with
+  | .ok (fails, _) => fails ==
+    ["projection: vector v0 step 2 `press on` (fenced): P refuses it, yet its projected state changes",
+     "projection: vector v0 step 3 `press tap` (fenced): it projects to no action, yet its projected state changes",
+     "projection: vector v0 step 4 `press off` (fenced): the twin's successor is not the projection of P's",
+     "projection: vector v0 step 5 `press off` (fenced): P refuses it, yet its projected state changes",
+     "projection: vector v1 step 2 `press on` (unfenced): the twin's successor is not the projection of P's",
+     "projection: vector v1 step 3 `press off` (unfenced): the twin's successor is not the projection of P's",
+     "projection: vector v2 step 1 `press tap` (fenced): it projects to no action, yet its projected state changes",
+     "projection: vector v2 step 2 `press on` (fenced): the twin's successor is not the projection of P's"]
+  | .error _ => false
+
+-- A wrong `eproj`, a switch off as no turn: P's step does not go through it, so each switch off P
+-- takes changes the projected state with no action of the twin, and the rule refutes it there.
+#guard match ProjToy.edges { ProjToy.projection with
+    eproj := fun _ (e : Press) => pure (match e with | .on => some .on | _ => none) } with
+  | .ok (fails, _) => fails ==
+    ["projection: vector v0 step 4 `press off` (fenced): it projects to no action, yet its projected state changes",
+     "projection: vector v1 step 3 `press off` (unfenced): it projects to no action, yet its projected state changes"]
+  | .error _ => false
 
 end BizKitVectorsSelfTest
