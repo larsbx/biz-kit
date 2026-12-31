@@ -6,7 +6,9 @@ defmodule StorefrontHost.CLI do
 
       home ACTOR RELEASE [--dir DIR] [--port PORT] [--ip IP] [--url URL]
                          [--info FILE] [--lapsed | --no-member] [--standalone]
-      peer init|follow|sync|list|buy|installed|unfollow DIR ...
+                         [--revocations FILE]
+      peer init|follow|sync|list|buy|installed|unfollow|learn DIR ...
+      vendor revoke OUT SEQ [ACTOR FROM]...
       local demo-files|install|suite|grant|read|relay|revoke|export DIR ...
       verify ENTITLEMENT.json KEYS.json --holder NAME --lock LOCK
 
@@ -19,14 +21,18 @@ defmodule StorefrontHost.CLI do
   OS process id as JSON. The home serves a demo membership certificate (`/member.json`) paid
   through a year from today; `--lapsed` makes it one that ran out, grace
   included, and `--no-member` serves none. `--standalone` lists the release
-  as a standalone product as well as an extension. Payments use the test
-  adapter only.
+  as a standalone product as well as an extension. `--revocations` serves
+  the vendor's revocation list in FILE at `/revocations.json`, read on each
+  request. Payments use the test adapter only.
 
   `peer` is the buyer home kept in DIR (`StorefrontHost.Federation`), see
   `Mix.Tasks.Storefront.Peer`. `local` is one command on the home installed
   in DIR (phase C1, `StorefrontHost.Install`), see `Mix.Tasks.Storefront.Local`.
   `verify` checks a bought entitlement offline from the two files alone
-  (`StorefrontHost.Verify`).
+  (`StorefrontHost.Verify`). `vendor revoke` writes to OUT a revocation list
+  numbered SEQ revoking each ACTOR from the day FROM (YYYY-MM-DD), signed by
+  the demo vendor key (`StorefrontHost.Revocations`); a real vendor signs
+  with its own key, outside this repository (gate N4).
 
   Each command returns `{:ok, lines}` or `{:error, message}`; `main/1`
   prints the lines and, on a refusal, the message, exiting non-zero.
@@ -42,7 +48,8 @@ defmodule StorefrontHost.CLI do
     info: :string,
     lapsed: :boolean,
     member: :boolean,
-    standalone: :boolean
+    standalone: :boolean,
+    revocations: :string
   ]
 
   @doc "Runs `args` from the release: prints, and halts non-zero on a refusal."
@@ -64,9 +71,12 @@ defmodule StorefrontHost.CLI do
   def run(["peer" | args]), do: peer(args)
   def run(["local" | args]), do: local(args)
   def run(["verify" | args]), do: verify(args)
+  def run(["vendor", "revoke", out, seq | pairs]), do: revoke(out, seq, pairs)
 
   def run(_),
-    do: {:error, "usage: home ACTOR RELEASE [OPTIONS] | peer|local COMMAND DIR ... | verify ..."}
+    do:
+      {:error,
+       "usage: home ACTOR RELEASE [OPTIONS] | peer|local COMMAND DIR ... | verify ... | vendor revoke ..."}
 
   defp local(["demo-files", dir]) do
     File.mkdir_p!(dir)
@@ -88,6 +98,28 @@ defmodule StorefrontHost.CLI do
       {:error, reason} ->
         {:error, "refused: #{inspect(reason)}"}
     end
+  end
+
+  defp revoke(out, seq, pairs) do
+    with {n, ""} when n > 0 <- Integer.parse(seq),
+         true <- rem(length(pairs), 2) == 0,
+         {:ok, revoked} <- revoked(pairs) do
+      Durable.write!(out, Jason.encode!(Demo.revocations(n, revoked)))
+      {:ok, ["ok: revocation list #{n} with #{length(revoked)} entries"]}
+    else
+      _ -> {:error, "usage: vendor revoke OUT SEQ [ACTOR FROM]..."}
+    end
+  end
+
+  defp revoked(pairs) do
+    pairs
+    |> Enum.chunk_every(2)
+    |> Enum.reduce_while({:ok, []}, fn [actor, from], {:ok, acc} ->
+      case Date.from_iso8601(from) do
+        {:ok, day} -> {:cont, {:ok, acc ++ [{actor, day}]}}
+        _ -> {:halt, :error}
+      end
+    end)
   end
 
   defp verify(args) do
@@ -131,7 +163,8 @@ defmodule StorefrontHost.CLI do
         seller: actor,
         release: release,
         member: if(Keyword.get(opts, :member, true), do: &Demo.member(actor, &1, paid)),
-        forms: if(opts[:standalone], do: ["extension", "standalone"], else: ["extension"])
+        forms: if(opts[:standalone], do: ["extension", "standalone"], else: ["extension"]),
+        revocations: opts[:revocations]
       )
 
     port = Server.port(server)
@@ -159,6 +192,7 @@ defmodule StorefrontHost.CLI do
   defp command(["follow", dir, actor, url, fp]), do: Federation.follow(dir, actor, url, fp)
   defp command(["unfollow", dir, actor]), do: Federation.unfollow(dir, actor)
   defp command(["buy", dir, actor, release]), do: Federation.buy(dir, actor, release)
+  defp command(["learn", dir, path]), do: Federation.learn(dir, path)
 
   defp command(["sync", dir]) do
     verdicts = Federation.sync(dir)
@@ -194,5 +228,5 @@ defmodule StorefrontHost.CLI do
   defp report({:error, reason}), do: {:error, "refused: #{inspect(reason)}"}
 
   defp report(:usage),
-    do: {:error, "usage: peer init|follow|sync|list|buy|installed|unfollow DIR ..."}
+    do: {:error, "usage: peer init|follow|sync|list|buy|installed|unfollow|learn DIR ..."}
 end

@@ -6,8 +6,9 @@ defmodule StorefrontHost.Federation do
   seller's keys, for checking offline later.
 
   The only network calls are to URLs the home was told to follow: the
-  peer's `/keys.json` (and `/member.json`) when following, its `/feed.json`
-  when syncing, and its checkout when buying. Every answer is checked by
+  peer's `/keys.json` (and `/member.json`) when following, its
+  `/revocations.json` and `/feed.json` when syncing, and its checkout when
+  buying. Every answer is checked by
   `Peers` before it changes anything. Memberships are judged on the day the
   command runs.
   """
@@ -39,9 +40,25 @@ defmodule StorefrontHost.Federation do
          do: save(dir, home)
   end
 
-  @doc "F2, F3: fetches every followed peer's feed; returns each peer's verdict."
+  @doc """
+  R1, F2, F3: learns the newest revocation list any followed peer carries,
+  then fetches every followed peer's feed; returns each peer's verdict on
+  its feed. A list is the vendor's, whoever carries it, so it is learned
+  before any feed is judged.
+  """
   def sync(dir) do
     {:ok, home} = load(dir)
+
+    home =
+      home.peers
+      |> Map.keys()
+      |> Enum.sort()
+      |> Enum.reduce(home, fn actor, home ->
+        with {:ok, list} <- get_json(Peers.url(home, actor) <> "/revocations.json"),
+             {:ok, home} <- Peers.learn(home, list),
+             do: home,
+             else: (_ -> home)
+      end)
 
     {home, verdicts} =
       Enum.map_reduce(Map.keys(home.peers) |> Enum.sort(), home, fn actor, home ->
@@ -58,6 +75,14 @@ defmodule StorefrontHost.Federation do
 
     :ok = save(dir, home)
     verdicts
+  end
+
+  @doc "R1: holds the vendor's revocation list in the file `path`, handed over by hand."
+  def learn(dir, path) do
+    with {:ok, home} <- load(dir),
+         {:ok, list} <- Jason.decode(File.read!(path)),
+         {:ok, home} <- Peers.learn(home, list),
+         do: save(dir, home)
   end
 
   @doc "Every listing the home can see."

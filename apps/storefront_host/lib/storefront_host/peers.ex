@@ -30,14 +30,29 @@ defmodule StorefrontHost.Peers do
     V5 a certificate in a feed must name the pinned key; the held one is
        replaced only by one paid further.
 
+  Early revocation (owner decision D3,
+  formal/quint/obligations/storefront_host_revocation.qnt): the vendor's
+  signed revocation list (`StorefrontHost.Revocations`), from any source.
+
+    R1 `learn/2` holds a list only if signed by a vendor key the home trusts
+       and numbered above the held one.
+    R2 from the day a held list revokes a seller, it is not a member: none
+       of its listings are shown, and its feeds and new follows are refused.
+    R3 an entitlement the seller dated on or after that day does not
+       install; one dated before it does (V4, S4).
+
   Every refusal leaves the state unchanged.
   """
 
   alias MembershipCore.Membership
   alias StorefrontCore.Receipt
-  alias StorefrontHost.{Feed, MemberCert}
+  alias StorefrontHost.{Feed, MemberCert, Revocations}
 
-  defstruct holder: nil, trust: %{}, peers: %{}, installed: []
+  defstruct holder: nil,
+            trust: %{},
+            peers: %{},
+            installed: [],
+            revocations: %{seq: 0, entries: %{}}
 
   @type t :: %__MODULE__{}
 
@@ -70,14 +85,29 @@ defmodule StorefrontHost.Peers do
   @doc "V1: follows `actor` at `url`, pinning the key the certificate `cert` vouches for."
   @spec follow_member(t(), String.t(), String.t(), map(), term(), Date.t()) ::
           {:ok, t()}
-          | {:error, :malformed | :forged | :tampered | :wrong_actor | :lapsed | :fingerprint}
+          | {:error,
+             :malformed | :forged | :tampered | :wrong_actor | :revoked | :lapsed | :fingerprint}
   def follow_member(%__MODULE__{} = home, actor, url, keys, cert, today) do
     with {:ok, vouched} <- vouched(home, actor, cert),
+         :ok <- unrevoked(home, actor, today),
          :ok <- if(member?(vouched.membership, today), do: :ok, else: {:error, :lapsed}),
          {:ok, home} <- follow(home, actor, url, keys, vouched.fingerprint) do
       {:ok, put_in(home.peers[actor].member, vouched.membership)}
     end
   end
+
+  @doc "R1: holds the vendor's revocation list `doc` if it is trusted and newer than the held one."
+  @spec learn(t(), term()) :: {:ok, t()} | {:error, :malformed | :forged | :tampered | :stale}
+  def learn(%__MODULE__{} = home, doc) do
+    with {:ok, list} <- Revocations.verify(doc, home.trust) do
+      if list.seq > home.revocations.seq,
+        do: {:ok, %{home | revocations: list}},
+        else: {:error, :stale}
+    end
+  end
+
+  @doc "The revocation list held: its number (0 for none) and the day each actor is revoked from."
+  def revocations(%__MODULE__{revocations: r}), do: r
 
   @doc "The key pinned for `actor`, or nil."
   def pinned(%__MODULE__{peers: peers}, actor), do: get_in(peers, [actor, :key])
@@ -97,6 +127,7 @@ defmodule StorefrontHost.Peers do
              | :stale
              | :fingerprint
              | :not_member
+             | :revoked
              | :grace}
   def ingest(%__MODULE__{} = home, actor, doc, today) do
     with {:ok, peer} <- peer(home, actor),
@@ -105,6 +136,7 @@ defmodule StorefrontHost.Peers do
          :ok <- if(doc["actor"] == actor, do: :ok, else: {:error, :wrong_actor}),
          :ok <- if(doc["seq"] > peer.seq, do: :ok, else: {:error, :stale}),
          {:ok, member} <- carried(home, actor, peer, doc["member"]),
+         :ok <- unrevoked(home, actor, today),
          :ok <- may_list(member, peer.listings, doc["listings"], today) do
       {:ok,
        put_in(home.peers[actor], %{
@@ -117,8 +149,11 @@ defmodule StorefrontHost.Peers do
   end
 
   @doc "V2: every listing of every peer that is a member on `today`, from its last accepted feed."
-  def listings(%__MODULE__{peers: peers}, today) do
-    for {actor, p} <- Enum.sort(peers), member?(p.member, today), l <- p.listings do
+  def listings(%__MODULE__{peers: peers} = home, today) do
+    for {actor, p} <- Enum.sort(peers),
+        member?(p.member, today),
+        unrevoked(home, actor, today) == :ok,
+        l <- p.listings do
       %{
         actor: actor,
         url: p.url,
@@ -136,13 +171,14 @@ defmodule StorefrontHost.Peers do
   @doc "F4, V4: installs `release` bought from `actor` with the entitlement `doc` on `today`."
   @spec accept(t(), String.t(), String.t(), term(), Date.t()) ::
           {:ok, t()}
-          | {:error, :not_followed | :not_member | :not_listed | :lock_mismatch | atom()}
+          | {:error,
+             :not_followed | :not_member | :revoked | :not_listed | :lock_mismatch | atom()}
   def accept(%__MODULE__{} = home, actor, release, doc, today) do
     with {:ok, peer} <- peer(home, actor),
          {:ok, lock} <- listed_lock(peer, release),
          {id, key} = peer.key,
          :ok <- verify(doc, home.holder, lock, %{id => key}),
-         :ok <- sold_while_member(peer.member, doc, today) do
+         :ok <- sold_while_member(home, actor, peer.member, doc, today) do
       entry = %{actor: actor, release: release, lock: lock}
       {:ok, %{home | installed: Enum.uniq(home.installed ++ [entry])}}
     end
@@ -167,7 +203,8 @@ defmodule StorefrontHost.Peers do
 
     with {:ok, bytes} <- File.read(path),
          %__MODULE__{} = home <- :erlang.binary_to_term(bytes, [:safe]) do
-      {:ok, home}
+      # A home saved before a field existed gets its default.
+      {:ok, struct(__MODULE__, Map.from_struct(home))}
     else
       {:error, :enoent} -> {:error, :none}
       _ -> {:error, :malformed}
@@ -220,10 +257,23 @@ defmodule StorefrontHost.Peers do
     end
   end
 
-  # V4: the sale's signed date, not today, must fall while the seller was a member.
-  defp sold_while_member(member, doc, today) do
+  # V4, R3: the sale's signed date, not today, must fall while the seller was
+  # a member and before any revocation.
+  defp sold_while_member(home, actor, member, doc, today) do
     {:ok, %{issued_on: on}} = Receipt.decode(doc)
-    if member?(member, on) and not Date.after?(on, today), do: :ok, else: {:error, :not_member}
+
+    cond do
+      not member?(member, on) or Date.after?(on, today) -> {:error, :not_member}
+      unrevoked(home, actor, on) != :ok -> {:error, :revoked}
+      true -> :ok
+    end
+  end
+
+  # R2: whether a held revocation list revokes `actor` on `day`.
+  defp unrevoked(home, actor, day) do
+    if Revocations.revoked?(home.revocations.entries, actor, day),
+      do: {:error, :revoked},
+      else: :ok
   end
 
   defp listed_lock(peer, release) do

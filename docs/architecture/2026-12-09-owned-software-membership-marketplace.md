@@ -314,4 +314,7 @@ of 2026-12-29 in [its decisions table](../roadmap.md#owner-decisions).
    must a certificate be revocable before its paid-through day, for fraud or
    a chargeback? *Decided 2026-12-29 (D3):* vendor-signed, and revocable
    early; revocation stops new listings and sales and never affects a
-   purchase already made.
+   purchase already made. *Built (gate N4):* a numbered, cumulative revocation
+   list signed by the vendor key, which any home serves and a buyer learns
+   from any peer when it syncs (`StorefrontHost.Revocations`, rules R1-R3,
+   formal/quint/obligations/storefront_host_revocation.qnt).

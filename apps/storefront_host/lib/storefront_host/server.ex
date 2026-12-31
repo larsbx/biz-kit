@@ -64,6 +64,7 @@ defmodule StorefrontHost.Server do
               actor: seller,
               sign: Demo.signer(pair),
               member: member,
+              revocations: opts[:revocations],
               commit: commit,
               standalone:
                 StorefrontHost.Standalone.offer(
