@@ -74,7 +74,8 @@ defmodule StorefrontHost.Server do
                   Keyword.get(opts, :forms, ["extension"]),
                   member,
                   Date.utc_today(),
-                  opts[:dir]
+                  opts[:dir],
+                  Keyword.get(opts, :trust, Demo.trust())
                 )},
            ip: Keyword.get(opts, :ip, {127, 0, 0, 1}),
            port: Keyword.get(opts, :port, 4000)},
@@ -97,8 +98,7 @@ defmodule StorefrontHost.Server do
   @doc "The home's public signing key."
   def public(server) do
     {:store, store, _, _} = server |> Supervisor.which_children() |> List.keyfind(:store, 0)
-    [key] = store |> Agent.get(&StorefrontCore.keys/1) |> Map.values()
-    key
+    Agent.get(store, &StorefrontCore.keys(&1)[&1.shop.key_id])
   end
 
   @doc "The port the server listens on."

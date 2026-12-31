@@ -2048,6 +2048,32 @@
         "the vendor's lists are cumulative by its own discipline: the buyer does not check that a newer list keeps every entry of the held one; the demo vendor key is public and derived from a fixed seed"
       ]
     },
+    "storefront_host.rotation": {
+      "app": "storefront_host",
+      "catalog_role": "additional",
+      "statement": "A seller home can replace its signing key (gate N4, owner decision D3: each home controls its own keys): StorefrontHost.Peers ingests a feed only under the pinned key id, and moves the pin to a new key only on a membership certificate the feed carries, signed by a vendor key the buyer home trusts, for the same actor, vouching for that key, dated no earlier than the one the pin rests on, while the seller is a member and not revoked, and only to a key never pinned before, so a stolen, replaced key never takes the pin back; the replaced key is kept, retired on the new certificate's day, and an entitlement signed under it installs only if dated no later than that day, so what was bought under the old key is owned for good; nothing removes an install.",
+      "level": "modeled",
+      "model_fit": "abstracted",
+      "quint": {
+        "file": "formal/quint/obligations/storefront_host_rotation.qnt",
+        "spec": "storefront_host_rotation_spec",
+        "main": "storefront_host_rotation",
+        "control": "storefront_host_rotation_control",
+        "invariant": "obligation",
+        "witnesses": [
+          "obligationWitness"
+        ],
+        "max_steps": 7
+      },
+      "vacuous_conjuncts": [],
+      "not_established": [
+        "refinement: no replay links StorefrontHost.Peers or StorefrontHost.Durable to the model; contract tests, hand mutants and scripts/virtual-network.sh across homes on a virtual network stand in",
+        "the model has one buyer, one seller otherwise active, keys 0..2 rotating in order and one unvouched key, days 0..5; signatures are verdicts and Ed25519 is assumed unforgeable",
+        "the buyer is assumed to sync between two rotations of a seller: one that skips a key retires the old key from the later certificate's day and has no record of the skipped key, which, stolen with its genuine certificate, can take the pin",
+        "dates are days: on the day of a rotation both keys sign, so a stolen old key can sign an entitlement dated that day which installs; like any entitlement's date it is the signer's claim",
+        "the seller's own key custody (key.bin, mode 0600, in its directory) and the vendor's (StorefrontHost.Vendor, a seed file outside the repository) are operating procedures in docs/n4-key-custody.md, not modelled"
+      ]
+    },
     "restaurant_core.stock": {
       "app": "restaurant_core",
       "catalog_role": "additional",

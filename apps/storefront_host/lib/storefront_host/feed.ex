@@ -28,7 +28,7 @@ defmodule StorefrontHost.Feed do
         ) ::
           map()
   def document(store, actor, seq, sign, member \\ nil) when is_integer(seq) and seq > 0 do
-    [key_id] = store |> StorefrontCore.keys() |> Map.keys()
+    key_id = store.shop.key_id
 
     listings =
       for p <- StorefrontCore.catalogue(store) do

@@ -1080,6 +1080,7 @@
         "apps/storefront_host/lib/storefront_host/revocations.ex",
         "apps/storefront_host/lib/storefront_host/server.ex",
         "apps/storefront_host/lib/storefront_host/standalone.ex",
+        "apps/storefront_host/lib/storefront_host/vendor.ex",
         "apps/storefront_host/lib/storefront_host/verify.ex",
         "apps/storefront_host/lib/storefront_host/web.ex",
         "apps/storefront_host/mix.exs"

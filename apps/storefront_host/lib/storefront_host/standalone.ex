@@ -33,11 +33,21 @@ defmodule StorefrontHost.Standalone do
           [String.t()],
           map() | nil,
           Date.t(),
-          Path.t() | nil
+          Path.t() | nil,
+          %{String.t() => binary()}
         ) ::
           offer()
-  def offer(seller, public, release, forms, cert, %Date{} = today, dir \\ nil) do
-    membership = vouched(seller, public, cert)
+  def offer(
+        seller,
+        public,
+        release,
+        forms,
+        cert,
+        %Date{} = today,
+        dir \\ nil,
+        trust \\ Demo.trust()
+      ) do
+    membership = vouched(seller, public, cert, trust)
     standalone = "standalone" in forms
 
     package =
@@ -89,10 +99,10 @@ defmodule StorefrontHost.Standalone do
   def check(_bundle, _keys, _holder), do: {:error, :malformed}
 
   # The membership `cert` vouches for, when it is this seller's and this key's.
-  defp vouched(seller, public, cert) do
+  defp vouched(seller, public, cert, trust) do
     fingerprint = Feed.fingerprint(public)
 
-    case MemberCert.verify(cert || %{}, Demo.trust()) do
+    case MemberCert.verify(cert || %{}, trust) do
       {:ok, %{actor: ^seller, fingerprint: ^fingerprint, membership: m}} -> m
       _ -> nil
     end

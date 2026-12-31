@@ -41,6 +41,20 @@ defmodule StorefrontHost.Peers do
     R3 an entitlement the seller dated on or after that day does not
        install; one dated before it does (V4, S4).
 
+  Replacing a seller's signing key (gate N4,
+  formal/quint/obligations/storefront_host_rotation.qnt):
+
+    K1 a feed under a key id that is not pinned is not ingested
+       (`:rotated`); `rotate/5` moves the pin to that key only if the feed
+       carries a certificate for the actor, signed by a trusted vendor key,
+       vouching for that key, dated no earlier than the one the pin rests
+       on, while the seller is a member and not revoked, and the key was
+       never pinned before (`:retired`). The old key is kept, retired on
+       the new certificate's day.
+    K2 an entitlement installs under the pinned key, or under a retired key
+       if dated no later than the day it was retired (V4, R3 still apply);
+       what was bought under the old key is owned for good (S4).
+
   Every refusal leaves the state unchanged.
   """
 
@@ -78,7 +92,16 @@ defmodule StorefrontHost.Peers do
         {:error, :fingerprint}
 
       key ->
-        {:ok, put_in(home.peers[actor], %{url: url, key: key, seq: 0, listings: [], member: nil})}
+        {:ok,
+         put_in(home.peers[actor], %{
+           url: url,
+           key: key,
+           seq: 0,
+           listings: [],
+           member: nil,
+           pinned_on: nil,
+           retired: %{}
+         })}
     end
   end
 
@@ -92,9 +115,28 @@ defmodule StorefrontHost.Peers do
          :ok <- unrevoked(home, actor, today),
          :ok <- if(member?(vouched.membership, today), do: :ok, else: {:error, :lapsed}),
          {:ok, home} <- follow(home, actor, url, keys, vouched.fingerprint) do
-      {:ok, put_in(home.peers[actor].member, vouched.membership)}
+      {:ok,
+       update_in(
+         home.peers[actor],
+         &%{&1 | member: vouched.membership, pinned_on: vouched.issued_on}
+       )}
     end
   end
+
+  @doc """
+  Replaces the vendor keys the home trusts (`trust.json`, gate N4): a
+  rotated vendor key is added, a withdrawn one dropped. Every held
+  membership is dropped with it, so nothing a withdrawn key vouched for
+  still counts; a seller's next feed restores its membership under the new
+  trust (V5). Pins, revocations and installs are kept.
+  """
+  @spec trust(t(), %{String.t() => binary()}) :: t()
+  def trust(%__MODULE__{} = home, trust) when is_map(trust),
+    do: %{
+      home
+      | trust: trust,
+        peers: Map.new(home.peers, fn {a, p} -> {a, %{p | member: nil}} end)
+    }
 
   @doc "R1: holds the vendor's revocation list `doc` if it is trusted and newer than the held one."
   @spec learn(t(), term()) :: {:ok, t()} | {:error, :malformed | :forged | :tampered | :stale}
@@ -132,6 +174,7 @@ defmodule StorefrontHost.Peers do
   def ingest(%__MODULE__{} = home, actor, doc, today) do
     with {:ok, peer} <- peer(home, actor),
          {id, key} = peer.key,
+         :ok <- pinned_id(peer, doc),
          :ok <- Feed.verify(doc, %{id => key}),
          :ok <- if(doc["actor"] == actor, do: :ok, else: {:error, :wrong_actor}),
          :ok <- if(doc["seq"] > peer.seq, do: :ok, else: {:error, :stale}),
@@ -145,6 +188,46 @@ defmodule StorefrontHost.Peers do
            listings: doc["listings"],
            member: member
        })}
+    end
+  end
+
+  @doc """
+  K1: moves `actor`'s pin to the key its feed `doc` is signed under, found
+  in the seller's `keys` (`/keys.json`), on the vendor certificate the feed
+  carries, then ingests the feed (F2-F3, V2-V5, R2).
+  """
+  @spec rotate(t(), String.t(), map(), term(), Date.t()) ::
+          {:ok, t()}
+          | {:error,
+             :not_followed
+             | :retired
+             | :uncertified
+             | :fingerprint
+             | :stale_cert
+             | :not_member
+             | :revoked
+             | atom()}
+  def rotate(%__MODULE__{} = home, actor, keys, doc, today) do
+    # The feed is then ingested under the new pin, which checks the rest of
+    # K1 with F2-F3, V2 and V5: its signature under the new key, that the
+    # certificate vouches for that key, the membership and no revocation.
+    with {:ok, peer} <- peer(home, actor),
+         {:ok, id, key} <- served(keys, doc),
+         :ok <- never_pinned(peer, id, key),
+         {:ok, cert} <- if(doc["member"], do: {:ok, doc["member"]}, else: {:error, :uncertified}),
+         {:ok, vouched} <- vouched(home, actor, cert),
+         :ok <- not_older(peer.pinned_on, vouched.issued_on) do
+      {old_id, old_key} = peer.key
+
+      moved = %{
+        peer
+        | key: {id, key},
+          pinned_on: vouched.issued_on,
+          member: vouched.membership,
+          retired: Map.put(peer.retired, old_id, {old_key, vouched.issued_on})
+      }
+
+      ingest(put_in(home.peers[actor], moved), actor, doc, today)
     end
   end
 
@@ -176,8 +259,8 @@ defmodule StorefrontHost.Peers do
   def accept(%__MODULE__{} = home, actor, release, doc, today) do
     with {:ok, peer} <- peer(home, actor),
          {:ok, lock} <- listed_lock(peer, release),
-         {id, key} = peer.key,
-         :ok <- verify(doc, home.holder, lock, %{id => key}),
+         {:ok, keys} <- signing_key(peer, doc),
+         :ok <- verify(doc, home.holder, lock, keys),
          :ok <- sold_while_member(home, actor, peer.member, doc, today) do
       entry = %{actor: actor, release: release, lock: lock}
       {:ok, %{home | installed: Enum.uniq(home.installed ++ [entry])}}
@@ -203,8 +286,13 @@ defmodule StorefrontHost.Peers do
 
     with {:ok, bytes} <- File.read(path),
          %__MODULE__{} = home <- :erlang.binary_to_term(bytes, [:safe]) do
-      # A home saved before a field existed gets its default.
-      {:ok, struct(__MODULE__, Map.from_struct(home))}
+      # A home or peer saved before a field existed gets its default.
+      home = struct(__MODULE__, Map.from_struct(home))
+
+      peers =
+        Map.new(home.peers, fn {a, p} -> {a, Map.merge(%{pinned_on: nil, retired: %{}}, p)} end)
+
+      {:ok, %{home | peers: peers}}
     else
       {:error, :enoent} -> {:error, :none}
       _ -> {:error, :malformed}
@@ -217,6 +305,62 @@ defmodule StorefrontHost.Peers do
     case home.peers do
       %{^actor => peer} -> {:ok, peer}
       _ -> {:error, :not_followed}
+    end
+  end
+
+  # K1: a feed is ingested only under the pinned key id.
+  defp pinned_id(%{key: {id, _}, retired: retired}, doc) do
+    cond do
+      not is_map(doc) or doc["key_id"] == id -> :ok
+      Map.has_key?(retired, doc["key_id"]) -> {:error, :retired}
+      true -> {:error, :rotated}
+    end
+  end
+
+  defp served(keys, doc) do
+    with %{"key_id" => id} when is_binary(id) <- doc,
+         encoded when is_binary(encoded) <- keys[id],
+         {:ok, key} <- Base.decode64(encoded) do
+      {:ok, id, key}
+    else
+      _ -> {:error, :malformed}
+    end
+  end
+
+  # K1: the pin never returns to a key it left, under any id.
+  defp never_pinned(%{key: {pinned_id, pinned}, retired: retired}, id, key) do
+    left = Enum.map(retired, fn {_id, {k, _on}} -> k end)
+
+    cond do
+      key == pinned or id == pinned_id -> {:error, :rotated}
+      key in left or Map.has_key?(retired, id) -> {:error, :retired}
+      true -> :ok
+    end
+  end
+
+  defp not_older(nil, _on), do: :ok
+
+  defp not_older(pinned_on, on),
+    do: if(Date.before?(on, pinned_on), do: {:error, :stale_cert}, else: :ok)
+
+  # K2: the key an entitlement is checked under: the pinned one, or a retired
+  # one if the entitlement is dated no later than the day it was retired.
+  defp signing_key(%{key: {id, key}, retired: retired}, doc) do
+    case Receipt.decode(doc) do
+      {:ok, %{key_id: ^id}} ->
+        {:ok, %{id => key}}
+
+      {:ok, %{key_id: old, issued_on: on}} ->
+        case retired do
+          %{^old => {key, until}} ->
+            if Date.after?(on, until), do: {:error, :retired}, else: {:ok, %{old => key}}
+
+          _ ->
+            {:error, :rotated}
+        end
+
+      _ ->
+        {:ok, %{id => key}}
     end
   end
 
