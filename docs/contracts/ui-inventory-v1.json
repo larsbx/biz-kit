@@ -244,6 +244,7 @@
         "apps/coop_substrate/lib/coop_substrate/group_buys/escrow_admission.ex",
         "apps/coop_substrate/lib/coop_substrate/group_buys/stock.ex",
         "apps/coop_substrate/lib/coop_substrate/halaqa/buzz_bridge.ex",
+        "apps/coop_substrate/lib/coop_substrate/halaqa/consultation.ex",
         "apps/coop_substrate/lib/coop_substrate/harness.ex",
         "apps/coop_substrate/lib/coop_substrate/harness/anonymization.ex",
         "apps/coop_substrate/lib/coop_substrate/harness/artifacts.ex",
