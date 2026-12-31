@@ -1,12 +1,14 @@
 defmodule StorefrontHost.CLI do
   @moduledoc """
-  The two commands of a networked home, shared by the mix tasks
-  (`mix storefront.home`, `mix storefront.peer`) and the `home` release,
-  which runs them with `bin/home eval "StorefrontHost.CLI.main([...])"`:
+  The commands of a networked home, shared by the mix tasks
+  (`mix storefront.home`, `.peer`, `.local`, `.verify`) and the `home`
+  release, which runs them with `bin/home eval "StorefrontHost.CLI.main([...])"`:
 
       home ACTOR RELEASE [--dir DIR] [--port PORT] [--ip IP] [--url URL]
                          [--info FILE] [--lapsed | --no-member] [--standalone]
       peer init|follow|sync|list|buy|installed|unfollow DIR ...
+      local demo-files|install|suite|grant|read|relay|revoke|export DIR ...
+      verify ENTITLEMENT.json KEYS.json --holder NAME --lock LOCK
 
   `home` serves one seller home (`StorefrontHost.Server`) until stopped.
   With `--dir` it is durable (gate N1): its key and sales are kept in DIR
@@ -21,13 +23,16 @@ defmodule StorefrontHost.CLI do
   adapter only.
 
   `peer` is the buyer home kept in DIR (`StorefrontHost.Federation`), see
-  `Mix.Tasks.Storefront.Peer`.
+  `Mix.Tasks.Storefront.Peer`. `local` is one command on the home installed
+  in DIR (phase C1, `StorefrontHost.Install`), see `Mix.Tasks.Storefront.Local`.
+  `verify` checks a bought entitlement offline from the two files alone
+  (`StorefrontHost.Verify`).
 
   Each command returns `{:ok, lines}` or `{:error, message}`; `main/1`
   prints the lines and, on a refusal, the message, exiting non-zero.
   """
 
-  alias StorefrontHost.{Demo, Durable, Federation, Feed, Server}
+  alias StorefrontHost.{Demo, Durable, Federation, Feed, Install, Server, Verify}
 
   @home [
     dir: :string,
@@ -57,7 +62,47 @@ defmodule StorefrontHost.CLI do
   @doc "Runs one command."
   def run(["home" | args]), do: home(args)
   def run(["peer" | args]), do: peer(args)
-  def run(_), do: {:error, "usage: home ACTOR RELEASE [OPTIONS] | peer COMMAND DIR ..."}
+  def run(["local" | args]), do: local(args)
+  def run(["verify" | args]), do: verify(args)
+
+  def run(_),
+    do: {:error, "usage: home ACTOR RELEASE [OPTIONS] | peer|local COMMAND DIR ... | verify ..."}
+
+  defp local(["demo-files", dir]) do
+    File.mkdir_p!(dir)
+    Demo.install_files(dir)
+    {:ok, ["ok"]}
+  end
+
+  defp local(args) do
+    case Install.command(args) do
+      {:ok, %{digest: digest}} ->
+        {:ok, ["digest #{digest}"]}
+
+      {:ok, value} ->
+        {:ok, ["ok: #{inspect(value)}"]}
+
+      {:error, :usage} ->
+        {:error, "usage: local demo-files|install|suite|grant|read|relay|revoke|export DIR ..."}
+
+      {:error, reason} ->
+        {:error, "refused: #{inspect(reason)}"}
+    end
+  end
+
+  defp verify(args) do
+    with {opts, [entitlement, keys], []} <-
+           OptionParser.parse(args, strict: [holder: :string, lock: :string]),
+         {:ok, holder} <- Keyword.fetch(opts, :holder),
+         {:ok, lock} <- Keyword.fetch(opts, :lock) do
+      case Verify.verify(File.read!(entitlement), File.read!(keys), holder, lock) do
+        :ok -> {:ok, ["ok: a genuine entitlement of #{holder} to #{lock}"]}
+        {:error, reason} -> {:error, "not verified: #{inspect(reason)}"}
+      end
+    else
+      _ -> {:error, "usage: verify ENTITLEMENT.json KEYS.json --holder NAME --lock LOCK"}
+    end
+  end
 
   defp home(args) do
     case OptionParser.parse(args, strict: @home) do

@@ -188,7 +188,10 @@ jobs:
         with:
           otp-version: '27.3.4'
           elixir-version: '1.19.0'
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
       - name: Install locked dependencies
         run: mix deps.get --check-locked
-      - name: Three homes in their own network namespaces buy from each other, survive a restart and a partition (N2)
+      - name: Three homes and a plain buyer in their own network namespaces pass C1-C4, survive a restart and a partition (N2)
         run: scripts/virtual-network.sh

@@ -16,28 +16,18 @@ defmodule Mix.Tasks.Storefront.Local do
   `demo-files` writes a demo install directory (`StorefrontHost.Demo.install_files/1`)
   whose membership has lapsed. `suite` prints `digest HEX`, the C1 local
   suite's digest, membership aside. Days are `YYYY-MM-DD`. Exits non-zero,
-  naming the reason, on a refusal.
+  naming the reason, on a refusal. The `home` release runs the same
+  commands (`StorefrontHost.CLI`).
   """
   use Mix.Task
 
-  alias StorefrontHost.{Demo, Install}
-
   @impl true
-  def run(["demo-files", dir]) do
-    Mix.Task.run("app.start")
-    File.mkdir_p!(dir)
-    Demo.install_files(dir)
-    Mix.shell().info("ok")
-  end
-
   def run(args) do
     Mix.Task.run("app.start")
 
-    case Install.command(args) do
-      {:ok, %{digest: digest}} -> Mix.shell().info("digest #{digest}")
-      {:ok, value} -> Mix.shell().info("ok: #{inspect(value)}")
-      {:error, :usage} -> Mix.raise("usage: see mix help storefront.local")
-      {:error, reason} -> Mix.raise("refused: #{inspect(reason)}")
+    case StorefrontHost.CLI.run(["local" | args]) do
+      {:ok, lines} -> Enum.each(lines, &Mix.shell().info(&1))
+      {:error, message} -> Mix.raise(message)
     end
   end
 end
