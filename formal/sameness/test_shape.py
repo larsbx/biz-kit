@@ -4,6 +4,7 @@ import re
 import subprocess
 import sys
 import unittest
+from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import mock
@@ -581,6 +582,102 @@ class ReachTest(unittest.TestCase):
                 result = reach(f"invariant: {name}")
                 self.assertEqual(({"name": "obligation", "rejected": rejected}, []),
                                  (result["invariant"], result["unread"]))
+
+
+# Each obligation whose committed model F2 fitted to the reachable reading (plan F2, D7, its X1
+# step): the fence conjuncts and the action instances that reading gives it.
+FITTED = {
+    "dispatch_core.last_mile": {"fences": 1, "instances": 6},
+}
+# A declaration of a Quint module, at the start of its line: where the one before it ends.
+DECLARATION = re.compile(r"^[ \t]*(?:pure[ \t]+)?(action|val|def|var|const|type|module)[ \t]+(\w+)", re.M)
+
+
+class FittedModelTest(unittest.TestCase):
+    """Each fitted model, as the registry names it and check.sh reads it, is in the reachable
+    reading; the audit's A9 count (`fence_count`, which keeps the `local` reading) agrees. Its
+    recorded mutants (formal/mutants/<ob>.json) change what each action it steps assigns."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.obligations = json.loads((ROOT / "formal/registry.json").read_text(encoding="utf-8"))["obligations"]
+        loader = spec_from_file_location("formal_registry_audit", ROOT / "scripts/formal_registry_audit.py")
+        cls.audit = module_from_spec(loader)
+        loader.loader.exec_module(cls.audit)
+
+    def model(self, ob):
+        """(the registry's quint block of ob, its guard constant as check.sh and the audit read it)."""
+        q = self.obligations[ob]["quint"]
+        return q, q.get("guard_const", self.audit.lib.DEFAULT_GUARD)
+
+    def test_each_fitted_model_reads_with_its_fences_and_instances(self):
+        for ob, expected in FITTED.items():
+            with self.subTest(ob):
+                q, guard = self.model(ob)
+                done = subprocess.run([sys.executable, "-I", "-B", str(SCRIPT), str(ROOT / q["file"]), q["spec"],
+                                       "--guard", guard, "--invariant", q["invariant"],
+                                       "--method", "reachable"], capture_output=True, text=True)
+                report = json.loads(done.stdout) if done.stdout else {"actions": {}}
+                counts = [a["fence_conjuncts"] for a in report["actions"].values()]
+                self.assertEqual((0, "", expected["fences"], expected["instances"], expected["fences"]),
+                                 (done.returncode, done.stderr, None if None in counts else sum(counts),
+                                  report.get("instances"), self.audit.fence_count(ROOT, q)))
+
+    @staticmethod
+    def normal_forms(text, q, guard):
+        """{(action, args, guarded): normal form} of each instance step takes, where shape.py
+        reads `text` in the reachable reading's form (one all { … }, each var assigned once);
+        else None."""
+        try:
+            spec = shape.Spec(shape.read(text, q["spec"]), guard)
+            found, problems = shape.both_modes(spec, "step")
+            for _, _, decl in found:
+                shape.conjunction(spec, decl.body)
+            return None if problems else {(name, args, mode): shape.normal_form(spec, decl, args, mode)
+                                          for name, args, decl in found for mode in (True, False)}
+        except (shape.QuintError, shape.Reject):
+            return None
+
+    def test_each_action_of_a_fitted_model_has_a_recorded_update_mutant(self):
+        """Every action the step takes has a recorded `quint` mutant, expected killed by a link
+        with a baseline, that changes only a value the action assigns. A link with a baseline
+        must pass the unmutated model, so its kill tells the mutant apart from the model;
+        run.py's NO_BASELINE names the links without one (quint_control: the control violates
+        the invariant by design). The mutant's anchor lies in an action's own declaration;
+        applied, the model stays in the reachable reading, and in shape.py's normal form (both
+        modes) the instances it changes are of that one action, each with the same guard
+        conjuncts and another value assigned to some var. Re-running the recorded mutants of a
+        model then exercises each action its fit wrote out, not only the lines it kept."""
+        def split(body):
+            items = shape.parts(body)
+            return [i for i in items if i[0] != "assign"], {i[1]: i[2] for i in items if i[0] == "assign"}
+
+        for ob in FITTED:
+            with self.subTest(ob):
+                q, guard = self.model(ob)
+                text = (ROOT / q["file"]).read_text(encoding="utf-8")
+                before = self.normal_forms(text, q, guard)
+                self.assertIsNotNone(before, f"shape.py does not read {q['file']} in the reachable reading")
+                starts = [(d.start(), d[1]) for d in DECLARATION.finditer(text)] + [(len(text), "")]
+                actions = [(at, end) for (at, kind), (end, _) in zip(starts, starts[1:]) if kind == "action"]
+                mutants = json.loads((ROOT / "formal/mutants" / f"{ob}.json").read_text(encoding="utf-8"))
+                updated, uncounted = set(), {None, *self.audit.runner().NO_BASELINE}
+                for m in mutants["mutants"]:
+                    anchor = m["anchor"]
+                    if m["kind"] != "quint" or m["target"] != q["file"] or m["expect"].get("killed_by") in uncounted \
+                            or text.count(anchor) != 1:
+                        continue
+                    at = text.index(anchor)
+                    after = self.normal_forms(text.replace(anchor, m["replacement"]), q, guard)
+                    if not any(lo <= at and at + len(anchor) <= hi for lo, hi in actions) or after is None \
+                            or after.keys() != before.keys():
+                        continue
+                    changed = [k for k in before if before[k] != after[k]]
+                    if len({k[0] for k in changed}) == 1 and all(
+                            split(before[k])[0] == split(after[k])[0] and split(before[k])[1] != split(after[k])[1]
+                            for k in changed):
+                        updated.add(changed[0][0])
+                self.assertEqual([], sorted({k[0] for k in before} - updated))
 
 
 class CliTest(unittest.TestCase):

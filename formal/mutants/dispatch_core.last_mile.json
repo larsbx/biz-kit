@@ -1,0 +1,192 @@
+{
+  "obligation": "dispatch_core.last_mile",
+  "guards": [
+    {
+      "model": "quint",
+      "conjunct": "confirmCancel: the phase is awaiting_ready or ready_for_pickup, before a pickup"
+    }
+  ],
+  "mutants": [
+    {
+      "id": "N-confirm-phase",
+      "kind": "conjunct",
+      "target": "formal/quint/obligations/dispatch_core.qnt",
+      "anchor": "if (GUARDED) phase.in(Set(\"awaiting_ready\", \"ready_for_pickup\")) else open",
+      "replacement": "if (GUARDED) true else open",
+      "expect": {
+        "killed_by": "quint_verify"
+      },
+      "guard": 0
+    },
+    {
+      "id": "Q-pickup-ref",
+      "kind": "quint",
+      "target": "formal/quint/obligations/dispatch_core.qnt",
+      "anchor": "pickupRef' = true",
+      "replacement": "pickupRef' = pickupRef",
+      "expect": {
+        "killed_by": "quint_verify"
+      }
+    },
+    {
+      "id": "Q-pickup-ghost",
+      "kind": "quint",
+      "target": "formal/quint/obligations/dispatch_core.qnt",
+      "anchor": "pickedUp' = true",
+      "replacement": "pickedUp' = pickedUp",
+      "expect": {
+        "killed_by": "quint_verify"
+      }
+    },
+    {
+      "id": "Q-deliver-ref",
+      "kind": "quint",
+      "target": "formal/quint/obligations/dispatch_core.qnt",
+      "anchor": "proofRef' = true",
+      "replacement": "proofRef' = proofRef",
+      "expect": {
+        "killed_by": "quint_verify"
+      }
+    },
+    {
+      "id": "Q-deliver-ghost",
+      "kind": "quint",
+      "target": "formal/quint/obligations/dispatch_core.qnt",
+      "anchor": "delivered' = true",
+      "replacement": "delivered' = delivered",
+      "expect": {
+        "killed_by": "quint_verify"
+      }
+    },
+    {
+      "id": "Q-deliver-phase",
+      "kind": "quint",
+      "target": "formal/quint/obligations/dispatch_core.qnt",
+      "anchor": "phase' = \"delivered\"",
+      "replacement": "phase' = \"in_transit\"",
+      "expect": {
+        "killed_by": "quint_verify"
+      }
+    },
+    {
+      "id": "Q-cancel-ref",
+      "kind": "quint",
+      "target": "formal/quint/obligations/dispatch_core.qnt",
+      "anchor": "cancelRequested' = true, phase' = phase,\n    pickupRef' = pickupRef",
+      "replacement": "cancelRequested' = true, phase' = phase,\n    pickupRef' = true",
+      "expect": {
+        "killed_by": "quint_verify"
+      }
+    },
+    {
+      "id": "Q-cancel-phase",
+      "kind": "quint",
+      "target": "formal/quint/obligations/dispatch_core.qnt",
+      "anchor": "cancelRequested' = true, phase' = phase,",
+      "replacement": "cancelRequested' = true, phase' = \"cancelled\",",
+      "expect": {
+        "killed_by": "quint_verify"
+      }
+    },
+    {
+      "id": "Q-ready-ref",
+      "kind": "quint",
+      "target": "formal/quint/obligations/dispatch_core.qnt",
+      "anchor": "phase' = \"ready_for_pickup\",\n    cancelRequested' = cancelRequested, pickupRef' = pickupRef,",
+      "replacement": "phase' = \"ready_for_pickup\",\n    cancelRequested' = cancelRequested, pickupRef' = true,",
+      "expect": {
+        "killed_by": "quint_verify"
+      }
+    },
+    {
+      "id": "Q-confirm-pickup-ref",
+      "kind": "quint",
+      "target": "formal/quint/obligations/dispatch_core.qnt",
+      "anchor": "phase' = \"cancelled\", cancelRequested' = cancelRequested, pickupRef' = pickupRef,",
+      "replacement": "phase' = \"cancelled\", cancelRequested' = cancelRequested, pickupRef' = true,",
+      "expect": {
+        "killed_by": "quint_verify"
+      }
+    },
+    {
+      "id": "Q-confirm-proof-ref",
+      "kind": "quint",
+      "target": "formal/quint/obligations/dispatch_core.qnt",
+      "anchor": "phase' = \"cancelled\", cancelRequested' = cancelRequested, pickupRef' = pickupRef,\n    proofRef' = proofRef,",
+      "replacement": "phase' = \"cancelled\", cancelRequested' = cancelRequested, pickupRef' = pickupRef,\n    proofRef' = true,",
+      "expect": {
+        "killed_by": "quint_verify"
+      }
+    },
+    {
+      "id": "Q-confirm-pickup-ghost",
+      "kind": "quint",
+      "target": "formal/quint/obligations/dispatch_core.qnt",
+      "anchor": "phase' = \"cancelled\", cancelRequested' = cancelRequested, pickupRef' = pickupRef,\n    proofRef' = proofRef, pickedUp' = pickedUp,",
+      "replacement": "phase' = \"cancelled\", cancelRequested' = cancelRequested, pickupRef' = pickupRef,\n    proofRef' = proofRef, pickedUp' = true,",
+      "expect": {
+        "killed_by": "quint_verify"
+      }
+    },
+    {
+      "id": "Q-confirm-deliver-ghost",
+      "kind": "quint",
+      "target": "formal/quint/obligations/dispatch_core.qnt",
+      "anchor": "phase' = \"cancelled\", cancelRequested' = cancelRequested, pickupRef' = pickupRef,\n    proofRef' = proofRef, pickedUp' = pickedUp, delivered' = delivered,",
+      "replacement": "phase' = \"cancelled\", cancelRequested' = cancelRequested, pickupRef' = pickupRef,\n    proofRef' = proofRef, pickedUp' = pickedUp, delivered' = true,",
+      "expect": {
+        "killed_by": "quint_verify"
+      }
+    },
+    {
+      "id": "Q-stutter-ref",
+      "kind": "quint",
+      "target": "formal/quint/obligations/dispatch_core.qnt",
+      "anchor": "all { phase' = phase, cancelRequested' = cancelRequested, pickupRef' = pickupRef,",
+      "replacement": "all { phase' = phase, cancelRequested' = cancelRequested, pickupRef' = true,",
+      "expect": {
+        "killed_by": "quint_verify"
+      }
+    },
+    {
+      "id": "N-inv-pickup",
+      "kind": "conjunct",
+      "target": "formal/quint/obligations/dispatch_core.qnt",
+      "anchor": "  val obligation = all {\n    pickedUp iff pickupRef, delivered iff proofRef,\n    phase == \"cancelled\" implies not(pickedUp),\n    delivered implies phase == \"delivered\",\n  }\n",
+      "replacement": "  val obligation =\n    all { delivered iff proofRef, phase == \"cancelled\" implies not(pickedUp), delivered implies phase == \"delivered\" }\n      implies (pickedUp iff pickupRef)\n",
+      "expect": {
+        "equivalent": "pickedUp iff pickupRef is false on none of the control's 10 reachable states, so quint_control cannot refute its N2: the control lifts only confirmCancel's phase fence, and in both modes pickUp alone sets pickupRef and pickedUp, together, and no action clears either. The updates keep it, not the fence; that the code's do too is not established: \"refinement: the model states and checks the obligation; no artifact links the Elixir implementation to the model\""
+      }
+    },
+    {
+      "id": "N-inv-proof",
+      "kind": "conjunct",
+      "target": "formal/quint/obligations/dispatch_core.qnt",
+      "anchor": "  val obligation = all {\n    pickedUp iff pickupRef, delivered iff proofRef,\n    phase == \"cancelled\" implies not(pickedUp),\n    delivered implies phase == \"delivered\",\n  }\n",
+      "replacement": "  val obligation =\n    all { pickedUp iff pickupRef, phase == \"cancelled\" implies not(pickedUp), delivered implies phase == \"delivered\" }\n      implies (delivered iff proofRef)\n",
+      "expect": {
+        "equivalent": "delivered iff proofRef is false on none of the control's 10 reachable states, so quint_control cannot refute its N2: the control lifts only confirmCancel's phase fence, and in both modes deliver alone sets proofRef and delivered, together, and no action clears either. The updates keep it, not the fence; that the code's do too is not established: \"refinement: the model states and checks the obligation; no artifact links the Elixir implementation to the model\""
+      }
+    },
+    {
+      "id": "N-inv-cancelled",
+      "kind": "conjunct",
+      "target": "formal/quint/obligations/dispatch_core.qnt",
+      "anchor": "  val obligation = all {\n    pickedUp iff pickupRef, delivered iff proofRef,\n    phase == \"cancelled\" implies not(pickedUp),\n    delivered implies phase == \"delivered\",\n  }\n",
+      "replacement": "  val obligation =\n    all { pickedUp iff pickupRef, delivered iff proofRef, delivered implies phase == \"delivered\" }\n      implies (phase == \"cancelled\" implies not(pickedUp))\n",
+      "expect": {
+        "killed_by": "quint_control"
+      }
+    },
+    {
+      "id": "N-inv-delivered",
+      "kind": "conjunct",
+      "target": "formal/quint/obligations/dispatch_core.qnt",
+      "anchor": "  val obligation = all {\n    pickedUp iff pickupRef, delivered iff proofRef,\n    phase == \"cancelled\" implies not(pickedUp),\n    delivered implies phase == \"delivered\",\n  }\n",
+      "replacement": "  val obligation =\n    all { pickedUp iff pickupRef, delivered iff proofRef, phase == \"cancelled\" implies not(pickedUp) }\n      implies (delivered implies phase == \"delivered\")\n",
+      "expect": {
+        "equivalent": "delivered implies phase == \"delivered\" is false on none of the control's 10 reachable states, so quint_control cannot refute its N2: the control lifts only confirmCancel's phase fence, and in both modes deliver alone sets delivered, with phase delivered, and no action leaves that phase (cancel and confirmCancel need open, stutter keeps the phase, and the others need another). The updates keep it, not the fence; that the code's do too is not established: \"refinement: the model states and checks the obligation; no artifact links the Elixir implementation to the model\""
+      }
+    }
+  ]
+}

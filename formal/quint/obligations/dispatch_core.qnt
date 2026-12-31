@@ -6,7 +6,15 @@
 // :awaiting_ready and :ready_for_pickup, i.e. before a pickup is recorded.
 // pickup_ref and delivery_proof_ref are never cleared, and :delivered and
 // :cancelled are terminal. Abstracted: refs are booleans; idempotency,
-// versions and producer authentication are the host's (see apply/4).
+// versions and producer authentication are the host's (see apply/4). Not
+// modelled: the exception phase (:exception, :resolved) and the held? flag
+// (:uncertain).
+//
+// Form: every action is one all { … } of guard conjuncts and one assignment
+// to each var, with no helper action: the form formal/sameness/shape.py's
+// reachable reading (`--method reachable`) takes. The control
+// (GUARDED = false) replaces confirmCancel's phase check, the one fence
+// conjunct, with `open`.
 module dispatch_core_spec {
   const GUARDED: bool
   var phase: str
@@ -20,11 +28,11 @@ module dispatch_core_spec {
     phase' = "awaiting_ready", cancelRequested' = false, pickupRef' = false,
     proofRef' = false, pickedUp' = false, delivered' = false,
   }
-  action move(p) = all { phase' = p, cancelRequested' = cancelRequested, pickupRef' = pickupRef,
-    proofRef' = proofRef, pickedUp' = pickedUp, delivered' = delivered }
   def open = not(phase.in(Set("delivered", "cancelled")))
 
-  action ready = phase == "awaiting_ready" and move("ready_for_pickup")
+  action ready = all { phase == "awaiting_ready", phase' = "ready_for_pickup",
+    cancelRequested' = cancelRequested, pickupRef' = pickupRef, proofRef' = proofRef,
+    pickedUp' = pickedUp, delivered' = delivered }
   action pickUp = all { phase == "ready_for_pickup", phase' = "in_transit", pickupRef' = true,
     pickedUp' = true, cancelRequested' = cancelRequested, proofRef' = proofRef, delivered' = delivered }
   action deliver = all { phase == "in_transit", phase' = "delivered", proofRef' = true,
@@ -34,9 +42,11 @@ module dispatch_core_spec {
   action confirmCancel = all {
     cancelRequested,
     if (GUARDED) phase.in(Set("awaiting_ready", "ready_for_pickup")) else open,
-    move("cancelled"),
+    phase' = "cancelled", cancelRequested' = cancelRequested, pickupRef' = pickupRef,
+    proofRef' = proofRef, pickedUp' = pickedUp, delivered' = delivered,
   }
-  action stutter = move(phase)
+  action stutter = all { phase' = phase, cancelRequested' = cancelRequested, pickupRef' = pickupRef,
+    proofRef' = proofRef, pickedUp' = pickedUp, delivered' = delivered }
   action step = any { ready, pickUp, deliver, cancel, confirmCancel, stutter }
 
   // No erasure: a pickup or delivery that happened stays recorded and is never
