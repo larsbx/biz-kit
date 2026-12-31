@@ -303,11 +303,19 @@ RestaurantCore's own judge and fold. Their twins are `K`, `R` and `P`, the fence
 the append gate implements for the holders their statements name (role keys,
 restaurant grants, dispatchers, procurement routes and operators, SCF
 accountants, merchant catalog keys), in `formal/lean/BizKitKeyFence.lean`,
-proved for every reachable state. `task_host.assistant_effects` is at `dual`; every other obligation is at
-`modeled`. Each obligation's `not_established` lists what it leaves open, and
-`refinement_claimed` is false: no entry claims that the Elixir implementation
-refines its model. Phase 4a of the ledger below states exactly what the levels
-establish.
+proved for every reachable state. `dispatch_core.last_mile` is at `dual`: in
+`formal/lean/BizKitDispatchCoreLastMile.lean`, `M` transliterates its Quint
+model, `P` follows the shape of `DispatchCore.LastMile.apply/4`, and every state
+the fenced `P` (the code's `:cancel_confirmed` clause) reaches projects to one
+where `M`'s obligation holds (`P.reachable_last_mile`). The projection reads
+the ghosts from the admitted events, and `P.reachable_seen` states the bridge
+on `P`'s own fields: a pickup or proof ref is set exactly when its event was
+admitted, a cancelled delivery admitted no pickup, and an admitted delivery
+leaves the phase `delivered`. The audit's JSON report lists every obligation's
+level under `levels`. Each obligation's `not_established` lists what it
+leaves open, and `refinement_claimed` is false: no entry claims that the Elixir
+implementation refines its model. Phase 4a of the ledger below states exactly
+what the levels establish.
 
 ```sh
 python3 -I -m unittest discover -s scripts/tests -p 'test_formal_registry*.py' -v

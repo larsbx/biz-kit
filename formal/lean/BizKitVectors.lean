@@ -21,7 +21,8 @@ the sameness codec (`SamenessSpec`) with the projection S1 checks a file's steps
 tables, a codec's state half built from a row per Quint var. Last come the Quint text of the
 sameness links' runs, the family of method `reachable` (`reachRuns`), every action instance at
 every state a twin reaches, and the Quint modules formal_vectors writes (`familyModules`), whose
-`#guard`s run on ReachToy, a field-table twin.
+`#guard`s run on ReachToy, a field-table twin. At the end, `Refinement`: the lemma that lifts a
+code-shaped model's step, read through a projection, to the states it reaches (F2 plan D5).
 -/
 
 namespace BizKitVectors
@@ -1230,5 +1231,36 @@ end ReachToy
      "obligation == true and witness == true)",
    "all { opened' = false, side' = \"in\", entries' = 0, passed' = Set() }" ++
      ".expect(obligation == true and witness == true).then(pass(\"a\").fail())"]
+
+/-! ## Refinement
+
+F2 plan D5: one lemma every family instantiates. A model is its initial states and a step,
+`none` where the step is disabled; `Reachable` is what it reaches. If a projection `sproj` takes
+`P`'s initial states to `M`'s, and each step `P` takes either leaves the projection as it was (a
+stutter) or is `M`'s step on the action `eproj` names, then each state `P` reaches projects to one
+`M` reaches. `M` may enable steps `P` never takes: this is inclusion, not equality. -/
+
+namespace Refinement
+
+/-- The states a model reaches from its initial states `start` by the steps `next` enables. -/
+inductive Reachable {S A : Type} (start : S → Prop) (next : S → A → Option S) : S → Prop
+  | init {σ} : start σ → Reachable start next σ
+  | step {σ σ' a} : Reachable start next σ → next σ a = some σ' → Reachable start next σ'
+
+/-- **The refinement lemma**: `init_proj` and `step_proj` give `reachable_proj`. -/
+theorem reachable_proj {S A T B : Type} {pstart : S → Prop} {pnext : S → A → Option S}
+    {mstart : T → Prop} {mnext : T → B → Option T} (sproj : S → T) (eproj : S → A → Option B)
+    (init_proj : ∀ σ, pstart σ → mstart (sproj σ))
+    (step_proj : ∀ σ e σ', pnext σ e = some σ' →
+      sproj σ' = sproj σ ∨ ∃ a, eproj σ e = some a ∧ mnext (sproj σ) a = some (sproj σ'))
+    {σ : S} (h : Reachable pstart pnext σ) : Reachable mstart mnext (sproj σ) := by
+  induction h with
+  | init hi => exact .init (init_proj _ hi)
+  | step _ hs ih =>
+    rcases step_proj _ _ _ hs with he | ⟨_, _, ha⟩
+    · exact he ▸ ih
+    · exact .step ih ha
+
+end Refinement
 
 end BizKitVectors

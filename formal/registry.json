@@ -635,7 +635,7 @@
       "catalog_role": "first_formal_obligation",
       "catalog_obligation_sha256": "5fa10bd5fa3e7a707ff3d7c0ce4b0d09123d914ba130678805fafd787fc13f42",
       "statement": "LastMile cancel_confirmed only before pickup; pickup and delivery refs are never fabricated or erased by cancellation.",
-      "level": "modeled",
+      "level": "dual",
       "model_fit": "abstracted",
       "quint": {
         "file": "formal/quint/obligations/dispatch_core.qnt",
@@ -647,6 +647,29 @@
           "obligationWitness"
         ],
         "max_steps": 6
+      },
+      "lean": {
+        "modules": [
+          "BizKitVectors",
+          "BizKitDispatchCoreLastMile"
+        ],
+        "model_theorem": {
+          "name": "BizKitDispatchCoreLastMile.M.reachable_obligation",
+          "statement": "∀ {σ : BizKitDispatchCoreLastMile.M.State}, BizKitDispatchCoreLastMile.M.Reachable true σ → BizKitDispatchCoreLastMile.M.Obligation σ"
+        },
+        "bridge_theorem": {
+          "name": "BizKitDispatchCoreLastMile.P.reachable_last_mile",
+          "statement": "∀ {R : Type} {σ : BizKitDispatchCoreLastMile.P.State R}, BizKitDispatchCoreLastMile.P.Reachable true σ → BizKitDispatchCoreLastMile.M.Obligation (BizKitDispatchCoreLastMile.P.sproj σ)"
+        },
+        "also": [
+          "BizKitDispatchCoreLastMile.P.step_proj",
+          "BizKitDispatchCoreLastMile.P.reachable_proj",
+          "BizKitDispatchCoreLastMile.P.reachable_seen"
+        ],
+        "witnesses": {
+          "obligationWitness": "BizKitDispatchCoreLastMile.Instances.witness_reachable"
+        },
+        "control": "BizKitDispatchCoreLastMile.Instances.control_violates"
       },
       "vacuous_conjuncts": [],
       "not_established": [
