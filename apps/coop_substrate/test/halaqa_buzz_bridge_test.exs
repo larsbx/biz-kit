@@ -40,6 +40,7 @@ defmodule CoopSubstrate.Halaqa.BuzzBridgeTest do
         "allowed_tools" => ["dispatch.write"],
         "current_charter_hash" => "charter-v1",
         "current_epoch" => 7,
+        "consultation" => "none",
         "now" => 1_500
       }
     }
@@ -237,6 +238,7 @@ defmodule CoopSubstrate.Halaqa.BuzzBridgeTest do
       ["policy", "allowed_tools"],
       ["policy", "current_charter_hash"],
       ["policy", "current_epoch"],
+      ["policy", "consultation"],
       ["policy", "now"]
     ]
 
@@ -425,7 +427,8 @@ defmodule CoopSubstrate.Halaqa.BuzzBridgeTest do
             ["policy", "min_evidence"],
             ["policy", "allowed_tools"],
             ["policy", "current_epoch"],
-            ["policy", "current_charter_hash"]
+            ["policy", "current_charter_hash"],
+            ["policy", "consultation"]
           ],
           current <- [
             without(base(), path) | Enum.map([nil, "", 3.5, []], &put_in(base(), path, &1))
@@ -501,6 +504,205 @@ defmodule CoopSubstrate.Halaqa.BuzzBridgeTest do
 
         assert {:refused, :unencodable_proposal, _} = BuzzBridge.resolve(input)
       end
+    end
+  end
+
+  describe "where the members decide together" do
+    @other %{"load" => "L-1", "worker" => "worker-2"}
+
+    # Two workers could take the load. Two origins must stand behind the choice.
+    defp consulted(changes \\ []) do
+      input =
+        base()
+        |> put_in(["policy", "consultation"], "required")
+        |> Map.merge(%{
+          "option" => "worker-1",
+          "consultation" => %{
+            "inquiry" => %{
+              "rules" => [],
+              "options" => %{
+                "worker-1" => %{
+                  "requires" => ["licensed"],
+                  "proofs" => [%{"tier" => 1, "source" => "roster-1"}],
+                  "effect" => base()["effect"]
+                },
+                "worker-2" => %{
+                  "requires" => ["licensed"],
+                  "proofs" => [%{"tier" => 1, "source" => "roster-2"}],
+                  "effect" => @other
+                }
+              },
+              "advantages" => %{"nearer" => [1]},
+              "order" => ["reconciled", "later", "weighed"],
+              "members" => %{"a" => "model-x", "b" => "model-y", "c" => "model-x"},
+              "needed" => 2
+            },
+            "reports" => [["licensed", true]],
+            "responses" => [concur("a"), concur("b")]
+          }
+        })
+
+      Enum.reduce(changes, input, fn {path, value}, acc -> put_in(acc, path, value) end)
+    end
+
+    defp concur(member),
+      do: %{"member" => member, "about" => "worker-1", "stance" => "concur", "grounds" => []}
+
+    defp objection(grounds \\ ["log-9"]) do
+      %{
+        "member" => "c",
+        "about" => "worker-1",
+        "stance" => "object",
+        "requirement" => "licensed",
+        "maxim" => 10,
+        "grounds" => grounds
+      }
+    end
+
+    defp prefer_other do
+      %{
+        "member" => "b",
+        "about" => "worker-1",
+        "stance" => "prefer",
+        "better" => "worker-2",
+        "advantage" => "nearer",
+        "maxim" => 33,
+        "grounds" => ["map-3"]
+      }
+    end
+
+    @responses ["consultation", "responses"]
+    @options ["consultation", "inquiry", "options"]
+
+    test "an accepted option is admitted, with its basis on the certificate" do
+      assert {:admitted, certificate, _} = BuzzBridge.resolve(consulted())
+
+      assert %{
+               "option" => "worker-1",
+               "course" => %{"choose" => ["worker-1", "worker-2"]},
+               "sources" => ["roster-1"],
+               "dissent" => []
+             } = certificate.decision
+    end
+
+    test "a decision is not authority: the delegation is still required" do
+      assert {:refused, :delegation_revoked, _} =
+               BuzzBridge.resolve(consulted([{["delegation", "revoked"], true}]))
+    end
+
+    test "what the members did not accept is refused" do
+      for {changes, reason} <- [
+            {[{["option"], nil}], :decision_missing},
+            {[{["option"], "worker-3"}], :option_not_open},
+            {[{@responses, [concur("a")]}], :concurrence_lacking},
+            # Members a and c share an origin.
+            {[{@responses, [concur("a"), concur("c")]}], :concurrence_lacking},
+            {[{@responses, [concur("a"), concur("stranger")]}], :concurrence_lacking},
+            {[{@responses, [concur("a"), concur("b"), prefer_other()]}], :option_not_open},
+            {[{@responses, [concur("a"), concur("b"), objection()]}], :decision_referred},
+            {[{["consultation", "reports"], []}], :decision_referred},
+            {[{["consultation"], nil}], :consultation_malformed}
+          ] do
+        assert {:refused, ^reason, _} = BuzzBridge.resolve(consulted(changes))
+      end
+    end
+
+    test "an objection without grounds changes nothing, and is still recorded" do
+      responses = [concur("a"), concur("b"), objection([])]
+
+      assert {:admitted, certificate, _} =
+               BuzzBridge.resolve(consulted([{@responses, responses}]))
+
+      assert certificate.decision["dissent"] == [objection([])]
+    end
+
+    test "an option admits only the effect the members considered" do
+      for changes <- [
+            [{["effect"], @other}],
+            [{["effect", "load"], "L-2"}],
+            [{@options ++ ["worker-1", "effect"], nil}]
+          ] do
+        assert {:refused, :decision_effect_mismatch, _} = BuzzBridge.resolve(consulted(changes))
+      end
+    end
+
+    test "a course claimed in the proposal is ignored" do
+      claimed = %{"option" => "worker-1", "course" => %{"follow" => "worker-1"}}
+      input = consulted([{@responses, []}]) |> Map.put("decision", claimed)
+      assert {:refused, :concurrence_lacking, _} = BuzzBridge.resolve(input)
+    end
+
+    test "naming an option brings the check, even where none is required" do
+      input = consulted([{["policy", "consultation"], "none"}, {@responses, []}])
+      assert {:refused, :concurrence_lacking, _} = BuzzBridge.resolve(input)
+    end
+
+    test "the certificate hash covers the decision" do
+      {:admitted, certificate, _} = BuzzBridge.resolve(consulted())
+      fail = fn _ -> flunk("must not run") end
+
+      for decision <- [nil, put_in(certificate.decision, ["sources"], ["other"])] do
+        assert {:error, :resolution_hash_mismatch} =
+                 BuzzBridge.commit_and_execute(
+                   %{certificate | decision: decision},
+                   fail,
+                   fail,
+                   fail
+                 )
+      end
+    end
+
+    defp commit_decided(resolved, current) do
+      {:admitted, certificate, _} = BuzzBridge.resolve(resolved)
+      parent = self()
+
+      append = fn record ->
+        send(parent, {:appended, record.decision})
+        :ok
+      end
+
+      execute = fn _ ->
+        send(parent, :executed)
+        {:ok, "receipt-1"}
+      end
+
+      BuzzBridge.commit_and_execute(certificate, fn "del-1" -> current end, append, execute)
+    end
+
+    test "the decision is computed again at commitment, and that one is appended" do
+      late = consulted([{@responses, [concur("a"), concur("b"), objection([])]}])
+      assert {:ok, "receipt-1"} = commit_decided(consulted(), late)
+      assert_received {:appended, %{"dissent" => [_]}}
+      assert_received :executed
+    end
+
+    test "a change since approval blocks the effect" do
+      agreed = [concur("a"), concur("b")]
+
+      for {resolved, changes, reason} <- [
+            {consulted(), [{@responses, agreed ++ [objection()]}], :decision_referred},
+            {consulted(), [{@responses, agreed ++ [prefer_other()]}], :option_not_open},
+            {consulted(), [{@responses, [concur("a")]}], :concurrence_lacking},
+            {consulted(), [{["consultation"], nil}], :consultation_malformed},
+            {consulted(), [{@options ++ ["worker-1", "effect"], @other}],
+             :decision_effect_mismatch},
+            # Dropping the requirement does not release what was being decided.
+            {consulted(), [{["policy", "consultation"], "none"}, {@responses, []}],
+             :concurrence_lacking},
+            # Nor does an earlier approval survive a new requirement.
+            {base(), [], :decision_missing}
+          ] do
+        assert {:error, ^reason} = commit_decided(resolved, consulted(changes))
+        refute_received {:appended, _}
+        refute_received :executed
+      end
+    end
+
+    test "a decision that cannot be hashed refuses instead of raising" do
+      odd = Map.put(concur("a"), "weight", 1.5)
+
+      assert {:refused, :unencodable_proposal, _} =
+               BuzzBridge.resolve(consulted([{@responses, [odd, concur("b")]}]))
     end
   end
 end

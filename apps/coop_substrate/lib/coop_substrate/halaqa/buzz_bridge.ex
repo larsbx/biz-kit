@@ -18,12 +18,19 @@ defmodule CoopSubstrate.Halaqa.BuzzBridge do
   whole Unix seconds and `policy.now` is the caller's trusted clock, so
   resolution stays pure.
 
+  A circle's policy says whether its members decide an effect together
+  (`policy.consultation` is `"required"` or `"none"`). If they do, or if the
+  proposal names an option anyway, the option must be open under
+  `CoopSubstrate.Halaqa.Consultation`, and must name exactly this effect. The
+  course is computed here, never read from the proposal, and again at commitment.
+
   A certificate records the facts the approval relied on, and its
   `resolution_hash` covers them. The hash is unkeyed: it detects a certificate
   whose fields no longer agree, not one forged as a whole.
   """
 
   alias CoopSubstrate.Canonical
+  alias CoopSubstrate.Halaqa.Consultation
 
   # What the approval relied on, apart from the delegation itself.
   @claim [
@@ -49,13 +56,15 @@ defmodule CoopSubstrate.Halaqa.BuzzBridge do
           tool_sort: String.t(),
           evidence_grade: integer(),
           min_evidence: integer(),
-          delegation_id: String.t()
+          delegation_id: String.t(),
+          decision: map() | nil
         }
 
   @spec resolve(map()) :: {:admitted, certificate(), map()} | {:refused, atom(), map()}
   def resolve(input) when is_map(input) do
     with :ok <- validate(input),
-         {:ok, certificate} <- certify(input) do
+         {:ok, decision} <- decided(input["option"], input["effect"], input),
+         {:ok, certificate} <- certify(input, decision) do
       {:admitted, certificate, admitted_card(certificate)}
     else
       {:error, reason} -> {:refused, reason, refusal_card(input, reason)}
@@ -73,9 +82,11 @@ defmodule CoopSubstrate.Halaqa.BuzzBridge do
   Check authority again, append the authorization commitment, then invoke the adapter.
 
   `authority` receives the delegation ID and returns the current
-  `%{"delegation" => _, "policy" => _}`. It is read once, immediately before the
-  append, and must still authorize everything the certificate records, so a
-  delegation narrowed, expired or revoked after `resolve/1` blocks the effect.
+  `%{"delegation" => _, "policy" => _}`, with the current `"consultation"` where
+  the members decide. It is read once, immediately before the append, and must
+  still authorize everything the certificate records, so a delegation narrowed,
+  expired or revoked after `resolve/1`, or an objection that arrived since,
+  blocks the effect. The appended record carries the decision as it stood then.
   Closing the window between that read and the append is the ledger's
   job: `append` must reject a commitment whose authority changed in between.
   """
@@ -89,8 +100,10 @@ defmodule CoopSubstrate.Halaqa.BuzzBridge do
       when is_function(authority, 1) and is_function(append, 1) and is_function(execute, 1) do
     with :ok <- verify_effect(certificate, certificate.effect),
          :ok <- verify_resolution(certificate),
-         :ok <- reauthorize(certificate, authority.(certificate.delegation_id)),
-         :ok <- append.(%{kind: :pre_effect, certificate: certificate}) do
+         current = authority.(certificate.delegation_id),
+         :ok <- reauthorize(certificate, current),
+         {:ok, decision} <- decided(certificate.decision["option"], certificate.effect, current),
+         :ok <- append.(%{kind: :pre_effect, certificate: certificate, decision: decision}) do
       execute.(certificate.effect)
     end
   end
@@ -108,6 +121,26 @@ defmodule CoopSubstrate.Halaqa.BuzzBridge do
   end
 
   defp reauthorize(_certificate, _current), do: {:error, :missing_delegation}
+
+  # What the circle decided about this effect, from its current records. An option
+  # is checked whenever one is named, so a circle that stops requiring
+  # consultation does not release an effect its members were deciding.
+  defp decided(option, effect, current) do
+    case {policy(current)["consultation"], option} do
+      {"none", nil} -> {:ok, nil}
+      {"required", nil} -> {:error, :decision_missing}
+      {mode, option} when mode in ["none", "required"] -> decide(option, effect, current)
+      _ -> {:error, :consultation_unresolved}
+    end
+  end
+
+  defp decide(option, effect, current) do
+    with {:ok, decision} <- Consultation.decide(current["consultation"], option) do
+      if current["consultation"]["inquiry"]["options"][option]["effect"] === effect,
+        do: {:ok, decision},
+        else: {:error, :decision_effect_mismatch}
+    end
+  end
 
   @doc "Reserve one effect identity, rejecting same-id/different-byte replay."
   @spec reserve(certificate(), map()) :: {:execute | :duplicate, map()} | {:error, atom()}
@@ -290,7 +323,7 @@ defmodule CoopSubstrate.Halaqa.BuzzBridge do
 
   defp in_force?([not_before, now, expires_at]), do: not_before <= now and now < expires_at
 
-  defp certify(input) do
+  defp certify(input, decision) do
     claim = Map.new(@claim, &{&1, input[Atom.to_string(&1)]})
 
     with {:ok, effect_hash} <- Canonical.hash(input["effect"]),
@@ -300,7 +333,8 @@ defmodule CoopSubstrate.Halaqa.BuzzBridge do
              effect: input["effect"],
              effect_hash: effect_hash,
              min_evidence: input["policy"]["min_evidence"],
-             delegation_id: input["delegation"]["id"]
+             delegation_id: input["delegation"]["id"],
+             decision: decision
            }),
          {:ok, resolution_hash} <- resolution_hash(certificate) do
       {:ok, Map.put(certificate, :resolution_hash, resolution_hash)}
@@ -311,7 +345,7 @@ defmodule CoopSubstrate.Halaqa.BuzzBridge do
 
   defp resolution_hash(certificate) do
     certificate
-    |> facts([:effect_id, :min_evidence, :delegation_id | @claim])
+    |> facts([:effect_id, :min_evidence, :delegation_id, :decision | @claim])
     |> Map.put("effect_hash", {:bytes, certificate.effect_hash})
     |> Canonical.hash()
   end
