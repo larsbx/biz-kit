@@ -43,6 +43,23 @@ The comment lines before the header name the obligation and spec, the generator
 and its plan; the key fence's coop file adds its instance table, `# dispatcher
 <instance> <x> tenant=<t> key_id=<i>`, which its adapter reads.
 
+## The generator
+
+Every committed file is a `BizKitVectors.Link`, an entry of `links` in
+`formal/lean/FormalVectorsMain.lean` that `formal_vectors gen <ob>` writes: its
+spec, the events offered at each instance and state, its initial states and its
+parts after the exhaustive depth 1 at `I0`. A `walks` part draws its walks from
+`mkStdGen 1`, the draws S1's seeded walks make too (`seededWalk`); a `cover`
+part draws nothing: from the initial states it takes the shortest path of
+accepted fenced steps to each presence class no initial state is in, and the
+generator fails unless it reaches exactly the number of classes the part names.
+Hooks give a link its twin pairs, its table comment lines, and the presence
+classes a `cover` part reads; the verdicts it accepts are the spec's
+(`VectorSpec.accepts`), which S1's projection rule reads too. `gen` exits 1 on
+any error of `BizKitVectors.Link.text`, whose docstring gives their sources.
+`BizKitVectorsSelfTest.ToySpec` pins a whole toy file through every kind of
+part, and `coverHolds` checks `cover` against every accepted run of two toys.
+
 ## What the kernel checks
 
 `BizKitVectors.checkAll spec lines` is proved `by decide +kernel`, where
@@ -238,3 +255,13 @@ newline. `BizKitVectorsSelfTest.flatten_chunks` proves that the chunks flatten
 back to the file's lines, and `toy_parts` that `vector_parts% "toy.vec" 3` is
 the toy's lines in three parts (the header, three vectors, one), which
 `toy_parts_hold` proves through `check_parts` and `checkAll_of_parts`.
+
+The same module's `ToySpec` is a two-state lamp whose state lines come from a
+field table (`BizKitVectors.Codec.Table`). Its `#guard`s pin the file its link
+generates through walks, control walks, prefixed walks, twins and a `cover`
+part, require that file to pass `checkAll`, require a `cover` part to fail when
+it reaches more or fewer presence classes than it names, require the generator
+to fail with `VectorSpec.write`'s error on each kind of history it refuses, and
+require the table
+to read back each state from the lines itf.py writes of it and to refuse a token
+outside its var's kind or atoms.

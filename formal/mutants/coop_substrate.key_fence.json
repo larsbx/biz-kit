@@ -309,6 +309,16 @@
       }
     },
     {
+      "id": "L-sproj-revoked",
+      "kind": "lean",
+      "target": "formal/lean/BizKitKeyFenceVectors.lean",
+      "anchor": "  return ⟨binds, deactivated, σ.revoked⟩",
+      "replacement": "  return ⟨binds, deactivated, []⟩",
+      "expect": {
+        "killed_by": "S1"
+      }
+    },
+    {
       "id": "E1",
       "kind": "code",
       "target": "apps/coop_substrate/lib/coop_substrate/key_fence.ex",
