@@ -28,6 +28,11 @@ on:
       - 'scripts/standalone-delivery.sh'
       - 'scripts/install-standalone.mjs'
       - 'scripts/verify-core.mjs'
+      - 'scripts/buyer-bootstrap.mjs'
+      - 'scripts/buyer-tools.sha256'
+      - 'formal/lean/BizKitBuyerTrust.lean'
+      - 'scripts/demo-purchase.sh'
+      - 'scripts/pin-purchase.mjs'
       - 'scripts/home-release-lib.sh'
       - '.github/workflows/storefront-host.yml'
   push:
@@ -70,6 +75,10 @@ jobs:
           node-version: '22'
       - name: The verifier page's package check agrees with the host's on every vector (N3)
         run: node --test apps/storefront_host/test/js/package.test.mjs
+      - name: Check buyer release file consistency
+        run: sha256sum --check --strict scripts/buyer-tools.sha256
+      - name: Buyer verifier identity, seller provenance and offline replay
+        run: node --test apps/storefront_host/test/js/buyer.test.mjs
 
   # Phase C0 of ADR 2026-12-09: the home release, unpacked from its tarball,
   # verifies its licence, installs and runs inside a network namespace with
@@ -179,7 +188,10 @@ jobs:
         with:
           otp-version: '27.3.4'
           elixir-version: '1.19.0'
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
       - name: Install locked dependencies
         run: mix deps.get --check-locked
-      - name: Three homes in their own network namespaces buy from each other, survive a restart and a partition (N2)
+      - name: Three homes and a plain buyer in their own network namespaces pass C1-C4, survive a restart and a partition (N2)
         run: scripts/virtual-network.sh
