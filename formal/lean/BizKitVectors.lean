@@ -18,7 +18,10 @@ obligation's committed file (`Link`, its `Part`s and hooks, `formal_vectors gen`
 it shares with S1 (`seededWalk`), how the sameness links read a file (`VectorSpec.trace`),
 the sameness codec (`SamenessSpec`) with the projection S1 checks a file's steps against
 (`Projection`), and in `Codec` the literal and token helpers every codec uses, with field
-tables, a codec's state half built from a row per Quint var.
+tables, a codec's state half built from a row per Quint var. Last come the Quint text of the
+sameness links' runs, the family of method `reachable` (`reachRuns`), every action instance at
+every state a twin reaches, and the Quint modules formal_vectors writes (`familyModules`), whose
+`#guard`s run on ReachToy, a field-table twin.
 -/
 
 namespace BizKitVectors
@@ -948,5 +951,284 @@ def same (t : Table σ) (s s' : σ) : Bool := t.fields.all fun f => (f.get s).sa
 end Table
 
 end Codec
+
+/-! ### Runs
+
+The Quint text of the `local` link's runs, which formal_vectors writes into shards, and the
+reachable family (D2): every action instance at every state the twin reaches, in each mode. -/
+
+/-- `all { v' = …, … }`: the state's vars, ghosts included. -/
+def assign (spec : SamenessSpec) (σ : spec.State) : String :=
+  "all { " ++ ", ".intercalate ((spec.vars σ).map fun (v, lit) => s!"{v}' = {lit}") ++ " }"
+
+/-- `v == … and …`: the state's components, or every var. -/
+def equal (spec : SamenessSpec) (all : Bool) (σ : spec.State) : String :=
+  " and ".intercalate (((spec.vars σ).filter fun (v, _) => all || spec.components.contains v).map
+    fun (v, lit) => s!"{v} == {lit}")
+
+/-- An action instance as Quint calls it; a nullary action by its name alone, since Quint refuses
+`a()`. -/
+def callText (spec : SamenessSpec) (a : spec.Action) : String :=
+  match spec.call a with
+  | (name, []) => name
+  | (name, args) => s!"{name}({", ".intercalate args})"
+
+/-- `p == … and …`: each predicate's value at the state. -/
+def holds (spec : SamenessSpec) (preds : List (String × (spec.State → Bool))) (σ : spec.State) : String :=
+  " and ".intercalate (preds.map fun (name, p) => s!"{name} == {Codec.bool (p σ)}")
+
+/-- One edge: the predicates before, then the whole state and the predicates after, or the
+refusal. S1 checks the invariant alone (`[spec.invariant]`), the reachable family every registered
+predicate (`spec.predicates`). -/
+def edgeRun (spec : SamenessSpec) (preds : List (String × (spec.State → Bool))) (g : Bool) (σ : spec.State)
+    (a : spec.Action) : String :=
+  let pre := s!"{assign spec σ}.expect({holds spec preds σ})"
+  match spec.step g σ a with
+  | some σ' => s!"{pre}.then({callText spec a}).expect({equal spec true σ'} and {holds spec preds σ'})"
+  | none => s!"{pre}.then({callText spec a}.fail())"
+
+/-- `seen` and each state of `found` it lacks, by `same true`, in order. -/
+def SamenessSpec.adjoin (spec : SamenessSpec) (seen found : List spec.State) : List spec.State :=
+  found.foldl (init := seen) fun acc τ => if acc.any (spec.same true τ) then acc else acc ++ [τ]
+
+/-- The states reachable in mode `g`: `seen`, which holds `frontier`, then level by level the
+successors of each frontier state under each action instance, in order, each once by `same true`.
+An error once more than `max` are found, or if `fuel` levels do not exhaust them. -/
+def SamenessSpec.reachFrom (spec : SamenessSpec) (g : Bool) (max : Nat) :
+    Nat → List spec.State → List spec.State → Except String (List spec.State)
+  | _, seen, [] => pure seen
+  | 0, _, _ => throw s!"{spec.obligation}: the reachable states outran their levels"
+  | fuel + 1, seen, frontier => do
+    let next := spec.adjoin seen (frontier.flatMap fun σ => spec.alphabet.filterMap (spec.step g σ))
+    if next.length > max then
+      let model := if g then "guarded" else "control"
+      throw s!"{spec.obligation}: more than {max} states are reachable in the {model} model"
+    spec.reachFrom g max fuel next (next.drop seen.length)
+
+/-- The states reachable from the initial states in mode `g`, at most `max` of them, else an
+error: fail-closed, the family is never cut short. Each new level adds a state, so `max + 1`
+levels exhaust them. -/
+def SamenessSpec.reach (spec : SamenessSpec) (g : Bool) (max : Nat) : Except String (List spec.State) := do
+  let inits := spec.adjoin [] spec.inits
+  if inits.length > max then
+    throw s!"{spec.obligation}: more than {max} initial states"
+  spec.reachFrom g max (max + 1) inits inits
+
+/-- The reachable family in mode `g` (D2): at each reachable state, each action instance in the
+alphabet's order, as `edgeRun` with every registered predicate, so `.fail()` where the twin
+refuses; and the states. An error above `max` states. -/
+def reachRuns (spec : SamenessSpec) (max : Nat) (g : Bool) : Except String (List spec.State × List String) := do
+  let states ← spec.reach g max
+  return (states, states.flatMap fun σ => spec.alphabet.map (edgeRun spec spec.predicates g σ))
+
+/-! ### Modules
+
+The Quint modules formal_vectors writes, as pure text: it only writes them. Every family's shards
+and initial-state modules come from `shardModules` and `initModule` under the mode they are for,
+the `local` and `reachable` families' from `familyModules`. -/
+
+/-- A Quint module formal_vectors writes: its file, its text and its manifest lines. -/
+structure Module where
+  path : System.FilePath
+  text : String
+  manifest : List String
+
+/-- A mode as module names spell it. -/
+def modeName (g : Bool) : String := if g then "guarded" else "control"
+
+def pad (n : Nat) : String := let s := toString n; "".pushn '0' (3 - s.length) ++ s
+
+/-- A module's first lines: it imports the spec under the guard value of mode `g`. -/
+def header (spec : SamenessSpec) (sub name : String) (g : Bool) : String :=
+  s!"// Written by `formal_vectors {sub} {spec.obligation}` for the sameness links; never edit.\n" ++
+    s!"module {name} \{\n  import {spec.spec}({spec.guard} = {Codec.bool g}).* from \"./{spec.file}\"\n"
+
+/-- The runs in consecutive shards of at most 200 runs and about 100 KB: Quint's typecheck,
+about 90 ms per KB, dominates a shard's time, and shards run in parallel. -/
+def bySize (runs : List String) : List (List String) :=
+  let (done, cur, _) := runs.foldl (init := (([] : List (List String)), ([] : List String), 0))
+    fun (done, cur, size) r =>
+      if !cur.isEmpty && (cur.length == 200 || size + r.length > 100000) then (cur.reverse :: done, [r], r.length)
+      else (done, r :: cur, size + r.length)
+  (if cur.isEmpty then done else cur.reverse :: done).reverse
+
+/-- The runs of mode `g`, written by the subcommand `sub`, in shards named `<pre>_<nnn>`, each with
+its manifest line `<file> <module> <runs>`. -/
+def shardModules (spec : SamenessSpec) (dir : System.FilePath) (sub pre : String) (g : Bool)
+    (runs : List String) : List Module :=
+  (bySize runs).zipIdx.map fun (rs, j) =>
+    let name := s!"{pre}_{pad j}"
+    let file := dir / s!"{name}.qnt"
+    { path := file, manifest := [s!"{file} {name} {rs.length}"],
+      text := header spec sub name g ++ String.join (rs.zipIdx.map fun (r, i) => s!"  run r{i} = {r}\n") ++ "}\n" }
+
+/-- (E1) in mode `g`: a module of the initial-state checks, written by the subcommand `sub`, and
+its `verify` lines. -/
+def initModule (spec : SamenessSpec) (dir : System.FilePath) (sub : String) (g : Bool) : Module :=
+  let name := s!"local_init_{modeName g}"
+  let file := dir / s!"{name}.qnt"
+  let each := spec.inits.zipIdx.map fun (σ, j) => (s!"initNot{j}", s!"not({equal spec true σ})")
+  let vals := ("initIsLean", " or ".intercalate (spec.inits.map fun σ => s!"({equal spec true σ})")) :: each
+  { path := file, text := header spec sub name g ++ String.join (vals.map fun (v, e) => s!"  val {v} = {e}\n") ++ "}\n",
+    manifest := s!"verify {file} {name} initIsLean ok" :: each.map fun (v, _) => s!"verify {file} {name} {v} violation" }
+
+/-- A family in both modes, written by the subcommand `sub`: each mode's runs in shards
+`<pre>_<mode>_<nnn>`, then each mode's initial-state module, every module under its own mode. -/
+def familyModules (spec : SamenessSpec) (dir : System.FilePath) (sub pre : String) (runs : Bool → List String) :
+    List Module :=
+  [true, false].flatMap (fun g => shardModules spec dir sub s!"{pre}_{modeName g}" g (runs g)) ++
+    [true, false].map (initModule spec dir sub)
+
+/-- The reachable family's modules in `dir` (D2), `reachRuns`' in each mode within `max` states,
+and a line per mode with its counts; an error above `max` states in a mode. -/
+def reachModules (spec : SamenessSpec) (dir : System.FilePath) (max : Nat) :
+    Except String (List Module × List String) := do
+  let (guardedStates, guarded) ← reachRuns spec max true
+  let (controlStates, control) ← reachRuns spec max false
+  let counts := [(true, guardedStates.length, guarded.length), (false, controlStates.length, control.length)].map
+    fun (g, states, runs) =>
+      s!"quint-reach {spec.obligation} {modeName g}: {states} states, {spec.alphabet.length} action instances, {runs} runs"
+  return (familyModules spec dir "quint-reach" "reach" fun g => if g then guarded else control, counts)
+
+/-! ### ReachToy: the reachable family
+
+A turnstile at one instance, built with a field table: unlocked, a passer goes through and it
+locks again, twice at most, each passer once when fenced; locked and unused, it can be swapped to
+the other side. It starts locked and unused on either side. Its invariant is that each entry is a
+distinct passer, which the unfenced model breaks; its witness is two entries. The `#guard`s pin
+the reachable sets per mode, `reachRuns` failing closed one state below them, a refusal run exactly
+where Lean refuses, each predicate's value expected before every step and after every step Lean
+takes, and the modules formal_vectors writes, each under its own mode. The toy has no S3
+certificate: its Lean source fields are empty. -/
+
+namespace ReachToy
+
+/-- Whether it is unlocked, its side, how many went through, and who. -/
+structure Gate where
+  opened : Bool
+  side : String
+  entries : Int
+  passed : List String
+  deriving DecidableEq, Repr
+
+inductive Move where
+  | unlock
+  | pass (p : String)
+  | swap
+  deriving DecidableEq, Repr
+
+def table : Codec.Table Gate where
+  fields := [.bool "opened" (·.opened) fun σ b => { σ with opened := b },
+    .atom "side" ["in", "out"] (·.side) fun σ a => { σ with side := a },
+    .int "entries" (·.entries) fun σ n => { σ with entries := n },
+    .atoms "passed" ["a", "b"] (·.passed) fun σ ps => { σ with passed := ps }]
+  blank := ⟨false, "in", 0, []⟩
+
+def step (g : Bool) (σ : Gate) : Move → Option Gate
+  | .unlock => if σ.opened then none else some { σ with opened := true }
+  | .pass p =>
+    if σ.opened && σ.entries < 2 && (!g || !σ.passed.contains p) then
+      some { σ with opened := false, entries := σ.entries + 1,
+                    passed := if σ.passed.contains p then σ.passed else σ.passed ++ [p] }
+    else none
+  | .swap => if σ.side == "in" && !σ.opened && σ.entries == 0 then some { σ with side := "out" } else none
+
+def call : Move → String × List String
+  | .unlock => ("unlock", [])
+  | .pass p => ("pass", [Codec.str p])
+  | .swap => ("swap", [])
+
+def action (name : String) (toks : List String) : Except String Move := do
+  let ps ← Codec.fields toks
+  match name with
+  | "unlock" => return .unlock
+  | "pass" => return .pass (← Codec.atomOf ["a", "b"] (← Codec.pick ps "p"))
+  | "swap" => return .swap
+  | _ => throw s!"reach_toy's step takes no action {name}"
+
+def spec : SamenessSpec where
+  obligation := "self_test.reach_toy"
+  model := "ReachToy"
+  file := "reach_toy"
+  spec := "reach_toy"
+  guard := "GUARDED"
+  State := Gate
+  Action := Move
+  components := ["opened", "side", "entries", "passed"]
+  ghosts := []
+  inits := [⟨false, "in", 0, []⟩, ⟨false, "out", 0, []⟩]
+  alphabet := [.unlock, .pass "a", .pass "b", .swap]
+  step := step
+  call := call
+  vars := table.vars
+  same _ := table.same
+  invariant := ("obligation", fun σ => σ.entries == σ.passed.length)
+  witnesses := [("witness", "", fun σ => σ.entries == 2)]
+  family _ _ := []
+  pairs := []
+  decodeState := table.decodeState
+  decodeAction := action
+  imports := []
+  stateType := ""
+  reachable _ := ""
+  invariantProp := ""
+  existsRun := ""
+  leanState := table.leanState
+  leanAction _ := ""
+
+/-- The family's states in a mode, each with its runs, with room for every reachable state. -/
+def runs (g : Bool) : List (Gate × List String) :=
+  match reachRuns spec 100 g with
+  | .ok (σs, rs) => σs.zipIdx.map fun (σ, i) => (σ, (rs.drop (4 * i)).take 4)
+  | .error _ => []
+
+end ReachToy
+
+-- 16 states fenced, 24 unfenced, where passing twice breaks the invariant: 8 of them.
+#guard [true, false].map (fun g => match ReachToy.spec.reach g 100 with
+  | .ok σs => (σs.length, (σs.filter fun σ => !(ReachToy.spec.invariant.2 σ)).length)
+  | .error _ => (0, 0)) == [(16, 0), (24, 8)]
+
+-- Fail-closed: one state fewer than the reachable set is an error, and exactly it is none.
+#guard [(true, 16), (false, 24)].all fun (g, n) =>
+  (match reachRuns ReachToy.spec (n - 1) g with | .error _ => true | .ok _ => false) &&
+  (match reachRuns ReachToy.spec n g with | .ok (σs, rs) => σs.length == n && rs.length == 4 * n | .error _ => false)
+
+-- A refusal run exactly where Lean refuses: 47 of 64 fenced, 71 of 96 unfenced.
+#guard [true, false].all fun g => (ReachToy.runs g).all fun (σ, rs) =>
+  (ReachToy.spec.alphabet.zip rs).all fun (a, r) => r.endsWith ".fail())" == (ReachToy.step g σ a).isNone
+#guard [true, false].map (fun g => ((ReachToy.runs g).flatMap (·.2)).countP (·.endsWith ".fail())")) == [47, 71]
+
+-- Each run expects each predicate once before its step, at Lean's value at the state, and once
+-- after it where Lean steps, at Lean's value at the successor; none after a refusal.
+#guard [true, false].all fun g => (ReachToy.runs g).all fun (σ, rs) =>
+  (ReachToy.spec.alphabet.zip rs).all fun (a, r) =>
+    let expects (part : String) (τ : Option ReachToy.Gate) := ReachToy.spec.predicates.all fun (name, p) =>
+      (part.splitOn s!"{name} == ").length == (if τ.isSome then 2 else 1) &&
+        τ.all fun τ => (part.splitOn s!"{name} == {p τ}").length == 2
+    match r.splitOn ".then(" with
+    | [pre, post] => expects pre (some σ) && expects post (ReachToy.step g σ a)
+    | _ => false
+
+-- Each mode's shards and initial-state module import the spec under that mode's guard value, and
+-- the manifest and counts say so.
+#guard (reachModules ReachToy.spec "d" 100).toOption.map (fun (ms, counts) =>
+    (ms.map fun m => (m.manifest, (m.text.splitOn "\n").getD 2 ""), counts)) == some
+  ([("reach_guarded_000", true, 64), ("reach_control_000", false, 96)].map (fun (n, g, k) =>
+      ([s!"d/{n}.qnt {n} {k}"], s!"  import reach_toy(GUARDED = {g}).* from \"./reach_toy\"")) ++
+    [("local_init_guarded", true), ("local_init_control", false)].map (fun (n, g) =>
+      (["initIsLean ok", "initNot0 violation", "initNot1 violation"].map (s!"verify d/{n}.qnt {n} " ++ ·),
+       s!"  import reach_toy(GUARDED = {g}).* from \"./reach_toy\"")),
+   ["quint-reach self_test.reach_toy guarded: 16 states, 4 action instances, 64 runs",
+    "quint-reach self_test.reach_toy control: 24 states, 4 action instances, 96 runs"])
+
+-- The text of a step and of a refusal, a nullary action called without parentheses.
+#guard (ReachToy.runs true).head?.map (·.2.take 2) == some
+  ["all { opened' = false, side' = \"in\", entries' = 0, passed' = Set() }" ++
+     ".expect(obligation == true and witness == true).then(unlock)" ++
+     ".expect(opened == true and side == \"in\" and entries == 0 and passed == Set() and " ++
+     "obligation == true and witness == true)",
+   "all { opened' = false, side' = \"in\", entries' = 0, passed' = Set() }" ++
+     ".expect(obligation == true and witness == true).then(pass(\"a\").fail())"]
 
 end BizKitVectors

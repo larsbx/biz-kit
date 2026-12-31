@@ -22,11 +22,20 @@ test_shape.py.
 The JSON also lists the `alphabet`: each action instance as its action's name and its
 arguments, as Quint literals; `formal_vectors quint-local` compares it with Lean's.
 
+With `--method reachable` it reads the spec for the `reachable` method instead (formal layer
+F2, D2 and D7), whose family runs every action instance at every state Lean reaches: each
+action body, after any `val`s, must be one `all { … }` whose conjuncts are guards and an
+assignment to every var, exactly once; any other body is rejected with its reason. The vars
+may be of any type and the guards and the invariant of any form the classifier reads. The JSON
+then names the method, an instance's form in a mode is its number of guard conjuncts, or
+`never`, and the fence counts are `local`'s; `formal_vectors quint-reach` reads it.
+
 Usage: shape.py FILE SPEC [--guard GUARDED] [--invariant obligation] [--step step]
-prints the classification as JSON, and each rejection on a line of stderr; exit 0 if
-everything classified, 1 if anything was rejected, 2 if the spec could not be read or the
-classifier failed. The action instances and the invariant are those of the guarded and the
-control spec alike: an alphabet or an invariant that depends on the guard constant is rejected.
+[--method local|reachable] prints the reading as JSON, and each rejection on a line of
+stderr; exit 0 if everything classified, 1 if anything was rejected, 2 if the spec could not
+be read or the classifier failed. In either reading, the action instances and the invariant
+are those of the guarded and the control spec alike: an alphabet or an invariant that
+depends on the guard constant is rejected.
 """
 import argparse
 import json
@@ -689,18 +698,23 @@ def guard_reads(body):
     return set().union(*(reads(i) for i in parts(body) if i[0] != "assign"))
 
 
-def form(spec, body, unread):
-    """The form of one action instance's normal form, or Reject; an unread var's update outside
-    the grammar is a `ghost`."""
-    if body == LIT_FALSE:
-        return {"never": True}
-    items = parts(body)
+def assignments(spec, items):
+    """Reject unless the conjuncts `items` assign every var exactly once, and nothing else."""
     assigned = Counter(i[1] for i in items if i[0] == "assign")
     for var in spec.vars:
         if assigned[var] != 1:
             raise Reject(f"{var} is {'not assigned' if not assigned[var] else 'assigned twice'}")
     if set(assigned) - set(spec.vars):
         raise Reject(f"{sorted(set(assigned) - set(spec.vars))[0]} is assigned but is not a var")
+
+
+def form(spec, body, unread):
+    """The form of one action instance's normal form, or Reject; an unread var's update outside
+    the grammar is a `ghost`."""
+    if body == LIT_FALSE:
+        return {"never": True}
+    items = parts(body)
+    assignments(spec, items)
     kinds = [quantifier(g) for g in items if g[0] != "assign"]
     exists = [x for kind, x in kinds if kind == "exists"]
     if len(exists) > 1:
@@ -796,6 +810,20 @@ def instances(spec, step, guard):
             for (name, args), branch in found.items()]
 
 
+def both_modes(spec, step):
+    """(step's action instances, []) where they are alike in both modes, else ([], the reason):
+    Lean's control step ranges over the guarded spec's instances (§1.1: δ° is the same structure
+    under the guard constant false). Both readings read instances through it."""
+    try:
+        found, control = instances(spec, step, True), instances(spec, step, False)
+        if [i[:2] for i in found] != [i[:2] for i in control]:
+            raise Reject(f"its action instances differ with {spec.guard}: {len(found)} guarded, "
+                         f"{len(control)} control")
+    except (QuintError, Reject) as why:
+        return [], [f"{step}: {why}"]
+    return found, []
+
+
 def fence_conjuncts(spec, decl):
     """The guard conjuncts present only when the guard constant is true (A9's count)."""
     def conjuncts(guard):
@@ -825,18 +853,26 @@ def clauses(e, prefix=()):
     raise Reject("not a clause")
 
 
-def invariant(spec, name):
-    """The invariant's clauses, and the vars it reads (all of them where it cannot be read). It
-    must not read the guard constant: the control checks it under the other value, and (E3)
-    compares one invariant with Lean's."""
+def invariant_form(spec, name):
+    """(The invariant's normal form, None), or (None, why it has none): it must be a `val`, alike in
+    both modes, so not reading the guard constant: the control checks it under the other value, and
+    (E3) compares one invariant with Lean's. A Reject from reading it is the caller's. Both readings
+    read the invariant through it."""
     if name not in spec.defs or spec.defs[name].params:
-        return {"name": name, "rejected": f"no val {name}"}, set(spec.vars)
+        return None, f"no val {name}"
+    guarded, control = (canon(spec.norm(spec.defs[name].body, {}, mode)) for mode in (True, False))
+    if guarded != control:
+        return None, f"the invariant {name} reads {spec.guard}: the control would check another invariant"
+    return guarded, None
+
+
+def invariant(spec, name):
+    """The invariant's clauses, and the vars it reads (all of them where it cannot be read)."""
     rejected = {"name": name, "rejected": f"the invariant {name} is not a conjunction of ∀∀ clauses of width ≤ 2"}
     try:
-        guarded, control = (canon(spec.norm(spec.defs[name].body, {}, mode)) for mode in (True, False))
-        if guarded != control:
-            return {"name": name, "rejected": f"the invariant {name} reads {spec.guard}: "
-                                              "the control would check another invariant"}, set(spec.vars)
+        guarded, why = invariant_form(spec, name)
+        if why:
+            return {"name": name, "rejected": why}, set(spec.vars)
         found = clauses(guarded)
     except Reject:
         return rejected, set(spec.vars)
@@ -851,12 +887,8 @@ def classify(text, spec_name, guard="GUARDED", invariant_name="obligation", step
     spec = Spec(decls, guard)
     problems = [f"var {v}: {t} is not a Set" for v, t in decls["var"].items()
                 if not re.fullmatch(r"Set\[.*\]", decls["type"].get(t, t))]
-    try:
-        found, control = instances(spec, step, True), instances(spec, step, False)
-        if [i[:2] for i in found] != [i[:2] for i in control]:
-            raise Reject(f"its action instances differ with {guard}: {len(found)} guarded, {len(control)} control")
-    except (QuintError, Reject) as why:
-        found, problems = [], problems + [f"{step}: {why}"]
+    found, refused = both_modes(spec, step)
+    problems += refused
     modes = (("guarded", True), ("control", False))
     bodies, rejected = {}, Counter()
     for name, args, decl in found:
@@ -890,6 +922,112 @@ def classify(text, spec_name, guard="GUARDED", invariant_name="obligation", step
                          for (a, m, r), n in rejected.items()]}
 
 
+PLACES = {"or": "or { … }", "if": "if … else", "and": "a nested all { … }", "let": "a val"}
+
+
+def parsed_children(e):
+    """The sub-expressions of the parsed (not normalized) node `e`, by its kind, as `rebuild` gives
+    a normal form's: literal values, names, operator names, lambda ids, a `val`'s name and record
+    field names are none, whatever they spell."""
+    match e:
+        case ("lit" | "name" | "prime", _):
+            return []
+        case ("lambda", _, body):
+            return [body]
+        case ("let", _, _, value, body):
+            return [value, body]
+        case ("record", fields):
+            return [v for _, v in fields]
+        case ("dot", recv, _, args):
+            return [recv, *(args or [])]
+        case ("app", _, args):
+            return list(args)
+        case ("and" | "or" | "any" | "tuple" | "list", items):
+            return list(items)
+        case ("bin", _, a, b) | ("index", a, b):
+            return [a, b]
+        case ("assign", _, value) | ("not", value):
+            return [value]
+        case ("if", cond, then, other):
+            return [cond, then, other]
+    raise AssertionError(f"no parsed node {e!r}")
+
+
+def raw_nodes(e):
+    """The parsed expression `e` and its sub-expressions, through `parsed_children` alone."""
+    yield e
+    for child in parsed_children(e):
+        yield from raw_nodes(child)
+
+
+def conjunction(spec, body):
+    """The reachable reading's one form (D7): after any `val`s, the parsed body is one `all { … }`
+    whose conjuncts are guards and an assignment to every var, exactly once. Reject otherwise."""
+    while body[0] == "let" and body[1] == "val":
+        _, _, _, value, body = body
+        for n in raw_nodes(value):
+            if n[0] == "assign":
+                raise Reject(f"{n[1]}' is assigned under a val")
+    if body[0] != "and":
+        raise Reject("the body is not one all { … }")
+    for item in body[1]:
+        inner = item[2] if item[0] == "assign" else item
+        for n in raw_nodes(inner):
+            if n[0] == "assign":
+                place = "an assignment" if item[0] == "assign" else PLACES.get(item[0], "a guard conjunct")
+                raise Reject(f"{n[1]}' is assigned under {place}")
+    assignments(spec, body[1])
+
+
+def read_invariant(spec, name):
+    """The invariant's reading for `reachable`, any form `invariant_form` reads; and the vars it
+    reads (all of them where it is not read)."""
+    try:
+        guarded, why = invariant_form(spec, name)
+    except Reject as error:
+        guarded, why = None, f"the invariant {name} is not read: {error}"
+    if why:
+        return {"name": name, "rejected": why}, set(spec.vars)
+    return {"name": name}, reads(guarded)
+
+
+def reachable(text, spec_name, guard="GUARDED", invariant_name="obligation", step="step"):
+    """The reading of method `reachable` (D2, D7): `classify`'s instances, alphabet, unread vars
+    and fence counts, each instance's form in each mode `{"guards": n}` (its guard conjuncts) or
+    `{"never": true}`, and none of `local`'s grammar: vars of any type, guards and invariant of
+    any form shape.py reads."""
+    decls = read(text, spec_name)
+    spec = Spec(decls, guard)
+    found, problems = both_modes(spec, step)
+    modes = (("guarded", True), ("control", False))
+    bodies, forms, rejected = {}, {}, Counter()
+    for name, args, decl in found:
+        for mode, value in modes:
+            try:
+                bodies[(name, args, mode)] = body = normal_form(spec, decl, args, value)
+                conjunction(spec, decl.body)
+            except Reject as why:
+                rejected[(name, mode, str(why))] += 1
+                continue
+            forms[(name, args, mode)] = {"never": True} if body == LIT_FALSE else \
+                {"guards": sum(1 for i in parts(body) if i[0] != "assign")}
+    inv, readers = read_invariant(spec, invariant_name)
+    readers = readers.union(*map(guard_reads, bodies.values()))
+    actions = {}
+    for name, args, decl in found:
+        entry = actions.setdefault(name, {"instances": 0, "fence_conjuncts": fence_conjuncts(spec, decl),
+                                          "guarded": [], "control": []})
+        entry["instances"] += 1
+        for mode, _ in modes:
+            shape = forms.get((name, args, mode))
+            if shape is not None and shape not in entry[mode]:
+                entry[mode].append(shape)
+    return {"spec": spec_name, "guard": guard, "method": "reachable", "vars": list(decls["var"]),
+            "unread": [v for v in spec.vars if v not in readers], "problems": problems, "instances": len(found),
+            "actions": actions, "invariant": inv, "alphabet": [[name, *map(literal, args)] for name, args, _ in found],
+            "rejected": [{"action": a, "mode": m, "instances": n, "reason": r} for (a, m, r), n in rejected.items()]}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("file", type=Path)
@@ -897,9 +1035,11 @@ def main():
     parser.add_argument("--guard", default="GUARDED")
     parser.add_argument("--invariant", default="obligation")
     parser.add_argument("--step", default="step")
+    parser.add_argument("--method", choices=("local", "reachable"), default="local")
     args = parser.parse_args()
     try:
-        result = classify(args.file.read_text(encoding="utf-8"), args.spec, args.guard, args.invariant, args.step)
+        reading = reachable if args.method == "reachable" else classify
+        result = reading(args.file.read_text(encoding="utf-8"), args.spec, args.guard, args.invariant, args.step)
     except (OSError, QuintError, Reject) as error:
         print(f"{args.file}: {error}", file=sys.stderr)
         return 2

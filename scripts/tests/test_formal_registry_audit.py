@@ -193,8 +193,8 @@ BASIC = {"a.good": obligation("a", first=True, lean=LEAN_BLOCK),
          "b.m": obligation("b", first=True, quint=QUINT_BLOCK)}
 FULL = obligation(level="boundary", quint=QUINT_BLOCK, lean=DUAL_LEAN, sameness=SAMENESS,
                   conformance=CONFORMANCE)
-# FULL with method reachable or depth: formal_vectors has no quint-reach, their family, before F2.
-REFUSED_METHOD = "b.full: sameness method {} is not implemented yet: formal_vectors has no quint-reach"
+# FULL with method depth: formal_vectors has no depth-bounded family.
+REFUSED_METHOD = "b.full: sameness method {} is not implemented yet: formal_vectors has no depth-bounded family"
 
 
 def committed_audit():
@@ -350,6 +350,11 @@ class AuditTest(Fixture):
         [row] = lib.sameness_plan(deep)
         self.assertEqual(("FENCED", "-", 9, "depth", 4, 50, "-"), tuple(row[k] for k in (
             "guard", "control", "witness_max_steps", "method", "depth", "max_states", "lean_control")))
+        # A reachable row carries the bound check.sh hands quint-reach (D2), and no depth.
+        reach = self.edit("b.full", lambda o: (o["sameness"].update(method="reachable", max_states=200),
+                                               o["lean"].pop("locality")), full)
+        [row] = lib.sameness_plan(reach)
+        self.assertEqual(("reachable", "-", 200), (row["method"], row["depth"], row["max_states"]))
         static = self.edit("b.full", lambda o: o.update(conformance={**CONFORMANCE, "kind": "static"}), full)
         self.assertEqual(([], []), (lib.sameness_plan(self.registry), lib.vectors_plan(static)))
         unlinked = self.edit("b.full", lambda o: o.pop("conformance"), full)
@@ -1144,25 +1149,27 @@ class LevelTest(Fixture):
         self.assertIn('b.full.sameness.instance: expected "I0"', self.problems(other))
 
     def test_a_method_formal_vectors_has_no_family_for_is_refused(self):
-        """reachable and depth are schema-valid, levelled and ranked (R5), but formal_vectors has no
-        quint-reach, their family: the audit refuses them until F2 adds it, at any stated level (an
-        under-claim only warns) and on a superseded obligation too."""
-        for method, fields in (("reachable", {"max_states": 10}), ("depth", {"depth": 6, "max_states": 10})):
-            change = lambda o: (o["sameness"].update(method=method, **fields), o["lean"].pop("locality"))
-            self.assertEqual("boundary", self.level(change))
-            for stated in ({}, {"level": "modeled"}, {"superseded_by": "b.m"}):
-                with self.subTest(method=method, **stated):
-                    full = self.edit("b.full", lambda o: (change(o), o.update(stated)),
-                                     self.with_ob("b.full", deepcopy(FULL)))
-                    self.assertEqual([REFUSED_METHOD.format(method)], self.audit(full).problems)
+        """depth is schema-valid, levelled and ranked (R5), but formal_vectors has no depth-bounded
+        family (OD2): the audit refuses it at any stated level (an under-claim only warns) and on a
+        superseded obligation too."""
+        change = lambda o: (o["sameness"].update(method="depth", depth=6, max_states=10), o["lean"].pop("locality"))
+        self.assertEqual("boundary", self.level(change))
+        for stated in ({}, {"level": "modeled"}, {"superseded_by": "b.m"}):
+            with self.subTest(**stated):
+                full = self.edit("b.full", lambda o: (change(o), o.update(stated)),
+                                 self.with_ob("b.full", deepcopy(FULL)))
+                self.assertEqual([REFUSED_METHOD.format("depth")], self.audit(full).problems)
 
     def test_every_other_method_is_accepted(self):
-        """The refusal holds reachable and depth alone: every other method, local and sampled, is no
-        problem at the level it supports, at any stated level and on a superseded obligation too."""
+        """The refusal holds depth alone: every other method, local, reachable (whose family is
+        quint-reach, D2) and sampled, is no problem at the level it supports, at any stated level
+        and on a superseded obligation too."""
         accepted = {"local": lambda o: None,
+                    "reachable": lambda o: (o["sameness"].update(method="reachable", max_states=10),
+                                            o["lean"].pop("locality")),
                     "sampled": lambda o: (o["sameness"].update(method="sampled", reason="the state space is too large"),
                                           o["lean"].pop("locality"))}
-        self.assertEqual(sorted(lib.METHOD_RANK), sorted([*accepted, "reachable", "depth"]))
+        self.assertEqual(sorted(lib.METHOD_RANK), sorted([*accepted, "depth"]))
         for method, change in accepted.items():
             self.assertEqual("boundary", self.level(change))
             for stated in ({}, {"level": "modeled"}, {"superseded_by": "b.m"}):
@@ -1479,14 +1486,13 @@ class RatchetTest(Fixture):
 
     def test_downgrading_the_sameness_method_fails(self):
         """The method rank sampled < depth < reachable = local (§2.5 R5). An equal rank adds no
-        problem: the audit's refusal of reachable and depth (before F2) is the only one."""
+        problem: local to reachable is none; the audit's refusal of depth is its own."""
         method = lambda **fields: lambda o: (o["sameness"].update(fields), o["lean"].pop("locality"))
         depth = lambda k: method(method="depth", depth=k, max_states=10)
         sampled = method(method="sampled", reason="the state space is too large")
         self.assertRatchet("ratchet R5: b.full sameness.method fell from local to depth 6", depth(6))
         self.assertRatchet("ratchet R5: b.full sameness.method fell from local to sampled", sampled)
-        self.assertEqual([REFUSED_METHOD.format("reachable")],
-                         self.ratchet(method(method="reachable", max_states=10)).problems)
+        self.assertEqual([], self.ratchet(method(method="reachable", max_states=10)).problems)
         self.assertRatchet("ratchet R5: b.full sameness.quotes lost [('Good.step_shape', 'step')]",
                            lambda o: o["sameness"].update(quotes=[{"lean": "Good.step_shape", "quint": "init"}]))
         self.base["obligations"]["b.full"]["sameness"].update(method="depth", depth=6, max_states=10)

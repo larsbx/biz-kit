@@ -602,7 +602,7 @@ def obligation_problems(root, ob, o, obligations, mutants, budgets):
         (o["model_fit"] == "by_construction" and o.get("conformance", {}).get("kind", "static") != "static",
          f"{ob}: model_fit by_construction requires static conformance"),
         (method in lib.UNIMPLEMENTED_METHODS,
-         f"{ob}: sameness method {method} is not implemented yet: formal_vectors has no quint-reach")]
+         f"{ob}: sameness method {method} is not implemented yet: formal_vectors has no depth-bounded family")]
     return ([message for broken, message in rules if broken]
             + [f"{ob}: missing file {p}" for p in named_paths(o) if not (root / p).is_file()]
             + (quint_problems(root, ob, q) if q else []) + (lean_problems(root, ob, lean) if lean else [])

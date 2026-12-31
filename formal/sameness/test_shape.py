@@ -1,5 +1,6 @@
 """The shape classifier (§1.8): the pilot specs at HEAD, and what it must reject."""
 import json
+import re
 import subprocess
 import sys
 import unittest
@@ -177,19 +178,29 @@ class RejectTest(unittest.TestCase):
                           ("a2", "control", "zs is assigned but is not a var")],
                          reasons(result))
 
-    def test_a_record_field_never_hides_a_state_read(self):
-        """A record's field names are no expressions: whatever a field is called (`lit`, `bound`,
-        `param` and `dot` are the classifier's own node kinds; `var` is a Quint keyword), a guard
-        reading another component through it reads state."""
-        for field in ("v", "lit", "bound", "param", "dot"):
-            for value, read in (("ys", "contains(x)"), ("ys.size()", "size() > 0")):
-                with self.subTest(field=field, value=value):
-                    guard = f"xs.forall(x => {{ {field}: {value}, w: x }}.{field}.{read})" if value == "ys" else \
-                        f"xs.forall(x => {{ {field}: {value}, w: x }}.{field} > x)"
-                    result = classify(actions(f"{guard}, xs' = xs, ys' = ys"))
+    def test_a_field_name_or_lambda_id_is_no_expression_in_either_reading(self):
+        """A record's field names and a lambda's ids are no expressions, in either reading: whatever
+        they are called (`lit`, `bound`, `param` and `dot` are the normal form's node kinds, `assign`,
+        `name`, `prime` and `app` the parsed text's; `var` is a Quint keyword), a guard reading
+        another component through a field reads state, and an assignment in a field's value is one.
+        `local` refuses such a guard; `reachable` reads it, and refuses the assignment."""
+        modes = ("guarded", "control")
+        for name in ("v", "lit", "bound", "param", "dot", "assign", "name", "prime", "app"):
+            for value, read in (("ys", f"contains({name})"), ("ys.size()", "size() > 0")):
+                with self.subTest(name=name, value=value):
+                    guard = f"xs.forall({name} => {{ {name}: {value}, w: {name} }}.{name}" + \
+                        (f".{read})" if value == "ys" else f" > {name})")
+                    text = actions(f"{guard}, xs' = xs, ys' = ys")
+                    local, reachable = shape.classify(text, "m"), shape.reachable(text, "m")
                     self.assertEqual([("a0", mode, "a guard conjunct reads another component inside its quantifier")
-                                      for mode in ("guarded", "control")], reasons(result))
-                    self.assertEqual(0, result["actions"]["a0"]["fence_conjuncts"])
+                                      for mode in modes], reasons(local))
+                    self.assertEqual(([], [], [{"guards": 1}]),
+                                     (reasons(reachable), reachable["unread"], reachable["actions"]["a0"]["guarded"]))
+                    self.assertEqual([0, 0], [r["actions"]["a0"]["fence_conjuncts"] for r in (local, reachable)])
+            with self.subTest(name=name, value="an assignment"):
+                text = actions(f"{{ {name}: ys' = ys }}.{name}, xs' = xs")
+                self.assertEqual([("a0", mode, "ys' is assigned under a guard conjunct") for mode in modes],
+                                 reasons(shape.reachable(text, "m")))
 
     def test_a_record_of_bound_values_is_state_free(self):
         result = classify(actions('xs.forall(x => { lit: x, bound: "a" }.lit > 0), xs\' = xs, ys\' = ys'))
@@ -197,17 +208,19 @@ class RejectTest(unittest.TestCase):
 
     def test_an_action_alphabet_that_depends_on_the_guard_constant_is_rejected(self):
         """Lean's control step ranges over the guarded spec's action instances (§1.1: δ° is the
-        same structure under GUARDED = false): an alphabet that moves with the guard is outside."""
-        for name, step in {"a nondet domain": "nondet n = (if (GUARDED) Set(1) else Set(1, 2)).oneOf()\n    put(n)",
-                           "an argument": "put(if (GUARDED) 1 else 2)"}.items():
-            with self.subTest(name):
-                text = SETS % ("  action put(n: int): bool = all { xs' = xs.union(Set(n)), ys' = ys }\n"
-                               f"  action step = {step}")
-                result = classify(text)
-                self.assertEqual((0, {}), (result["instances"], result["actions"]))
-                self.assertEqual([p for p in result["problems"] if p.startswith("step: ")],
-                                 [p for p in result["problems"] if "differ with GUARDED" in p])
-                self.assertTrue(result["problems"], result)
+        same structure under GUARDED = false): an alphabet that moves with the guard is outside,
+        in either reading."""
+        domain = "nondet n = (if (GUARDED) Set(1) else Set(1, 2)).oneOf()\n    put(n)"
+        for name, step, counts in (("a nondet domain", domain, "1 guarded, 2"),
+                                   ("an argument", "put(if (GUARDED) 1 else 2)", "1 guarded, 1")):
+            for read in (shape.classify, shape.reachable):
+                with self.subTest(name, reading=read.__name__):
+                    result = read(SETS % ("  action put(n: int): bool = all { xs' = xs.union(Set(n)), ys' = ys }\n"
+                                          f"  action step = {step}"), "m")
+                    self.assertEqual((0, {}, [], []), (result["instances"], result["actions"], result["alphabet"],
+                                                       result["rejected"]))
+                    self.assertEqual([f"step: its action instances differ with GUARDED: {counts} control"],
+                                     result["problems"])
 
     def test_an_invariant_wider_than_two_is_rejected(self):
         text = actions("xs' = xs, ys' = ys").replace(
@@ -389,6 +402,187 @@ class FormTest(unittest.TestCase):
                                  reasons(classify(actions(f"{guard}, xs' = xs, ys' = ys"))))
 
 
+REACH = """module m {
+  const GUARDED: bool
+  var n: int
+  var on: bool
+  var xs: Set[str]
+  var ticks: int
+  action init = all { n' = 0, on' = false, xs' = Set(), ticks' = 0 }
+%s
+  action step = nondet x = Set("a", "b").oneOf()
+    any { flip, add(x) }
+  val obligation = n == xs.size()
+}
+"""
+FLIP = "  action flip = all { not(on), n' = n, on' = true, xs' = xs, ticks' = ticks + 1 }"
+ADD = ("  action add(x: str): bool = all { on, not(GUARDED) or not(xs.contains(x)), n' = n + 1, on' = false,"
+       " xs' = xs.union(Set(x)), ticks' = ticks + 1 }")
+
+# Each body outside the reachable reading: (its actions, the action refused, the reason).
+REFUSALS = {
+    "helper action": (FLIP.replace("n' = n, on' = true, xs' = xs, ticks' = ticks + 1", "move")
+                      + "\n  action move = all { n' = n, on' = true, xs' = xs, ticks' = ticks + 1 }\n" + ADD,
+                      "flip", "action move is used inside an action"),
+    "in-action nondet": (FLIP + "\n" + ADD.replace("action add(x: str): bool = all",
+                                                   "action add(x: str): bool = nondet y = Set(1, 2).oneOf() all")
+                         .replace("n' = n + 1", "n' = n + y"), "add", "a nondet choice inside an action"),
+    "assignment under or": (FLIP.replace("n' = n,", "or { n' = n, n' = n + 1 },") + "\n" + ADD,
+                            "flip", "n' is assigned under or { … }"),
+    "assignment under if": (FLIP.replace("n' = n,", "if (on) n' = n else n' = n + 1,") + "\n" + ADD,
+                            "flip", "n' is assigned under if … else"),
+    "var assigned twice": (FLIP.replace("n' = n,", "n' = n, n' = n + 1,") + "\n" + ADD,
+                           "flip", "n is assigned twice"),
+    "var not assigned": (FLIP.replace(", ticks' = ticks + 1", "") + "\n" + ADD, "flip", "ticks is not assigned"),
+    "non-all body": (FLIP.replace("= all { not(on), n' = n, on' = true, xs' = xs, ticks' = ticks + 1 }",
+                                  "= or { all { not(on), n' = n, on' = true, xs' = xs, ticks' = ticks },"
+                                  " all { on, n' = n, on' = false, xs' = xs, ticks' = ticks } }") + "\n" + ADD,
+                     "flip", "the body is not one all { … }"),
+    "assignment under a nested all": (FLIP.replace("n' = n, on' = true,", "all { n' = n, on' = true },") + "\n"
+                                      + ADD, "flip", "n' is assigned under a nested all { … }"),
+    "assignment under a val conjunct": (FLIP.replace("n' = n,", "{ val w = n\n n' = w },") + "\n" + ADD,
+                                        "flip", "n' is assigned under a val"),
+    "assignment under a leading val": (FLIP.replace("= all { not(on), n' = n,", "= { val v = n' = n\n"
+                                                    "    all { not(on), v,") + " }\n" + ADD,
+                                       "flip", "n' is assigned under a val"),
+    "assignment inside an assignment": (FLIP.replace("n' = n,", "n' = (on' = true),") + "\n" + ADD,
+                                        "flip", "on' is assigned under an assignment"),
+}
+
+# Each invariant: (its declaration, the reachable reading's rejection).
+INVARIANTS = {
+    "no val": ("val safe = n >= 0", "no val obligation"),
+    "reads the guard": ("val obligation = GUARDED implies n == xs.size()",
+                        "the invariant obligation reads GUARDED: the control would check another invariant"),
+    "not read": ("val obligation = n == xs.size() and lost(n)",
+                 "the invariant obligation is not read: unknown operator lost"),
+}
+
+# Every text ReachTest reads, by name: its fence test compares the two readings' counts on each, so
+# a ReachTest fixture belongs here, never inline in a test.
+FIXTURES = {
+    "deterministic": REACH % (FLIP + "\n" + ADD),
+    "never": REACH % (FLIP.replace("not(on)", "not(on), not(GUARDED)") + "\n" + ADD),
+    "leading vals": REACH % (FLIP + "\n" + ADD.replace("= all { on,", "= { val ready = on\n    val bumped = n + 1\n"
+                                                       "    all { ready,").replace("n' = n + 1", "n' = bumped") + " }"),
+    "one assignment": "module m {\n  var n: int\n  action init = n' = 0\n  action inc = n' = n + 1\n"
+                      "  action step = inc\n  val obligation = n >= 0\n}\n",
+    **{f"refusal: {name}": REACH % actions_ for name, (actions_, _, _) in REFUSALS.items()},
+    **{f"invariant: {name}": (REACH % (FLIP + "\n" + ADD)).replace("val obligation = n == xs.size()", decl)
+       for name, (decl, _) in INVARIANTS.items()},
+}
+
+
+def reach(name, spec="m"):
+    return shape.reachable(FIXTURES[name], spec)
+
+
+# The kinds of node the parser builds, each with its children: a template per child, `{}` where
+# an assignment goes. `lit`, `name` and `prime` have none.
+PARSED_SLOTS = {
+    "lambda": ["xs.forall(x => {})"],
+    "let": ["{{ val p = {}\n    p }}", "{{ val p = 1\n    {} }}"],
+    "record": ["{{ f: {}, g: 1 }}", "{{ f: 1, g: {} }}"],
+    "dot": ["({}).f", "xs.g({})", "xs.g(1, {})"],
+    "app": ["g({})", "g(1, {})"],
+    "and": ["all {{ {}, true }}", "all {{ true, {} }}"],
+    "or": ["or {{ {}, false }}", "or {{ false, {} }}"],
+    "any": ["any {{ {}, false }}", "any {{ false, {} }}"],
+    "tuple": ["({}, 1)", "(1, {})"],
+    "list": ["[{}, 1]", "[1, {}]"],
+    "bin": ["({}) == true", "true == ({})"],
+    "index": ["({})[0]", "xs[{}]"],
+    "assign": ["xs' = ({})"],
+    "not": ["not({})"],
+    "if": ["if ({}) 1 else 2", "if (true) {} else 2", "if (true) 1 else {}"],
+}
+
+
+class ReachTest(unittest.TestCase):
+    """The reachable reading (D7): every action body one `all { … }` of guard conjuncts and an
+    assignment to each var, exactly once; nothing else of `local`'s grammar."""
+
+    def test_a_deterministic_spec_reads_with_its_alphabet_and_fences(self):
+        """Ints, a bool guard and an invariant that is no ∀∀ clause are no rejection here; `flip`
+        under each choice of `x` is one instance; `ticks`, which no guard and not the invariant
+        reads, is unread."""
+        result = reach("deterministic")
+        self.assertEqual({"spec": "m", "guard": "GUARDED", "method": "reachable", "vars": ["n", "on", "xs", "ticks"],
+                          "unread": ["ticks"], "problems": [], "instances": 3,
+                          "actions": {"flip": {"instances": 1, "fence_conjuncts": 0,
+                                               "guarded": [{"guards": 1}], "control": [{"guards": 1}]},
+                                      "add": {"instances": 2, "fence_conjuncts": 1,
+                                              "guarded": [{"guards": 2}], "control": [{"guards": 1}]}},
+                          "invariant": {"name": "obligation"},
+                          "alphabet": [["flip"], ["add", '"a"'], ["add", '"b"']], "rejected": []}, result)
+
+    def test_an_instance_disabled_in_a_mode_reads_as_never(self):
+        result = reach("never")
+        self.assertEqual(([{"never": True}], [{"guards": 1}], 1),
+                         tuple(result["actions"]["flip"][k] for k in ("guarded", "control", "fence_conjuncts")))
+        self.assertEqual([], result["rejected"])
+
+    def test_val_definitions_before_the_body_are_inlined(self):
+        """Every leading `val`, however many, is inlined before the body is read."""
+        result = reach("leading vals")
+        self.assertEqual(([], [{"guards": 2}]), (result["rejected"], result["actions"]["add"]["guarded"]))
+
+    def test_each_body_outside_the_reading_is_refused_with_its_reason(self):
+        for name, (_, action, reason) in REFUSALS.items():
+            with self.subTest(name):
+                self.assertEqual([(action, mode, reason) for mode in ("guarded", "control")],
+                                 reasons(reach(f"refusal: {name}")))
+
+    def test_a_body_that_is_one_assignment_is_refused(self):
+        self.assertEqual([("inc", mode, "the body is not one all { … }") for mode in ("guarded", "control")],
+                         reasons(reach("one assignment")))
+
+    def test_the_fence_count_is_classifys_on_every_fixture(self):
+        """A9's count (`fence_count`) reads `local`'s grammar: the reachable reading counts the
+        same conjuncts with the same code, whatever else either rejects, on every fixture."""
+        for name, text in FIXTURES.items():
+            with self.subTest(name):
+                counts = [{a: e["fence_conjuncts"] for a, e in read(text, "m")["actions"].items()}
+                          for read in (shape.classify, shape.reachable)]
+                self.assertEqual(counts[0], counts[1])
+                self.assertTrue(counts[0])
+
+    def test_the_parsed_walker_has_a_case_for_every_node_the_parser_builds(self):
+        """The reading walks a parsed body through `parsed_children` alone, one case per node kind
+        (a kind without one is a classifier bug, exit 2): it walks every declaration of every
+        obligation module shape.py parses."""
+        kinds = set()
+        for path in sorted(OBLIGATIONS.glob("*.qnt")):
+            text = path.read_text()
+            for module in re.findall(r"\bmodule\s+(\w+)\s*\{", text):
+                try:
+                    decls = shape.read(text, module)
+                except shape.QuintError:
+                    continue
+                for decl in [*decls["def"].values(), *decls["action"].values()]:
+                    kinds.update(n[0] for n in shape.raw_nodes(decl.body))
+        self.assertLessEqual({*PARSED_SLOTS, "lit", "name"}, kinds)
+
+    def test_the_parsed_walker_walks_every_child_of_every_node_kind(self):
+        """`parsed_children` gives each kind of node all its children: an assignment in any child
+        of any kind, here in a leading `val`'s value, is under that node in the walk."""
+        for kind, templates in PARSED_SLOTS.items():
+            for template in templates:
+                with self.subTest(kind=kind, child=template):
+                    text = SETS % ("  action a0 = {\n    val q = " + template.format("ys' = ys") +
+                                   "\n    all { xs' = xs, ys' = ys }\n  }\n  action step = a0")
+                    value = shape.read(text, "m")["action"]["a0"].body[3]
+                    node = next(n for n in shape.raw_nodes(value) if n[0] == kind)
+                    self.assertIn("assign", [n[0] for n in list(shape.raw_nodes(node))[1:]])
+
+    def test_the_invariant_must_be_a_val_read_alike_in_both_modes(self):
+        for name, (_, rejected) in INVARIANTS.items():
+            with self.subTest(name):
+                result = reach(f"invariant: {name}")
+                self.assertEqual(({"name": "obligation", "rejected": rejected}, []),
+                                 (result["invariant"], result["unread"]))
+
+
 class CliTest(unittest.TestCase):
     def run_shape(self, text, *args):
         with TemporaryDirectory() as tmp:
@@ -428,6 +622,25 @@ class CliTest(unittest.TestCase):
         self.assertEqual(0, result.returncode, result.stdout + result.stderr)
         report = json.loads(result.stdout)
         self.assertEqual((1, "safe"), (report["actions"]["a0"]["fence_conjuncts"], report["invariant"]["name"]))
+
+    def test_the_method_selects_the_reading(self):
+        """`--method reachable` reads the spec as the reachable family needs it; `local`, the
+        default, prints what it always did; no other method has a reading."""
+        text = FIXTURES["deterministic"]
+        reachable = self.run_shape(text, "--method", "reachable", "--guard", "GUARDED", "--invariant", "obligation")
+        self.assertEqual((0, ""), (reachable.returncode, reachable.stderr))
+        self.assertEqual(shape.reachable(text, "m"), json.loads(reachable.stdout))
+        default, local = self.run_shape(text), self.run_shape(text, "--method", "local")
+        self.assertEqual((1, 1, default.stdout, default.stderr), (default.returncode, local.returncode, local.stdout,
+                                                                 local.stderr))
+        self.assertEqual(shape.classify(text, "m"), json.loads(local.stdout))
+        refused = self.run_shape(FIXTURES["refusal: var not assigned"], "--method", "reachable")
+        self.assertEqual((1, ["flip (guarded, 1 instances): ticks is not assigned",
+                              "flip (control, 1 instances): ticks is not assigned"]),
+                         (refused.returncode, refused.stderr.splitlines()))
+        for method in ("depth", "sampled"):
+            with self.subTest(method):
+                self.assertEqual(2, self.run_shape(text, "--method", method).returncode)
 
 
 if __name__ == "__main__":

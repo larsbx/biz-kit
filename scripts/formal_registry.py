@@ -31,8 +31,8 @@ DEFAULT_GUARD = "GUARDED"
 LEVELS = ("modeled", "dual", "agreed", "conformant", "boundary")
 CAPS = {"loose": "agreed", "by_construction": "agreed"}
 METHOD_RANK = {"sampled": 0, "depth": 1, "reachable": 2, "local": 2}
-# Ranked, but no check runs them before F2: formal_vectors has no quint-reach, their family.
-UNIMPLEMENTED_METHODS = frozenset({"reachable", "depth"})
+# Ranked, but no check runs it: formal_vectors has no depth-bounded family (F2's OD2).
+UNIMPLEMENTED_METHODS = frozenset({"depth"})
 # A production admission boundary is a judge together with its fold.
 BOUNDARIES = (frozenset({"CoopSubstrate.Protocol.Validity.check/2",
                          "CoopSubstrate.Projections.AdmissionGate.handle_event/2"}),)

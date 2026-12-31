@@ -408,10 +408,18 @@ formal_vectors` in `formal/lean`), the twin's codec in
 `formal/lean/BizKitKeyFenceVectors.lean`. `local` is exhaustive there, relative
 to the shape classifier `formal/sameness/shape.py`: every action instance on the
 probe family of its Lean shape, in both modes, the invariant on every state of
-at most two elements, and Apalache on the initial states. The methods
-`reachable` and `depth` have no family yet: `formal_vectors` has no
-`quint-reach`, which the rollout's F2 adds, so the audit refuses them and
-`check.sh` stops on them with a tool error. The ghost `revoked`, which no guard
+at most two elements, and Apalache on the initial states. Method `reachable`
+is exhaustive there too, for a twin that is deterministic per action instance,
+relative to shape.py's reachable reading (`--method reachable`: every action
+body one `all { … }` assigning every var once): `formal_vectors quint-reach`
+runs every action instance at every state Lean reaches in each mode, at most
+`max_states` of them, a tool error above that (the family is never cut short),
+each run expecting every registered predicate before its step and, where Lean
+steps, after it (`.fail()` where Lean refuses), with the same initial-state
+checks; the alphabets and initial states being equal, so are the reachable
+sets. Method `depth` has no family: `formal_vectors` has no depth-bounded
+family, so the audit refuses it and `check.sh` stops on it with a tool error.
+The ghost `revoked`, which no guard
 and not the invariant reads (`local` refuses a spec where one does), is
 compared only by S1 to S3, and the witnesses only by S2 and S3. S1
 runs in Quint every distinct edge the projections of the obligation's
