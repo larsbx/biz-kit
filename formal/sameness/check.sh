@@ -52,8 +52,9 @@
 #   quint-reach's every action instance at every state Lean reaches, a tool error above
 #   <max_states> states in a mode. They refuse only a spec whose components and ghosts are not
 #   the codec's, or whose action instances are not Lean's, which voids `determined` (for
-#   quint-reach, the induction from the initial states); a form that differs from Lean's is
-#   the runs' to expose, as `determined` holds for any Quint shape in the grammar;
+#   quint-reach, the induction from the initial states), and quint-reach a codec that lists a
+#   ghost, since the reachable family compares every var (D2); a form that differs from
+#   Lean's is the runs' to expose, as `determined` holds for any Quint shape in the grammar;
 #   itf-replay <ob> reads histories of both modes on stdin;
 #   certify <ob> <witness>|control <dir> <theorem> reads one history on stdin and prints
 #   the path of the Lean module of `decide` certificates it writes, which pins <theorem>,

@@ -155,7 +155,7 @@
       "anchor": "  val obligation = all {\n    pickedUp iff pickupRef, delivered iff proofRef,\n    phase == \"cancelled\" implies not(pickedUp),\n    delivered implies phase == \"delivered\",\n  }\n",
       "replacement": "  val obligation =\n    all { delivered iff proofRef, phase == \"cancelled\" implies not(pickedUp), delivered implies phase == \"delivered\" }\n      implies (pickedUp iff pickupRef)\n",
       "expect": {
-        "equivalent": "pickedUp iff pickupRef is false on none of the control's 10 reachable states, so quint_control cannot refute its N2: the control lifts only confirmCancel's phase fence, and in both modes pickUp alone sets pickupRef and pickedUp, together, and no action clears either. The updates keep it, not the fence; that the code's do too is not established: \"refinement: the model states and checks the obligation; no artifact links the Elixir implementation to the model\""
+        "killed_by": "local"
       }
     },
     {
@@ -165,7 +165,7 @@
       "anchor": "  val obligation = all {\n    pickedUp iff pickupRef, delivered iff proofRef,\n    phase == \"cancelled\" implies not(pickedUp),\n    delivered implies phase == \"delivered\",\n  }\n",
       "replacement": "  val obligation =\n    all { pickedUp iff pickupRef, phase == \"cancelled\" implies not(pickedUp), delivered implies phase == \"delivered\" }\n      implies (delivered iff proofRef)\n",
       "expect": {
-        "equivalent": "delivered iff proofRef is false on none of the control's 10 reachable states, so quint_control cannot refute its N2: the control lifts only confirmCancel's phase fence, and in both modes deliver alone sets proofRef and delivered, together, and no action clears either. The updates keep it, not the fence; that the code's do too is not established: \"refinement: the model states and checks the obligation; no artifact links the Elixir implementation to the model\""
+        "killed_by": "local"
       }
     },
     {
@@ -185,7 +185,117 @@
       "anchor": "  val obligation = all {\n    pickedUp iff pickupRef, delivered iff proofRef,\n    phase == \"cancelled\" implies not(pickedUp),\n    delivered implies phase == \"delivered\",\n  }\n",
       "replacement": "  val obligation =\n    all { pickedUp iff pickupRef, delivered iff proofRef, phase == \"cancelled\" implies not(pickedUp) }\n      implies (delivered implies phase == \"delivered\")\n",
       "expect": {
-        "equivalent": "delivered implies phase == \"delivered\" is false on none of the control's 10 reachable states, so quint_control cannot refute its N2: the control lifts only confirmCancel's phase fence, and in both modes deliver alone sets delivered, with phase delivered, and no action leaves that phase (cancel and confirmCancel need open, stutter keeps the phase, and the others need another). The updates keep it, not the fence; that the code's do too is not established: \"refinement: the model states and checks the obligation; no artifact links the Elixir implementation to the model\""
+        "killed_by": "local"
+      }
+    },
+    {
+      "id": "L-pickup-ref",
+      "kind": "lean",
+      "target": "formal/lean/BizKitDispatchCoreLastMile.lean",
+      "anchor": "      some { σ with phase := \"in_transit\", pickupRef := true, pickedUp := true }",
+      "replacement": "      some { σ with phase := \"in_transit\", pickedUp := true }",
+      "expect": {
+        "killed_by": "local"
+      }
+    },
+    {
+      "id": "L-confirm-fence",
+      "kind": "lean",
+      "target": "formal/lean/BizKitDispatchCoreLastMile.lean",
+      "anchor": "(if guarded then BeforePickup σ else Open σ)",
+      "replacement": "Open σ",
+      "expect": {
+        "killed_by": "local"
+      }
+    },
+    {
+      "id": "L-witness",
+      "kind": "lean",
+      "target": "formal/lean/BizKitDispatchCoreLastMile.lean",
+      "anchor": "def Witness (σ : State) : Prop := ¬(σ.cancelRequested = true ∧ σ.pickedUp = true)",
+      "replacement": "def Witness (σ : State) : Prop := ¬(σ.cancelRequested = true)",
+      "expect": {
+        "killed_by": "local"
+      }
+    },
+    {
+      "id": "L-inv-cancelled",
+      "kind": "lean",
+      "target": "formal/lean/BizKitDispatchCoreLastMile.lean",
+      "anchor": "(σ.phase = \"cancelled\" → σ.pickedUp = false) ∧ (σ.delivered = true → σ.phase = \"delivered\")",
+      "replacement": "(σ.delivered = true → σ.phase = \"delivered\")",
+      "expect": {
+        "killed_by": "local"
+      }
+    },
+    {
+      "id": "L-initial",
+      "kind": "lean",
+      "target": "formal/lean/BizKitDispatchCoreLastMile.lean",
+      "anchor": "def initial : State := ⟨\"awaiting_ready\", false, false, false, false, false⟩",
+      "replacement": "def initial : State := ⟨\"ready_for_pickup\", false, false, false, false, false⟩",
+      "expect": {
+        "killed_by": "local"
+      }
+    },
+    {
+      "id": "C-print-cancel",
+      "kind": "lean",
+      "target": "formal/lean/BizKitDispatchCoreLastMileVectors.lean",
+      "anchor": ".bool \"cancelRequested\" (·.cancelRequested)",
+      "replacement": ".bool \"cancelRequested\" (·.pickupRef)",
+      "expect": {
+        "killed_by": "S1"
+      }
+    },
+    {
+      "id": "C-decode-pickup",
+      "kind": "lean",
+      "target": "formal/lean/BizKitDispatchCoreLastMileVectors.lean",
+      "anchor": "  | \"pickUp\" => return .pickUp",
+      "replacement": "  | \"pickUp\" => return .deliver",
+      "expect": {
+        "killed_by": "S2"
+      }
+    },
+    {
+      "id": "C-decode-picked",
+      "kind": "lean",
+      "target": "formal/lean/BizKitDispatchCoreLastMileVectors.lean",
+      "anchor": "fun σ b => { σ with pickedUp := b }",
+      "replacement": "fun σ b => { σ with delivered := b }",
+      "expect": {
+        "killed_by": "S2"
+      }
+    },
+    {
+      "id": "Q-alphabet",
+      "kind": "quint",
+      "target": "formal/quint/obligations/dispatch_core.qnt",
+      "anchor": "  action step = any { ready, pickUp, deliver, cancel, confirmCancel, stutter }",
+      "replacement": "  action idle = all { phase' = phase, cancelRequested' = cancelRequested, pickupRef' = pickupRef,\n    proofRef' = proofRef, pickedUp' = pickedUp, delivered' = delivered }\n  action step = any { ready, pickUp, deliver, cancel, confirmCancel, stutter, idle }",
+      "expect": {
+        "killed_by": "local"
+      }
+    },
+    {
+      "id": "W-witness",
+      "kind": "lean",
+      "target": "formal/lean/BizKitDispatchCoreLastMile.lean",
+      "anchor": "theorem witness_reachable : ∃ σ, M.Reachable true σ ∧ ¬ M.Witness σ :=",
+      "replacement": "theorem witness_reachable : ∃ σ, M.Reachable true σ :=",
+      "expect": {
+        "killed_by": "S3"
+      }
+    },
+    {
+      "id": "W-control",
+      "kind": "lean",
+      "target": "formal/lean/BizKitDispatchCoreLastMile.lean",
+      "anchor": "theorem control_violates : ∃ σ, M.Reachable false σ ∧ ¬ M.Obligation σ :=",
+      "replacement": "theorem control_violates : ∃ σ, M.Reachable false σ :=",
+      "expect": {
+        "killed_by": "S3"
       }
     }
   ]

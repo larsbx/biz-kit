@@ -1,4 +1,5 @@
 import BizKitKeyFenceVectors
+import BizKitDispatchCoreLastMileVectors
 
 /-!
 # formal_vectors — the sameness links' tool
@@ -21,10 +22,11 @@ import BizKitKeyFenceVectors
 * `quint-sma <ob> <dir>`: (E3) on every state of at most two elements across the components,
   50 states chained per run, after the same comparison.
 * `quint-reach <ob> <dir> <max_states>`: the family of method `reachable` (D2), after the same
-  comparison with shape.py's reachable reading: in both modes, every action instance at every
-  state Lean reaches, each run expecting every registered predicate before its step and, where
-  Lean steps, after it (`.fail()` where Lean refuses; `BizKitVectors.reachRuns`), and (E1) as
-  `quint-local`'s. It prints the states, action instances and runs per mode on stderr; more
+  comparison with shape.py's reachable reading, which also refuses a codec that lists a ghost
+  (`FAIL ghosts: …`): the family compares every var. In both modes, every action instance at
+  every state Lean reaches, each run expecting every registered predicate before its step and,
+  where Lean steps, after it (`.fail()` where Lean refuses; `BizKitVectors.reachRuns`), and
+  (E1) as `quint-local`'s. It prints the states, action instances and runs per mode on stderr; more
   than <max_states> states in a mode is a tool error: the family is never cut short.
 * `quint-edges <ob> <dir> [<vectors>]`: S1, each run asserting enabledness, the whole successor
   and the invariant before and after: every distinct edge the projections of a committed vector
@@ -146,6 +148,9 @@ def Json.strings (j : Json) : List String := j.items.filterMap Json.string?
 structure Shape where
   spec : String
   guard : String
+  /-- The reading, shape.py's `--method`: `reachable` for the reachable family; shape.py names
+  no method in the `local` reading. -/
+  method : String
   vars : List String
   unread : List String
   /-- The vars some action instance updates outside the grammar, as ghosts. -/
@@ -157,13 +162,15 @@ structure Shape where
 def Shape.ofJson (j : Json) : Except String Shape := do
   let some spec := (j.get "spec").string? | throw "shape.json names no spec"
   let some guard := (j.get "guard").string? | throw "shape.json names no guard constant"
+  let method := ((j.get "method").string?).getD "local"
   let actions : List (String × Json) := match j.get "actions" with | .obj kvs => kvs | _ => []
   let forms := actions.flatMap fun (_, entry) => (entry.get "guarded").items ++ (entry.get "control").items
   let ghostly := forms.flatMap fun f => match f.get "updates" with
     | .obj kvs => kvs.filterMap fun (var, form) => if form.string? == some "ghost" then some var else none
     | _ => []
   let rejected := (match j.get "invariant" with | .obj kvs => kvs.lookup "rejected" | _ => some .null).isSome
-  return { spec, guard, vars := (j.get "vars").strings, unread := (j.get "unread").strings, ghostly := ghostly.eraseDups,
+  return { spec, guard, method, vars := (j.get "vars").strings, unread := (j.get "unread").strings,
+           ghostly := ghostly.eraseDups,
            alphabet := (j.get "alphabet").items.map Json.strings,
            clean := (j.get "rejected").items.isEmpty && (j.get "problems").items.isEmpty && !rejected }
 
@@ -196,7 +203,8 @@ def write (ms : List Module) : IO (List String) := do
   return ms.flatMap (·.manifest)
 
 /-- The FAIL reasons of shape.py's reading against the codec; a tool error if it is not of the
-codec's spec or not clean. -/
+codec's spec or not clean. The reachable reading's family compares every var (D2), so the codec
+it is compared with lists no ghost. -/
 def compare (spec : SamenessSpec) (sh : Shape) : Except String (List String) := do
   unless sh.spec == spec.spec && sh.guard == spec.guard do
     throw s!"shape.json reads {sh.spec} with {sh.guard}, not the codec's {spec.spec} with {spec.guard}"
@@ -208,7 +216,11 @@ def compare (spec : SamenessSpec) (sh : Shape) : Except String (List String) := 
   let quintOnly := sh.alphabet.filter (!alphabet.contains ·)
   let leanOnly := alphabet.filter (!sh.alphabet.contains ·)
   let sample (l : List (List String)) := match l with | a :: _ => s!" ({" ".intercalate a}, …)" | [] => ""
-  return (if components then [] else
+  return (if sh.method == "reachable" && !spec.ghosts.isEmpty then
+      [s!"ghosts: the reachable family compares every var, so its codec lists no ghost; Lean's ghosts are " ++
+        " ".intercalate spec.ghosts]
+    else []) ++
+    (if components then [] else
       [s!"components: Quint's state is {" ".intercalate sh.vars} ({" ".intercalate sh.unread} unread, " ++
         s!"{" ".intercalate sh.ghostly} updated as ghosts); Lean's components are {" ".intercalate spec.components}" ++
         s!" and its ghosts {" ".intercalate spec.ghosts}"]) ++
@@ -216,11 +228,11 @@ def compare (spec : SamenessSpec) (sh : Shape) : Except String (List String) := 
       [s!"alphabet: Quint's step has {sh.alphabet.length} action instances, {quintOnly.length} of them not " ++
         s!"Lean's{sample quintOnly}; Lean's has {alphabet.length}, {leanOnly.length} of them not Quint's{sample leanOnly}"])
 
-/-- shape.py's reading of the codec's own spec: its components and ghosts, each ghost unread and
-updated as a ghost, and its alphabet. -/
+/-- shape.py's local reading of the codec's own spec: its components and ghosts, each ghost unread
+and updated as a ghost, and its alphabet. -/
 def codecShape (spec : SamenessSpec) : Shape :=
-  { spec := spec.spec, guard := spec.guard, vars := spec.components ++ spec.ghosts, unread := spec.ghosts,
-    ghostly := spec.ghosts, alphabet := spec.alphabet.map fun a => let (n, args) := spec.call a; n :: args,
+  { spec := spec.spec, guard := spec.guard, method := "local", vars := spec.components ++ spec.ghosts,
+    unread := spec.ghosts, ghostly := spec.ghosts, alphabet := spec.alphabet.map fun a => let (n, args) := spec.call a; n :: args,
     clean := true }
 
 open BizKitKeyFence.Codec in
@@ -243,34 +255,91 @@ open BizKitKeyFence.Codec in
   | .ok [fail] => fail.startsWith "components: "
   | _ => false
 
+-- The reachable reading refuses a codec that lists a ghost, and only it: ReachToy with `passed` a
+-- ghost, which shape.py reads as an unread ghost, fails there with one `ghosts` line and passes the
+-- local reading; ReachToy as it is, the last-mile codec, and the pilots, whose ghosts `local` and
+-- `quint-sma` forget, pass where they are read.
+/-- The reading as shape.py's reachable reading. -/
+def asReachable (sh : Shape) : Shape := { sh with method := "reachable" }
+
+/-- ReachToy with `passed` a ghost. -/
+def ghostlyToy : SamenessSpec := { ReachToy.spec with components := ["opened", "side", "entries"], ghosts := ["passed"] }
+
+#guard
+  let ghostly := ghostlyToy
+  (match compare ghostly (asReachable (codecShape ghostly)) with
+    | .ok [fail] => fail == "ghosts: the reachable family compares every var, so its codec lists no ghost; " ++
+        "Lean's ghosts are passed"
+    | _ => false) &&
+  compare ghostly (codecShape ghostly) matches .ok []
+#guard compare ReachToy.spec (asReachable (codecShape ReachToy.spec)) matches .ok []
+#guard compare BizKitDispatchCoreLastMile.Codec.lastMile (asReachable (codecShape BizKitDispatchCoreLastMile.Codec.lastMile))
+  matches .ok []
+open BizKitKeyFence.Codec in
+#guard [coop, restaurant].all fun spec =>
+  (match compare spec (asReachable (codecShape spec)) with | .ok [fail] => fail.startsWith "ghosts: " | _ => false) &&
+  compare spec (codecShape spec) matches .ok []
+-- The ghost refusal comes first, beside a components and an alphabet refusal.
+#guard
+  let ghostly := ghostlyToy
+  match compare ghostly { asReachable (codecShape ghostly) with vars := ["opened", "side"], alphabet := [] } with
+  | .ok [g, c, a] => g.startsWith "ghosts: " && c.startsWith "components: " && a.startsWith "alphabet: "
+  | _ => false
+-- S1 shares `edgeRun` with the reachable family and, codecs with ghosts being its own, compares
+-- every var after a step, ghosts included: each of the ghostly toy's edges from its initial state
+-- that steps expects `passed`, in both modes.
+#guard [true, false].all fun g =>
+  let edges := ghostlyToy.inits.flatMap fun σ => ghostlyToy.alphabet.filterMap fun a =>
+    (ghostlyToy.step g σ a).map fun _ => edgeRun ghostlyToy [ghostlyToy.invariant] g σ a
+  !edges.isEmpty && edges.all fun run => (run.splitOn "passed == ").length == 2
+
+-- shape.json's method is the reading's, as shape.py writes it: `reachable`, or none in the local
+-- reading.
+#guard (["\"method\": \"reachable\", ", "\"method\": \"local\", ", ""].map fun m =>
+    (Json.parse ("{\"spec\": \"s\", \"guard\": \"G\", " ++ m ++ "\"vars\": [], \"unread\": [], " ++
+      "\"alphabet\": [], \"rejected\": [], \"problems\": []}") >>= Shape.ofJson).toOption.map (·.method)) ==
+  [some "reachable", some "local", some "local"]
+
 def readShape (spec : SamenessSpec) (dir : System.FilePath) : IO (List String) := do
   let text ← IO.FS.readFile (dir / "shape.json")
   match Json.parse text >>= Shape.ofJson >>= compare spec with
   | .ok fails => return fails
   | .error e => throw (IO.userError s!"{dir / "shape.json"}: {e}")
 
-/-- FAIL lines and exit 1, or the manifest and exit 0. -/
-def report (fails : List String) (lines : IO (List String)) : IO UInt32 := do
+/-- FAIL lines and exit 1, or the manifest and exit 0. The manifest is a thunk, which `report`
+applies only when there is no FAIL: a family is computed after its comparison passes, never
+before, so a refused codec prints its FAIL lines at once, however large its family. -/
+def report (fails : List String) (lines : Unit → IO (List String)) : IO UInt32 := do
   unless fails.isEmpty do
     for f in fails do IO.println s!"FAIL {f}"
     return 1
-  for l in ← lines do IO.println l
+  for l in ← lines () do IO.println l
   return 0
 
+-- After a FAIL, `report` prints it and exits 1 without applying the manifest's thunk (which
+-- here throws); with none, it prints the manifest and exits 0.
+#eval show IO Unit from do
+  let (failed, failedExit) ← IO.FS.withIsolatedStreams <|
+    report ["components: x"] fun _ => throw (IO.userError "report computed the manifest after a FAIL")
+  let (passed, passedExit) ← IO.FS.withIsolatedStreams <| report [] fun _ => pure ["m.qnt m 1"]
+  unless (failed, failedExit, passed, passedExit) == ("FAIL components: x\n", 1, "m.qnt m 1\n", 0) do
+    throw (IO.userError s!"report: {(failed, failedExit, passed, passedExit)}")
+
 def quintLocal (spec : SamenessSpec) (dir : System.FilePath) : IO UInt32 := do
-  report (← readShape spec dir) do
+  report (← readShape spec dir) fun _ =>
     write (familyModules spec dir "quint-local" "local" fun g =>
       spec.alphabet.flatMap fun a => (spec.family g a).map (localRun spec g a))
 
 def quintSma (spec : SamenessSpec) (dir : System.FilePath) : IO UInt32 := do
-  report (← readShape spec dir) do
+  report (← readShape spec dir) fun _ =>
     write (shardModules spec dir "quint-sma" "sma" true ((chunks 50 spec.pairs).map (smaRun spec)))
 
 /-- The reachable family (D2), `reachModules`: in both modes `reachRuns`' runs at every state
 Lean reaches within `maxStates`, then (E1) as `quint-local`'s; the counts per mode on stderr. More
-than `maxStates` states in a mode is a tool error: the family is never cut short. -/
+than `maxStates` states in a mode is a tool error: the family is never cut short. A FAIL of the
+comparison computes no family: the search is in `report`'s thunk. -/
 def quintReach (spec : SamenessSpec) (dir : System.FilePath) (maxStates : Nat) : IO UInt32 := do
-  report (← readShape spec dir) do
+  report (← readShape spec dir) fun _ => do
     let (ms, counts) ← match reachModules spec dir maxStates with
       | .ok r => pure r
       | .error e => throw (IO.userError e)
@@ -310,7 +379,7 @@ def quintEdges (spec : SamenessSpec) (dir : System.FilePath) (vectors : Option S
   let (fails, es) ← edges spec vectors
   let runs (g : Bool) :=
     distinct (es.filterMap fun (m, σ, a) => if m == g then some (edgeRun spec [spec.invariant] g σ a) else none)
-  report fails do
+  report fails fun _ =>
     write (shardModules spec dir "quint-edges" "edges_guarded" true (runs true) ++
       shardModules spec dir "quint-edges" "edges_control" false (runs false))
 
@@ -471,7 +540,8 @@ def certify (spec : SamenessSpec) (target : String) (dir : System.FilePath) (the
 /-! ## Command line -/
 
 /-- The codecs, one per obligation with sameness links; `list` prints them in this order. -/
-def codecs : List SamenessSpec := [BizKitKeyFence.Codec.coop, BizKitKeyFence.Codec.restaurant]
+def codecs : List SamenessSpec :=
+  [BizKitKeyFence.Codec.coop, BizKitKeyFence.Codec.restaurant, BizKitDispatchCoreLastMile.Codec.lastMile]
 
 /-- The vector links, one per obligation with a committed vector file. -/
 def links : List Link := [BizKitKeyFence.Conformance.coop, BizKitKeyFence.Conformance.restaurant]

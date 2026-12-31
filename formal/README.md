@@ -287,35 +287,37 @@ Quint model, an unbounded Lean theorem, or both. It replaced
 `formal/coverage.json`: `scripts/formal_registry_migrate.py` converted the last
 v1 file (kept as `scripts/tests/fixtures/formal_coverage_v1.json`) into 36
 obligations, and its tests show that no Quint check or Lean theorem was lost.
-Each obligation's `level` must equal the level its evidence supports, and a
-test holds the committed registry to it. Each level adds to the one before:
+Each obligation's `level` must equal the level its evidence supports, and a test
+holds the committed registry to it. Each level adds to the one before:
 `modeled`, a Quint model or a Lean theorem states and checks the obligation;
 `dual`, both, with a Lean witness for every Quint witness, a Lean control
-wherever the Quint model has one, and statement pins that compile;
-`agreed`, the Lean twin agrees with the Quint model at Quint's instance (the
-`sameness` block); `conformant`, the app's code replays committed,
-kernel-checked vectors of the twin, with receipts and killed mutants (the
-`conformance` block); `boundary`, that code is a production admission boundary,
-`Validity.check/2` with `AdmissionGate.handle_event/2`. The key fences are the
-pilot: `coop_substrate.key_fence` is at `boundary`, its vectors replayed through
-the append gate, and `restaurant_core.key_fence` at `conformant`, through
+wherever the Quint model has one, and statement pins that compile; `agreed`, the
+Lean twin agrees with the Quint model at Quint's instance (the `sameness`
+block); `conformant`, the app's code replays committed, kernel-checked vectors
+of the twin, with receipts and killed mutants (the `conformance` block);
+`boundary`, that code is a production admission boundary, `Validity.check/2`
+with `AdmissionGate.handle_event/2`. The key fences are the pilot:
+`coop_substrate.key_fence` is at `boundary`, its vectors replayed through the
+append gate, and `restaurant_core.key_fence` at `conformant`, through
 RestaurantCore's own judge and fold. Their twins are `K`, `R` and `P`, the fence
 the append gate implements for the holders their statements name (role keys,
 restaurant grants, dispatchers, procurement routes and operators, SCF
 accountants, merchant catalog keys), in `formal/lean/BizKitKeyFence.lean`,
-proved for every reachable state. `dispatch_core.last_mile` is at `dual`: in
+proved for every reachable state. `dispatch_core.last_mile` is at `agreed`: in
 `formal/lean/BizKitDispatchCoreLastMile.lean`, `M` transliterates its Quint
-model, `P` follows the shape of `DispatchCore.LastMile.apply/4`, and every state
-the fenced `P` (the code's `:cancel_confirmed` clause) reaches projects to one
-where `M`'s obligation holds (`P.reachable_last_mile`). The projection reads
-the ghosts from the admitted events, and `P.reachable_seen` states the bridge
-on `P`'s own fields: a pickup or proof ref is set exactly when its event was
-admitted, a cancelled delivery admitted no pickup, and an admitted delivery
-leaves the phase `delivered`. The audit's JSON report lists every obligation's
-level under `levels`. Each obligation's `not_established` lists what it
-leaves open, and `refinement_claimed` is false: no entry claims that the Elixir
-implementation refines its model. Phase 4a of the ledger below states exactly
-what the levels establish.
+model, which method `reachable` certifies against it through the codec in
+`formal/lean/BizKitDispatchCoreLastMileVectors.lean`, `P` follows the shape of
+`DispatchCore.LastMile.apply/4`, and every state the fenced `P` (the code's
+`:cancel_confirmed` clause) reaches projects to one where `M`'s obligation holds
+(`P.reachable_last_mile`). The projection reads the ghosts from the admitted
+events, and `P.reachable_seen` states the bridge on `P`'s own fields: a pickup
+or proof ref is set exactly when its event was admitted, a cancelled delivery
+admitted no pickup, and an admitted delivery leaves the phase `delivered`. The
+audit's JSON report lists every obligation's level under `levels`. Each
+obligation's `not_established` lists what it leaves open, and
+`refinement_claimed` is false: no entry claims that the Elixir implementation
+refines its model. Phase 4a of the ledger below states exactly what the levels
+establish.
 
 ```sh
 python3 -I -m unittest discover -s scripts/tests -p 'test_formal_registry*.py' -v
@@ -413,34 +415,43 @@ below pins their statements.
 `formal/sameness/check.sh` compares a Lean twin with its Quint model at Quint's
 instance, the only one it has, through `formal_vectors` (`lake build
 formal_vectors` in `formal/lean`), the twin's codec in
-`formal/lean/BizKitKeyFenceVectors.lean`. `local` is exhaustive there, relative
+`formal/lean/BizKitKeyFenceVectors.lean` for the key fences or
+`formal/lean/BizKitDispatchCoreLastMileVectors.lean` for the last mile. With
+method `local`, the key fences', the link `local` is exhaustive there, relative
 to the shape classifier `formal/sameness/shape.py`: every action instance on the
 probe family of its Lean shape, in both modes, the invariant on every state of
-at most two elements, and Apalache on the initial states. Method `reachable`
-is exhaustive there too, for a twin that is deterministic per action instance,
-relative to shape.py's reachable reading (`--method reachable`: every action
-body one `all { … }` assigning every var once): `formal_vectors quint-reach`
-runs every action instance at every state Lean reaches in each mode, at most
-`max_states` of them, a tool error above that (the family is never cut short),
-each run expecting every registered predicate before its step and, where Lean
-steps, after it (`.fail()` where Lean refuses), with the same initial-state
-checks; the alphabets and initial states being equal, so are the reachable
-sets. Method `depth` has no family: `formal_vectors` has no depth-bounded
+at most two elements, and Apalache on the initial states. With method
+`reachable`, the last mile's, `local` is exhaustive there too, for a twin that
+is deterministic per action instance, relative to shape.py's reachable reading
+(`--method reachable`: every action body one `all { … }` assigning every var
+once): `formal_vectors quint-reach` runs every action instance at every state
+Lean reaches in each mode, at most `max_states` of them, a tool error above that
+(the family is never cut short), each run expecting every registered predicate
+before its step and, where Lean steps, after it (`.fail()` where Lean refuses),
+with the same initial-state checks; the alphabets and initial states being
+equal, so are the reachable sets. The last mile's codec lists every var as a
+component and no ghost, since every ghost var of its model is read by its
+invariant, and `quint-reach` refuses a codec that lists a ghost (`FAIL local:
+ghosts: …`). Method `depth` has no family: `formal_vectors` has no depth-bounded
 family, so the audit refuses it and `check.sh` stops on it with a tool error.
-The ghost `revoked`, which no guard
-and not the invariant reads (`local` refuses a spec where one does), is
-compared only by S1 to S3, and the witnesses only by S2 and S3. S1
-runs in Quint every distinct edge the projections of the obligation's
-committed vectors traverse, each from the whole state before its step, ghost
-included, both polarities of the invariant among them; S2 replays Quint's
-walks in Lean, every successor and predicate value compared; S3 certifies
-Apalache's shortest trace to each witness and to the control's violation as
-reachable in Lean, by `decide`, and pins the registered witness or control
-theorem to the proposition certified. S1 to S3 are sampled.
+For the key fences, the ghost `revoked`, which no guard and not the invariant
+reads (`local` refuses a spec where one does), is compared only by S1 to S3, and
+their witnesses only by S2 and S3. For the last mile, `local` compares every
+var, its model's ghosts `pickedUp` and `delivered` included, and its witness is
+compared by `local`, S2 and S3, not by S1: the reachable family expects every
+registered predicate, and S1 the invariant alone. For the key fences and the
+last mile alike, S1 runs in Quint every distinct edge the projections of the
+obligation's committed vectors traverse or, without vector conformance, the
+edges of seeded Lean walks of the twin in both modes, each from the whole state
+before its step, any ghost included, both polarities of the invariant among
+them; S2 replays Quint's walks in Lean, every successor and predicate value
+compared; S3 certifies Apalache's shortest trace to each witness and to the
+control's violation as reachable in Lean, by `decide`, and pins the registered
+witness or control theorem to the proposition certified. S1 to S3 are sampled.
 `formal/mutants/<obligation>.json` lists Quint and Lean mutants, each with the
-link that must kill it; `run.py` checks that it does.
-Since each key fence's conformance block names its mutant file, RegistryPins
-also checks that the Lean twin's `fenceConjuncts` equals the guards the file lists.
+link that must kill it; `run.py` checks that it does. Since each key fence's
+conformance block names its mutant file, RegistryPins also checks that the Lean
+twin's `fenceConjuncts` equals the guards the file lists.
 
 Each key fence's committed vectors
 (`apps/<app>/test/fixtures/formal/key_fence.vec`, format in

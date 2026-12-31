@@ -635,7 +635,7 @@
       "catalog_role": "first_formal_obligation",
       "catalog_obligation_sha256": "5fa10bd5fa3e7a707ff3d7c0ce4b0d09123d914ba130678805fafd787fc13f42",
       "statement": "LastMile cancel_confirmed only before pickup; pickup and delivery refs are never fabricated or erased by cancellation.",
-      "level": "dual",
+      "level": "agreed",
       "model_fit": "abstracted",
       "quint": {
         "file": "formal/quint/obligations/dispatch_core.qnt",
@@ -651,7 +651,8 @@
       "lean": {
         "modules": [
           "BizKitVectors",
-          "BizKitDispatchCoreLastMile"
+          "BizKitDispatchCoreLastMile",
+          "BizKitDispatchCoreLastMileVectors"
         ],
         "model_theorem": {
           "name": "BizKitDispatchCoreLastMile.M.reachable_obligation",
@@ -670,6 +671,71 @@
           "obligationWitness": "BizKitDispatchCoreLastMile.Instances.witness_reachable"
         },
         "control": "BizKitDispatchCoreLastMile.Instances.control_violates"
+      },
+      "sameness": {
+        "method": "reachable",
+        "instance": "I0",
+        "model": "M",
+        "max_states": 32,
+        "quotes": [
+          {
+            "lean": "BizKitDispatchCoreLastMile.M.initial",
+            "quint": "init"
+          },
+          {
+            "lean": "BizKitDispatchCoreLastMile.M.Open",
+            "quint": "open"
+          },
+          {
+            "lean": "BizKitDispatchCoreLastMile.M.step",
+            "quint": "ready"
+          },
+          {
+            "lean": "BizKitDispatchCoreLastMile.M.step",
+            "quint": "pickUp"
+          },
+          {
+            "lean": "BizKitDispatchCoreLastMile.M.step",
+            "quint": "deliver"
+          },
+          {
+            "lean": "BizKitDispatchCoreLastMile.M.step",
+            "quint": "cancel"
+          },
+          {
+            "lean": "BizKitDispatchCoreLastMile.M.step",
+            "quint": "confirmCancel"
+          },
+          {
+            "lean": "BizKitDispatchCoreLastMile.M.step",
+            "quint": "stutter"
+          },
+          {
+            "lean": "BizKitDispatchCoreLastMile.M.Obligation",
+            "quint": "obligation"
+          },
+          {
+            "lean": "BizKitDispatchCoreLastMile.M.Witness",
+            "quint": "obligationWitness"
+          }
+        ],
+        "edges": {
+          "max": 3000
+        },
+        "itf": {
+          "seed": 1,
+          "traces": 1000,
+          "steps": 25,
+          "control_traces": 100
+        },
+        "predicates": [
+          "obligation",
+          "obligationWitness"
+        ],
+        "certificates": [
+          "witnesses",
+          "control"
+        ]
       },
       "vacuous_conjuncts": [],
       "not_established": [
