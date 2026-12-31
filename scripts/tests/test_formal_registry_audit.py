@@ -2295,17 +2295,21 @@ class WorkflowTest(unittest.TestCase):
                          tests)
         self.assertEqual([], [f"{d}/{p}" for d, p in tests if f"{d}/{p}" not in trigger_paths(self.text, "pull_request")])
 
-    def test_the_pilots_formal_job_and_each_mutation_shard_have_time_for_their_checks(self):
+    def test_the_pilots_formal_job_the_sameness_job_and_each_mutation_shard_have_time_for_their_checks(self):
         """proof-bank-dispatch-pilot.yml's `formal` job runs formal/lean/check.sh, every module the
-        registry's links add included, then formal/quint/check.sh: 65 to 68 minutes together on CI by
-        December 2026, when 75 minutes timed it out on main and on pull requests, so it has 120. A
-        change to it runs this test: the path filters name it. A mutation shard builds and judges each of
-        its mutants: restaurant_core.key_fence's Quint and conjunct shard took 37.3 and 42.9 minutes on CI,
-        and a nightly or weekly run that times out on main holds back its head's deploy (formal/README.md)."""
+        registry's links add included, then formal/quint/check.sh: up to 113.2 minutes together on CI at
+        81 Lean targets in December 2026, after 75 minutes had timed it out on main, and each target
+        adds about 57 seconds on the slowest runners, so with F2's eight more it has 150. A change to it
+        runs this test: the path filters name it. formal-coverage.yml's `sameness` job runs
+        formal/sameness/check.sh on the affected obligations: up to 17.4 minutes for the two key fences
+        on CI, and F2's four obligations add their own runs, so it has 45. A mutation shard builds and
+        judges each of its mutants: restaurant_core.key_fence's Quint and conjunct shard took 37.3 and
+        42.9 minutes on CI, and a nightly or weekly run that times out on main holds back its head's
+        deploy (formal/README.md)."""
         pilot = ".github/workflows/proof-bank-dispatch-pilot.yml"
         formal = workflow_jobs((ROOT / pilot).read_text(encoding="utf-8"))["formal"]
         self.assertLess(formal.index("run: bash formal/lean/check.sh"), formal.index("run: bash formal/quint/check.sh"))
-        for workflow, job, minutes in ((pilot, "formal", 120), (WORKFLOW, "mutation", 75)):
+        for workflow, job, minutes in ((pilot, "formal", 150), (WORKFLOW, "sameness", 45), (WORKFLOW, "mutation", 75)):
             with self.subTest(workflow=workflow, job=job):
                 text = workflow_jobs((ROOT / workflow).read_text(encoding="utf-8"))[job]
                 self.assertGreaterEqual(int(re.search(r"(?m)^    timeout-minutes: (\d+)$", text)[1]), minutes)

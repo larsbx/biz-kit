@@ -358,8 +358,8 @@ Quint for the sameness links) and starting Postgres, which the conformance test
 uses, only with mix. A test requires the workflow's path filters to cover every
 file the registry's links read, the harness and those app files. Another holds
 the `formal` job of `proof-bank-dispatch-pilot.yml`, which runs the full Lean
-and Quint checks, and each mutation shard of this workflow to 75 minutes or
-more, and the filters to cover that workflow.
+and Quint checks, to 150 minutes or more, this workflow's `sameness` job to 45
+and each of its mutation shards to 75, and the filters to cover that workflow.
 
 Scheduled runs can delay or block a deploy, though the design wants a failing
 nightly run not to block one: `deploy/adder-ws-cd/bin/biz-kit-cd-gate` keeps
