@@ -38,6 +38,9 @@ state = TaskCore.State.handle_event(event, state)
 
 Model checks: `spec/check.sh` (Quint 0.25).
 
+The [post-commit delivery contract](contracts/README.md) publishes the full Quint
+model, TaskHost OpenAPI, checker pins, and deterministic replay scenarios.
+
 ## Portable blueprint consumers
 
 `TaskCore.Blueprint.normalize/1` validates decoded schema-2 data without a

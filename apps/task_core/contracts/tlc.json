@@ -1,0 +1,5 @@
+{
+  "maxHeap": "-Xmx2g",
+  "stackSize": "-Xss16m",
+  "workers": 2
+}
