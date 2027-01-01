@@ -100,8 +100,9 @@ server-derived BizKit session reference and the configured HTTPS origin. The
 socket returns the learner sheet on its initial `started` message and accepts
 JSON `save` and `submit` actions with an `answers` string. A teacher reissues
 through `SchoolOps.ProtectedAssessment.retest/6` after the previous sitting
-closes. SchoolOps checks the current attempt ID, the same scope and a new
-learner-sheet digest across the entire assignment history.
+closes. Each learner has one assignment for the exact assessment scope.
+SchoolOps checks the current attempt ID, the same scope and a new learner-sheet
+digest across the entire assignment history.
 
 The existing release leaves this pilot disabled until an operator supplies
 its host bindings and scoped school admission. CI exercises actual encrypted

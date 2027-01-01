@@ -17,10 +17,7 @@ defmodule SchoolOps.ProtectedAssessment do
   @table __MODULE__
   @max_answers 64_000
 
-  def start_link(opts) do
-    {name, opts} = Keyword.pop(opts, :name)
-    GenServer.start_link(__MODULE__, opts, if(name, do: [name: name], else: []))
-  end
+  def start_link(opts), do: GenServer.start_link(__MODULE__, opts, name: __MODULE__)
 
   def assign(server, session, learner, form, window),
     do: GenServer.call(server, {:assign, session, learner, form, window})
@@ -54,7 +51,6 @@ defmodule SchoolOps.ProtectedAssessment do
     gate = Keyword.fetch!(opts, :tclmesh)
 
     with true <- is_function(admit, 3),
-         false <- @table in :dets.all(),
          {:ok, %{mode: mode, type: :directory}} <- File.stat(Path.dirname(path)),
          true <- Bitwise.band(mode, 0o077) == 0,
          {:ok, @table} <- :dets.open_file(@table, file: String.to_charlist(path)),
@@ -72,8 +68,9 @@ defmodule SchoolOps.ProtectedAssessment do
       with true <- Principal.valid?(learner) or {:error, :invalid_learner},
            {:ok, form} <- form(state, form_id),
            :ok <- validate_window(window),
-           {:ok, approval} <- admit(state, session, :assign, form.scope, learner) do
-        assignment = id()
+           {:ok, approval} <- admit(state, session, :assign, form.scope, learner),
+           assignment = assignment_id(form.scope, learner),
+           {:error, :unknown_assignment} <- lookup(assignment) do
         attempt = attempt(form_id, form, window, approval)
 
         persist(%{
@@ -85,6 +82,9 @@ defmodule SchoolOps.ProtectedAssessment do
         })
 
         {:ok, %{assignment: assignment, attempt: attempt.id}}
+      else
+        {:ok, _existing} -> {:error, :already_assigned}
+        {:error, _} = error -> error
       end
 
     {:reply, result, state}
@@ -271,7 +271,7 @@ defmodule SchoolOps.ProtectedAssessment do
 
   defp validate_window(%{opens_at: start, latest_start: latest, ends_at: ending})
        when is_integer(start) and is_integer(latest) and is_integer(ending) and
-              start > 0 and start < latest and latest <= ending and ending - start <= 86_400 do
+              start > 0 and start < latest and latest <= ending do
     if now() < latest, do: :ok, else: {:error, :expired}
   end
 
@@ -412,6 +412,14 @@ defmodule SchoolOps.ProtectedAssessment do
       answers: "",
       approval: approval
     })
+  end
+
+  # Bind the admission slot to the learner and assessment scope. A second
+  # initial assignment must never bypass the retest's form-history check.
+  defp assignment_id(scope, learner) do
+    :sha256
+    |> :crypto.hash(:erlang.term_to_binary({scope, learner}, [:deterministic]))
+    |> Base.encode16(case: :lower)
   end
 
   defp id, do: Base.encode16(:crypto.strong_rand_bytes(16), case: :lower)

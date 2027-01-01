@@ -68,6 +68,25 @@ defmodule SchoolOps.ProtectedAssessmentTest do
   end
 
   @tag :tmp_dir
+  test "a multi-day start window still permits only one initial assignment", c do
+    now = System.system_time(:second)
+    scheduled = %{opens_at: now + 86_400, latest_start: now + 604_800, ends_at: now + 608_400}
+    %{assignment: scheduled_id} = assign(c, scheduled)
+
+    assert {:ok, %{status: :assigned}} =
+             ProtectedAssessment.status(c.server, c.learner_session, scheduled_id)
+
+    assert {:error, :already_assigned} =
+             ProtectedAssessment.assign(
+               c.server,
+               c.teacher_session,
+               c.learner,
+               "pv2-a",
+               scheduled
+             )
+  end
+
+  @tag :tmp_dir
   test "only the assigned learner can start in the window, which expires at the boundary", c do
     now = System.system_time(:second)
     window = %{opens_at: now + 2, latest_start: now + 4, ends_at: now + 12}
@@ -209,7 +228,15 @@ defmodule SchoolOps.ProtectedAssessmentTest do
     assert_receive {:protected_assessment_closed, ^id, ^attempt, :expired}, 5_000
     assert {:error, :closed} = ProtectedAssessment.save(c.server, id, attempt, "late")
 
-    %{assignment: restarted_id, attempt: interrupted} = assign(c, window())
+    assert {:ok, %{assignment: restarted_id, attempt: interrupted}} =
+             ProtectedAssessment.retest(
+               c.server,
+               c.teacher_session,
+               id,
+               attempt,
+               "pv2-b",
+               window()
+             )
 
     assert {:ok, %{questions: _}} =
              ProtectedAssessment.start(c.server, c.learner_session, restarted_id, interrupted)
