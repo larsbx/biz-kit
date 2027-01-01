@@ -590,6 +590,7 @@ class ReachTest(unittest.TestCase):
 # step): the fence conjuncts and the action instances that reading gives it.
 FITTED = {
     "dispatch_core.last_mile": {"fences": 1, "instances": 6},
+    "fulfillment_core.cancellation": {"fences": 2, "instances": 8},
     "group_buy_core.binding": {"fences": 2, "instances": 9},
     "sales_core.consent": {"fences": 3, "instances": 10},
 }

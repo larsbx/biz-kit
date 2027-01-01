@@ -867,14 +867,15 @@
         "control": "fulfillment_core_control",
         "invariant": "obligation",
         "witnesses": [
-          "obligationWitness"
+          "obligationWitness",
+          "failureWitness"
         ],
         "max_steps": 6
       },
       "vacuous_conjuncts": [],
       "not_established": [
         "refinement: the model states and checks the obligation; no artifact links the Elixir implementation to the model",
-        "no model action reaches failed, so dispatch :failed has no model step; transport and proof refs are abstracted; actor authentication is the host's"
+        "the model abstracts the transport and proof refs: accept, reject, transit and failTransport do not read them; actor authentication is the host's"
       ]
     },
     "group_buy_core.binding": {

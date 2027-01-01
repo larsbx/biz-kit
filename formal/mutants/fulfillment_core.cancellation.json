@@ -1,0 +1,307 @@
+{
+  "obligation": "fulfillment_core.cancellation",
+  "guards": [
+    {
+      "model": "quint",
+      "conjunct": "cancel: the phase is not terminal (rejected, cancelled, delivered or failed)"
+    },
+    {
+      "model": "quint",
+      "conjunct": "cancel: the phase is requested, accepted or in_transit"
+    }
+  ],
+  "mutants": [
+    {
+      "id": "N-cancel-open",
+      "kind": "conjunct",
+      "target": "formal/quint/obligations/fulfillment_core.qnt",
+      "anchor": "if (GUARDED) allowed(Set(\"requested\", \"accepted\", \"in_transit\"))",
+      "replacement": "if (GUARDED) phase.in(Set(\"requested\", \"accepted\", \"in_transit\"))",
+      "expect": {
+        "equivalent": "Without cancel's \"the phase is not terminal\" its other fence conjunct, \"the phase is requested, accepted or in_transit\", still holds only in phases that are not terminal, so cancel is admitted in exactly the same states and no Quint check can tell the mutant from the model. The conjunct mirrors phase/2, which answers :terminal_fulfillment before it checks the phase list; the Lean P of FC2 and the vectors of FC4 of the F2 plan judge that order."
+      },
+      "guard": 0
+    },
+    {
+      "id": "N-cancel-phase",
+      "kind": "conjunct",
+      "target": "formal/quint/obligations/fulfillment_core.qnt",
+      "anchor": "if (GUARDED) allowed(Set(\"requested\", \"accepted\", \"in_transit\"))",
+      "replacement": "if (GUARDED) not(phase.in(TERMINAL))",
+      "expect": {
+        "equivalent": "Without cancel's \"the phase is requested, accepted or in_transit\" a cancel is also admitted at cancel_requested, the one other phase that is not terminal, where it changes nothing: the phase stays and cancelAsked is already true, since only cancel moves a fulfillment to cancel_requested. The guarded mode reaches the same 16 states, where the obligation holds, so quint_verify cannot refute the mutant; the local sameness link re-judges it at FC3 of the F2 plan."
+      },
+      "guard": 1
+    },
+    {
+      "id": "Q-cancel-fence",
+      "kind": "quint",
+      "target": "formal/quint/obligations/fulfillment_core.qnt",
+      "anchor": "if (GUARDED) allowed(Set(\"requested\", \"accepted\", \"in_transit\"))",
+      "replacement": "if (GUARDED) true",
+      "expect": {
+        "killed_by": "quint_verify"
+      }
+    },
+    {
+      "id": "Q-accept-phase",
+      "kind": "quint",
+      "target": "formal/quint/obligations/fulfillment_core.qnt",
+      "anchor": "phase' = if (phase == \"cancel_requested\") phase else \"accepted\"",
+      "replacement": "phase' = if (phase == \"cancel_requested\") phase else \"cancelled\"",
+      "expect": {
+        "killed_by": "quint_verify"
+      }
+    },
+    {
+      "id": "Q-accept-delivered",
+      "kind": "quint",
+      "target": "formal/quint/obligations/fulfillment_core.qnt",
+      "anchor": "started' = started,\n    confirmed' = confirmed, everDelivered' = everDelivered",
+      "replacement": "started' = started,\n    confirmed' = confirmed, everDelivered' = not(everDelivered)",
+      "expect": {
+        "killed_by": "quint_verify"
+      }
+    },
+    {
+      "id": "Q-accept-failed",
+      "kind": "quint",
+      "target": "formal/quint/obligations/fulfillment_core.qnt",
+      "anchor": "started' = started,\n    confirmed' = confirmed, everDelivered' = everDelivered, cancelAsked' = cancelAsked, everFailed' = everFailed",
+      "replacement": "started' = started,\n    confirmed' = confirmed, everDelivered' = everDelivered, cancelAsked' = cancelAsked, everFailed' = not(everFailed)",
+      "expect": {
+        "killed_by": "quint_verify"
+      }
+    },
+    {
+      "id": "Q-reject-phase",
+      "kind": "quint",
+      "target": "formal/quint/obligations/fulfillment_core.qnt",
+      "anchor": "phase' = \"rejected\"",
+      "replacement": "phase' = \"cancelled\"",
+      "expect": {
+        "killed_by": "quint_verify"
+      }
+    },
+    {
+      "id": "Q-reject-delivered",
+      "kind": "quint",
+      "target": "formal/quint/obligations/fulfillment_core.qnt",
+      "anchor": "phase' = \"rejected\",\n    started' = started, confirmed' = confirmed, everDelivered' = everDelivered",
+      "replacement": "phase' = \"rejected\",\n    started' = started, confirmed' = confirmed, everDelivered' = not(everDelivered)",
+      "expect": {
+        "killed_by": "quint_verify"
+      }
+    },
+    {
+      "id": "Q-reject-failed",
+      "kind": "quint",
+      "target": "formal/quint/obligations/fulfillment_core.qnt",
+      "anchor": "confirmed' = confirmed, everDelivered' = everDelivered, cancelAsked' = cancelAsked,\n    everFailed' = everFailed",
+      "replacement": "confirmed' = confirmed, everDelivered' = everDelivered, cancelAsked' = cancelAsked,\n    everFailed' = not(everFailed)",
+      "expect": {
+        "killed_by": "quint_verify"
+      }
+    },
+    {
+      "id": "Q-transit-phase",
+      "kind": "quint",
+      "target": "formal/quint/obligations/fulfillment_core.qnt",
+      "anchor": "phase' = if (phase == \"cancel_requested\") phase else \"in_transit\"",
+      "replacement": "phase' = if (phase == \"cancel_requested\") phase else \"cancelled\"",
+      "expect": {
+        "killed_by": "quint_verify"
+      }
+    },
+    {
+      "id": "Q-transit-delivered",
+      "kind": "quint",
+      "target": "formal/quint/obligations/fulfillment_core.qnt",
+      "anchor": "started' = true,\n    confirmed' = confirmed, everDelivered' = everDelivered",
+      "replacement": "started' = true,\n    confirmed' = confirmed, everDelivered' = not(everDelivered)",
+      "expect": {
+        "killed_by": "quint_verify"
+      }
+    },
+    {
+      "id": "Q-transit-failed",
+      "kind": "quint",
+      "target": "formal/quint/obligations/fulfillment_core.qnt",
+      "anchor": "started' = true,\n    confirmed' = confirmed, everDelivered' = everDelivered, cancelAsked' = cancelAsked, everFailed' = everFailed",
+      "replacement": "started' = true,\n    confirmed' = confirmed, everDelivered' = everDelivered, cancelAsked' = cancelAsked, everFailed' = not(everFailed)",
+      "expect": {
+        "killed_by": "quint_verify"
+      }
+    },
+    {
+      "id": "Q-deliver-phase",
+      "kind": "quint",
+      "target": "formal/quint/obligations/fulfillment_core.qnt",
+      "anchor": "phase' = \"delivered\"",
+      "replacement": "phase' = \"in_transit\"",
+      "expect": {
+        "killed_by": "quint_verify"
+      }
+    },
+    {
+      "id": "Q-deliver-failed",
+      "kind": "quint",
+      "target": "formal/quint/obligations/fulfillment_core.qnt",
+      "anchor": "everDelivered' = true, cancelAsked' = cancelAsked,\n    everFailed' = everFailed",
+      "replacement": "everDelivered' = true, cancelAsked' = cancelAsked,\n    everFailed' = not(everFailed)",
+      "expect": {
+        "killed_by": "quint_verify"
+      }
+    },
+    {
+      "id": "Q-cancel-phase",
+      "kind": "quint",
+      "target": "formal/quint/obligations/fulfillment_core.qnt",
+      "anchor": "phase' = \"cancel_requested\"",
+      "replacement": "phase' = \"cancelled\"",
+      "expect": {
+        "killed_by": "quint_verify"
+      }
+    },
+    {
+      "id": "Q-cancel-delivered",
+      "kind": "quint",
+      "target": "formal/quint/obligations/fulfillment_core.qnt",
+      "anchor": "phase' = \"cancel_requested\", started' = started, confirmed' = confirmed,\n    everDelivered' = everDelivered",
+      "replacement": "phase' = \"cancel_requested\", started' = started, confirmed' = confirmed,\n    everDelivered' = not(everDelivered)",
+      "expect": {
+        "killed_by": "quint_verify"
+      }
+    },
+    {
+      "id": "Q-cancel-failed",
+      "kind": "quint",
+      "target": "formal/quint/obligations/fulfillment_core.qnt",
+      "anchor": "cancelAsked' = true, everFailed' = everFailed",
+      "replacement": "cancelAsked' = true, everFailed' = not(everFailed)",
+      "expect": {
+        "killed_by": "quint_verify"
+      }
+    },
+    {
+      "id": "Q-confirm-confirmed",
+      "kind": "quint",
+      "target": "formal/quint/obligations/fulfillment_core.qnt",
+      "anchor": "confirmed' = true",
+      "replacement": "confirmed' = false",
+      "expect": {
+        "killed_by": "quint_verify"
+      }
+    },
+    {
+      "id": "Q-confirm-delivered",
+      "kind": "quint",
+      "target": "formal/quint/obligations/fulfillment_core.qnt",
+      "anchor": "confirmed' = true, everDelivered' = everDelivered",
+      "replacement": "confirmed' = true, everDelivered' = not(everDelivered)",
+      "expect": {
+        "killed_by": "quint_verify"
+      }
+    },
+    {
+      "id": "Q-confirm-failed",
+      "kind": "quint",
+      "target": "formal/quint/obligations/fulfillment_core.qnt",
+      "anchor": "confirmed' = true, everDelivered' = everDelivered, cancelAsked' = cancelAsked,\n    everFailed' = everFailed",
+      "replacement": "confirmed' = true, everDelivered' = everDelivered, cancelAsked' = cancelAsked,\n    everFailed' = not(everFailed)",
+      "expect": {
+        "killed_by": "quint_verify"
+      }
+    },
+    {
+      "id": "Q-fail-phase",
+      "kind": "quint",
+      "target": "formal/quint/obligations/fulfillment_core.qnt",
+      "anchor": "phase' = \"failed\"",
+      "replacement": "phase' = \"in_transit\"",
+      "expect": {
+        "killed_by": "quint_verify"
+      }
+    },
+    {
+      "id": "Q-fail-delivered",
+      "kind": "quint",
+      "target": "formal/quint/obligations/fulfillment_core.qnt",
+      "anchor": "phase' = \"failed\", started' = started, confirmed' = confirmed, everDelivered' = everDelivered",
+      "replacement": "phase' = \"failed\", started' = started, confirmed' = confirmed, everDelivered' = not(everDelivered)",
+      "expect": {
+        "killed_by": "quint_verify"
+      }
+    },
+    {
+      "id": "Q-stutter-phase",
+      "kind": "quint",
+      "target": "formal/quint/obligations/fulfillment_core.qnt",
+      "anchor": "phase' = phase",
+      "replacement": "phase' = \"cancelled\"",
+      "expect": {
+        "killed_by": "quint_verify"
+      }
+    },
+    {
+      "id": "Q-stutter-confirmed",
+      "kind": "quint",
+      "target": "formal/quint/obligations/fulfillment_core.qnt",
+      "anchor": "phase' = phase, started' = started, confirmed' = confirmed",
+      "replacement": "phase' = phase, started' = started, confirmed' = not(confirmed)",
+      "expect": {
+        "killed_by": "quint_verify"
+      }
+    },
+    {
+      "id": "Q-stutter-delivered",
+      "kind": "quint",
+      "target": "formal/quint/obligations/fulfillment_core.qnt",
+      "anchor": "phase' = phase, started' = started, confirmed' = confirmed,\n    everDelivered' = everDelivered",
+      "replacement": "phase' = phase, started' = started, confirmed' = confirmed,\n    everDelivered' = not(everDelivered)",
+      "expect": {
+        "killed_by": "quint_verify"
+      }
+    },
+    {
+      "id": "Q-stutter-failed",
+      "kind": "quint",
+      "target": "formal/quint/obligations/fulfillment_core.qnt",
+      "anchor": "confirmed' = confirmed,\n    everDelivered' = everDelivered, cancelAsked' = cancelAsked, everFailed' = everFailed",
+      "replacement": "confirmed' = confirmed,\n    everDelivered' = everDelivered, cancelAsked' = cancelAsked, everFailed' = not(everFailed)",
+      "expect": {
+        "killed_by": "quint_verify"
+      }
+    },
+    {
+      "id": "N-inv-cancelled",
+      "kind": "conjunct",
+      "target": "formal/quint/obligations/fulfillment_core.qnt",
+      "anchor": "  val obligation = all {\n    phase == \"cancelled\" implies confirmed,\n    everDelivered implies phase == \"delivered\",\n    everFailed implies phase == \"failed\",\n  }\n",
+      "replacement": "  val obligation =\n    all { everDelivered implies phase == \"delivered\", everFailed implies phase == \"failed\" }\n      implies (phase == \"cancelled\" implies confirmed)\n",
+      "expect": {
+        "equivalent": "phase == \"cancelled\" implies confirmed is false on none of the control's 47 reachable states, so quint_control cannot refute its N2: the control lifts only cancel's fence, and in both modes only confirmCancel reaches cancelled, and it sets confirmed, which no action clears. The updates keep it, not the fence; that the code's do too is not established: \"refinement: the model states and checks the obligation; no artifact links the Elixir implementation to the model\""
+      }
+    },
+    {
+      "id": "N-inv-delivered",
+      "kind": "conjunct",
+      "target": "formal/quint/obligations/fulfillment_core.qnt",
+      "anchor": "  val obligation = all {\n    phase == \"cancelled\" implies confirmed,\n    everDelivered implies phase == \"delivered\",\n    everFailed implies phase == \"failed\",\n  }\n",
+      "replacement": "  val obligation =\n    all { phase == \"cancelled\" implies confirmed, everFailed implies phase == \"failed\" }\n      implies (everDelivered implies phase == \"delivered\")\n",
+      "expect": {
+        "killed_by": "quint_control"
+      }
+    },
+    {
+      "id": "N-inv-failed",
+      "kind": "conjunct",
+      "target": "formal/quint/obligations/fulfillment_core.qnt",
+      "anchor": "  val obligation = all {\n    phase == \"cancelled\" implies confirmed,\n    everDelivered implies phase == \"delivered\",\n    everFailed implies phase == \"failed\",\n  }\n",
+      "replacement": "  val obligation =\n    all { phase == \"cancelled\" implies confirmed, everDelivered implies phase == \"delivered\" }\n      implies (everFailed implies phase == \"failed\")\n",
+      "expect": {
+        "killed_by": "quint_control"
+      }
+    }
+  ]
+}
