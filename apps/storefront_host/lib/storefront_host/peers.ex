@@ -12,8 +12,8 @@ defmodule StorefrontHost.Peers do
     F4 `accept/4` installs a release only from an entitlement made out to
        this home, signed under the pinned key, whose lock is the lock the
        accepted feed listed.
-    F5 nothing removes an install: unfollowing drops the peer's listings
-       and key, never what was bought.
+    F5 unfollowing drops listings and keeps the continuity anchor and
+       purchases. Nothing removes an install.
 
   Membership across homes (formal/quint/obligations/storefront_host_membership.qnt):
   a seller is a member while the home holds a membership certificate for it
@@ -116,7 +116,7 @@ defmodule StorefrontHost.Peers do
     end
   end
 
-  defp reattach(%{key: key} = peer, key, v, _active), do: renew(peer, v)
+  defp reattach(%{key: key} = peer, key, v, _subscription), do: renew(peer, v)
 
   # On re-subscription V1 can advance an inactive anchor. No listing is
   # restored until a fresh F2/F3 feed, just as on initial subscription.

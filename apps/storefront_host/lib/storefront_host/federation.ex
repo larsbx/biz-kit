@@ -146,20 +146,23 @@ defmodule StorefrontHost.Federation do
            ) ||
              {:error, :not_listed},
          {:ok, doc} <- purchase(url, release, home.holder),
-         {:ok, home} <- accept(home, actor, release, doc) do
-      keep(dir, actor, release, doc, Peers.purchase_key(home, actor, release, doc))
+         {:ok, home} <- accept(dir, home, actor, release, doc) do
       :ok = save(dir, home)
-      {:ok, List.last(Peers.installed(home))}
+      keep(dir, actor, release, doc, Peers.purchase_key(home, actor, release, doc))
+      {:ok, %{actor: actor, release: release, lock: doc["lock"]}}
     end
   end
 
   # F4, K2; a sale under a key the seller replaced since the last sync
   # follows the key (K1) first.
-  defp accept(home, actor, release, doc) do
+  # Commit a verified rotation even when the subsequent receipt fails.
+  # Refusing a purchase must never undo a newly observed checkpoint.
+  defp accept(dir, home, actor, release, doc) do
     case Peers.accept(home, actor, release, doc, Date.utc_today()) do
       {:error, :rotated} ->
         with {:ok, feed} <- get_json(Peers.url(home, actor) <> "/feed.json"),
              {:ok, home} <- ingest(home, actor, feed),
+             :ok <- save(dir, home),
              do: Peers.accept(home, actor, release, doc, Date.utc_today())
 
       result ->

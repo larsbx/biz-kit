@@ -255,6 +255,39 @@ defmodule StorefrontHost.RotationTest do
     end
   end
 
+  test "K1: a fresh follow and a re-subscription retain the complete prefix", c do
+    middle = key("middle")
+    signed = checkpoint([c.old, middle, c.new], @d1)
+
+    for buyer <- [Peers.new("Beta Home", Demo.trust()), Peers.unfollow(c.home, @actor)] do
+      assert {:ok, home} =
+               Peers.follow_member(buyer, @actor, "http://a", keys([c.new]), signed, @d1)
+
+      assert home.peers[@actor].history == signed["history"]
+      assert Peers.listings(home, @d1) == []
+      assert {:error, :retired} = rotated(home, middle, 7, cert(middle, @d1), @d1)
+    end
+  end
+
+  test "K2: deferred evidence survives restart, withdrawal and delisting", c do
+    doc = sold(c.old, @d1, "paid")
+    {:ok, saved} = Peers.remember(c.home, @actor, "bakery", doc, @d1)
+    head = checkpoint([c.old, c.new], @d1)
+    {:ok, moved} = rotated(saved, c.new, 2, head, @d1)
+    path = Path.join(c.tmp_dir, "buyer.state")
+    :ok = Peers.save!(moved, path)
+    {:ok, restored} = Peers.restore(path)
+    buyer = Peers.unfollow(restored, @actor)
+
+    {:ok, empty} = Peers.follow_member(buyer, @actor, "http://a", keys([c.new]), head, @d1)
+    assert {:error, :stale} = Peers.ingest(empty, @actor, feed(c.new, 2, head), @d1)
+    withdrawn = Peers.trust(empty, %{})
+    assert {:ok, replay} = Peers.accept(withdrawn, @actor, "bakery", doc, @d1)
+    assert [_] = Peers.installed(replay)
+    {:ok, revoked} = Peers.learn(empty, Demo.revocations(1, [{@actor, @d1}]))
+    assert {:error, :revoked} = Peers.accept(revoked, @actor, "bakery", doc, @d1)
+  end
+
   test "S4: moving the pin removes no install", %{home: home, old: old, new: new} do
     {:ok, home} = Peers.accept(home, @actor, "bakery", sold(old, @d0, "o-1"), @d0)
     {:ok, moved} = rotated(home, new, 2, checkpoint([old, new], @d1), @d1)
