@@ -68,6 +68,11 @@ after cancellation; the fixture alone does not establish those behaviors.
 
 ## Definition
 
+The [January 1 delivery acceptance increment](2027-01-01-restaurant-delivery-acceptance.md)
+adds catalog/welcome-gift/stock source scenarios and a separate two-archive
+restaurant/Dispatch runner. Its evidence boundary and remaining production
+acceptance obligations are explicit; code existence alone does not close them.
+
 Eatsbot is decommissioned when all four hold:
 
 1. **Surfaces.** Every surface production Eatsbot serves is rehosted on a
