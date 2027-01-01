@@ -26,6 +26,17 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
+      - name: Fetch pinned TclMesh assessment driver
+        uses: actions/checkout@v7
+        with:
+          repository: larsbx/tclmesh
+          ref: 33e231654d4d25e7bec9dd16ea7a28eab609e68e
+          path: .tclmesh-assessment
+          persist-credentials: false
+      - name: Install TclMesh driver's Python dependency
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-cryptography
       - uses: erlef/setup-beam@v1
         with:
           otp-version: '27.3.4'
@@ -40,10 +51,19 @@ jobs:
           mix format --check-formatted
           apps/school_ops/mix.exs
           apps/school_ops/lib/school_ops.ex
+          apps/school_ops/lib/school_ops/application.ex
+          apps/school_ops/lib/school_ops/assessment_grant.ex
+          apps/school_ops/lib/school_ops/assessment_socket.ex
+          apps/school_ops/lib/school_ops/protected_assessment.ex
           apps/school_ops/lib/school_ops/catalog.ex
           apps/school_ops/lib/school_ops/workflows.ex
           apps/school_ops/test/school_ops_test.exs
           apps/school_ops/test/domain_test.exs
+          apps/school_ops/test/protected_assessment_test.exs
+          apps/school_ops/test/test_helper.exs
       - name: Test SchoolOps shared-domain integration
         working-directory: apps/school_ops
+        env:
+          TCLMESH_ASSESSMENT_BACKEND: ${{ github.workspace }}/.tclmesh-assessment/backends/license
+          TCLMESH_ASSESSMENT_PYTHON: /usr/bin/python3
         run: mix test

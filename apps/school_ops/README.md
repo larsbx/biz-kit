@@ -73,3 +73,41 @@ this app to exercise catalog and shared-workflow contracts.
 SchoolOps.Extension is now a read-only ExtensionV1 reference descriptor.
 It declares no business writer or new authorization. See the
 [extension contract](../../docs/architecture/2026-10-31-extension-v1-first-slice.md).
+
+## Protected assessment pilot
+
+A SchoolOps host can run a protected assessment as a single WebSocket sitting.
+A learner signs in and opens the assigned form between `opens_at` and
+`latest_start`. TclMesh commits a school-signed grant's one use before
+decrypting the questions. `ends_at` is the exclusive deadline for the active
+sitting. The server closes the attempt on submission, disconnect, expiry, or
+process loss. A missed WebSocket ping response closes a silent connection.
+A new socket can report refusal but cannot obtain the form or saved work.
+Previously saved answers remain available through the authorized `review/4` API.
+
+For the opt-in single-host pilot, configure `:school_ops, :protected_assessment`
+with these options.
+
+| Option | Purpose |
+| --- | --- |
+| `:private_store` | Private DETS file in an operator-owned directory with mode 0700. Holds assessment attempts and saved answers for this pilot. Use the same path across restarts. |
+| `:forms` | The reviewed, server-side catalog. Key by form ID with values `%{scope: {class, assessment_id, route}, digest: sha256_hex, artifact: sealed_form_path}`. The digest identifies the exact learner sheet; keys and scoring material stay in teacher custody. |
+| `:admit` | Trusted host callback `(principal, action, %{scope: scope, learner: learner}) -> {:ok, admission_receipt} | {:error, reason}`. Resolve against current signed school staff admission for that learner and scope. Actions are `:assign`, `:retest`, and `:review`. The runtime records the actor and receipt. |
+| `:tclmesh` | Map with `:python`, `:backend`, `:ledger`, `:deployment`, `:signing_key`, `:verification_key`, and `:product_key`. Use the pinned TclMesh assessment driver and deployment-specific keys in private operator storage. |
+
+Mount `SchoolOps.AssessmentSocket.upgrade/6` after host authentication with a
+server-derived BizKit session reference and the configured HTTPS origin. The
+socket returns the learner sheet on its initial `started` message and accepts
+JSON `save` and `submit` actions with an `answers` string. A teacher reissues
+through `SchoolOps.ProtectedAssessment.retest/6` after the previous sitting
+closes. Each learner has one assignment for the exact assessment scope.
+SchoolOps checks the current attempt ID, the same scope and a new learner-sheet
+digest across the entire assignment history.
+
+The existing release leaves this pilot disabled until an operator supplies
+its host bindings and scoped school admission. CI exercises actual encrypted
+synthetic Grade 2 PV2 forms, an authenticated live connection, a real TCP
+disconnect, expiry, teacher-only retests, and closed state after restart.
+Locally, set `TCLMESH_ASSESSMENT_BACKEND` to the pinned checkout's
+`backends/license`, install Python `cryptography`, and run `mix test` from
+`apps/school_ops`.

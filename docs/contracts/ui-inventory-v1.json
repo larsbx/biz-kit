@@ -950,8 +950,12 @@
       "source_files": [
         "apps/school_ops/README.md",
         "apps/school_ops/lib/school_ops.ex",
+        "apps/school_ops/lib/school_ops/application.ex",
+        "apps/school_ops/lib/school_ops/assessment_grant.ex",
+        "apps/school_ops/lib/school_ops/assessment_socket.ex",
         "apps/school_ops/lib/school_ops/catalog.ex",
         "apps/school_ops/lib/school_ops/extension.ex",
+        "apps/school_ops/lib/school_ops/protected_assessment.ex",
         "apps/school_ops/lib/school_ops/workflows.ex",
         "apps/school_ops/mix.exs"
       ]
