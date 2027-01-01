@@ -3,13 +3,14 @@
 defmodule RestaurantDeliveryAcceptance.HostPeer do
   import Bitwise, only: [band: 2]
 
-  alias CoopSubstrate.{Crypto, Log, ULID}
+  alias CoopSubstrate.{Canonical, Crypto, Log, ULID}
   alias CoopSubstrate.Harness.Ops
   alias CoopSubstrate.Protocol.Envelope
   alias RestaurantHost.{CatalogCommands, DeliveryCodes, Management, Orders, Restaurant}
 
   def main do
     try do
+      Process.put(:acceptance_stage, "guard")
       root = System.fetch_env!("RESTAURANT_ACCEPTANCE_ROOT")
       work = System.fetch_env!("RESTAURANT_ACCEPTANCE_WORK")
       true = System.get_env("PROCUREMENT_DISPATCH_ACCEPTANCE") == "disposable-local-postgres"
@@ -33,6 +34,7 @@ defmodule RestaurantDeliveryAcceptance.HostPeer do
       error ->
         # Keep seeds, handoff codes and credentials out of uploaded diagnostics.
         IO.puts("RESTAURANT_PEER_ERROR=" <> inspect(error.__struct__))
+        IO.puts("RESTAURANT_PEER_STAGE=" <> Process.get(:acceptance_stage, "unknown"))
         System.halt(1)
     end
   end
@@ -54,7 +56,13 @@ defmodule RestaurantDeliveryAcceptance.HostPeer do
       })
 
     {:ok, signed} = Envelope.sign(event, gov.key_id, gov.seed)
-    write_private(Path.join(work, "bootstrap.event"), :erlang.term_to_binary(signed))
+    # A fresh release VM must not depend on atoms interned by another VM.
+    # Exchange the protocol's strict canonical wire format, not an Erlang term.
+    {:ok, bytes} = Canonical.encode(Envelope.full_record_term(signed))
+    {:ok, term} = Canonical.decode(bytes)
+    {:ok, ^signed} = Envelope.from_full_record_term(term)
+    :ok = Envelope.verify(signed)
+    write_private(Path.join(work, "bootstrap.cbor"), bytes)
 
     for name <- ~w(catalog stock dispatch) do
       {pubkey, seed} = Crypto.generate_keypair()
@@ -132,13 +140,20 @@ defmodule RestaurantDeliveryAcceptance.HostPeer do
   end
 
   defp serve(work) do
+    Process.put(:acceptance_stage, "start_host")
     {:ok, _} = Application.ensure_all_started(:restaurant_host)
 
     if Log.head().global_seq == 0 do
-      event = work |> Path.join("bootstrap.event") |> File.read!() |> :erlang.binary_to_term([:safe])
+      Process.put(:acceptance_stage, "decode_bootstrap")
+      bytes = work |> Path.join("bootstrap.cbor") |> File.read!()
+      {:ok, term} = Canonical.decode(bytes)
+      {:ok, event} = Envelope.from_full_record_term(term)
+      :ok = Envelope.verify(event)
+      Process.put(:acceptance_stage, "append_bootstrap")
       {:ok, _} = Log.append(event)
     end
 
+    Process.put(:acceptance_stage, "commands")
     loop(work)
   end
 

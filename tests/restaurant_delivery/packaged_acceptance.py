@@ -166,7 +166,13 @@ class Host:
                                       stderr=subprocess.STDOUT, start_new_session=True)
         deadline = time.monotonic() + 60
         while time.monotonic() < deadline:
-            release.require(self.child.poll() is None, "packaged restaurant exited during boot")
+            if self.child.poll() is not None:
+                self.output.flush()
+                log_path = self.harness.receipts / f"host-{self.counter}.log"
+                diagnostic = [line for line in log_path.read_text().splitlines()
+                              if line.startswith("RESTAURANT_PEER_")]
+                raise RuntimeError("packaged restaurant exited during boot; see "
+                                   + log_path.name + "; " + "; ".join(diagnostic))
             connection = http.client.HTTPConnection("127.0.0.1", int(env["RESTAURANT_PORT"]), timeout=1)
             try:
                 connection.request("GET", "/")
