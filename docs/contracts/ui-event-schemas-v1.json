@@ -4702,6 +4702,106 @@
       ]
     },
     {
+      "type": "TaskExperimentDefinedV1",
+      "app": "task_core",
+      "source": "TaskCore.Admission",
+      "required_roles": ["operator"],
+      "disclosure_class": "edges",
+      "stream": "{:payload_fields, \"tasks\", [\"tenant_id\", \"project_id\", \"task_id\"]}",
+      "fields": [
+        {
+          "name": "authorization_event_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "definition",
+          "type": "any",
+          "required": true
+        },
+        {
+          "name": "expected_experiment_revision",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "principal_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "reason",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "task_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "tenant_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
+      "type": "TaskExperimentObservedV1",
+      "app": "task_core",
+      "source": "TaskCore.Admission",
+      "required_roles": ["operator"],
+      "disclosure_class": "edges",
+      "stream": "{:payload_fields, \"tasks\", [\"tenant_id\", \"project_id\", \"task_id\"]}",
+      "fields": [
+        {
+          "name": "authorization_event_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "experiment_revision",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "observation",
+          "type": "any",
+          "required": true
+        },
+        {
+          "name": "observation_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "principal_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "project_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "task_id",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "tenant_id",
+          "type": "string",
+          "required": true
+        }
+      ]
+    },
+    {
       "type": "TaskIntakeCatalogueAdoptedV1",
       "app": "task_core",
       "source": "TaskCore.Admission",

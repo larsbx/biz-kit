@@ -1,6 +1,6 @@
 {
  "version": 1,
- "event_schema_snapshot_sha256": "86dc1eb4f7c60daf43f2deac993999d1e9faac36e9d114ce1e177cc10da82ef5",
+ "event_schema_snapshot_sha256": "033b315cad0e28496037a741274be98c1eccdc8c1ae8db35fa20282b15637295",
  "event_types": [
   {
    "type": "AccrualRuleActivated",
@@ -3608,6 +3608,84 @@
     },
     {
      "name": "expected_version",
+     "status": "pending"
+    },
+    {
+     "name": "principal_id",
+     "status": "pending"
+    },
+    {
+     "name": "project_id",
+     "status": "pending"
+    },
+    {
+     "name": "task_id",
+     "status": "pending"
+    },
+    {
+     "name": "tenant_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "TaskExperimentDefinedV1",
+   "app": "task_core",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "authorization_event_id",
+     "status": "pending"
+    },
+    {
+     "name": "definition",
+     "status": "pending"
+    },
+    {
+     "name": "expected_experiment_revision",
+     "status": "pending"
+    },
+    {
+     "name": "principal_id",
+     "status": "pending"
+    },
+    {
+     "name": "project_id",
+     "status": "pending"
+    },
+    {
+     "name": "reason",
+     "status": "pending"
+    },
+    {
+     "name": "task_id",
+     "status": "pending"
+    },
+    {
+     "name": "tenant_id",
+     "status": "pending"
+    }
+   ]
+  },
+  {
+   "type": "TaskExperimentObservedV1",
+   "app": "task_core",
+   "status": "pending",
+   "fields": [
+    {
+     "name": "authorization_event_id",
+     "status": "pending"
+    },
+    {
+     "name": "experiment_revision",
+     "status": "pending"
+    },
+    {
+     "name": "observation",
+     "status": "pending"
+    },
+    {
+     "name": "observation_id",
      "status": "pending"
     },
     {

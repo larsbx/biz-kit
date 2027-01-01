@@ -472,7 +472,7 @@
           "RestaurantMenuPublishedV1",
           "ProcurementBusinessEnrolledV1"
         ],
-        "types_reviewed_sha256": "35239050fb1f6ac01447044b7a4feb5fe01cd2ae87905ae43a3e7b83869dd8ae",
+        "types_reviewed_sha256": "d4d5d3594dd01f998134cc115662fbac0cb61ca082fe7d6e0820757470dc8354",
         "min": {
           "vectors": 1300,
           "steps": 8500,
