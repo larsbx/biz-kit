@@ -244,6 +244,16 @@
       }
     },
     {
+      "id": "L-sproj-revoked",
+      "kind": "lean",
+      "target": "formal/lean/BizKitKeyFenceVectors.lean",
+      "anchor": "  sproj σ := pure σ.r",
+      "replacement": "  sproj σ := pure { σ.r with revoked := [] }",
+      "expect": {
+        "killed_by": "S1"
+      }
+    },
+    {
       "id": "R1",
       "kind": "code",
       "target": "apps/restaurant_core/lib/restaurant_core/admission.ex",

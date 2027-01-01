@@ -2,20 +2,23 @@
 
 The fakes take their behaviour from the environment: FAKE_<SUBCOMMAND> = runs:passing:failed[:exit]
 for the shard formal_vectors writes (`none`: no shard line, `refuse`: FAIL lines and exit 1,
-`refuse-ok`: FAIL lines and exit 0), FAKE_RELATIVE=1 prints its path relative to formal/lean,
+`refuse-ok`: FAIL lines and exit 0; FAKE_FAIL = the reason they give, by default a components
+mismatch), FAKE_RELATIVE=1 prints its path relative to formal/lean,
 FAKE_SHARDS names the files it writes and lists, in order (default <subcommand>_000.qnt), each
 with the module <subcommand> (`-` as `_`); FAKE_REPLAY and FAKE_CERTIFY =
 ok|fail|fail-ok|crash|crash-fail for itf-replay and certify (fail-ok prints FAIL lines and exits
 0); FAKE_TRACES = how many traces `quint run` writes short; FAKE_VERIFY = violation|ok|crash
 for `quint verify`, FAKE_INIT_VERIFY = <invariant>:ok|violation|crash,… for a `--max-steps=0` one
-(default initIsLean:ok,initNot0:violation, what quint-local's init lines expect), FAKE_INIT=none
-for no init lines; FAKE_LIST = the lines `formal_vectors list` prints (default `toy.fence T toy
-toy_spec`); FAKE_CERT = ok|refuted|sorry|sorry-quoted|broken|mismatch|mismatch-other, what `lake
-env lean` makes of the certificate (sorry: Lean 4.35's warning, sorry-quoted: older Lean's,
-mismatch: the registered theorem certify names states another proposition, mismatch-other: a
-type mismatch on another term). They log their calls to calls.log, `quint run` the predicates
-its probe module records, and itf-replay and certify the `trace` lines they read; formal_vectors
-fails outside formal/lean.
+(default initIsLean:ok,initNot0:violation, what the init lines of quint-local and quint-reach
+expect), FAKE_INIT=none for no init lines; FAKE_LIST = the lines `formal_vectors list` prints
+(default `toy.fence T toy toy_spec`); FAKE_CERT =
+ok|refuted|sorry|sorry-quoted|broken|mismatch|mismatch-other, what `lake env lean` makes of the
+certificate (sorry: Lean 4.35's warning, sorry-quoted: older Lean's, mismatch: the registered
+theorem certify names states another proposition, mismatch-other: a type mismatch on another
+term). They log their calls to calls.log, `quint run` the predicates its probe module records,
+and itf-replay and certify the `trace` lines they read; formal_vectors fails outside formal/lean,
+and its quint-local, quint-sma and quint-reach fail unless <dir>/shape.json is a clean reading of
+their method.
 """
 import json
 import os
@@ -81,19 +84,22 @@ sub = sys.argv[1]
 if sub == "list":
     print(os.environ.get("FAKE_LIST", "toy.fence T toy toy_spec").replace(";", "\n"))
 elif sub.startswith("quint-"):
-    if sub in ("quint-local", "quint-sma"):
-        # The Lean side compares the classification with its own shape: shape.py's JSON is in <dir>.
-        assert json.loads((Path(sys.argv[3]) / "shape.json").read_text())["rejected"] == []
+    if sub in ("quint-local", "quint-sma", "quint-reach"):
+        # The Lean side compares the classification with its own shape: shape.py's JSON is in <dir>,
+        # its reading of the row's method.
+        shape = json.loads((Path(sys.argv[3]) / "shape.json").read_text())
+        assert shape["rejected"] == [], shape["rejected"]
+        assert shape.get("method", "local") == ("reachable" if sub == "quint-reach" else "local"), shape.get("method")
     fake = os.environ.get("FAKE_" + sub[6:].upper(), "2:2:0")
     if fake.startswith("refuse"):
-        print("FAIL components: Quint's state is xs ys, Lean's xs")
+        print("FAIL " + os.environ.get("FAKE_FAIL", "components: Quint's state is xs ys, Lean's xs"))
         sys.exit(0 if fake == "refuse-ok" else 1)
     if fake != "none":
         for name in os.environ.get("FAKE_SHARDS", f"{sub}_000.qnt").split():
             shard = Path(sys.argv[3]) / name
             shard.write_text(f"// fake {fake}\n")
             print(os.path.relpath(shard) if os.environ.get("FAKE_RELATIVE") else shard, sub.replace("-", "_"), fake.split(":")[0])
-    if sub == "quint-local" and os.environ.get("FAKE_INIT") != "none":
+    if sub in ("quint-local", "quint-reach") and os.environ.get("FAKE_INIT") != "none":
         init = Path(sys.argv[3]) / "local_init.qnt"
         init.write_text("// fake init\n")
         print("verify", init, "local_init", "initIsLean", "ok")
@@ -300,6 +306,20 @@ class CheckTest(unittest.TestCase):
         self.assertEqual(2, missing.returncode, missing.stdout)
         self.assertIn("S1: no vector file apps/toy/test/fixtures/formal/toy.vec", missing.stderr)
 
+    def test_committed_steps_that_do_not_commute_with_the_projection_refute_s1(self):
+        """quint-edges checks that each committed step commutes with the codec's projection before it
+        writes a shard: its `FAIL projection: …` lines and exit 1 refute S1, and no shard runs."""
+        self.registry(vectors="apps/toy/test/fixtures/formal/toy.vec")
+        committed = self.root / "apps/toy/test/fixtures/formal/toy.vec"
+        committed.parent.mkdir(parents=True)
+        committed.write_text("# biz-kit.vectors.v2 obligation=toy.fence\n")
+        reason = "projection: vector v0 step 2 `claim k1 h2` (fenced): P refuses it, yet its projected state changes"
+        result = self.check("--only", "S1", "toy.fence", FAKE_EDGES="refuse", FAKE_FAIL=reason)
+        self.assertEqual((1, f"FAIL S1: {reason}\n"), (result.returncode, result.stdout), result.stderr)
+        [edges] = [c.split()[1:] for c in self.calls() if c.startswith("formal_vectors quint-edges")]
+        self.assertEqual(str(committed), edges[3])
+        self.assertEqual([], [c for c in self.calls() if c.startswith("quint test")])
+
     def test_a_link_with_no_shard_is_a_tool_error(self):
         """An empty manifest would pass with 0 runs."""
         for link, fake in (("S1", {"FAKE_EDGES": "none"}), ("local", {"FAKE_SMA": "none"})):
@@ -338,18 +358,86 @@ class CheckTest(unittest.TestCase):
         self.registry(method="sampled", reason="the spec is a list")
         self.assertEqual(0, self.check("--only", "local", "toy.fence").returncode)
 
-    def test_a_method_formal_vectors_has_no_family_for_is_a_tool_error(self):
-        """formal_vectors has no quint-reach, the family of reachable and depth, before F2: the
-        method is named and no family is asked for, so nothing is established and nothing runs."""
-        for method, fields in (("reachable", {"max_states": 10}), ("depth", {"depth": 3, "max_states": 10})):
-            with self.subTest(method):
+    def test_a_reachable_row_runs_the_reachable_family_of_the_local_link(self):
+        """Method reachable (D2): shape.py's reachable reading, then quint-reach's runs on Lean's
+        reachable set within max_states, and its init checks; no quint-sma: the reachable runs
+        check every registered predicate at every state Lean reaches, and the method claims
+        sameness on those states alone."""
+        self.registry(method="reachable", max_states=10)
+        result = self.check("--only", "local", "toy.fence")
+        self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+        [list_, reach] = [c.split()[1:] for c in self.calls() if c.startswith("formal_vectors")]
+        self.assertEqual((["list"], ["quint-reach", "toy.fence"], "10"), (list_, reach[:2], reach[3]))
+        self.assertTrue(reach[2].startswith(self.tmp.name + "/bizkit-sameness."), reach)
+        self.assertEqual(["quint-reach_000.qnt"], [Path(c.split()[-1]).name for c in self.calls()
+                                                   if c.startswith("quint test")])
+        self.assertEqual(["initIsLean", "initNot0"], [c.split()[4].split("=")[1] for c in self.calls()
+                                                      if c.startswith("quint verify")])
+        self.assertIn("local: 2 runs in 1 shards", result.stderr)
+
+    def test_a_reachable_family_formal_vectors_refuses_refutes_local_and_runs_nothing(self):
+        """quint-reach refuses a spec whose components or action instances are not Lean's: a
+        refutation of local, as quint-local's is; FAIL lines that exit 0 are none."""
+        self.registry(method="reachable", max_states=10)
+        for reason in ("components: Quint's state is xs ys, Lean's xs",
+                       "alphabet: Quint's step has 3 action instances, 1 of them not Lean's (add \"c\", …)"):
+            with self.subTest(reason):
                 self.log.unlink(missing_ok=True)
-                self.registry(method=method, **fields)
-                result = self.check("--only", "local", "toy.fence")
-                self.assertEqual((2, ""), (result.returncode, result.stdout), result.stderr)
-                self.assertIn(f"TOOL ERROR: local: sameness method {method} is not implemented yet: "
-                              "formal_vectors has no quint-reach", result.stderr)
-                self.assertEqual(["formal_vectors list"], self.calls())
+                result = self.check("--only", "local", "toy.fence", FAKE_REACH="refuse", FAKE_FAIL=reason)
+                self.assertEqual((1, f"FAIL local: {reason}\n"), (result.returncode, result.stdout), result.stderr)
+                self.assertEqual(["list", "quint-reach"],
+                                 [c.split()[1] for c in self.calls() if c.startswith("formal_vectors")])
+                self.assertEqual([], [c for c in self.calls() if c.startswith("quint ")])
+        result = self.check("--only", "local", "toy.fence", FAKE_REACH="refuse-ok")
+        self.assertEqual((2, ""), (result.returncode, result.stdout))
+        self.assertIn("TOOL ERROR: local: formal_vectors quint-reach toy.fence", result.stderr)
+
+    def test_a_spec_outside_the_reachable_reading_refutes_local_by_its_own_marker(self):
+        """The reachable reading skips `local`'s Set vars, but refuses an assignment that is no
+        conjunct of the body's `all`: no family runs."""
+        self.registry(method="reachable", max_states=10)
+        listed = SPEC.replace("var xs: Set[str]", "var xs: List[str]")
+        (self.root / "formal/quint/toy.qnt").write_text(listed)
+        self.assertEqual(0, self.check("--only", "local", "toy.fence").returncode)
+        self.log.unlink()
+        (self.root / "formal/quint/toy.qnt").write_text(SPEC.replace(
+            "xs' = xs.union(Set(x))", "or { xs' = xs, xs' = xs.union(Set(x)) }"))
+        result = self.check("--only", "local", "toy.fence")
+        self.assertEqual(1, result.returncode, result.stderr)
+        self.assertEqual("FAIL local-shape: shape.py rejects toy_spec: add (guarded, 2 instances): xs' is assigned "
+                         "under or { … };add (control, 2 instances): xs' is assigned under or { … }\n", result.stdout)
+        self.assertEqual([["list"]], [c.split()[1:] for c in self.calls() if c.startswith("formal_vectors")])
+
+    def test_depth_has_no_family_and_is_a_tool_error(self):
+        """formal_vectors has no depth-bounded family (OD2): the method is named and no family is
+        asked for, so nothing is established and nothing runs."""
+        self.registry(method="depth", depth=3, max_states=10)
+        result = self.check("--only", "local", "toy.fence")
+        self.assertEqual((2, ""), (result.returncode, result.stdout), result.stderr)
+        self.assertIn("TOOL ERROR: local: sameness method depth is not implemented yet: "
+                      "formal_vectors has no depth-bounded family", result.stderr)
+        self.assertEqual(["formal_vectors list"], self.calls())
+
+    def test_the_other_links_of_a_reachable_row_are_a_local_rows(self):
+        """The method chooses the local link's family alone: S1, S2 and S3 run alike on a reachable
+        row, and a sampled row's local link runs nothing."""
+        def seen(link, **sameness):
+            self.registry(**sameness)
+            self.log.unlink(missing_ok=True)
+            result = self.check("--only", link, "toy.fence")
+            return result.returncode, result.stdout, [" ".join(w for w in c.split() if self.tmp.name not in w)
+                                                      for c in self.calls()]
+        for link in ("S1", "S2", "S3"):
+            with self.subTest(link):
+                local = seen(link)
+                self.assertEqual(0, local[0], local)
+                self.assertEqual(local, seen(link, method="reachable", max_states=10))
+        self.registry(method="sampled", reason="the state space is too large")
+        self.log.unlink()
+        result = self.check("--only", "local", "toy.fence")
+        self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+        self.assertIn("local: toy.fence is sampled; no exhaustive family", result.stderr)
+        self.assertEqual(["formal_vectors list"], self.calls())
 
     def test_a_replay_that_disagrees_refutes_s2_and_one_that_crashes_is_a_tool_error(self):
         failed = self.check("--only", "S2", "toy.fence", FAKE_REPLAY="fail")

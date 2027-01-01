@@ -134,9 +134,9 @@ class Fixture(unittest.TestCase):
         return subprocess.run(["git", "-C", str(self.repo), "-c", "user.email=t@t", "-c", "user.name=t", *args],
                               check=True, capture_output=True, text=True).stdout
 
-    def run_mutants(self, mutants, tools, kinds=None):
-        return run.run_mutants(self.repo, "b.full", {"app": "b"}, {"obligation": "b.full", "guards": [],
-                                                                     "mutants": mutants},
+    def run_mutants(self, mutants, tools, kinds=None, o=None):
+        return run.run_mutants(self.repo, "b.full", o or {"app": "b"}, {"obligation": "b.full", "guards": [],
+                                                                          "mutants": mutants},
                                tools, kinds=kinds, scratch=self.scratch)
 
 
@@ -196,6 +196,20 @@ class RunnerTest(Fixture):
                           ("quint_verify", "N1"), ("quint_control", "N2"),
                           *[(g, "L1") for g in ("kernel", "S1", "S2", "S3", "local")]],
                          [link for link in tools.links if link[1]])
+
+    def test_a_kind_runs_the_same_links_whatever_the_sameness_method(self):
+        """The method chooses the local link's family, not the links: an equivalent quint mutant
+        of a reachable row runs S1, S2, S3 and local, as one of a local row does (D2)."""
+        seen = {}
+        for method in ("local", "reachable"):
+            tools = Fake()
+            sameness = {"method": method, **({"max_states": 10} if method == "reachable" else {})}
+            [result] = self.run_mutants([mutant("Q2", kind="quint", expect={"equivalent": "x"})], tools,
+                                        o={"app": "b", "sameness": sameness})
+            self.assertEqual(("survived", True), (result["status"], result["ok"]), result["message"])
+            seen[method] = [group for group, m in tools.links if m]
+        self.assertEqual(["quint_verify", "S1", "S2", "S3", "local"], seen["local"])
+        self.assertEqual(seen["local"], seen["reachable"])
 
     def test_each_link_must_pass_on_the_unmutated_tree_first(self):
         """The control violates the invariant by design, so quint_control has no baseline."""

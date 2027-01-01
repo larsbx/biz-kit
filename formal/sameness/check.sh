@@ -10,12 +10,22 @@
 #          method does not apply, and no family runs), then the Lean-chosen `local` edge
 #          and obligation families run within one max_family_runs budget, and Apalache
 #          checks the initial states (E1) (exhaustive at Quint's instance,
-#          classifier-trusted); method reachable or depth: a tool error, as formal_vectors
-#          has no quint-reach, their family, before formal_layer F2 (the audit refuses both
-#          methods); method sampled: nothing.
+#          classifier-trusted); method reachable: shape.py's reachable reading must accept
+#          the spec (else `FAIL local-shape`), then every action instance at every state
+#          Lean reaches, in both modes and at most max_states per mode (a tool error above
+#          that), runs with every registered predicate expected before its step and, where
+#          Lean steps, after it (`.fail()` where Lean refuses), within the same budget,
+#          and E1 (exhaustive at Quint's instance: both sides deterministic per instance,
+#          with the same alphabet and initial states); method depth: a tool error, as
+#          formal_vectors has no depth-bounded family (the audit refuses the method);
+#          method sampled: nothing.
 #   S1     Lean → Quint: every distinct edge the projections of the obligation's committed
-#          vectors traverse, each in the mode its step was judged in; without vector
-#          conformance, the edges of seeded Lean walks of the twin, both modes (sampled).
+#          vectors traverse, each in the mode its step was judged in, once every committed
+#          step commutes with the projection (each step P takes that projects to an action
+#          is the twin's step between the projected states, every other step leaves the
+#          projected state as it was; else formal_vectors prints `FAIL projection: …` and
+#          no shard runs); without vector conformance, the edges of seeded Lean walks of
+#          the twin, both modes (sampled).
 #   S2     Quint → Lean: seeded `quint run --mbt` walks of the probe modules (probe_module.py),
 #          guarded and control, as itf.py histories that Lean replays in one call, each trace
 #          in its own mode: every registered predicate must be seen true and false, and the
@@ -31,23 +41,26 @@
 # binary) runs in formal/lean, every path it is given or prints absolute; <dir> holds a copy
 # of the obligation's Quint file, imported by its stem:
 #   list prints `<ob> <model> <Quint file stem> <spec>` per obligation it has a codec for;
-#   quint-local <ob> <dir>, quint-sma <ob> <dir> and
+#   quint-local <ob> <dir>, quint-sma <ob> <dir>, quint-reach <ob> <dir> <max_states> and
 #   quint-edges <ob> <dir> [<vectors>] write Quint shards into <dir> and print one line per shard,
 #   `<file> <module> <runs>`, every run named r<digits>, and may print lines
 #   `verify <file> <module> <invariant> ok|violation`: Apalache's verdict expected of the
-#   invariant on the module's initial states (quint-local's E1). quint-local and quint-sma read
-#   shape.py's classification in <dir>/shape.json: quint-local's family is 𝔽 of the Lean
-#   shape, quint-sma's every state of at most two elements across the components, which
-#   covers both sides' clauses. They refuse only a spec whose components and ghosts are not
-#   the Lean shape's, or whose action instances are not Lean's, which voids `determined`; a
-#   form that differs from Lean's is the runs' to expose, as `determined` holds for any
-#   Quint shape in the grammar;
+#   invariant on the module's initial states (E1, quint-local's and quint-reach's).
+#   quint-local, quint-sma and quint-reach read shape.py's reading of the row's method in
+#   <dir>/shape.json: quint-local's family is 𝔽 of the Lean shape, quint-sma's every state of
+#   at most two elements across the components, which covers both sides' clauses, and
+#   quint-reach's every action instance at every state Lean reaches, a tool error above
+#   <max_states> states in a mode. They refuse only a spec whose components and ghosts are not
+#   the codec's, or whose action instances are not Lean's, which voids `determined` (for
+#   quint-reach, the induction from the initial states); a form that differs from Lean's is
+#   the runs' to expose, as `determined` holds for any Quint shape in the grammar;
 #   itf-replay <ob> reads histories of both modes on stdin;
 #   certify <ob> <witness>|control <dir> <theorem> reads one history on stdin and prints
 #   the path of the Lean module of `decide` certificates it writes, which pins <theorem>,
 #   the registered Lean theorem, to the proposition certified.
-# A refusal, a replay or a certificate that disagrees prints `FAIL <reason>` lines and exits 1,
-# which refutes the link; FAIL lines with any other exit status are a tool error.
+# A refusal, a committed step that does not commute with the projection, a replay or a
+# certificate that disagrees prints `FAIL <reason>` lines and exits 1, which refutes the link;
+# FAIL lines with any other exit status are a tool error.
 #
 # Every shard runs once, with `quint test --backend=typescript --match='^r[0-9]+$'`, in
 # parallel, and must report exactly its runs passing: `quint test` that matches nothing
@@ -189,18 +202,22 @@ runs() {
 family() {
   local classified
   case ${row[method]} in
-    local)
+    local | reachable)
       python3 -I "$here/shape.py" "$dir/$base" "${row[spec]}" --guard "${row[guard]}" \
-        --invariant "${row[invariant]}" >"$dir/shape.json" 2>"$dir/shape.err"
+        --invariant "${row[invariant]}" --method "${row[method]}" >"$dir/shape.json" 2>"$dir/shape.err"
       classified=$?
       if (( classified == 1 )); then
         fail local-shape "shape.py rejects ${row[spec]}: $(head -3 "$dir/shape.err" | paste -sd ';' -)"
         return
       fi
       (( classified == 0 )) || tool_error "local: shape.py: $(cat "$dir/shape.err")"
-      emit local quint-local "$ob" "$dir" && emit local quint-sma "$ob" "$dir" || return ;;
-    reachable | depth)
-      tool_error "local: sameness method ${row[method]} is not implemented yet: formal_vectors has no quint-reach" ;;
+      if [[ ${row[method]} == local ]]; then
+        emit local quint-local "$ob" "$dir" && emit local quint-sma "$ob" "$dir" || return
+      else
+        emit local quint-reach "$ob" "$dir" "${row[max_states]}" || return
+      fi ;;
+    depth)
+      tool_error "local: sameness method depth is not implemented yet: formal_vectors has no depth-bounded family" ;;
     sampled) echo "local: $ob is sampled; no exhaustive family" >&2; return ;;
   esac
   runs local "${row[family_runs]}"
