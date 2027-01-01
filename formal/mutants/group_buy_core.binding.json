@@ -3,11 +3,17 @@
   "guards": [
     {
       "model": "quint",
-      "conjunct": "pledgeCross: the round is not yet activated"
+      "conjunct": "pledgeCross: the round is not yet activated",
+      "sites": [
+        "if state.activated != nil do\n              state.activated\n            else"
+      ]
     },
     {
       "model": "quint",
-      "conjunct": "withdraw: the round is not yet activated"
+      "conjunct": "withdraw: the round is not yet activated",
+      "sites": [
+        "when not is_nil(activated),\n       do: {:error, :binding_pledge_cannot_be_withdrawn}"
+      ]
     }
   ],
   "mutants": [
@@ -461,6 +467,2471 @@
       "replacement": "    else some (.pledgeJoin b)\n  | .send _ _ _ _ (.withdraw b ..) => none",
       "expect": {
         "killed_by": "S1"
+      }
+    },
+    {
+      "id": "CB-now-guard",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "      when is_integer(now) and now >= 0 do\n    with :ok <- state_shape(state),",
+      "replacement": "      when is_integer(now) do\n    with :ok <- state_shape(state),",
+      "expect": {
+        "model_gap": "a negative `now` is judged, not refused; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CB-state-shape",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "with :ok <- state_shape(state),\n         :ok <- identifier(id),",
+      "replacement": "with :ok <- :ok,\n         :ok <- identifier(id),",
+      "expect": {
+        "model_gap": "a malformed round is judged, not refused; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CB-id",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "         :ok <- identifier(id),\n         :ok <- command_shape(command) do",
+      "replacement": "         :ok <- :ok,\n         :ok <- command_shape(command) do",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "CB-shape",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "         :ok <- command_shape(command) do\n      case Map.get(state.seen, id) do",
+      "replacement": "         :ok <- :ok do\n      case Map.get(state.seen, id) do",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "CB-order-id-shape",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "         :ok <- identifier(id),\n         :ok <- command_shape(command) do",
+      "replacement": "         :ok <- command_shape(command),\n         :ok <- identifier(id) do",
+      "expect": {
+        "killed_by": "VC_P"
+      }
+    },
+    {
+      "id": "CB-dup-actor",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "        {^actor, ^command} ->",
+      "replacement": "        {_, ^command} ->",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "CB-fallback-atom",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "  def apply(_, _, _, _), do: {:error, :invalid_binding_command}",
+      "replacement": "  def apply(_, _, _, _), do: {:error, :invalid_identifier}",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "CB-pledge-ev",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "    with :ok <- evidence(proof),\n         true <- is_map(pledge)",
+      "replacement": "    with :ok <- :ok,\n         true <- is_map(pledge)",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "CB-offer-open",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "         true <- is_nil(state.activated) or now < state.offer.expires_at,",
+      "replacement": "         true <- true,",
+      "expect": {
+        "model_gap": "a join after the offer's expiry is refused as an invalid offer, not as an expired pledge; pre-activation expiry, and expiry after activation: the vectors fix `now` before the offer's expiry and before every admitted pledge's, because a lapse inside a pledge step has no single-step M image"
+      }
+    },
+    {
+      "id": "CB-offer-open-pre",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "         true <- is_nil(state.activated) or now < state.offer.expires_at,",
+      "replacement": "         true <- now < state.offer.expires_at,",
+      "expect": {
+        "model_gap": "a pledge before activation and after the offer's expiry is refused as an expired pledge, not as an invalid offer; pre-activation expiry, and expiry after activation: the vectors fix `now` before the offer's expiry and before every admitted pledge's, because a lapse inside a pledge step has no single-step M image"
+      }
+    },
+    {
+      "id": "CB-member",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "         :ok <- check_new_member(state, actor, now) do",
+      "replacement": "         :ok <- :ok do",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "CB-order-price-expiry",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "         :ok <- validate_pledge_price(pledge, state.offer),\n         :ok <- unexpired_pledge(pledge, now),",
+      "replacement": "         :ok <- unexpired_pledge(pledge, now),\n         :ok <- validate_pledge_price(pledge, state.offer),",
+      "expect": {
+        "killed_by": "VC_P"
+      }
+    },
+    {
+      "id": "CB-order-expiry-member",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "         :ok <- unexpired_pledge(pledge, now),\n         :ok <- check_new_member(state, actor, now) do",
+      "replacement": "         :ok <- check_new_member(state, actor, now),\n         :ok <- unexpired_pledge(pledge, now) do",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "CB-join-quote",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "          else: validate_join(state.offer, new_pledges, now)",
+      "replacement": "          else: Group.quote(state.offer, new_pledges, now)",
+      "expect": {
+        "model_gap": "a join after activation is validated as a fresh quote, which leaves out bound pledges past their opt-in; pre-activation expiry, and expiry after activation: the vectors fix `now` before the offer's expiry and before every admitted pledge's, because a lapse inside a pledge step has no single-step M image"
+      }
+    },
+    {
+      "id": "CB-act-keep",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "            if state.activated != nil do\n              state.activated\n            else",
+      "replacement": "            if false do\n              state.activated\n            else",
+      "expect": {
+        "model_gap": "a later pledge replaces the activation, guard 0 removed; the activation's time, threshold and quote hash, which P does not hold: α reads the activation only as set or unset, so code that replaces it at a later pledge, or records another time, threshold or hash, is not refuted"
+      },
+      "guard": 0
+    },
+    {
+      "id": "CB-act-clear",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "            if state.activated != nil do\n              state.activated\n            else",
+      "replacement": "            if state.activated != nil do\n              nil\n            else",
+      "expect": {
+        "killed_by": "ST"
+      },
+      "guard": 0
+    },
+    {
+      "id": "CB-act-negate",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "            if state.activated != nil do\n              state.activated\n            else",
+      "replacement": "            if state.activated == nil do\n              state.activated\n            else",
+      "expect": {
+        "killed_by": "ST"
+      },
+      "guard": 0
+    },
+    {
+      "id": "CB-threshold-low",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "              if candidate.active_quantity >= hd(state.offer.tiers).min_quantity do",
+      "replacement": "              if candidate.active_quantity >= hd(state.offer.tiers).min_quantity - 1 do",
+      "expect": {
+        "killed_by": "ST"
+      }
+    },
+    {
+      "id": "CB-act-threshold",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "                  first_threshold: hd(state.offer.tiers).min_quantity,",
+      "replacement": "                  first_threshold: 0,",
+      "expect": {
+        "model_gap": "the activation records threshold 0; the activation's time, threshold and quote hash, which P does not hold: α reads the activation only as set or unset, so code that replaces it at a later pledge, or records another time, threshold or hash, is not refuted"
+      }
+    },
+    {
+      "id": "CB-act-hash",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "                  initiating_quote_hash: candidate.quote_hash",
+      "replacement": "                  initiating_quote_hash: \"\"",
+      "expect": {
+        "model_gap": "the activation records an empty quote hash; the activation's time, threshold and quote hash, which P does not hold: α reads the activation only as set or unset, so code that replaces it at a later pledge, or records another time, threshold or hash, is not refuted"
+      }
+    },
+    {
+      "id": "CB-validation-atom",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "        {:error, _} = error ->\n          error\n      end",
+      "replacement": "        {:error, _} ->\n          {:error, :invalid_pledges}\n      end",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "CB-withdraw-fence",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "       when not is_nil(activated),\n       do: {:error, :binding_pledge_cannot_be_withdrawn}",
+      "replacement": "       when false,\n       do: {:error, :binding_pledge_cannot_be_withdrawn}",
+      "expect": {
+        "killed_by": "VC_T"
+      },
+      "guard": 1
+    },
+    {
+      "id": "CB-withdraw-fence-invert",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "       when not is_nil(activated),\n       do: {:error, :binding_pledge_cannot_be_withdrawn}",
+      "replacement": "       when is_nil(activated),\n       do: {:error, :binding_pledge_cannot_be_withdrawn}",
+      "expect": {
+        "killed_by": "VC_T"
+      },
+      "guard": 1
+    },
+    {
+      "id": "CB-withdraw-ev",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "         :ok <- evidence(proof),\n         %{id: ^pledge_id}",
+      "replacement": "         :ok <- :ok,\n         %{id: ^pledge_id}",
+      "expect": {
+        "killed_by": "VC_P"
+      }
+    },
+    {
+      "id": "CB-withdraw-id",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "         %{id: ^pledge_id} <- Map.get(state.pledges, buyer) do",
+      "replacement": "         %{id: _} <- Map.get(state.pledges, buyer) do",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "CB-unexpired-ge",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "when is_integer(expiry) and expiry > now,",
+      "replacement": "when is_integer(expiry) and expiry >= now,",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "CB-cap-min",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "      when is_integer(cap) and cap >= 1 and cap <= @max ->",
+      "replacement": "      when is_integer(cap) and cap >= 0 and cap <= @max ->",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "CB-already",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "    if state.activated != nil and Map.has_key?(state.pledges, actor) do",
+      "replacement": "    if false and Map.has_key?(state.pledges, actor) do",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "CB-member-dup",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "        _ -> {:error, :duplicate_member_pledge}",
+      "replacement": "        _ -> :ok",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "CB-join-extend",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "        if pledge.expires_at <= now, do: %{pledge | expires_at: offer.expires_at}, else: pledge",
+      "replacement": "        pledge",
+      "expect": {
+        "model_gap": "a bound pledge past its opt-in is not extended to the offer's expiry at a join; pre-activation expiry, and expiry after activation: the vectors fix `now` before the offer's expiry and before every admitted pledge's, because a lapse inside a pledge step has no single-step M image"
+      }
+    },
+    {
+      "id": "CB-id-blank",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "    do: if(String.trim(v) != \"\", do: :ok, else: {:error, :invalid_identifier})",
+      "replacement": "    do: :ok",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "CB-evidence-any",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "  defp evidence(v), do: identifier(v)",
+      "replacement": "  defp evidence(_v), do: :ok",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "CB-exact",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "    if Enum.sort(Map.keys(map)) == Enum.sort(keys),",
+      "replacement": "    if Enum.all?(keys, &Map.has_key?(map, &1)),",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "CB-now-zero",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "      when is_integer(now) and now >= 0 do",
+      "replacement": "      when is_integer(now) and now > 0 do",
+      "expect": {
+        "model_gap": "`now` 0 is refused as an invalid command, not judged; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CB-now-one",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "      when is_integer(now) and now >= 0 do",
+      "replacement": "      when is_integer(now) and now >= 1 do",
+      "expect": {
+        "model_gap": "`now` 0 is refused as an invalid command, not judged; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CB-now-int",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "      when is_integer(now) and now >= 0 do",
+      "replacement": "      when now >= 0 do",
+      "expect": {
+        "model_gap": "a `now` that is no integer is judged, not refused; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CB-fallback-pledge-atom",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "  def apply(_, _, _, _), do: {:error, :invalid_binding_command}",
+      "replacement": "  def apply(_, _, _, _), do: {:error, :invalid_pledge}",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "CB-pledge-map",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "         true <- is_map(pledge) and Map.get(pledge, :buyer) == actor,",
+      "replacement": "         true <- Map.get(pledge, :buyer) == actor,",
+      "expect": {
+        "model_gap": "a pledge that is no map raises, not refused; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CB-offer-open-at",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "         true <- is_nil(state.activated) or now < state.offer.expires_at,",
+      "replacement": "         true <- is_nil(state.activated) or now <= state.offer.expires_at,",
+      "expect": {
+        "model_gap": "a join at the offer's expiry is admitted; pre-activation expiry, and expiry after activation: the vectors fix `now` before the offer's expiry and before every admitted pledge's, because a lapse inside a pledge step has no single-step M image"
+      }
+    },
+    {
+      "id": "CB-offer-open-flip",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "         true <- is_nil(state.activated) or now < state.offer.expires_at,",
+      "replacement": "         true <- not is_nil(state.activated) or now < state.offer.expires_at,",
+      "expect": {
+        "model_gap": "the offer's expiry bounds pledges before activation, not joins after it; pre-activation expiry, and expiry after activation: the vectors fix `now` before the offer's expiry and before every admitted pledge's, because a lapse inside a pledge step has no single-step M image"
+      }
+    },
+    {
+      "id": "CB-current-lapse-at",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "          do: Enum.reject(Map.values(state.pledges), &(&1.expires_at <= now)),",
+      "replacement": "          do: Enum.reject(Map.values(state.pledges), &(&1.expires_at < now)),",
+      "expect": {
+        "model_gap": "a pledge that lapses at `now` stays current before activation; pre-activation expiry, and expiry after activation: the vectors fix `now` before the offer's expiry and before every admitted pledge's, because a lapse inside a pledge step has no single-step M image"
+      }
+    },
+    {
+      "id": "CB-join-swap",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "      validation =\n        if state.activated == nil,",
+      "replacement": "      validation =\n        if state.activated != nil,",
+      "expect": {
+        "model_gap": "a pledge before activation is validated as a join, and a join after it as a fresh quote; pre-activation expiry, and expiry after activation: the vectors fix `now` before the offer's expiry and before every admitted pledge's, because a lapse inside a pledge step has no single-step M image"
+      }
+    },
+    {
+      "id": "CB-act-threshold-last",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "                  first_threshold: hd(state.offer.tiers).min_quantity,",
+      "replacement": "                  first_threshold: List.last(state.offer.tiers).min_quantity,",
+      "expect": {
+        "model_gap": "the activation records the last tier's minimum; the activation's time, threshold and quote hash, which P does not hold: α reads the activation only as set or unset, so code that replaces it at a later pledge, or records another time, threshold or hash, is not refuted"
+      }
+    },
+    {
+      "id": "CB-store-merge",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "          {:ok, %{state | pledges: pledges, activated: activated}}",
+      "replacement": "          {:ok, %{state | pledges: Map.merge(state.pledges, pledges), activated: activated}}",
+      "expect": {
+        "model_gap": "pledges that lapsed before activation stay in the round; pre-activation expiry, and expiry after activation: the vectors fix `now` before the offer's expiry and before every admitted pledge's, because a lapse inside a pledge step has no single-step M image"
+      }
+    },
+    {
+      "id": "CB-pledge-else-atom",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "      _ -> {:error, :invalid_pledge}",
+      "replacement": "      _ -> {:error, :invalid_binding_command}",
+      "expect": {
+        "equivalent": "no clause of the pledge's `with` yields anything but :ok, true, false or an error tuple, so its catch-all clause is never reached"
+      }
+    },
+    {
+      "id": "CB-transition-atom",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "  defp transition(_, _, _, _), do: {:error, :invalid_binding_command}",
+      "replacement": "  defp transition(_, _, _, _), do: {:error, :invalid_pledge}",
+      "expect": {
+        "equivalent": "apply/4 calls transition/4 only on a pledge or withdrawal with exactly its keys (command_shape/1), which the clauses before the catch-all match, so it is never reached"
+      }
+    },
+    {
+      "id": "CB-expiry-int",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "  defp unexpired_pledge(%{expires_at: expiry}, now) when is_integer(expiry) and expiry > now,",
+      "replacement": "  defp unexpired_pledge(%{expires_at: expiry}, now) when expiry > now,",
+      "expect": {
+        "model_gap": "a pledge whose expiry is no integer is compared by term order, not refused; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CB-cap-one",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "      when is_integer(cap) and cap >= 1 and cap <= @max ->",
+      "replacement": "      when is_integer(cap) and cap > 1 and cap <= @max ->",
+      "expect": {
+        "model_gap": "a cap of 1 is refused as an invalid pledge, not as below the activation tier; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CB-cap-max-lt",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "      when is_integer(cap) and cap >= 1 and cap <= @max ->",
+      "replacement": "      when is_integer(cap) and cap >= 1 and cap < @max ->",
+      "expect": {
+        "model_gap": "a cap at the largest safe integer is refused; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CB-cap-two",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "      when is_integer(cap) and cap >= 1 and cap <= @max ->",
+      "replacement": "      when is_integer(cap) and cap >= 2 and cap <= @max ->",
+      "expect": {
+        "model_gap": "a cap of 1 is refused as an invalid pledge, not as below the activation tier; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CB-cap-int",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "      when is_integer(cap) and cap >= 1 and cap <= @max ->",
+      "replacement": "      when cap >= 1 and cap <= @max ->",
+      "expect": {
+        "model_gap": "a cap that is no integer is compared by term order, not refused; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CB-cap-floor",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "      when is_integer(cap) and cap >= 1 and cap <= @max ->",
+      "replacement": "      when is_integer(cap) and cap <= @max ->",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "CB-cap-max",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "      when is_integer(cap) and cap >= 1 and cap <= @max ->",
+      "replacement": "      when is_integer(cap) and cap >= 1 ->",
+      "expect": {
+        "model_gap": "a cap above the largest safe integer is admitted; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CB-price-shape-atom",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "        {:error, :invalid_pledge}",
+      "replacement": "        {:error, :invalid_binding_command}",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "CB-already-atom",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "      {:error, :already_binding}",
+      "replacement": "      {:error, :invalid_binding_command}",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "CB-member-lapse-at",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "        %{expires_at: expires} when expires <= now and is_nil(state.activated) -> :ok",
+      "replacement": "        %{expires_at: expires} when expires < now and is_nil(state.activated) -> :ok",
+      "expect": {
+        "model_gap": "a buyer whose pledge lapses at `now` cannot pledge again before activation; pre-activation expiry, and expiry after activation: the vectors fix `now` before the offer's expiry and before every admitted pledge's, because a lapse inside a pledge step has no single-step M image"
+      }
+    },
+    {
+      "id": "CB-member-live",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "        %{expires_at: expires} when expires <= now and is_nil(state.activated) -> :ok",
+      "replacement": "        %{expires_at: expires} when is_nil(state.activated) -> :ok",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "CB-member-lapse-pre",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "        %{expires_at: expires} when expires <= now and is_nil(state.activated) -> :ok",
+      "replacement": "        %{expires_at: expires} when expires <= now -> :ok",
+      "expect": {
+        "equivalent": "the case meets a held pledge only before activation (after it, `already_binding` is returned first), so `is_nil(state.activated)` holds wherever the clause is tried"
+      }
+    },
+    {
+      "id": "CB-member-dup-atom",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "        _ -> {:error, :duplicate_member_pledge}",
+      "replacement": "        _ -> {:error, :invalid_binding_command}",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "CB-join-extend-at",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "        if pledge.expires_at <= now, do: %{pledge | expires_at: offer.expires_at}, else: pledge",
+      "replacement": "        if pledge.expires_at < now, do: %{pledge | expires_at: offer.expires_at}, else: pledge",
+      "expect": {
+        "model_gap": "a bound pledge that lapses at `now` is not extended at a join; pre-activation expiry, and expiry after activation: the vectors fix `now` before the offer's expiry and before every admitted pledge's, because a lapse inside a pledge step has no single-step M image"
+      }
+    },
+    {
+      "id": "CB-round-version-int",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "       when is_integer(version) and version >= 0 and is_map(pledges) and is_map(seen) and",
+      "replacement": "       when version >= 0 and is_map(pledges) and is_map(seen) and",
+      "expect": {
+        "model_gap": "a round whose version is no integer is judged; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CB-round-version-neg",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "       when is_integer(version) and version >= 0 and is_map(pledges) and is_map(seen) and",
+      "replacement": "       when is_integer(version) and is_map(pledges) and is_map(seen) and",
+      "expect": {
+        "model_gap": "a round with a negative version is judged; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CB-round-pledges-map",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "       when is_integer(version) and version >= 0 and is_map(pledges) and is_map(seen) and",
+      "replacement": "       when is_integer(version) and version >= 0 and is_map(seen) and",
+      "expect": {
+        "model_gap": "a round whose pledges are no map is judged; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CB-round-seen-map",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "       when is_integer(version) and version >= 0 and is_map(pledges) and is_map(seen) and",
+      "replacement": "       when is_integer(version) and version >= 0 and is_map(pledges) and",
+      "expect": {
+        "model_gap": "a round whose seen commands are no map is judged; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CB-round-atom",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "  defp state_shape(_), do: {:error, :invalid_binding_round}",
+      "replacement": "  defp state_shape(_), do: {:error, :invalid_binding_command}",
+      "expect": {
+        "model_gap": "a malformed round is refused as an invalid command, not as an invalid round; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CB-op-atom",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "  defp command_shape(_), do: {:error, :invalid_binding_command}",
+      "replacement": "  defp command_shape(_), do: {:error, :invalid_pledge}",
+      "expect": {
+        "model_gap": "a command of another op is refused as an invalid pledge; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CB-exact-atom",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "      else: {:error, :invalid_binding_command}",
+      "replacement": "      else: {:error, :invalid_pledge}",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "CB-id-one",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "  defp identifier(v) when is_binary(v) and byte_size(v) in 1..256,",
+      "replacement": "  defp identifier(v) when is_binary(v) and byte_size(v) in 2..256,",
+      "expect": {
+        "model_gap": "a one-byte identifier is refused; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CB-id-empty",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "  defp identifier(v) when is_binary(v) and byte_size(v) in 1..256,",
+      "replacement": "  defp identifier(v) when is_binary(v) and byte_size(v) in 0..256,",
+      "expect": {
+        "equivalent": "the empty identifier then reaches the blank check, which refuses it with the same atom"
+      }
+    },
+    {
+      "id": "CB-id-257",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "  defp identifier(v) when is_binary(v) and byte_size(v) in 1..256,",
+      "replacement": "  defp identifier(v) when is_binary(v) and byte_size(v) in 1..257,",
+      "expect": {
+        "model_gap": "a 257-byte identifier is admitted; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CB-id-bits",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "  defp identifier(v) when is_binary(v) and byte_size(v) in 1..256,",
+      "replacement": "  defp identifier(v) when byte_size(v) in 1..256,",
+      "expect": {
+        "model_gap": "a bitstring identifier that is no binary raises, not refused; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CB-id-long",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "  defp identifier(v) when is_binary(v) and byte_size(v) in 1..256,",
+      "replacement": "  defp identifier(v) when is_binary(v),",
+      "expect": {
+        "model_gap": "an identifier longer than 256 bytes is admitted; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CB-id-256",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "  defp identifier(v) when is_binary(v) and byte_size(v) in 1..256,",
+      "replacement": "  defp identifier(v) when is_binary(v) and byte_size(v) in 1..255,",
+      "expect": {
+        "model_gap": "a 256-byte identifier is refused; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CB-id-blank-atom",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "    do: if(String.trim(v) != \"\", do: :ok, else: {:error, :invalid_identifier})",
+      "replacement": "    do: if(String.trim(v) != \"\", do: :ok, else: {:error, :invalid_binding_command})",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "CB-id-atom",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "  defp identifier(_), do: {:error, :invalid_identifier}",
+      "replacement": "  defp identifier(_), do: {:error, :invalid_binding_command}",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "CB-round-activated",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "              (is_nil(activated) or is_map(activated)),",
+      "replacement": "              true,",
+      "expect": {
+        "model_gap": "a round whose activation is neither nil nor a map is judged; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CQ-now-zero",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "  def quote(offer, pledges, now) when is_list(pledges) and is_integer(now) and now >= 0 do",
+      "replacement": "  def quote(offer, pledges, now) when is_list(pledges) and is_integer(now) and now > 0 do",
+      "expect": {
+        "model_gap": "quote/3 refuses `now` 0, so a pledge at `now` 0 is refused, not judged; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CQ-now-one",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "  def quote(offer, pledges, now) when is_list(pledges) and is_integer(now) and now >= 0 do",
+      "replacement": "  def quote(offer, pledges, now) when is_list(pledges) and is_integer(now) and now >= 1 do",
+      "expect": {
+        "model_gap": "quote/3 refuses `now` 0, so a pledge at `now` 0 is refused, not judged; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CQ-pledges-list",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "  def quote(offer, pledges, now) when is_list(pledges) and is_integer(now) and now >= 0 do",
+      "replacement": "  def quote(offer, pledges, now) when is_integer(now) and now >= 0 do",
+      "expect": {
+        "equivalent": "apply/4 hands quote/3 only lists (the current pledges and the new one, or validate_join/3's copies of them), so its `is_list` guard always holds"
+      }
+    },
+    {
+      "id": "CQ-now-int",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "  def quote(offer, pledges, now) when is_list(pledges) and is_integer(now) and now >= 0 do",
+      "replacement": "  def quote(offer, pledges, now) when is_list(pledges) and now >= 0 do",
+      "expect": {
+        "equivalent": "apply/4's own guard admits only an integer `now`, which it hands quote/3 unchanged"
+      }
+    },
+    {
+      "id": "CQ-now-nonneg",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "  def quote(offer, pledges, now) when is_list(pledges) and is_integer(now) and now >= 0 do",
+      "replacement": "  def quote(offer, pledges, now) when is_list(pledges) and is_integer(now) do",
+      "expect": {
+        "equivalent": "apply/4's own guard admits only a `now` of 0 or more, which it hands quote/3 unchanged"
+      }
+    },
+    {
+      "id": "CQ-capacity-full",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "        quantity > offer.capacity ->",
+      "replacement": "        quantity >= offer.capacity ->",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "CQ-quote-atom",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "  def quote(_, _, _), do: {:error, :invalid_group_buy}",
+      "replacement": "  def quote(_, _, _), do: {:error, :invalid_binding_command}",
+      "expect": {
+        "equivalent": "apply/4 calls quote/3 only with a list and an integer `now` of 0 or more, so its catch-all clause is never reached"
+      }
+    },
+    {
+      "id": "CQ-offer-keys",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "      exact_keys?(offer, @offer_keys) and",
+      "replacement": "      true and",
+      "expect": {
+        "model_gap": "a round whose offer has a key missing or an extra one is not refused as an invalid offer; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CQ-offer-id",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "        public_id?(offer.id) and public_id?(offer.seller) and",
+      "replacement": "        true and public_id?(offer.seller) and",
+      "expect": {
+        "model_gap": "a round whose offer has an id that is no public identifier is not refused as an invalid offer; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CQ-offer-seller",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "        public_id?(offer.id) and public_id?(offer.seller) and",
+      "replacement": "        public_id?(offer.id) and true and",
+      "expect": {
+        "model_gap": "a round whose offer has a seller that is no public identifier is not refused as an invalid offer; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CQ-offer-sku",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "        token?(offer.sku) and token?(offer.unit) and",
+      "replacement": "        true and token?(offer.unit) and",
+      "expect": {
+        "model_gap": "a round whose offer has a sku that is no token is not refused as an invalid offer; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CQ-offer-unit",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "        token?(offer.sku) and token?(offer.unit) and",
+      "replacement": "        token?(offer.sku) and true and",
+      "expect": {
+        "model_gap": "a round whose offer has a unit that is no token is not refused as an invalid offer; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CQ-offer-currency",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "        is_binary(offer.currency) and",
+      "replacement": "        true and",
+      "expect": {
+        "model_gap": "a round whose offer has a currency that is no binary is not refused as an invalid offer; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CQ-offer-revision-one",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "        bounded?(offer.revision, 0) and bounded?(offer.expires_at, 1) and",
+      "replacement": "        bounded?(offer.revision, 1) and bounded?(offer.expires_at, 1) and",
+      "expect": {
+        "model_gap": "a round whose offer has revision 0 is refused; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CQ-offer-expiry-two",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "        bounded?(offer.revision, 0) and bounded?(offer.expires_at, 1) and",
+      "replacement": "        bounded?(offer.revision, 0) and bounded?(offer.expires_at, 2) and",
+      "expect": {
+        "model_gap": "a round whose offer expires at 1 is refused at `now` 0; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CQ-offer-expiry-zero",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "        bounded?(offer.revision, 0) and bounded?(offer.expires_at, 1) and",
+      "replacement": "        bounded?(offer.revision, 0) and bounded?(offer.expires_at, 0) and",
+      "expect": {
+        "equivalent": "an offer that expires at 0 fails the next conjunct, `offer.expires_at > now`, since apply/4 admits only a `now` of 0 or more"
+      }
+    },
+    {
+      "id": "CQ-offer-revision",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "        bounded?(offer.revision, 0) and bounded?(offer.expires_at, 1) and",
+      "replacement": "        true and bounded?(offer.expires_at, 1) and",
+      "expect": {
+        "model_gap": "a round whose offer has a revision that is no integer from 0 to the largest safe one is not refused as an invalid offer; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CQ-offer-expiry",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "        bounded?(offer.revision, 0) and bounded?(offer.expires_at, 1) and",
+      "replacement": "        bounded?(offer.revision, 0) and true and",
+      "expect": {
+        "model_gap": "a round whose offer has an expiry that is no integer from 1 to the largest safe one is not refused as an invalid offer; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CQ-offer-capacity-two",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "        offer.expires_at > now and bounded?(offer.capacity, 1) and",
+      "replacement": "        offer.expires_at > now and bounded?(offer.capacity, 2) and",
+      "expect": {
+        "model_gap": "a round whose offer has capacity 1 is refused; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CQ-offer-capacity-zero",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "        offer.expires_at > now and bounded?(offer.capacity, 1) and",
+      "replacement": "        offer.expires_at > now and bounded?(offer.capacity, 0) and",
+      "expect": {
+        "equivalent": "an offer of capacity 0 fails valid_tiers?/3: its first tier's minimum is at least 1, above the capacity"
+      }
+    },
+    {
+      "id": "CQ-offer-capacity",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "        offer.expires_at > now and bounded?(offer.capacity, 1) and",
+      "replacement": "        offer.expires_at > now and true and",
+      "expect": {
+        "model_gap": "a round whose offer has a capacity that is no integer from 1 to the largest safe one is not refused as an invalid offer; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CQ-offer-solo-two",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "        bounded?(offer.solo_unit_minor, 1) and",
+      "replacement": "        bounded?(offer.solo_unit_minor, 2) and",
+      "expect": {
+        "equivalent": "an offer whose cash price is 1 fails valid_tiers?/3, which needs its first tier's price at least 1 and below the cash price"
+      }
+    },
+    {
+      "id": "CQ-offer-solo-zero",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "        bounded?(offer.solo_unit_minor, 1) and",
+      "replacement": "        bounded?(offer.solo_unit_minor, 0) and",
+      "expect": {
+        "equivalent": "an offer whose cash price is 0 fails valid_tiers?/3, which needs its first tier's price at least 1 and below the cash price"
+      }
+    },
+    {
+      "id": "CQ-offer-solo",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "        bounded?(offer.solo_unit_minor, 1) and",
+      "replacement": "        true and",
+      "expect": {
+        "model_gap": "a round whose offer has a cash price that is no integer from 1 to the largest safe one is not refused as an invalid offer; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CQ-offer-tiers-list",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "        is_list(offer.tiers) and offer.tiers != [] and",
+      "replacement": "        true and offer.tiers != [] and",
+      "expect": {
+        "equivalent": "apply/4's state_shape/1 admits only a round whose offer's tiers match `[_ | _]`, a list"
+      }
+    },
+    {
+      "id": "CQ-offer-tiers-some",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "        is_list(offer.tiers) and offer.tiers != [] and",
+      "replacement": "        is_list(offer.tiers) and true and",
+      "expect": {
+        "equivalent": "apply/4's state_shape/1 admits only a round whose offer's tiers match `[_ | _]`, not empty"
+      }
+    },
+    {
+      "id": "CQ-offer-atom",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "  defp validate_offer(_, _), do: {:error, :invalid_group_buy_offer}",
+      "replacement": "  defp validate_offer(_, _), do: {:error, :invalid_binding_command}",
+      "expect": {
+        "equivalent": "apply/4's state_shape/1 admits only a round whose offer is a map, so validate_offer/2's catch-all clause is never reached"
+      }
+    },
+    {
+      "id": "CQ-tier-first-one",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "    Enum.reduce_while(tiers, {0, solo}, fn tier, {previous_qty, previous_price} ->",
+      "replacement": "    Enum.reduce_while(tiers, {1, solo}, fn tier, {previous_qty, previous_price} ->",
+      "expect": {
+        "model_gap": "a round whose offer's first tier has minimum 1 is refused; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CQ-tier-map",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "        is_map(tier) and exact_keys?(tier, @tier_keys) and",
+      "replacement": "        true and exact_keys?(tier, @tier_keys) and",
+      "expect": {
+        "model_gap": "a round whose offer has a tier that is no map is not refused as an invalid offer; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CQ-tier-keys",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "        is_map(tier) and exact_keys?(tier, @tier_keys) and",
+      "replacement": "        is_map(tier) and true and",
+      "expect": {
+        "model_gap": "a round whose offer has a tier with a key missing or an extra one is not refused as an invalid offer; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CQ-tier-min-two",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "          bounded?(tier.min_quantity, 1) and",
+      "replacement": "          bounded?(tier.min_quantity, 2) and",
+      "expect": {
+        "model_gap": "a round whose offer's first tier has minimum 1 is refused; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CQ-tier-min-zero",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "          bounded?(tier.min_quantity, 1) and",
+      "replacement": "          bounded?(tier.min_quantity, 0) and",
+      "expect": {
+        "equivalent": "a tier minimum of 0 fails the next conjunct, `tier.min_quantity > previous_qty`, whose right side is 0 or more"
+      }
+    },
+    {
+      "id": "CQ-tier-min",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "          bounded?(tier.min_quantity, 1) and",
+      "replacement": "          true and",
+      "expect": {
+        "model_gap": "a round whose offer has a tier minimum that is no integer from 1 to the largest safe one is not refused as an invalid offer; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CQ-tier-capacity-lt",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "          tier.min_quantity > previous_qty and tier.min_quantity <= capacity and",
+      "replacement": "          tier.min_quantity > previous_qty and tier.min_quantity < capacity and",
+      "expect": {
+        "model_gap": "a round whose offer has a tier at its capacity is refused; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CQ-tier-price-two",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "          bounded?(tier.unit_minor, 1) and tier.unit_minor < previous_price",
+      "replacement": "          bounded?(tier.unit_minor, 2) and tier.unit_minor < previous_price",
+      "expect": {
+        "model_gap": "a round whose offer has a tier priced 1 is refused; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CQ-pledge-id",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "      public_id?(pledge.id) and public_id?(pledge.buyer) and",
+      "replacement": "      true and public_id?(pledge.buyer) and",
+      "expect": {
+        "model_gap": "a pledge whose id is no public identifier is admitted; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CQ-pledge-buyer",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "      public_id?(pledge.id) and public_id?(pledge.buyer) and",
+      "replacement": "      public_id?(pledge.id) and true and",
+      "expect": {
+        "model_gap": "a pledge whose buyer is no public identifier is admitted; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CQ-pledge-seller",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "      pledge.buyer != offer.seller and",
+      "replacement": "      true and",
+      "expect": {
+        "model_gap": "a pledge whose buyer is the offer's seller is admitted; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CQ-pledge-offer",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "      pledge.offer_id == offer.id and",
+      "replacement": "      true and",
+      "expect": {
+        "model_gap": "a pledge for another offer is admitted; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CQ-pledge-quantity-zero",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "      bounded?(pledge.quantity, 1) and",
+      "replacement": "      bounded?(pledge.quantity, 0) and",
+      "expect": {
+        "model_gap": "a pledge of quantity 0 is admitted; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CQ-pledge-cap-two",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "      bounded?(pledge.max_group_unit_minor, 1) and",
+      "replacement": "      bounded?(pledge.max_group_unit_minor, 2) and",
+      "expect": {
+        "model_gap": "a pledge capped at 1, under an offer whose first tier is priced 1, is refused; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CQ-pledge-cap-zero",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "      bounded?(pledge.max_group_unit_minor, 1) and",
+      "replacement": "      bounded?(pledge.max_group_unit_minor, 0) and",
+      "expect": {
+        "model_gap": "a malformed round holding a pledge capped at 0 is not refused as invalid pledges (apply/4 checks each new pledge's cap before quote/3); inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CQ-pledge-cap",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "      bounded?(pledge.max_group_unit_minor, 1) and",
+      "replacement": "      true and",
+      "expect": {
+        "model_gap": "a malformed round holding a pledge whose cap is below 1 is not refused as invalid pledges (apply/4 checks each new pledge's cap before quote/3); inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CQ-pledge-expiry-two",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "      bounded?(pledge.expires_at, 1) and",
+      "replacement": "      bounded?(pledge.expires_at, 2) and",
+      "expect": {
+        "model_gap": "a pledge that expires at 1 is refused at `now` 0; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CQ-pledge-expiry-zero",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "      bounded?(pledge.expires_at, 1) and",
+      "replacement": "      bounded?(pledge.expires_at, 0) and",
+      "expect": {
+        "equivalent": "quote/3 meets no pledge that expires at 0 from apply/4: before activation the pledges that expire by `now` are dropped and a new one must expire after it; after activation they are extended to the offer's expiry, which validate_offer/2 has checked to be after `now`"
+      }
+    },
+    {
+      "id": "CQ-pledge-expiry",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "      bounded?(pledge.expires_at, 1) and",
+      "replacement": "      true and",
+      "expect": {
+        "model_gap": "a malformed round holding a pledge whose expiry is a float raises, not refused; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CQ-pledge-after-offer",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "      pledge.expires_at <= offer.expires_at",
+      "replacement": "      true",
+      "expect": {
+        "model_gap": "a pledge that expires after the offer is admitted; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CQ-member-cash-lt",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "         member.cash_minor <= @limit and",
+      "replacement": "         member.cash_minor < @limit and",
+      "expect": {
+        "model_gap": "a pledge whose cash amount is the largest safe integer is refused; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CQ-member-cash",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "         member.cash_minor <= @limit and",
+      "replacement": "         true and",
+      "expect": {
+        "equivalent": "a member's cash amount above the limit makes the cash total above it, which totals/2 refuses with the same :amount_overflow"
+      }
+    },
+    {
+      "id": "CQ-member-group-lt",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "           (is_nil(member.group_minor) or member.group_minor <= @limit)",
+      "replacement": "           (is_nil(member.group_minor) or member.group_minor < @limit)",
+      "expect": {
+        "equivalent": "a member's group amount is below its cash amount (each tier is priced below the cash price, and each quantity is at least 1), so a group amount at the limit puts the cash amount above it, which is refused first with the same :amount_overflow"
+      }
+    },
+    {
+      "id": "CQ-member-group",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "           (is_nil(member.group_minor) or member.group_minor <= @limit)",
+      "replacement": "           true",
+      "expect": {
+        "equivalent": "a member's group amount is below its cash amount, so a group amount above the limit puts the cash amount above it, which is refused first with the same :amount_overflow"
+      }
+    },
+    {
+      "id": "CQ-total-cash-lt",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "    if cash <= @limit and (is_nil(group) or group <= @limit) do",
+      "replacement": "    if cash < @limit and (is_nil(group) or group <= @limit) do",
+      "expect": {
+        "model_gap": "pledges whose cash total is the largest safe integer are refused; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CQ-total-group-lt",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "    if cash <= @limit and (is_nil(group) or group <= @limit) do",
+      "replacement": "    if cash <= @limit and (is_nil(group) or group < @limit) do",
+      "expect": {
+        "equivalent": "the group total is below the cash total, so a group total at the limit puts the cash total above it, which is refused first with the same :amount_overflow"
+      }
+    },
+    {
+      "id": "CQ-total-cash",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "    if cash <= @limit and (is_nil(group) or group <= @limit) do",
+      "replacement": "    if (is_nil(group) or group <= @limit) do",
+      "expect": {
+        "model_gap": "pledges whose cash total exceeds the largest safe integer are admitted; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CQ-total-group",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "    if cash <= @limit and (is_nil(group) or group <= @limit) do",
+      "replacement": "    if cash <= @limit do",
+      "expect": {
+        "equivalent": "the group total is below the cash total, so a group total above the limit puts the cash total above it, which is refused first with the same :amount_overflow"
+      }
+    },
+    {
+      "id": "CQ-total-atom",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "      {:error, :amount_overflow}",
+      "replacement": "      {:error, :invalid_binding_command}",
+      "expect": {
+        "model_gap": "a cash total above the limit is refused as an invalid command; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CQ-token-two",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "  defp token?(value) when is_binary(value) and byte_size(value) in 1..128,",
+      "replacement": "  defp token?(value) when is_binary(value) and byte_size(value) in 2..128,",
+      "expect": {
+        "model_gap": "a round whose offer's sku or unit of one byte is refused; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CQ-token-empty",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "  defp token?(value) when is_binary(value) and byte_size(value) in 1..128,",
+      "replacement": "  defp token?(value) when is_binary(value) and byte_size(value) in 0..128,",
+      "expect": {
+        "equivalent": "an empty sku or unit then fails the pattern, which needs a first byte"
+      }
+    },
+    {
+      "id": "CQ-token-129",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "  defp token?(value) when is_binary(value) and byte_size(value) in 1..128,",
+      "replacement": "  defp token?(value) when is_binary(value) and byte_size(value) in 1..129,",
+      "expect": {
+        "model_gap": "a round whose offer's sku or unit of 129 bytes is not refused as an invalid offer; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CQ-token-127",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "  defp token?(value) when is_binary(value) and byte_size(value) in 1..128,",
+      "replacement": "  defp token?(value) when is_binary(value) and byte_size(value) in 1..127,",
+      "expect": {
+        "model_gap": "a round whose offer's sku or unit of 128 bytes is refused; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CQ-token-bits",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "  defp token?(value) when is_binary(value) and byte_size(value) in 1..128,",
+      "replacement": "  defp token?(value) when byte_size(value) in 1..128,",
+      "expect": {
+        "model_gap": "a round whose offer's sku or unit that is a bitstring but no binary raises, not refused; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CQ-token-long",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "  defp token?(value) when is_binary(value) and byte_size(value) in 1..128,",
+      "replacement": "  defp token?(value) when is_binary(value),",
+      "expect": {
+        "model_gap": "a round whose offer's sku or unit longer than 128 bytes is not refused as an invalid offer; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CQ-token-head-digits",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "    do: String.match?(value, ~r/\\A[a-z0-9][a-z0-9._:-]*\\z/)",
+      "replacement": "    do: String.match?(value, ~r/\\A[a-z0-10][a-z0-9._:-]*\\z/)",
+      "expect": {
+        "model_gap": "a round whose offer's sku or unit that starts with a digit from 2 to 9 is refused; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CQ-token-head-nine",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "    do: String.match?(value, ~r/\\A[a-z0-9][a-z0-9._:-]*\\z/)",
+      "replacement": "    do: String.match?(value, ~r/\\A[a-z0-8][a-z0-9._:-]*\\z/)",
+      "expect": {
+        "model_gap": "a round whose offer's sku or unit that starts with 9 is refused; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CQ-token-tail-nine",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "    do: String.match?(value, ~r/\\A[a-z0-9][a-z0-9._:-]*\\z/)",
+      "replacement": "    do: String.match?(value, ~r/\\A[a-z0-9][a-z0-8._:-]*\\z/)",
+      "expect": {
+        "model_gap": "a round whose offer's sku or unit with a 9 after its first byte is refused; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CQ-id-2048-lt",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "  defp public_id?(value) when is_binary(value) and byte_size(value) <= 2048 do",
+      "replacement": "  defp public_id?(value) when is_binary(value) and byte_size(value) < 2048 do",
+      "expect": {
+        "model_gap": "an offer, seller, pledge or buyer identifier of 2048 bytes is refused; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CQ-id-2049",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "  defp public_id?(value) when is_binary(value) and byte_size(value) <= 2048 do",
+      "replacement": "  defp public_id?(value) when is_binary(value) and byte_size(value) <= 2049 do",
+      "expect": {
+        "model_gap": "an offer, seller, pledge or buyer identifier of 2049 bytes is accepted; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CQ-id-2047",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "  defp public_id?(value) when is_binary(value) and byte_size(value) <= 2048 do",
+      "replacement": "  defp public_id?(value) when is_binary(value) and byte_size(value) <= 2047 do",
+      "expect": {
+        "model_gap": "an offer, seller, pledge or buyer identifier of 2048 bytes is refused; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CQ-id-bits",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "  defp public_id?(value) when is_binary(value) and byte_size(value) <= 2048 do",
+      "replacement": "  defp public_id?(value) when byte_size(value) <= 2048 do",
+      "expect": {
+        "model_gap": "an offer, seller, pledge or buyer identifier that is a bitstring but no binary raises, not refused; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CQ-id-long",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "  defp public_id?(value) when is_binary(value) and byte_size(value) <= 2048 do",
+      "replacement": "  defp public_id?(value) when is_binary(value) do",
+      "expect": {
+        "model_gap": "an offer, seller, pledge or buyer identifier longer than 2048 bytes is accepted; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CQ-id-no-host",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "      when is_binary(host) and is_binary(path) and path != \"\" and port in [nil, 443] ->",
+      "replacement": "      when is_binary(path) and path != \"\" and port in [nil, 443] ->",
+      "expect": {
+        "model_gap": "an offer, seller, pledge or buyer identifier with no host (`https:/x`) raises, not refused; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CQ-id-no-path",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "      when is_binary(host) and is_binary(path) and path != \"\" and port in [nil, 443] ->",
+      "replacement": "      when is_binary(host) and path != \"\" and port in [nil, 443] ->",
+      "expect": {
+        "model_gap": "an offer, seller, pledge or buyer identifier with no path is accepted; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CQ-id-empty-path",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "      when is_binary(host) and is_binary(path) and path != \"\" and port in [nil, 443] ->",
+      "replacement": "      when is_binary(host) and is_binary(path) and port in [nil, 443] ->",
+      "expect": {
+        "equivalent": "URI.parse/1 returns a nil path for an empty one, so a binary path is never empty"
+      }
+    },
+    {
+      "id": "CQ-id-port",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "      when is_binary(host) and is_binary(path) and path != \"\" and port in [nil, 443] ->",
+      "replacement": "      when is_binary(host) and is_binary(path) and path != \"\" ->",
+      "expect": {
+        "model_gap": "an offer, seller, pledge or buyer identifier on a port other than 443 is accepted; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CQ-id-dotless",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "        String.contains?(host, \".\") and",
+      "replacement": "        true and",
+      "expect": {
+        "model_gap": "an offer, seller, pledge or buyer identifier whose host has no dot is accepted; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CQ-id-host-bytes",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "          Regex.match?(~r/\\A[a-z0-9.-]+\\z/, String.downcase(host)) and",
+      "replacement": "          true and",
+      "expect": {
+        "model_gap": "an offer, seller, pledge or buyer identifier whose host holds a byte outside a-z, 0-9, `.` and `-` is accepted; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CQ-id-dots",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "          not String.contains?(host, \"..\") and",
+      "replacement": "          true and",
+      "expect": {
+        "model_gap": "an offer, seller, pledge or buyer identifier whose host holds `..` is accepted; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CQ-id-local",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "          not String.ends_with?(host, \".local\") and",
+      "replacement": "          true and",
+      "expect": {
+        "model_gap": "an offer, seller, pledge or buyer identifier on a `.local` host is accepted; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CQ-id-internal",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "          not String.ends_with?(host, \".internal\") and",
+      "replacement": "          true and",
+      "expect": {
+        "model_gap": "an offer, seller, pledge or buyer identifier on an `.internal` host is accepted; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CQ-id-address",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "          match?({:error, _}, :inet.parse_address(String.to_charlist(host)))",
+      "replacement": "          true",
+      "expect": {
+        "model_gap": "an offer, seller, pledge or buyer identifier whose host is an IP address is accepted; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CB-max-up",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "  @max 9_007_199_254_740_991",
+      "replacement": "  @max 9007199254740992",
+      "expect": {
+        "model_gap": "a pledge capped at 2^53 is refused by quote/3 as invalid pledges, not as an invalid pledge; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CB-max-down",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "  @max 9_007_199_254_740_991",
+      "replacement": "  @max 9007199254740990",
+      "expect": {
+        "model_gap": "a pledge capped at the largest safe integer is refused; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CB-apply-tag",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "  def apply(_, _, _, _), do: {:error, :invalid_binding_command}",
+      "replacement": "  def apply(_, _, _, _), do: {:mutated, :invalid_binding_command}",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "CB-apply-fresh",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "  def apply(_, _, _, _), do: {:error, :invalid_binding_command}",
+      "replacement": "  def apply(_, _, _, _), do: {:error, :mutated}",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "CB-join-always",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "      validation =\n        if state.activated == nil,",
+      "replacement": "      validation =\n        if state.activated == :mutated,",
+      "expect": {
+        "equivalent": "before activation every pledge handed to the validation is unexpired (transition/4 drops the lapsed ones and unexpired_pledge/2 checks the new one), so validate_join/3 extends none and calls quote/3 with the same arguments; after activation both versions call validate_join/3"
+      }
+    },
+    {
+      "id": "CB-act-threshold-key",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "                  first_threshold: hd(state.offer.tiers).min_quantity,",
+      "replacement": "                  mutated: hd(state.offer.tiers).min_quantity,",
+      "expect": {
+        "model_gap": "the activation records its threshold under another key; the activation's time, threshold and quote hash, which P does not hold: α reads the activation only as set or unset, so code that replaces it at a later pledge, or records another time, threshold or hash, is not refuted"
+      }
+    },
+    {
+      "id": "CB-pledge-else-tag",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "      _ -> {:error, :invalid_pledge}",
+      "replacement": "      _ -> {:mutated, :invalid_pledge}",
+      "expect": {
+        "equivalent": "no clause of the pledge's `with` yields anything but :ok, true, false or an error tuple, so its catch-all clause is never reached"
+      }
+    },
+    {
+      "id": "CB-pledge-else-fresh",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "      _ -> {:error, :invalid_pledge}",
+      "replacement": "      _ -> {:error, :mutated}",
+      "expect": {
+        "equivalent": "no clause of the pledge's `with` yields anything but :ok, true, false or an error tuple, so its catch-all clause is never reached"
+      }
+    },
+    {
+      "id": "CB-transition-tag",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "  defp transition(_, _, _, _), do: {:error, :invalid_binding_command}",
+      "replacement": "  defp transition(_, _, _, _), do: {:mutated, :invalid_binding_command}",
+      "expect": {
+        "equivalent": "apply/4 calls transition/4 only on a pledge or withdrawal with exactly its keys (command_shape/1), which the clauses before the catch-all match, so it is never reached"
+      }
+    },
+    {
+      "id": "CB-transition-fresh",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "  defp transition(_, _, _, _), do: {:error, :invalid_binding_command}",
+      "replacement": "  defp transition(_, _, _, _), do: {:error, :mutated}",
+      "expect": {
+        "equivalent": "apply/4 calls transition/4 only on a pledge or withdrawal with exactly its keys (command_shape/1), which the clauses before the catch-all match, so it is never reached"
+      }
+    },
+    {
+      "id": "CB-price-shape-fresh",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "        {:error, :invalid_pledge}",
+      "replacement": "        {:error, :mutated}",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "CB-price-shape-tag",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "        {:error, :invalid_pledge}",
+      "replacement": "        {:mutated, :invalid_pledge}",
+      "expect": {
+        "equivalent": "the pledge's `with` in transition/4 turns any value but :ok, true, false or an error tuple into {:error, :invalid_pledge}, the value this clause returned"
+      }
+    },
+    {
+      "id": "CB-already-tag",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "      {:error, :already_binding}",
+      "replacement": "      {:mutated, :already_binding}",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "CB-already-fresh",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "      {:error, :already_binding}",
+      "replacement": "      {:error, :mutated}",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "CB-member-dup-tag",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "        _ -> {:error, :duplicate_member_pledge}",
+      "replacement": "        _ -> {:mutated, :duplicate_member_pledge}",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "CB-member-dup-fresh",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "        _ -> {:error, :duplicate_member_pledge}",
+      "replacement": "        _ -> {:error, :mutated}",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "CB-round-tag",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "  defp state_shape(_), do: {:error, :invalid_binding_round}",
+      "replacement": "  defp state_shape(_), do: {:mutated, :invalid_binding_round}",
+      "expect": {
+        "model_gap": "a malformed round is refused with the tag :mutated, not :error; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CB-round-fresh",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "  defp state_shape(_), do: {:error, :invalid_binding_round}",
+      "replacement": "  defp state_shape(_), do: {:error, :mutated}",
+      "expect": {
+        "model_gap": "a malformed round is refused as :mutated, not as an invalid round; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CB-op-tag",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "  defp command_shape(_), do: {:error, :invalid_binding_command}",
+      "replacement": "  defp command_shape(_), do: {:mutated, :invalid_binding_command}",
+      "expect": {
+        "model_gap": "a command of another op is refused with the tag :mutated, not :error; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CB-op-fresh",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "  defp command_shape(_), do: {:error, :invalid_binding_command}",
+      "replacement": "  defp command_shape(_), do: {:error, :mutated}",
+      "expect": {
+        "model_gap": "a command of another op is refused as :mutated, not as an invalid command; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CB-exact-tag",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "      else: {:error, :invalid_binding_command}",
+      "replacement": "      else: {:mutated, :invalid_binding_command}",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "CB-exact-fresh",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "      else: {:error, :invalid_binding_command}",
+      "replacement": "      else: {:error, :mutated}",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "CB-id-blank-x",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "    do: if(String.trim(v) != \"\", do: :ok, else: {:error, :invalid_identifier})",
+      "replacement": "    do: if(String.trim(v) != \"x\", do: :ok, else: {:error, :invalid_identifier})",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "CB-id-blank-tag",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "    do: if(String.trim(v) != \"\", do: :ok, else: {:error, :invalid_identifier})",
+      "replacement": "    do: if(String.trim(v) != \"\", do: :ok, else: {:mutated, :invalid_identifier})",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "CB-id-blank-fresh",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "    do: if(String.trim(v) != \"\", do: :ok, else: {:error, :invalid_identifier})",
+      "replacement": "    do: if(String.trim(v) != \"\", do: :ok, else: {:error, :mutated})",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "CB-id-tag",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "  defp identifier(_), do: {:error, :invalid_identifier}",
+      "replacement": "  defp identifier(_), do: {:mutated, :invalid_identifier}",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "CB-id-fresh",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "  defp identifier(_), do: {:error, :invalid_identifier}",
+      "replacement": "  defp identifier(_), do: {:error, :mutated}",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "CQ-limit-up",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "  @limit 9_007_199_254_740_991",
+      "replacement": "  @limit 9007199254740992",
+      "expect": {
+        "model_gap": "a round whose offer has a revision of 2^53, one above the largest safe integer, is not refused as an invalid offer; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CQ-schema-text",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "  @schema \"bizkit.group-buy.quote.v1\"",
+      "replacement": "  @schema \"bizkit.group-buy.quote.v1x\"",
+      "expect": {
+        "model_gap": "the activation's quote hash is computed over another schema name; the activation's time, threshold and quote hash, which P does not hold: α reads the activation only as set or unset, so code that replaces it at a later pledge, or records another time, threshold or hash, is not refuted"
+      }
+    },
+    {
+      "id": "CQ-digest-nonex",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "                [if(unlocked, do: Integer.to_string(unlocked.min_quantity), else: \"none\")]",
+      "replacement": "                [if(unlocked, do: Integer.to_string(unlocked.min_quantity), else: \"nonex\")]",
+      "expect": {
+        "equivalent": "apply/4 keeps a quote's hash only when the round activates, when the quote's pledges reach the first tier's minimum: `unlocked` is then a tier, so the \"none\" of a quote with no tier is not in that hash"
+      }
+    },
+    {
+      "id": "CQ-digest-nonx",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "else: \"none\")]",
+      "replacement": "else: \"nonx\")]",
+      "expect": {
+        "equivalent": "apply/4 keeps a quote's hash only when the round activates, when the quote's pledges reach the first tier's minimum: `unlocked` is then a tier, so the \"none\" of a quote with no tier is not in that hash"
+      }
+    },
+    {
+      "id": "CQ-quote-schema-key",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "               schema: @schema,",
+      "replacement": "               mutated: @schema,",
+      "expect": {
+        "equivalent": "apply/4 reads, of quote/3's {:ok, quote}, only active_quantity and quote_hash, so renaming the quote's schema key changes nothing apply/4 returns"
+      }
+    },
+    {
+      "id": "CQ-quote-terms-key",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "               pledge_terms: :binding_when_seller_home_admits_threshold,",
+      "replacement": "               mutated: :binding_when_seller_home_admits_threshold,",
+      "expect": {
+        "equivalent": "apply/4 reads, of quote/3's {:ok, quote}, only active_quantity and quote_hash, so renaming the quote's pledge_terms key changes nothing apply/4 returns"
+      }
+    },
+    {
+      "id": "CQ-quote-terms",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "               pledge_terms: :binding_when_seller_home_admits_threshold,",
+      "replacement": "               pledge_terms: :mutated,",
+      "expect": {
+        "equivalent": "apply/4 reads, of quote/3's {:ok, quote}, only active_quantity and quote_hash, so another pledge_terms value changes nothing apply/4 returns"
+      }
+    },
+    {
+      "id": "CQ-quote-binding-key",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "               binding_status: :requires_authoritative_binding_round_activation,",
+      "replacement": "               mutated: :requires_authoritative_binding_round_activation,",
+      "expect": {
+        "equivalent": "apply/4 reads, of quote/3's {:ok, quote}, only active_quantity and quote_hash, so renaming the quote's binding_status key changes nothing apply/4 returns"
+      }
+    },
+    {
+      "id": "CQ-quote-binding",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "               binding_status: :requires_authoritative_binding_round_activation,",
+      "replacement": "               binding_status: :mutated,",
+      "expect": {
+        "equivalent": "apply/4 reads, of quote/3's {:ok, quote}, only active_quantity and quote_hash, so another binding_status value changes nothing apply/4 returns"
+      }
+    },
+    {
+      "id": "CQ-quote-group-key",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "               group_option: :voluntary_conditional_group_purchase,",
+      "replacement": "               mutated: :voluntary_conditional_group_purchase,",
+      "expect": {
+        "equivalent": "apply/4 reads, of quote/3's {:ok, quote}, only active_quantity and quote_hash, so renaming the quote's group_option key changes nothing apply/4 returns"
+      }
+    },
+    {
+      "id": "CQ-quote-group",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "               group_option: :voluntary_conditional_group_purchase,",
+      "replacement": "               group_option: :mutated,",
+      "expect": {
+        "equivalent": "apply/4 reads, of quote/3's {:ok, quote}, only active_quantity and quote_hash, so another group_option value changes nothing apply/4 returns"
+      }
+    },
+    {
+      "id": "CQ-quote-contract-key",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "               contract_status: :not_admitted,",
+      "replacement": "               mutated: :not_admitted,",
+      "expect": {
+        "equivalent": "apply/4 reads, of quote/3's {:ok, quote}, only active_quantity and quote_hash, so renaming the quote's contract_status key changes nothing apply/4 returns"
+      }
+    },
+    {
+      "id": "CQ-quote-contract",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "               contract_status: :not_admitted,",
+      "replacement": "               contract_status: :mutated,",
+      "expect": {
+        "equivalent": "apply/4 reads, of quote/3's {:ok, quote}, only active_quantity and quote_hash, so another contract_status value changes nothing apply/4 returns"
+      }
+    },
+    {
+      "id": "CQ-quote-tag",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "  def quote(_, _, _), do: {:error, :invalid_group_buy}",
+      "replacement": "  def quote(_, _, _), do: {:mutated, :invalid_group_buy}",
+      "expect": {
+        "equivalent": "apply/4 calls quote/3 only with a list and an integer `now` of 0 or more, so its catch-all clause is never reached"
+      }
+    },
+    {
+      "id": "CQ-quote-fresh",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "  def quote(_, _, _), do: {:error, :invalid_group_buy}",
+      "replacement": "  def quote(_, _, _), do: {:error, :mutated}",
+      "expect": {
+        "equivalent": "apply/4 calls quote/3 only with a list and an integer `now` of 0 or more, so its catch-all clause is never reached"
+      }
+    },
+    {
+      "id": "CQ-offer-tag",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "  defp validate_offer(_, _), do: {:error, :invalid_group_buy_offer}",
+      "replacement": "  defp validate_offer(_, _), do: {:mutated, :invalid_group_buy_offer}",
+      "expect": {
+        "equivalent": "apply/4's state_shape/1 admits only a round whose offer is a map, so validate_offer/2's catch-all clause is never reached"
+      }
+    },
+    {
+      "id": "CQ-offer-fresh",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "  defp validate_offer(_, _), do: {:error, :invalid_group_buy_offer}",
+      "replacement": "  defp validate_offer(_, _), do: {:error, :mutated}",
+      "expect": {
+        "equivalent": "apply/4's state_shape/1 admits only a round whose offer is a map, so validate_offer/2's catch-all clause is never reached"
+      }
+    },
+    {
+      "id": "CQ-pledge-nonmap",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "  defp valid_pledge?(_, _), do: false",
+      "replacement": "  defp valid_pledge?(_, _), do: true",
+      "expect": {
+        "equivalent": "apply/4 reads the expires_at of every stored pledge before it calls quote/3 (transition/4's filter, or validate_join/3), which raises on one that is no map (no module on the app's code path exports expires_at/0), and the new pledge passed `is_map(pledge)`, so valid_pledge?/2's catch-all clause is never reached"
+      }
+    },
+    {
+      "id": "CQ-member-savings",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "          savings_minor: if(group, do: cash - group, else: nil),",
+      "replacement": "          savings_minor: if(group, do: cash - group, else: :mutated),",
+      "expect": {
+        "equivalent": "apply/4 reads, of quote/3's {:ok, quote}, only active_quantity and quote_hash, so another savings_minor for a member of a quote with no tier changes nothing apply/4 returns"
+      }
+    },
+    {
+      "id": "CQ-total-tag",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "      {:error, :amount_overflow}",
+      "replacement": "      {:mutated, :amount_overflow}",
+      "expect": {
+        "model_gap": "pledges whose cash total exceeds the largest safe integer make apply/4 raise, not refuse them; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CQ-total-fresh",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "      {:error, :amount_overflow}",
+      "replacement": "      {:error, :mutated}",
+      "expect": {
+        "model_gap": "a cash total above the limit is refused as :mutated, not as an amount overflow; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CQ-digest-join",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "      Enum.map_join(fields, \"\", fn text ->",
+      "replacement": "      Enum.map_join(fields, \"x\", fn text ->",
+      "expect": {
+        "model_gap": "the activation's quote hash is computed over its fields joined by `x`; the activation's time, threshold and quote hash, which P does not hold: α reads the activation only as set or unset, so code that replaces it at a later pledge, or records another time, threshold or hash, is not refuted"
+      }
+    },
+    {
+      "id": "CQ-digest-colon",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "        Integer.to_string(byte_size(text)) <> \":\" <> text",
+      "replacement": "        Integer.to_string(byte_size(text)) <> \":x\" <> text",
+      "expect": {
+        "model_gap": "the activation's quote hash is computed over fields whose length prefixes end in `:x`; the activation's time, threshold and quote hash, which P does not hold: α reads the activation only as set or unset, so code that replaces it at a later pledge, or records another time, threshold or hash, is not refuted"
+      }
+    },
+    {
+      "id": "CQ-digest-case",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "    :crypto.hash(:sha256, payload) |> Base.encode16(case: :lower)",
+      "replacement": "    :crypto.hash(:sha256, payload) |> Base.encode16(mutated: :lower)",
+      "expect": {
+        "model_gap": "the activation's quote hash is written in upper case; the activation's time, threshold and quote hash, which P does not hold: α reads the activation only as set or unset, so code that replaces it at a later pledge, or records another time, threshold or hash, is not refuted"
+      }
+    },
+    {
+      "id": "CQ-bounded-max",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "    do: is_integer(value) and value >= minimum and value <= @limit",
+      "replacement": "    do: is_integer(value) and value >= minimum",
+      "expect": {
+        "model_gap": "a round whose offer has a revision, expiry, capacity or cash price above the largest safe integer is not refused as an invalid offer; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CQ-token-any",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "  defp token?(_), do: false",
+      "replacement": "  defp token?(_), do: true",
+      "expect": {
+        "model_gap": "a round whose offer's sku or unit is no binary, or is empty or longer than 128 bytes, is not refused as an invalid offer; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CQ-id-path-x",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "      when is_binary(host) and is_binary(path) and path != \"\" and port in [nil, 443] ->",
+      "replacement": "      when is_binary(host) and is_binary(path) and path != \"x\" and port in [nil, 443] ->",
+      "expect": {
+        "equivalent": "a path that URI.parse/1 returns beside a host starts with `/`, so it is neither empty nor `x`"
+      }
+    },
+    {
+      "id": "CQ-id-port-nil",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "      when is_binary(host) and is_binary(path) and path != \"\" and port in [nil, 443] ->",
+      "replacement": "      when is_binary(host) and is_binary(path) and path != \"\" and port in [:mutated, 443] ->",
+      "expect": {
+        "equivalent": "URI.parse/1 sets an https URI's port to 443 when none is written, so the port is never nil"
+      }
+    },
+    {
+      "id": "CQ-id-dots-x",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "          not String.contains?(host, \"..\") and",
+      "replacement": "          not String.contains?(host, \"..x\") and",
+      "expect": {
+        "model_gap": "an offer, seller, pledge or buyer identifier whose host holds `..`, but not `..x`, is accepted; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CQ-id-localx",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "          not String.ends_with?(host, \".local\") and",
+      "replacement": "          not String.ends_with?(host, \".localx\") and",
+      "expect": {
+        "model_gap": "an offer, seller, pledge or buyer identifier on a `.local` host is accepted, and one on a `.localx` host refused; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CQ-id-internalx",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "          not String.ends_with?(host, \".internal\") and",
+      "replacement": "          not String.ends_with?(host, \".internalx\") and",
+      "expect": {
+        "model_gap": "an offer, seller, pledge or buyer identifier on an `.internal` host is accepted, and one on an `.internalx` host refused; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CQ-id-any-uri",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "        false",
+      "replacement": "        true",
+      "expect": {
+        "model_gap": "an offer, seller, pledge or buyer identifier that is no https URI with a host and a path, or has a query, fragment, user or port other than 443, is accepted; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CQ-id-any",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "  defp public_id?(_), do: false",
+      "replacement": "  defp public_id?(_), do: true",
+      "expect": {
+        "model_gap": "an offer, seller, pledge or buyer identifier is not refused when it is longer than 2048 bytes (it is accepted) or no binary (apply/4 raises); inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CQ-quote-refusal",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "  def quote(_, _, _), do: {:error, :invalid_group_buy}",
+      "replacement": "  def quote(_, _, _), do: {:error, :amount_overflow}",
+      "expect": {
+        "equivalent": "apply/4 calls quote/3 only with a list and an integer `now` of 0 or more, so its catch-all clause is never reached"
+      }
+    },
+    {
+      "id": "CQ-offer-refusal",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "  defp validate_offer(_, _), do: {:error, :invalid_group_buy_offer}",
+      "replacement": "  defp validate_offer(_, _), do: {:error, :amount_overflow}",
+      "expect": {
+        "equivalent": "apply/4's state_shape/1 admits only a round whose offer is a map, so validate_offer/2's catch-all clause is never reached"
+      }
+    },
+    {
+      "id": "CQ-total-refusal",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "      {:error, :amount_overflow}",
+      "replacement": "      {:error, :buyer_price_limit_exceeded}",
+      "expect": {
+        "model_gap": "a cash total above the limit is refused as a buyer price limit exceeded, not as an amount overflow; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CQ-token-head-zero",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "    do: String.match?(value, ~r/\\A[a-z0-9][a-z0-9._:-]*\\z/)",
+      "replacement": "    do: String.match?(value, ~r/\\A[a-z1-9][a-z0-9._:-]*\\z/)",
+      "expect": {
+        "model_gap": "a round whose offer's sku or unit that starts with 0 is refused; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CQ-token-tail-zero",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core.ex",
+      "anchor": "    do: String.match?(value, ~r/\\A[a-z0-9][a-z0-9._:-]*\\z/)",
+      "replacement": "    do: String.match?(value, ~r/\\A[a-z0-9][a-z1-9._:-]*\\z/)",
+      "expect": {
+        "model_gap": "a round whose offer's sku or unit with a 0 after its first byte is refused; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CB-fallback-refusal",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "  def apply(_, _, _, _), do: {:error, :invalid_binding_command}",
+      "replacement": "  def apply(_, _, _, _), do: {:error, :already_binding}",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "CB-pledge-else-refusal",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "      _ -> {:error, :invalid_pledge}",
+      "replacement": "      _ -> {:error, :already_binding}",
+      "expect": {
+        "equivalent": "no clause of the pledge's `with` yields anything but :ok, true, false or an error tuple, so its catch-all clause is never reached"
+      }
+    },
+    {
+      "id": "CB-withdraw-with-vacuous",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "         %{id: ^pledge_id} <- Map.get(state.pledges, buyer) do",
+      "replacement": "         %{id: ^pledge_id} <- %{id: pledge_id} do",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "CB-transition-refusal",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "  defp transition(_, _, _, _), do: {:error, :invalid_binding_command}",
+      "replacement": "  defp transition(_, _, _, _), do: {:error, :already_binding}",
+      "expect": {
+        "equivalent": "apply/4 calls transition/4 only on a pledge or withdrawal with exactly its keys (command_shape/1), which the clauses before the catch-all match, so it is never reached"
+      }
+    },
+    {
+      "id": "CB-price-shape-refusal",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "        {:error, :invalid_pledge}",
+      "replacement": "        {:error, :already_binding}",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "CB-already-refusal",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "      {:error, :already_binding}",
+      "replacement": "      {:error, :binding_pledge_cannot_be_withdrawn}",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "CB-member-dup-refusal",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "        _ -> {:error, :duplicate_member_pledge}",
+      "replacement": "        _ -> {:error, :already_binding}",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "CB-join-extend-kept",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "        if pledge.expires_at <= now, do: %{pledge | expires_at: offer.expires_at}, else: pledge",
+      "replacement": "        if pledge.expires_at <= now, do: %{pledge | expires_at: pledge.expires_at}, else: pledge",
+      "expect": {
+        "model_gap": "a bound pledge past its opt-in is not extended to the offer's expiry at a join; pre-activation expiry, and expiry after activation: the vectors fix `now` before the offer's expiry and before every admitted pledge's, because a lapse inside a pledge step has no single-step M image"
+      }
+    },
+    {
+      "id": "CB-round-version-int-unit",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "       when is_integer(version) and version >= 0 and is_map(pledges) and is_map(seen) and",
+      "replacement": "       when true and version >= 0 and is_map(pledges) and is_map(seen) and",
+      "expect": {
+        "model_gap": "a round whose version is no integer is judged; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CB-round-version-neg-unit",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "       when is_integer(version) and version >= 0 and is_map(pledges) and is_map(seen) and",
+      "replacement": "       when is_integer(version) and true and is_map(pledges) and is_map(seen) and",
+      "expect": {
+        "model_gap": "a round with a negative version is judged; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CB-round-pledges-map-unit",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "       when is_integer(version) and version >= 0 and is_map(pledges) and is_map(seen) and",
+      "replacement": "       when is_integer(version) and version >= 0 and true and is_map(seen) and",
+      "expect": {
+        "model_gap": "a round whose pledges are no map is judged; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CB-round-seen-map-unit",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "       when is_integer(version) and version >= 0 and is_map(pledges) and is_map(seen) and",
+      "replacement": "       when is_integer(version) and version >= 0 and is_map(pledges) and true and",
+      "expect": {
+        "model_gap": "a round whose seen commands are no map is judged; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CB-round-refusal",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "  defp state_shape(_), do: {:error, :invalid_binding_round}",
+      "replacement": "  defp state_shape(_), do: {:error, :already_binding}",
+      "expect": {
+        "model_gap": "a malformed round is refused as already binding, not as an invalid round; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CB-op-refusal",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "  defp command_shape(_), do: {:error, :invalid_binding_command}",
+      "replacement": "  defp command_shape(_), do: {:error, :already_binding}",
+      "expect": {
+        "model_gap": "a command of another op is refused as already binding, not as an invalid command; inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
+      }
+    },
+    {
+      "id": "CB-exact-refusal",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "      else: {:error, :invalid_binding_command}",
+      "replacement": "      else: {:error, :already_binding}",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "CB-id-blank-refusal",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "    do: if(String.trim(v) != \"\", do: :ok, else: {:error, :invalid_identifier})",
+      "replacement": "    do: if(String.trim(v) != \"\", do: :ok, else: {:error, :already_binding})",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "CB-id-refusal",
+      "kind": "code",
+      "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+      "anchor": "  defp identifier(_), do: {:error, :invalid_identifier}",
+      "replacement": "  defp identifier(_), do: {:error, :already_binding}",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "A-gamma-stale",
+      "kind": "adapter",
+      "target": "apps/group_buy_core/test/formal/binding_vectors_test.exs",
+      "anchor": "else: flag!(c, \"stale\", gate.version + 1))",
+      "replacement": "else: flag!(c, \"stale\", gate.version))",
+      "expect": {
+        "killed_by": "SEC"
+      }
+    },
+    {
+      "id": "A-gamma-other",
+      "kind": "adapter",
+      "target": "apps/group_buy_core/test/formal/binding_vectors_test.exs",
+      "anchor": "else: flag!(s, \"other\", Map.put(command, :evidence_ref, @other_evidence))",
+      "replacement": "else: flag!(s, \"other\", command)",
+      "expect": {
+        "killed_by": "SEC"
+      }
+    },
+    {
+      "id": "A-alpha-activated",
+      "kind": "adapter",
+      "target": "apps/group_buy_core/test/formal/binding_vectors_test.exs",
+      "anchor": "[\"activated\", to_string(gate.activated != nil)],",
+      "replacement": "[\"activated\", \"false\"],",
+      "expect": {
+        "killed_by": "ST"
+      }
+    },
+    {
+      "id": "A-alpha-pledge-id",
+      "kind": "adapter",
+      "target": "apps/group_buy_core/test/formal/binding_vectors_test.exs",
+      "anchor": "do: [\"pledges\", Map.fetch!(@buyer_tokens, p.buyer), Map.fetch!(@id_tokens, p.id)]",
+      "replacement": "do: [\"pledges\", Map.fetch!(@buyer_tokens, p.buyer), Map.fetch!(@buyer_tokens, p.buyer)]",
+      "expect": {
+        "killed_by": "ST"
+      }
+    },
+    {
+      "id": "A-alpha-event-loose",
+      "kind": "adapter",
+      "target": "apps/group_buy_core/test/formal/binding_vectors_test.exs",
+      "anchor": "x = if is_map_key(command, :extra), do: \"loose\", else: \"exact\"",
+      "replacement": "x = \"exact\"",
+      "expect": {
+        "killed_by": "SEC"
+      }
+    },
+    {
+      "id": "A-rho-withdrawn",
+      "kind": "adapter",
+      "target": "apps/group_buy_core/test/formal/binding_vectors_test.exs",
+      "anchor": "  def rho({:error, {:error, reason}}, _envelope, _gate) when reason in @refusals,\n    do: [Atom.to_string(reason)]",
+      "replacement": "  def rho({:error, {:error, reason}}, _envelope, _gate) when reason in @refusals,\n    do: [Atom.to_string(if reason == :binding_pledge_cannot_be_withdrawn, do: :unknown_or_unauthorized_pledge, else: reason)]",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "A-pi-bound",
+      "kind": "adapter",
+      "target": "apps/group_buy_core/test/formal/binding_vectors_test.exs",
+      "anchor": "  def pi([\"boundAtActivation\" | _]), do: nil\n  def pi(line), do: line",
+      "replacement": "  def pi(line), do: line",
+      "expect": {
+        "killed_by": "ST"
+      }
+    },
+    {
+      "id": "A-judge-duplicate",
+      "kind": "adapter",
+      "target": "apps/group_buy_core/test/formal/binding_vectors_test.exs",
+      "anchor": "      {:ok, _next, :accepted} -> :ok\n",
+      "replacement": "      {:ok, _next, _} -> :ok\n",
+      "expect": {
+        "killed_by": "VC_T"
       }
     }
   ]

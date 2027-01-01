@@ -253,7 +253,8 @@ REGISTRY_SCHEMA = record(
      "obligations": mapping(obligation_id, anything), "uncovered": array(text, nonempty=False)})
 MUTANT_FILE = record(
     {"obligation": obligation_id,
-     "guards": array(record({"model": choice("quint", "lean"), "conjunct": text}), nonempty=False),
+     "guards": array(record({"model": choice("quint", "lean"), "conjunct": text}, {"sites": array(text)}),
+                     nonempty=False),
      "mutants": array(record(
          {"id": mutant_id, "kind": choice("code", "adapter", "quint", "lean", "conjunct"), "target": path(),
           "anchor": text, "replacement": text,

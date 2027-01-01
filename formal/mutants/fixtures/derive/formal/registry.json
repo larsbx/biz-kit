@@ -1,0 +1,7 @@
+{
+  "obligations": {
+    "fx.rules": {"app": "fx", "conformance": {"surface": ["Fx.apply/2"]}},
+    "fx.bad": {"app": "fx", "conformance": {"surface": ["Fx.Bad.float/1", "Fx.Bad.divide/1"]}},
+    "fx.unsurfaced": {"app": "fx"}
+  }
+}

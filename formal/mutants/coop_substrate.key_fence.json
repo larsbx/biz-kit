@@ -3,7 +3,10 @@
   "guards": [
     {
       "model": "quint",
-      "conjunct": "bind: free, no other holder binds the key in the chapter"
+      "conjunct": "bind: free, no other holder binds the key in the chapter",
+      "sites": [
+        "other != holder,\n              do: {:holder_key_reuse, held}"
+      ]
     }
   ],
   "mutants": [

@@ -567,17 +567,43 @@ def guard_problems(root, ob, q, guards):
             f"{q['spec']}"] if listed != counted else []
 
 
+def changes_a_site(text, m, sites):
+    """Whether code mutant m, applied to its target's text, changes one of the sites: a text that occurs
+    once in the target and not once m is applied."""
+    mutated = text.replace(m["anchor"], m["replacement"], 1)
+    return any(text.count(site) == 1 and site not in mutated for site in sites)
+
+
+def rung_problems(ob, o, m, text, guards):
+    """What the conformant rung counts, checked against the code: a code mutant that carries a guard
+    changes one of the guard's code sites, and an adapter mutant targets a file beside the conformance
+    test, where the adapter lives."""
+    if m["kind"] == "code" and "guard" in m and m["guard"] < len(guards):
+        sites = guards[m["guard"]].get("sites")
+        if not sites:
+            return [f"{ob}: mutant {m['id']} carries guard {m['guard']}, which lists no code site"]
+        if not changes_a_site(text, m, sites):
+            return [f"{ob}: mutant {m['id']} changes no code site of guard {m['guard']}"]
+    home = posixpath.dirname(o["conformance"]["test"])  # A9 reads a mutant file its conformance block names
+    if m["kind"] == "adapter" and posixpath.dirname(m["target"]) != home:
+        return [f"{ob}: adapter mutant {m['id']} targets {m['target']}, outside {home}/, where the "
+                f"conformance test and its adapter live"]
+    return []
+
+
 def mutant_problems(root, ob, o, path, mutants):
     ids = [m["id"] for m in mutants["mutants"]]
     problems = [f"{ob}: mutant file {path} is for {mutants['obligation']}"] if mutants["obligation"] != ob else []
     problems += guard_problems(root, ob, o.get("quint"), mutants["guards"])
     problems += [f"{ob}: mutant id {i} occurs twice" for i in sorted({i for i in ids if ids.count(i) > 1})]
     for m in mutants["mutants"]:
-        count = text_of(root / m["target"]).count(m["anchor"])
+        text = text_of(root / m["target"])
+        count = text.count(m["anchor"])
         if count != 1:  # a moved or renamed anchor fails closed
             problems.append(f"{ob}: mutant {m['id']} anchor occurs {count} times in {m['target']}")
         if "guard" in m and not (m["kind"] in ("code", "conjunct") and m["guard"] < len(mutants["guards"])):
             problems.append(f"{ob}: mutant {m['id']} guard {m['guard']} is not an index into guards")
+        problems += rung_problems(ob, o, m, text, mutants["guards"]) if count == 1 else []
         gap = m["expect"].get("model_gap")
         if gap and not any(item in gap for item in o["not_established"]):
             problems.append(f"{ob}: mutant {m['id']} model_gap quotes no not_established item")

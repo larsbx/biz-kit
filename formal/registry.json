@@ -882,8 +882,8 @@
       "app": "group_buy_core",
       "catalog_role": "first_formal_obligation",
       "catalog_obligation_sha256": "ca6732def6f4faadd4310fec1d8d66cabfcbd2a6e235eba10321420621911a08",
-      "statement": "BindingRound sets activated once at the first threshold crossing, refuses withdrawal after it, and never moves stock or money.",
-      "level": "agreed",
+      "statement": "BindingRound sets activated and never clears it, refuses withdrawal after it, and never moves stock or money.",
+      "level": "conformant",
       "model_fit": "abstracted",
       "quint": {
         "file": "formal/quint/obligations/group_buy_core.qnt",
@@ -1025,8 +1025,14 @@
       "vacuous_conjuncts": [],
       "not_established": [
         "refinement for histories outside the committed vectors, and for constants beyond the listed instances",
+        "Lean ≡ Quint beyond Quint's instance I0: `reachable` is exhaustive there, relative to shape.py's reachable reading (formal/sameness/shape.py) and the alphabet check",
+        "concurrency, persistence and the host",
+        "the BEAM, the Elixir compiler and the vectors reader (formal_vectors.ex), which are trusted",
         "no action writes stockMoved or moneyMoved, so that conjunct holds by construction; CoopSubstrate.GroupBuys.Stock reserves stock outside this module",
-        "pre-activation expiry"
+        "pre-activation expiry, and expiry after activation: the vectors fix `now` before the offer's expiry and before every admitted pledge's, because a lapse inside a pledge step has no single-step M image",
+        "activation at the threshold: no code mutant that VC_T kills breaks `activated implies boundAtActivation.size() >= THRESHOLD`, which no control state falsifies: the activation is an update and not a refusal, so code that activates below the threshold is refuted only by ST",
+        "the activation's time, threshold and quote hash, which P does not hold: α reads the activation only as set or unset, so code that replaces it at a later pledge, or records another time, threshold or hash, is not refuted",
+        "inputs outside the replay's tables: a malformed round, an offer or a `now` other than the instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's offer, at its `now`"
       ]
     },
     "hawala_capability.test_receipts": {

@@ -3,19 +3,33 @@
   "guards": [
     {
       "model": "quint",
-      "conjunct": "grant: apart, the key is no declared role key"
+      "conjunct": "grant: apart, the key is no declared role key",
+      "sites": [
+        "defp rules(grant, :role), do: [role_rule(grant)]"
+      ]
     },
     {
       "model": "quint",
-      "conjunct": "grant: apart, the key's held grants are on its side, a Dispatch key's of its tenant"
+      "conjunct": "grant: apart, the key's held grants are on its side, a Dispatch key's of its tenant",
+      "sites": [
+        "%{actor: :dispatch, tenant: tenant} -> {:dispatch, merchant, tenant}",
+        "defp apart_rule({:device, _}, {:dispatch, _, _}), do: :device_dispatch_key_reuse\n  defp apart_rule({:dispatch, _, _}, {:device, _}), do: :device_dispatch_key_reuse",
+        "defp apart_rule({:dispatch, _, tenant}, {:dispatch, _, other}) when tenant != other,\n    do: :dispatch_cross_tenant_key_reuse"
+      ]
     },
     {
       "model": "quint",
-      "conjunct": "grant: once, no held grant of the key is the merchant's"
+      "conjunct": "grant: once, no held grant of the key is the merchant's",
+      "sites": [
+        "defp once_rule(a, b), do: if(merchant_id(a) == merchant_id(b), do: :merchant_key_reuse)"
+      ]
     },
     {
       "model": "quint",
-      "conjunct": "declareRole: no grant holds the key"
+      "conjunct": "declareRole: no grant holds the key",
+      "sites": [
+        "defp rules(:role, grant), do: [role_rule(grant)]"
+      ]
     }
   ],
   "mutants": [

@@ -1,0 +1,9 @@
+{
+  "obligation": "fx.rules",
+  "mutants": [
+    {"id": "FX-too-many-at-ten", "kind": "code", "target": "apps/fx/lib/fx.ex",
+     "anchor": "      n > 10 -> {:error, :too_many}", "replacement": "      n >= 10 -> {:error, :too_many}"},
+    {"id": "FX-elsewhere", "kind": "code", "target": "apps/fx/lib/fx.ex",
+     "anchor": "  def unreached(x), do: x + @unread", "replacement": "  def unreached(x), do: x - @unread"}
+  ]
+}

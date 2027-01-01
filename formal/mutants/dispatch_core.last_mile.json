@@ -3,7 +3,10 @@
   "guards": [
     {
       "model": "quint",
-      "conjunct": "confirmCancel: the phase is awaiting_ready or ready_for_pickup, before a pickup"
+      "conjunct": "confirmCancel: the phase is awaiting_ready or ready_for_pickup, before a pickup",
+      "sites": [
+        "when phase in [:awaiting_ready, :ready_for_pickup] do"
+      ]
     }
   ],
   "mutants": [

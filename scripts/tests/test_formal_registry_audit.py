@@ -169,7 +169,7 @@ def mutant(id, kind, anchor, expect, **extra):
             "expect": expect, **extra}
 
 
-MUTANTS = {"obligation": "b.full", "guards": [{"model": "quint", "conjunct": "free"}],
+MUTANTS = {"obligation": "b.full", "guards": [{"model": "quint", "conjunct": "free", "sites": ["rule_one"]}],
            "mutants": [mutant("E1", "code", "rule_one", {"killed_by": "VC_T"}, guard=0),
                        mutant("E2", "code", "rule_two", {"equivalent": "rule two is never reached"}),
                        mutant("A1", "adapter", "gamma_one", {"killed_by": "SEC"}),
@@ -1095,18 +1095,41 @@ class LevelTest(Fixture):
     def test_the_pilot_and_f2_keep_their_definition_of_done_levels(self):
         """§4.0's DoD as a floor, and F2's (docs/architecture/2026-12-30-formal-layer-f2.md §1): an
         obligation may rise, but no change that weakens the evidence and the stated level together takes
-        the key fences below boundary (coop) and conformant (restaurant), or the last mile below
-        conformant."""
+        the key fences below boundary (coop) and conformant (restaurant), or the last mile or the binding
+        round below conformant."""
         _, report = committed_audit()
         floors = {"coop_substrate.key_fence": "boundary", "restaurant_core.key_fence": "conformant",
-                  "dispatch_core.last_mile": "conformant"}
+                  "dispatch_core.last_mile": "conformant", "group_buy_core.binding": "conformant"}
         level = {ob: (report.levels.get(ob) or "none").partition(" ")[0] for ob in floors}
         self.assertEqual([], [f"{ob} is at {level[ob]}, below its floor {floor}" for ob, floor in floors.items()
                               if level[ob] not in lib.LEVELS[lib.LEVELS.index(floor):]])
 
-    # What dispatch_core.last_mile's level rests on, pinned whole (F2's LM5): the entries that commit adds
-    # or changes, each of which fails here when it is dropped, emptied or changed, and the enforcer record
-    # each vacuous conjunct names (LAST_MILE_ENFORCERS).
+    # Section 8 of F2's plan: what stays open for every F2 obligation, the first items of its not_established.
+    F2_COMMON_GAPS = [
+        "refinement for histories outside the committed vectors, and for constants beyond the listed instances",
+        "Lean ≡ Quint beyond Quint's instance I0: `reachable` is exhaustive there, relative to shape.py's "
+        "reachable reading (formal/sameness/shape.py) and the alphabet check",
+        "concurrency, persistence and the host",
+        "the BEAM, the Elixir compiler and the vectors reader (formal_vectors.ex), which are trusted"]
+
+    def rests_on(self, ob, records=()):
+        """What ob's level rests on, read from the committed registry and ob's mutant file: its statement,
+        level, vacuous conjuncts and gaps; the model gaps that quote each not_established item (by index);
+        and, whole, the record of each vacuous conjunct's enforcer and of each mutant in records, since
+        whether a code mutant breaks a conjunct cannot be read from the file. A9 checks the rest of what the
+        conformant rung counts against the code: each guard's code mutants change its code sites, and each
+        adapter mutant targets the adapter."""
+        registry, _ = committed_audit()
+        o = registry["obligations"][ob]
+        mutants = {m["id"]: m for m in module.mutant_files(source.parents[1], registry)[ob]["mutants"]}
+        gaps = [(n, i) for i, m in mutants.items() for n, item in enumerate(o["not_established"])
+                if item in m["expect"].get("model_gap", "")]
+        return {**{key: o[key] for key in ("statement", "level", "vacuous_conjuncts", "not_established")},
+                "model_gaps": {n: [i for k, i in gaps if k == n] for n in sorted({n for n, _ in gaps})},
+                "records": {i: mutants[i] for i in [*(v["enforced_by"] for v in o["vacuous_conjuncts"]), *records]}}
+
+    # What dispatch_core.last_mile's level rests on, pinned whole (F2's LM5): a change to any of it fails
+    # here and is reviewed with the entry.
     LAST_MILE = {
         "statement": "LastMile cancel_confirmed only before pickup; pickup refs are never fabricated or erased by "
                      "cancellation, and a delivery is never cancelled.",
@@ -1116,12 +1139,7 @@ class LevelTest(Fixture):
              "enforced_by": "CM-pick-ref"},
             {"model": "quint", "conjunct": 'delivered implies phase == "delivered"', "mutant": "N-inv-delivered",
              "enforced_by": "CM-ready-delivered"}],
-        "not_established": [
-            "refinement for histories outside the committed vectors, and for constants beyond the listed instances",
-            "Lean ≡ Quint beyond Quint's instance I0: `reachable` is exhaustive there, relative to shape.py's "
-            "reachable reading (formal/sameness/shape.py) and the alphabet check",
-            "concurrency, persistence and the host",
-            "the BEAM, the Elixir compiler and the vectors reader (formal_vectors.ex), which are trusted",
+        "not_established": F2_COMMON_GAPS + [
             "`exception` is read as `in_transit` and `held?` is not in the model; refs are not authenticated "
             "evidence; LastMile has no operational writer",
             "delivery proof refs: no code mutant that VC_T kills breaks `delivered iff proofRef`, which no control "
@@ -1129,33 +1147,31 @@ class LevelTest(Fixture):
             "one is refuted only at a probe (VC_P) and code that forgets the ref only by ST",
             "an event resent under its id by its producer but changed: P's resend is the last admitted event "
             "unchanged, so no vector sends another event under a seen id, and apply/4 compares a resent event "
-            "with the stored one only where they are equal"]}
-
-    # Whether a code mutant breaks its conjunct cannot be read from the mutant file, so each enforcer record
-    # is pinned whole: a change to its anchor, replacement or expect fails here and is reviewed with the entry.
-    LAST_MILE_ENFORCERS = {
-        "CM-pick-ref": {
-            "id": "CM-pick-ref", "kind": "code", "target": "apps/dispatch_core/lib/dispatch_core/last_mile.ex",
-            "anchor": "with :ok <- reference(proof) do\n      {:ok, %{state | phase: :in_transit, pickup_ref: proof}}\n"
-                      "    end",
-            "replacement": "{:ok, %{state | phase: :in_transit, pickup_ref: proof}}",
-            "expect": {"killed_by": "VC_T"}},
-        "CM-ready-delivered": {
-            "id": "CM-ready-delivered", "kind": "code", "target": "apps/dispatch_core/lib/dispatch_core/last_mile.ex",
-            "anchor": "defp transition(%{phase: :awaiting_ready} = state, :commerce, %{op: :ready}) do",
-            "replacement": "defp transition(%{phase: phase} = state, :commerce, %{op: :ready})\n"
-                           "       when phase in [:awaiting_ready, :delivered] do",
-            "expect": {"killed_by": "VC_T"}}}
+            "with the stored one only where they are equal"],
+        "model_gaps": {6: ["CM-dup-event"]},
+        "records": {
+            "CM-pick-ref": {
+                "id": "CM-pick-ref", "kind": "code", "target": "apps/dispatch_core/lib/dispatch_core/last_mile.ex",
+                "anchor": "with :ok <- reference(proof) do\n      {:ok, %{state | phase: :in_transit, pickup_ref: proof}}\n"
+                          "    end",
+                "replacement": "{:ok, %{state | phase: :in_transit, pickup_ref: proof}}",
+                "expect": {"killed_by": "VC_T"}},
+            "CM-ready-delivered": {
+                "id": "CM-ready-delivered", "kind": "code", "target": "apps/dispatch_core/lib/dispatch_core/last_mile.ex",
+                "anchor": "defp transition(%{phase: :awaiting_ready} = state, :commerce, %{op: :ready}) do",
+                "replacement": "defp transition(%{phase: phase} = state, :commerce, %{op: :ready})\n"
+                               "       when phase in [:awaiting_ready, :delivered] do",
+                "expect": {"killed_by": "VC_T"}}}}
 
     def test_the_last_mile_states_what_its_level_rests_on(self):
-        """dispatch_core.last_mile's statement, level, vacuous conjuncts and gaps. Each vacuous conjunct is a
-        conjunct of its Quint invariant. Its mutant is that conjunct's N2 on the model, whole: its anchor is
-        the invariant's definition, its replacement that definition with the other conjuncts implying the
-        conjunct, and it is not recorded as killed by the control. Its enforcer is a code mutant that VC_T
-        kills (formal_registry._enforces, F2's D8), and every enforcer an entry names is pinned whole."""
+        """dispatch_core.last_mile's statement, level, vacuous conjuncts, gaps and model gaps, and its enforcers'
+        records, whole. Each vacuous conjunct is a conjunct of its Quint invariant. Its mutant is that
+        conjunct's N2 on the model, whole: its anchor is the invariant's definition, its replacement that
+        definition with the other conjuncts implying the conjunct, and it is not recorded as killed by the
+        control. Its enforcer is a code mutant that VC_T kills (formal_registry._enforces, F2's D8)."""
+        self.assertEqual(self.LAST_MILE, self.rests_on("dispatch_core.last_mile"))
         registry, _ = committed_audit()
         o = registry["obligations"]["dispatch_core.last_mile"]
-        self.assertEqual(self.LAST_MILE, {key: o.get(key) for key in self.LAST_MILE})
         root, q = source.parents[1], o["quint"]
         model = (root / q["file"]).read_text(encoding="utf-8")
         [definition] = re.finditer(rf"^  val {re.escape(q['invariant'])} = all \{{\n(.*?)\n  \}}\n", model, re.S | re.M)
@@ -1173,8 +1189,74 @@ class LevelTest(Fixture):
                                  {key: value for key, value in n2.items() if key != "expect"})
                 self.assertNotEqual({"killed_by": "quint_control"}, n2["expect"], "the control breaks the conjunct")
                 self.assertEqual(("code", {"killed_by": "VC_T"}), (enforcer["kind"], enforcer["expect"]))
-        self.assertEqual(self.LAST_MILE_ENFORCERS,
-                         {v["enforced_by"]: mutants[v["enforced_by"]] for v in o["vacuous_conjuncts"]})
+
+    # What group_buy_core.binding's level rests on, pinned whole (F2's GB5). Its vacuous candidate, the
+    # threshold conjunct, has no code mutant that VC_T kills: the one that lowers the threshold
+    # (CB-threshold-low, whose record is pinned) is recorded as killed by ST, and the sweep that measured it
+    # found every failure at ST (run.py checks only that ST is among the checks that refute it). So no
+    # vacuous conjunct is listed and the conjunct is a gap, with the statement narrowed (F2's D8 and OD3).
+    BINDING = {
+        "statement": "BindingRound sets activated and never clears it, refuses withdrawal after it, and never "
+                     "moves stock or money.",
+        "level": "conformant",
+        "vacuous_conjuncts": [],
+        "not_established": F2_COMMON_GAPS + [
+            "no action writes stockMoved or moneyMoved, so that conjunct holds by construction; "
+            "CoopSubstrate.GroupBuys.Stock reserves stock outside this module",
+            "pre-activation expiry, and expiry after activation: the vectors fix `now` before the offer's "
+            "expiry and before every admitted pledge's, because a lapse inside a pledge step has no "
+            "single-step M image",
+            "activation at the threshold: no code mutant that VC_T kills breaks "
+            "`activated implies boundAtActivation.size() >= THRESHOLD`, which no control state falsifies: "
+            "the activation is an update and not a refusal, so code that activates below the threshold is "
+            "refuted only by ST",
+            "the activation's time, threshold and quote hash, which P does not hold: α reads the activation "
+            "only as set or unset, so code that replaces it at a later pledge, or records another time, "
+            "threshold or hash, is not refuted",
+            "inputs outside the replay's tables: a malformed round, an offer or a `now` other than the "
+            "instance's, and a command, pledge, price cap, expiry or identifier that γ's fixed tables do not "
+            "hold: the replay's gate is always a round that `new/2` and `apply/4` built from the instance's "
+            "offer, at its `now`"],
+        "model_gaps": {
+            5: ["CB-offer-open", "CB-offer-open-pre", "CB-join-quote", "CB-join-extend", "CB-offer-open-at",
+                "CB-offer-open-flip", "CB-current-lapse-at", "CB-join-swap", "CB-store-merge", "CB-member-lapse-at",
+                "CB-join-extend-at", "CB-join-extend-kept"],
+            7: ["CB-act-keep", "CB-act-threshold", "CB-act-hash", "CB-act-threshold-last", "CB-act-threshold-key",
+                "CQ-schema-text", "CQ-digest-join", "CQ-digest-colon", "CQ-digest-case"],
+            8: ["CB-now-guard", "CB-state-shape", "CB-now-zero", "CB-now-one", "CB-now-int", "CB-pledge-map",
+                "CB-expiry-int", "CB-cap-one", "CB-cap-max-lt", "CB-cap-two", "CB-cap-int", "CB-cap-max",
+                "CB-round-version-int", "CB-round-version-neg", "CB-round-pledges-map", "CB-round-seen-map",
+                "CB-round-atom", "CB-op-atom", "CB-id-one", "CB-id-257", "CB-id-bits", "CB-id-long", "CB-id-256",
+                "CB-round-activated", "CQ-now-zero", "CQ-now-one", "CQ-offer-keys", "CQ-offer-id", "CQ-offer-seller",
+                "CQ-offer-sku", "CQ-offer-unit", "CQ-offer-currency", "CQ-offer-revision-one", "CQ-offer-expiry-two",
+                "CQ-offer-revision", "CQ-offer-expiry", "CQ-offer-capacity-two", "CQ-offer-capacity", "CQ-offer-solo",
+                "CQ-tier-first-one", "CQ-tier-map", "CQ-tier-keys", "CQ-tier-min-two", "CQ-tier-min",
+                "CQ-tier-capacity-lt", "CQ-tier-price-two", "CQ-pledge-id", "CQ-pledge-buyer", "CQ-pledge-seller",
+                "CQ-pledge-offer", "CQ-pledge-quantity-zero", "CQ-pledge-cap-two", "CQ-pledge-cap-zero",
+                "CQ-pledge-cap", "CQ-pledge-expiry-two", "CQ-pledge-expiry", "CQ-pledge-after-offer",
+                "CQ-member-cash-lt", "CQ-total-cash-lt", "CQ-total-cash", "CQ-total-atom", "CQ-token-two",
+                "CQ-token-129", "CQ-token-127", "CQ-token-bits", "CQ-token-long", "CQ-token-head-digits",
+                "CQ-token-head-nine", "CQ-token-tail-nine", "CQ-id-2048-lt", "CQ-id-2049", "CQ-id-2047", "CQ-id-bits",
+                "CQ-id-long", "CQ-id-no-host", "CQ-id-no-path", "CQ-id-port", "CQ-id-dotless", "CQ-id-host-bytes",
+                "CQ-id-dots", "CQ-id-local", "CQ-id-internal", "CQ-id-address", "CB-max-up", "CB-max-down",
+                "CB-round-tag", "CB-round-fresh", "CB-op-tag", "CB-op-fresh", "CQ-limit-up", "CQ-total-tag",
+                "CQ-total-fresh", "CQ-bounded-max", "CQ-token-any", "CQ-id-dots-x", "CQ-id-localx", "CQ-id-internalx",
+                "CQ-id-any-uri", "CQ-id-any", "CQ-total-refusal", "CQ-token-head-zero", "CQ-token-tail-zero",
+                "CB-round-version-int-unit", "CB-round-version-neg-unit", "CB-round-pledges-map-unit",
+                "CB-round-seen-map-unit", "CB-round-refusal", "CB-op-refusal"]},
+        "records": {
+            "CB-threshold-low": {
+                "id": "CB-threshold-low", "kind": "code",
+                "target": "apps/group_buy_core/lib/group_buy_core/binding_round.ex",
+                "anchor": "              if candidate.active_quantity >= hd(state.offer.tiers).min_quantity do",
+                "replacement": "              if candidate.active_quantity >= hd(state.offer.tiers).min_quantity - 1 do",
+                "expect": {"killed_by": "ST"}}}}
+
+    def test_the_binding_round_states_what_its_level_rests_on(self):
+        """group_buy_core.binding's statement, level, vacuous conjuncts, gaps and model gaps, whole, and the
+        record of the code mutant its threshold gap rests on: it activates the round one unit below the
+        threshold, and ST kills it."""
+        self.assertEqual(self.BINDING, self.rests_on("group_buy_core.binding", ["CB-threshold-low"]))
 
     def test_loose_caps_the_level_at_agreed(self):
         self.assertEqual("agreed", self.level(lambda o: o.update(model_fit="loose")))
@@ -1255,10 +1337,25 @@ class LevelTest(Fixture):
                     self.assertEqual([], self.audit(full).problems)
 
     def test_mutant_files_fail_closed(self):
+        """A9. Among them, what the conformant rung counts is checked against the code: a code mutant that
+        carries a guard changes one of the guard's code sites (a text that occurs once in the mutant's
+        target and not once the mutant is applied), and an adapter mutant targets a file beside the
+        conformance test, where the adapter lives."""
         full = self.with_ob("b.full", deepcopy(FULL))
         self.assertEqual([], self.audit(full).problems)
         anchored = "b.full: mutant E1 anchor occurs {} times in apps/b/lib/b.ex"
+        unsited = "b.full: mutant E1 changes no code site of guard 0"
         for change, expected in [
+                (lambda m: m["guards"][0].pop("sites"), "b.full: mutant E1 carries guard 0, which lists no code site"),
+                (lambda m: m["guards"][0].update(sites=["rule_two"]), unsited),  # a site the mutant leaves
+                (lambda m: m["guards"][0].update(sites=["rule_three"]), unsited),  # a site the code no longer has
+                (lambda m: (m["guards"][0].update(sites=["rule_"]),  # a site that occurs twice, both changed
+                            m["mutants"][0].update(anchor="rule_one, do: :one\n  def rule_two")), unsited),
+                (lambda m: m["mutants"][0].update(replacement="rule_one_kept"), unsited),  # the site survives
+                (lambda m: m["guards"][0].update(sites=[]), "b.full.guards[0].sites: expected a non-empty array"),
+                (lambda m: m["mutants"][4].update(target="apps/b/lib/b.ex", anchor="rule_two"),
+                 "b.full: adapter mutant A3 targets apps/b/lib/b.ex, outside apps/b/test/formal/, "
+                 "where the conformance test and its adapter live"),
                 (lambda m: m["mutants"][0].update(anchor="do:"), anchored.format(2)),
                 (lambda m: m["mutants"][0].update(anchor="absent"), anchored.format(0)),
                 (lambda m: m["mutants"][0].update(target="../b.ex"),
@@ -1278,6 +1375,7 @@ class LevelTest(Fixture):
                 self.write("formal/mutants/b.full.json", json.dumps(m))
                 self.assertIn(expected, self.problems(full))
         quoted = deepcopy(MUTANTS)
+        quoted["guards"][0]["sites"] = ["rule_two", "def rule_one"]  # E1 changes the second, wider than its anchor
         quoted["mutants"][1]["expect"] = {"model_gap": "the model omits it: refinement for all histories"}
         quoted["mutants"].append(mutant("N1", "conjunct", "rho_two", {"killed_by": "quint_verify"}, guard=0))
         self.write("formal/mutants/b.full.json", json.dumps(quoted))
@@ -1297,7 +1395,7 @@ class LevelTest(Fixture):
 def guarded(*models):
     """MUTANTS with guards of these models, each guard with a killed code mutant."""
     m = deepcopy(MUTANTS)
-    m["guards"] = [{"model": model, "conjunct": f"conjunct {i}"} for i, model in enumerate(models)]
+    m["guards"] = [{"model": model, "conjunct": f"conjunct {i}", "sites": ["rule_one"]} for i, model in enumerate(models)]
     killers = [mutant(f"G{i}", "code", "rule_one", {"killed_by": "VC_T"}, guard=i) for i in range(len(models))]
     m["mutants"] = killers + [x for x in m["mutants"] if x["id"] != "E1"]
     return m
@@ -2181,7 +2279,7 @@ class AffectedTest(Fixture):
     def test_the_committed_code_shards_install_beam_alone(self):
         """The key fences', the last mile's and the binding round's Quint, conjunct and Lean mutants are judged
         by sameness links or the kernel, which run Lean and Quint; each file's code and adapter mutants by the
-        conformance test alone. The binding round has no code or adapter mutants yet."""
+        conformance test alone."""
         registry = lib.parse((ROOT / lib.REGISTRY).read_text(encoding="utf-8"))
         shards = [{k: s[k] for k in ("shard", "beam", "lean", "quint")}
                   for ob, file in module.mutant_files(ROOT, registry).items() for s in module.mutant_shards(ob, file)]
@@ -2189,7 +2287,7 @@ class AffectedTest(Fixture):
         self.assertEqual([{"shard": f"{ob}-{kinds}", "beam": beam, "lean": not beam, "quint": not beam}
                           for ob, groups in (("coop_substrate.key_fence", every),
                                              ("dispatch_core.last_mile", every),
-                                             ("group_buy_core.binding", every[1:]),
+                                             ("group_buy_core.binding", every),
                                              ("restaurant_core.key_fence", every))
                           for kinds, beam in groups],
                          shards)

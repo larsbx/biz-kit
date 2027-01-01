@@ -296,7 +296,11 @@ Lean twin agrees with the Quint model at Quint's instance (the `sameness`
 block); `conformant`, the app's code replays committed, kernel-checked vectors
 of the twin, with receipts and killed mutants (the `conformance` block);
 `boundary`, that code is a production admission boundary, `Validity.check/2`
-with `AdmissionGate.handle_event/2`. The key fences are the pilot:
+with `AdmissionGate.handle_event/2`. The mutants `conformant` counts are checked
+against the code: each guard in the mutant file lists the code sites of its
+fence, and a code mutant that carries the guard must change one of them (a text
+that occurs once in its target and not once it is applied); an adapter mutant
+must target a file beside the conformance test. The key fences are the pilot:
 `coop_substrate.key_fence` is at `boundary`, its vectors replayed through the
 append gate, and `restaurant_core.key_fence` at `conformant`, through
 RestaurantCore's own judge and fold. Their twins are `K`, `R` and `P`, the fence
@@ -319,7 +323,7 @@ committed vectors, `apps/dispatch_core/test/fixtures/formal/last_mile.vec`, are
 checked by the kernel and replayed through `apply/4`
 (`formal/vectors/README.md`), and its mutant file records code mutants of its
 guard, of its vacuous conjuncts and of what the app's own tests leave unpinned,
-and adapter mutants. `group_buy_core.binding` is at `agreed`: in
+and adapter mutants. `group_buy_core.binding` follows the same route: in
 `formal/lean/BizKitGroupBuyCoreBinding.lean`, `M` transliterates its Quint
 model, which method `reachable` certifies against it through the codec in
 `formal/lean/BizKitGroupBuyCoreBindingVectors.lean`, `P` follows the shape of
@@ -331,14 +335,129 @@ a step sets the activation once, to pledges that reach the first tier's minimum,
 and never changes it after; an activated round bound at least that many pledges,
 and each bound buyer still holds one. Its committed vectors,
 `apps/group_buy_core/test/fixtures/formal/binding.vec`, are checked by the
-kernel and replayed through `apply/4` (`formal/vectors/README.md`); with no code
-mutant per guard and no adapter mutants recorded, it stays `agreed`. This README
-states no other obligation's
-level: the audit's JSON report lists every obligation's level under `levels`.
-Each obligation's `not_established` lists what it leaves open, and
-`refinement_claimed` is false: no entry claims that the Elixir implementation
-refines its model. Phase 4a of the ledger below states exactly what the levels
-establish.
+kernel and replayed through `apply/4` (`formal/vectors/README.md`), and its
+mutant file records code mutants of its guards, every code mutant that survives
+the app's own tests among the 588 tried, and adapter mutants. Of the 588, 515
+are what `formal/mutants/derive.py` derives for the obligation. From its
+registry surface, `apply/4`, the tool computes the call scope through the app's
+lib (`BindingRound`'s own functions and `GroupBuyCore.quote/3` with its helpers,
+and the definitions of the module attributes they read, however `@` is written,
+with what those values read and call) and applies the rule table below to every
+node in scope. It reads the code as Elixir parses and compiles it:
+`derive_ast.exs` compiles the lib with a compiler tracer and dumps each file's
+syntax tree (`Code.string_to_quoted/2`), marking each node with what Elixir says
+of it: whether `Macro.operator?/2` holds, whether `Macro.special_form?/2` holds,
+the function or macro the compiler resolved for a call there (aliases, imports,
+Kernel's auto-imports and a pipe's left counted), the operator that target is,
+or is the same function as by Elixir's own inlining (`:erlang."=<"/2` is
+`Kernel.<=/2`'s), and the module an alias names. Each dump line carries the
+sha256 of the helper that made it, and the tool refuses a dump another version
+of the helper made. The tool takes operators, special forms, call targets and
+modules only from these marks and holds them against its own tables, which are
+fixed and printed below. The lib must be modules of definitions: a file holds
+`defmodule`s, a module's body def and defp clauses, attribute definitions (bar
+the compile callbacks such as `@before_compile`), `alias`, `import`, `require`
+and nested `defmodule`s, and nothing in the lib refers to `Module`; anything
+else (`use`, `defstruct`, `defmacro`, `defdelegate`, `defimpl`, a variable or a
+`for` in a module's body) stops the tool whatever the surface, as it defines
+code, or changes it as the module compiles, in ways the tool does not read. The
+four libs of this plan are such libs, and 16 of the repo's 43 app libs are (by
+their syntax; most others `use` a module or define a struct). The rules' calls
+are named by their resolved targets, so `Kernel.hd(xs)`, an imported `filter`
+and `E.filter` under `alias Enum, as: E` are named like `hd` and `Enum.filter`;
+the rules' operators are named as written, so an operator not written as one
+(`Kernel.+(n, 1)`, `n |> Kernel.+(1)`, `&+/2`, `&@k.+/2` under `@k Kernel`,
+`:erlang."=<"(n, 3)`) stops the tool. So does a call written to `:erlang`, which
+Elixir compiles its operators, guards and inlined functions to (`:erlang.hd(xs)`
+is `hd(xs)`, `:erlang.andalso(a, b)` is `a and b` in a guard), a module of the
+app's lib as a value (`Function.capture(M, :f, 1)`, or an attribute holding it),
+through which code runs that the scope does not follow, and an attribute read
+that no definition before it in its module's file defines. A read sees the last
+definition before it, and a call at an arity a head's defaults cover reaches
+every clause of the full arity, which Elixir's generated function calls. The
+tool does not see code a dependency runs through a module handed to the lib from
+outside it or built from a string at run time (`String.to_atom/1`), nor a call
+with no parentheses through a variable holding a module (`m.zero`, which Elixir
+deprecates), which it reads as a field access. It fails closed, by a check that
+does not rest on the rules' visitor: a census walks every node in scope through
+its children and classifies each by its form, its marks and its position. Each
+node a rule names must carry exactly one site of that rule (one application,
+which yields one candidate, or two for rules `int` and `sigil` when the number
+is above 0; the merge of candidates that yield the same file can leave fewer) or
+match the predicate of an exclusion class. A named node without a site, a site
+for a node the census does not name with that rule, or a node of a kind the last
+table lists stops it, so a hole in the visitor cannot lose nodes silently. For
+this obligation the tool names, per rule, nodes / candidates / distinct after
+the merge: `rel` 49/49/49, `drop` 86/86/86, `arith` 6/6/6, `not` 7/7/7, `int`
+24/42/42, `sigil` 7/11/11, `str` 11/11/11, `atom` 208/208/208, `nil` 18/18/18,
+`bool` 10/10/10, `is_nil` 8/8/5, `filter` 4/4/4, `last` 4/4/4, `with` 16/16/16,
+`cond` 4/4/4, `refusal` 28/28/28 and `update` 6/6/6, 515 distinct in all. The
+other 73 were written by hand (37), come from review (two), or come from earlier
+rounds' rules the table does not keep (28 refusal atoms replaced by one fixed
+atom, four guard operands deleted where the table makes them `true`, and two
+capture arities). The tables, as `derive.py --table` prints them:
+
+| rule | nodes | mutation |
+|---|---|---|
+| `rel` | each comparison `<`, `<=`, `>`, `>=`, `==`, `!=`, `===`, `!==` | flipped at its boundary: `<` with `<=`, `>` with `>=`, `==` with `!=`, `===` with `!==` |
+| `drop` | each operand of an `and`, `or`, `&&` or `\|\|` chain (same operator, any depth; a parenthesized operand is a chain of its own) | dropped with the operator that joins it; in a chain written over several lines, made the operator's unit (`true` for `and` and `&&`, `false` for `or` and `\|\|`), which leaves the lines |
+| `arith` | each binary `+`, `-` and `*` | `+` and `-` swapped, `*` made `+` |
+| `not` | each `not` and `!` | dropped |
+| `int` | each integer literal | moved by one, up and (above 0) down |
+| `sigil` | each run of digits in a sigil's text | moved by one, up and (above 0) down |
+| `str` | each string literal delimited by `"` | `x` appended |
+| `atom` | each atom literal written without quotes, bar `nil`, `true` and `false` | replaced by `:mutated` (a keyword key by `mutated:`) |
+| `nil` | each `nil` | replaced by `:mutated` |
+| `bool` | each `true` and `false` | negated |
+| `is_nil` | each call Elixir resolves to `Kernel.is_nil/1` | negated: `not` added, or the `not` or `!` before it dropped |
+| `filter` | each call Elixir resolves to `Enum.filter/2` or `Enum.reject/2` | the other: its callee written `Enum.reject` or `Enum.filter` |
+| `last` | each call Elixir resolves to `Kernel.hd/1` or `List.last/1` | the other: its callee written `List.last` or `hd` |
+| `with` | each `<-` clause of a `with` | made vacuous: its right side replaced by a value its pattern matches (each pin unpinned, each variable starting with `_` made `nil`) |
+| `cond` | each `cond` condition | made `false` |
+| `refusal` | each refusal atom (the atom of an `{:error, atom}` literal) | replaced by the first, in sorted order, of the other refusal atoms in scope in its file |
+| `update` | each field of a map update `%{m \| k: v}` | kept: `v` replaced by `m.k` |
+
+| excluded | nodes | why |
+|---|---|---|
+| block key | the keys `do`, `else`, `after`, `rescue` and `catch` of the keyword list that ends a call's arguments (rule atom) | syntax, not a value |
+| capture | the integer arity `n` of a capture `&f/n` (a `/` under `&` at which Elixir resolves no call, whose `f` it resolves to one function), and the index `N` of `&N` (rule int); any other capture's body is an expression, classified | they name a function or an argument, not a value |
+| binding with | a `with` clause whose pattern binds a variable: one not pinned, not an attribute and not starting with `_` (rule with) | the clauses after it read the bound value, which no rule can invent |
+| literal cond | a `cond` condition that is `true` or `false` (rule cond) | rule bool negates it |
+| kept field | a map update field whose value is already `m.k` (rule update) | it keeps the field already |
+
+| not mutated | why |
+|---|---|
+| list and tuple literals as wholes | their elements are mutated by their own kinds' rules |
+| sigil text other than its digits (regexes, word lists) | no one-step change a rule could name |
+| the operators `++`, `--`, `..`, `<>`, `in` | no one-step change keeps their operands' types |
+| the operators `&`, `::`, `<-`, `=`, `@`, `\\`, `^`, `when`, `\|`, `\|>` (`@` as an attribute read, `&` as a capture, `<-` outside a `with`'s clauses) | they shape calls, matches and clauses; the nodes inside them are classified |
+| the special forms `__block__`, `__aliases__`, `{}`, `%{}`, `%`, `<<>>`, `fn`, `->`, `case`, `cond`, `with` (the conditions of `cond` and the clauses of `with` are named above) | they shape values and clauses; the nodes inside them are classified |
+| variables, a field access `x.name` (no parentheses, at which Elixir resolved no call and into which nothing is piped), the head of a def or defp clause, captures' targets that are not operators, and each call Elixir resolves to one function or macro that is neither the rules' nor an operator | they name or shape; the nodes inside them are classified |
+
+| stops the tool | why |
+|---|---|
+| in the app's lib, wherever the scope is: a statement of a file other than `defmodule`, or of a module's body other than a def or defp clause, an attribute definition `@name value` (bar `@before_compile`, `@after_compile`, `@after_verify`, `@on_definition`, `@on_load`), `alias`, `import`, `require` or a nested `defmodule` (`use`, `defstruct`, `defmacro`, `defdelegate`, `defimpl`, `defexception`, a variable or a `for` in a module's body, ...) | the tool reads a module's functions and attributes from those statements only; any other defines code, or runs code as the module compiles, that it does not read |
+| in the app's lib, wherever the scope is: a reference to `Module` (a call, or the module as a value) | it changes modules as they compile (their attributes, their definitions) in ways the tool does not read |
+| a node Elixir marks as an operator (`Macro.operator?/2`) that neither a rule nor the structure table names (`/`, a unary `-` or `+`, `**`, `~~~`, `^^^`, `<\|>`, `\|\|\|`, ...) | no rule names it |
+| a node not written as an operator whose target Elixir resolves to one (`Macro.operator?/2` of the target), or to the same function as one by Elixir's inlining: a call `Kernel.+(n, 1)` or `:erlang."=<"(n, 3)`, a pipe into one `n \|> Kernel.+(1)`, a capture `&+/2` or `&Kernel.+/2`, `Bitwise.band(a, b)`, each also through an attribute holding the module (`&@k.+/2`, `b \|> @k.not`) | the rules mutate operators as written only |
+| a node Elixir marks as a special form (`Macro.special_form?/2`) that is neither an operator nor in the structure table (`for`, `try`, `receive`, `quote`, `__MODULE__`, ...) | no rule names it |
+| a call Elixir does not resolve, or resolves to more than one target (through a variable module, piped into with no parentheses `n \|> m.f`, or of an anonymous function `f.(x)`) | the tool cannot tell which function it calls |
+| a call to a function of `:erlang` (`:erlang.hd(xs)`, `:erlang.andalso(a, b)`) | Elixir compiles its operators, guards and inlined functions to it (`:erlang.hd/1` is `Kernel.hd/1`'s, `:erlang.andalso/2` is `and`'s in a guard): the rules name them as Elixir writes them |
+| a call to a function or macro of the app's modules that no def or defp clause of the lib defines, or a call to `apply/2` or `apply/3` | the scope cannot follow it |
+| a module of the app's lib as a value, not the left of a call or capture (`Function.capture(M, :f, 1)`, `raise M`, an attribute holding it) | the code that reaches through it at run time is not followed |
+| a read of a module attribute that no definition `@name value` (however `@` is written) before it in its module's file defines | it is nil there, or the tool cannot tell its value |
+| a float, a quoted atom, a string not delimited by `"` (a heredoc), an interpolated string, a heredoc or interpolated sigil, a value no literal wraps | no rule names it |
+| a `with` clause with a guard | rule with cannot fill it |
+
+The replay reads the activation only as set or unset: code that activates below
+the threshold is refuted by `[ST]` alone, never by a verdict, and code that
+replaces the activation at a later pledge is not refuted, so its statement
+claims neither the threshold nor a single activation, and its `not_established`
+says why. This README states no other obligation's level: the audit's JSON
+report lists every obligation's level under `levels`. Each obligation's
+`not_established` lists what it leaves open, and `refinement_claimed` is false:
+no entry claims that the Elixir implementation refines its model. Phase 4a of
+the ledger below states exactly what the levels establish.
 
 ```sh
 python3 -I -m unittest discover -s scripts/tests -p 'test_formal_registry*.py' -v
@@ -636,6 +755,7 @@ each. It establishes exactly:
 | Mutants (`run.py`) | Each code, adapter, Quint, conjunct and Lean mutant of an obligation's file behaves as recorded: killed by the named check, or, recorded equivalent or a model gap, passed by every check of its kind; the key fences' 128 are 127 killed and one equivalent | The mutant list and the runner | Finite |
 | The audit and ratchet | Every level is the computed one, names resolve in scope, no evidence shrinks against the base | `scripts/formal_registry*.py` | Static |
 | `dispatch_core.last_mile`: `M.reachable_obligation`; `P.reachable_proj`, `P.reachable_last_mile`, `P.reachable_seen`; sameness method `reachable`; `last_mile_vectors_hold`; its replay and its 74 mutants | Every state the fenced `M` reaches satisfies the Quint `obligation`, and every state the code-shaped `P` (`DispatchCore.LastMile.apply/4`) reaches projects to one where it holds; `M` and the Quint model agree at every state Lean reaches at ι₀, on every action instance there (enabledness, successors, every var and registered predicate); every verdict, state change, probe and `inv` token in the committed file is what `P.step` computes, and `apply/4` replays them; 73 mutants are killed by the named check and one, a resend changed under its id, which no vector sends, is a model gap | As the rows above; for sameness, shape.py's reachable reading and the alphabet comparison in place of the Lean-proved locality | The theorems unbounded; sameness exhaustive at ι₀, given the reading; the file: 181 vectors at ι₀ |
+| `group_buy_core.binding`: `M.reachable_obligation`; `P.reachable_proj`, `P.reachable_binding`, `P.reachable_bound`, `P.activated_once`, `P.step_proj`; sameness method `reachable`; `binding_vectors_hold`; its replay and its 291 mutants | Every state the fenced `M` reaches satisfies the Quint `obligation`, and every state the code-shaped `P` (`GroupBuyCore.BindingRound.apply/4` on the instance offer) reaches projects to one where it holds; `M` and the Quint model agree at every state Lean reaches at ι₀, on every action instance there (enabledness, successors, every var and registered predicate); every verdict, state change, probe and `inv` token in the committed file is what `P.step` computes, and `apply/4` replays them; 109 mutants are killed by the named check, 53 are equivalent, and 129 are model gaps: 12 change what happens at or past an expiry, which no vector reaches, 108 judge inputs outside the replay's tables (a malformed round, another offer or `now`, a command, pledge, price cap, expiry or identifier that γ's tables do not hold), and nine change the activation's contents (its time, threshold or quote hash), which α does not read | As the rows above; for sameness, shape.py's reachable reading and the alphabet comparison in place of the Lean-proved locality | The theorems unbounded; sameness exhaustive at ι₀, given the reading; the file: 200 vectors at ι₀ |
 
 It does not establish refinement for other histories, inputs outside the
 adapter's image, keys bound by event types the fence does not hold (member keys,
