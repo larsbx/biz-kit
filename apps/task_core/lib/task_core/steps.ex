@@ -79,11 +79,16 @@ defmodule TaskCore.Steps do
           | {:revise_todo, String.t(), String.t(), String.t(), [String.t()], pos_integer()}
           | {:complete_todo, String.t(), String.t()}
           | {:drop_todo, String.t(), String.t(), String.t()}
+          | {:define_experiment, String.t(), non_neg_integer(), map(), String.t()}
+          | {:record_experiment_observation, String.t(), pos_integer(), String.t(), map()}
 
-  # Definition of Done commands predate lifecycle versions: their actor is
-  # principal and grant only.
+  @experiment_types ~w(TaskExperimentDefinedV1 TaskExperimentObservedV1)
+
+  # These commands omit the lifecycle protocol version. Experiments also
+  # use their own revision instead of the task's expected version.
   @unversioned ~w(TaskDoDAgreedV1 TaskEvidenceSubmittedV2 TaskDoDReviewedV1
-                  ArtifactCustodyRecordedV1 TaskIntakeCatalogueAdoptedV1 TaskArtifactSourceAttestedV1)
+                  ArtifactCustodyRecordedV1 TaskIntakeCatalogueAdoptedV1 TaskArtifactSourceAttestedV1) ++
+                 @experiment_types
 
   @spec command(map(), TaskCore.State.scope(), action(), map()) ::
           {:ok, String.t(), map()} | {:error, term()}
@@ -178,9 +183,9 @@ defmodule TaskCore.Steps do
        |> Map.merge(%{
          "tenant_id" => tenant,
          "project_id" => project,
-         "task_id" => task_id,
-         "expected_version" => task.version
+         "task_id" => task_id
        })
+       |> task_version(type, task.version)
        |> Map.merge(fields)}
     end
   end
@@ -219,6 +224,11 @@ defmodule TaskCore.Steps do
 
   defp versioned(actor, _type), do: actor
 
+  defp task_version(payload, type, _version) when type in @experiment_types,
+    do: payload
+
+  defp task_version(payload, _type, version), do: Map.put(payload, "expected_version", version)
+
   defp step(_o, _task, {:propose, _}), do: {:ok, "TaskProposedV1", %{}}
   defp step(_o, _task, {:queue, _}), do: {:ok, "TaskQueuedV1", %{}}
   defp step(_o, _task, {:start, _}), do: {:ok, "TaskStartedV1", %{}}
@@ -234,6 +244,24 @@ defmodule TaskCore.Steps do
 
   defp step(_o, _task, {:complete, _, review}),
     do: {:ok, "TaskCompletedV1", %{"review_event_id" => review}}
+
+  defp step(_o, _task, {:define_experiment, _, revision, definition, reason}),
+    do:
+      {:ok, "TaskExperimentDefinedV1",
+       %{
+         "expected_experiment_revision" => revision,
+         "definition" => definition,
+         "reason" => reason
+       }}
+
+  defp step(_o, _task, {:record_experiment_observation, _, revision, id, observation}),
+    do:
+      {:ok, "TaskExperimentObservedV1",
+       %{
+         "experiment_revision" => revision,
+         "observation_id" => id,
+         "observation" => observation
+       }}
 
   defp step(_o, _task, {:attest_artifact, _, fields}) do
     {:ok, "TaskArtifactSourceAttestedV1",

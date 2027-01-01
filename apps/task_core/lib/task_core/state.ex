@@ -121,6 +121,7 @@ defmodule TaskCore.State do
     state = TaskCore.DoD.handle_event(env, state)
     state = TaskCore.Hierarchy.handle_event(env, state)
     state = TaskCore.Todos.handle_event(env, state)
+    state = TaskCore.Experiments.handle_event(env, state)
     state = TaskCore.Timing.handle_event(env, state)
     state = TaskCore.AgentRuns.handle_event(env, state)
     state = TaskCore.Projects.handle_event(env, state)

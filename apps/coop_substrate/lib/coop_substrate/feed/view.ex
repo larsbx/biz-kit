@@ -116,8 +116,12 @@ defmodule CoopSubstrate.Feed.View do
   @doc "One task at its full ledger key, with the same disclosure as the project feed."
   def fetch_task(gate, {chapter, tenant, project}, id) do
     case gate.orchestration.tasks[{chapter, tenant, project, id}] do
-      nil -> {:error, :unknown_task}
-      record -> {:ok, Map.put(task(record), :task_id, id)}
+      nil ->
+        {:error, :unknown_task}
+
+      record ->
+        view = Map.put(task(record), :task_id, id)
+        {:ok, put_experiment(view, TaskCore.Experiments.history(record))}
     end
   end
 
@@ -286,6 +290,7 @@ defmodule CoopSubstrate.Feed.View do
     |> Map.put(:readiness, readiness(t[:readiness]))
     |> Map.put(:blueprint, t[:blueprint])
     |> Map.put(:legacy_import, t[:legacy_import])
+    |> put_experiment(TaskCore.Experiments.summary(t))
     |> Map.put(
       :todos,
       Enum.map(
@@ -295,6 +300,9 @@ defmodule CoopSubstrate.Feed.View do
     )
     |> json()
   end
+
+  defp put_experiment(view, nil), do: view
+  defp put_experiment(view, experiment), do: Map.put(view, :experiment, experiment)
 
   # The acknowledging public key stays out; its key ID tells a device whether
   # the acknowledgement is its own, which queuing and readiness require.
