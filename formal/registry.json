@@ -1767,14 +1767,15 @@
         "control": "sales_core_control",
         "invariant": "obligation",
         "witnesses": [
-          "obligationWitness"
+          "obligationWitness",
+          "timeZeroWitness"
         ],
         "max_steps": 6
       },
       "vacuous_conjuncts": [],
       "not_established": [
         "refinement: the model states and checks the obligation; no artifact links the Elixir implementation to the model",
-        "the code accepts at_ms 0 on a fresh key while the model's time starts at 1; evidence receipts are tenant-wide, not per key"
+        "evidence receipts are tenant-wide, not per key"
       ]
     },
     "scf_core.ledger_lean": {

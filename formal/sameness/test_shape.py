@@ -591,6 +591,7 @@ class ReachTest(unittest.TestCase):
 FITTED = {
     "dispatch_core.last_mile": {"fences": 1, "instances": 6},
     "group_buy_core.binding": {"fences": 2, "instances": 9},
+    "sales_core.consent": {"fences": 3, "instances": 10},
 }
 
 

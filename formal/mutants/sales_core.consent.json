@@ -1,0 +1,182 @@
+{
+  "obligation": "sales_core.consent",
+  "guards": [
+    {
+      "model": "quint",
+      "conjunct": "grant: t is newer than the entry's time at"
+    },
+    {
+      "model": "quint",
+      "conjunct": "grant: the receipt e was never used"
+    },
+    {
+      "model": "quint",
+      "conjunct": "withdraw: t is newer than the entry's time at"
+    }
+  ],
+  "mutants": [
+    {
+      "id": "N-grant-newer",
+      "kind": "conjunct",
+      "target": "formal/quint/obligations/sales_core.qnt",
+      "anchor": "not(GUARDED) or t > at,\n    not(GUARDED) or not(e.in(used)),\n",
+      "replacement": "not(GUARDED) or not(e.in(used)),\n",
+      "expect": {
+        "killed_by": "quint_verify"
+      },
+      "guard": 0
+    },
+    {
+      "id": "N-grant-unused",
+      "kind": "conjunct",
+      "target": "formal/quint/obligations/sales_core.qnt",
+      "anchor": "not(GUARDED) or not(e.in(used)),\n    granted' = true",
+      "replacement": "granted' = true",
+      "expect": {
+        "killed_by": "quint_verify"
+      },
+      "guard": 1
+    },
+    {
+      "id": "N-withdraw-newer",
+      "kind": "conjunct",
+      "target": "formal/quint/obligations/sales_core.qnt",
+      "anchor": "not(GUARDED) or t > at,\n    granted' = false",
+      "replacement": "granted' = false",
+      "expect": {
+        "equivalent": "Without withdraw's fence a withdrawal no newer than the entry is admitted: it clears granted, sets at and withdrawnAt to its own time and usedBefore to used. A later grant must still be newer than at, which is never below withdrawnAt, and take a receipt not in used, a superset of usedBefore. The guarded mode reaches 58 states, not 32, and the obligation holds on all of them, so quint_verify cannot refute the mutant; the local sameness link re-judges it at SC3 of the F2 plan."
+      },
+      "guard": 2
+    },
+    {
+      "id": "Q-grant-at",
+      "kind": "quint",
+      "target": "formal/quint/obligations/sales_core.qnt",
+      "anchor": "granted' = true, at' = t,",
+      "replacement": "granted' = true, at' = NONE,",
+      "expect": {
+        "killed_by": "quint_verify"
+      }
+    },
+    {
+      "id": "Q-grant-withdrawn",
+      "kind": "quint",
+      "target": "formal/quint/obligations/sales_core.qnt",
+      "anchor": "used.union(Set(e)), withdrawnAt' = withdrawnAt",
+      "replacement": "used.union(Set(e)), withdrawnAt' = t",
+      "expect": {
+        "killed_by": "quint_verify"
+      }
+    },
+    {
+      "id": "Q-grant-before",
+      "kind": "quint",
+      "target": "formal/quint/obligations/sales_core.qnt",
+      "anchor": "usedBefore' = usedBefore, grantAt' = t",
+      "replacement": "usedBefore' = used.union(Set(e)), grantAt' = t",
+      "expect": {
+        "killed_by": "quint_verify"
+      }
+    },
+    {
+      "id": "Q-grant-time",
+      "kind": "quint",
+      "target": "formal/quint/obligations/sales_core.qnt",
+      "anchor": "grantAt' = t, grantEvidence' = e",
+      "replacement": "grantAt' = at, grantEvidence' = e",
+      "expect": {
+        "killed_by": "quint_verify"
+      }
+    },
+    {
+      "id": "Q-withdraw-granted",
+      "kind": "quint",
+      "target": "formal/quint/obligations/sales_core.qnt",
+      "anchor": "granted' = false, at' = t",
+      "replacement": "granted' = granted, at' = t",
+      "expect": {
+        "killed_by": "quint_verify"
+      }
+    },
+    {
+      "id": "Q-withdraw-at",
+      "kind": "quint",
+      "target": "formal/quint/obligations/sales_core.qnt",
+      "anchor": "granted' = false, at' = t,",
+      "replacement": "granted' = false, at' = at,",
+      "expect": {
+        "killed_by": "quint_verify"
+      }
+    },
+    {
+      "id": "Q-withdraw-used",
+      "kind": "quint",
+      "target": "formal/quint/obligations/sales_core.qnt",
+      "anchor": "at' = t, used' = used, withdrawnAt' = t",
+      "replacement": "at' = t, used' = Set(), withdrawnAt' = t",
+      "expect": {
+        "killed_by": "quint_verify"
+      }
+    },
+    {
+      "id": "Q-stutter-granted",
+      "kind": "quint",
+      "target": "formal/quint/obligations/sales_core.qnt",
+      "anchor": "granted' = granted, at' = at",
+      "replacement": "granted' = true, at' = at",
+      "expect": {
+        "killed_by": "quint_verify"
+      }
+    },
+    {
+      "id": "Q-stutter-at",
+      "kind": "quint",
+      "target": "formal/quint/obligations/sales_core.qnt",
+      "anchor": "granted' = granted, at' = at,",
+      "replacement": "granted' = granted, at' = NONE,",
+      "expect": {
+        "killed_by": "quint_verify"
+      }
+    },
+    {
+      "id": "Q-stutter-used",
+      "kind": "quint",
+      "target": "formal/quint/obligations/sales_core.qnt",
+      "anchor": "at' = at, used' = used,",
+      "replacement": "at' = at, used' = Set(),",
+      "expect": {
+        "killed_by": "quint_verify"
+      }
+    },
+    {
+      "id": "Q-stutter-grant-at",
+      "kind": "quint",
+      "target": "formal/quint/obligations/sales_core.qnt",
+      "anchor": "usedBefore' = usedBefore, grantAt' = grantAt",
+      "replacement": "usedBefore' = usedBefore, grantAt' = NONE",
+      "expect": {
+        "killed_by": "quint_verify"
+      }
+    },
+    {
+      "id": "N-inv-newer",
+      "kind": "conjunct",
+      "target": "formal/quint/obligations/sales_core.qnt",
+      "anchor": "  val obligation = all {\n    granted implies grantAt > withdrawnAt,\n    granted implies not(grantEvidence.in(usedBefore)),\n  }\n",
+      "replacement": "  val obligation =\n    all { granted implies not(grantEvidence.in(usedBefore)) }\n      implies (granted implies grantAt > withdrawnAt)\n",
+      "expect": {
+        "killed_by": "quint_control"
+      }
+    },
+    {
+      "id": "N-inv-receipt",
+      "kind": "conjunct",
+      "target": "formal/quint/obligations/sales_core.qnt",
+      "anchor": "  val obligation = all {\n    granted implies grantAt > withdrawnAt,\n    granted implies not(grantEvidence.in(usedBefore)),\n  }\n",
+      "replacement": "  val obligation =\n    all { granted implies grantAt > withdrawnAt }\n      implies (granted implies not(grantEvidence.in(usedBefore)))\n",
+      "expect": {
+        "killed_by": "quint_control"
+      }
+    }
+  ]
+}
