@@ -466,6 +466,8 @@ FIXTURES = {
     "never": REACH % (FLIP.replace("not(on)", "not(on), not(GUARDED)") + "\n" + ADD),
     "leading vals": REACH % (FLIP + "\n" + ADD.replace("= all { on,", "= { val ready = on\n    val bumped = n + 1\n"
                                                        "    all { ready,").replace("n' = n + 1", "n' = bumped") + " }"),
+    "helper def": REACH % ("  pure def bump(k: int): int = k + 1\n" + FLIP + "\n"
+                           + ADD.replace("n' = n + 1", "n' = bump(n)")),
     "one assignment": "module m {\n  var n: int\n  action init = n' = 0\n  action inc = n' = n + 1\n"
                       "  action step = inc\n  val obligation = n >= 0\n}\n",
     **{f"refusal: {name}": REACH % actions_ for name, (actions_, _, _) in REFUSALS.items()},
@@ -588,9 +590,71 @@ class ReachTest(unittest.TestCase):
 # step): the fence conjuncts and the action instances that reading gives it.
 FITTED = {
     "dispatch_core.last_mile": {"fences": 1, "instances": 6},
+    "group_buy_core.binding": {"fences": 2, "instances": 9},
 }
-# A declaration of a Quint module, at the start of its line: where the one before it ends.
-DECLARATION = re.compile(r"^[ \t]*(?:pure[ \t]+)?(action|val|def|var|const|type|module)[ \t]+(\w+)", re.M)
+
+
+def _inside(read):
+    """`read`, a reading of shape.Parser, counted as inside a declaration while it runs."""
+    def reading(self, *args):
+        self.inside += 1
+        try:
+            return read(self, *args)
+        finally:
+            self.inside -= 1
+    return reading
+
+
+class Opening(shape.Parser):
+    """shape.py's parser, noting the token that opens each declaration of the module it reads: a
+    name read outside a type, the parameters and an expression is a declaration's, so a `val`
+    let-bound in an action's body, in braces or not, opens nothing."""
+
+    def __init__(self, toks, end_line):
+        super().__init__(toks, end_line)
+        self.opens, self.inside = [], 0
+
+    def ident(self):
+        if not self.inside:
+            self.opens.append(self.i - 2 if self.i >= 2 and self.toks[self.i - 2].text == "pure" else self.i - 1)
+        return super().ident()
+
+    type_, sum_type, params, expr = (_inside(read) for read in (shape.Parser.type_, shape.Parser.sum_type,
+                                                              shape.Parser.params, shape.Parser.expr))
+
+
+def declarations(text, module):
+    """[(kind, start, end)] of each declaration at the top level of `module` in `text`, in order.
+    The module's body lies between its braces, matched outside comments and strings as
+    shape.module_text matches them: the text is read with shape.py's lexer, which skips a comment
+    and takes a string as one token. Its declarations are those shape.py's parser reads there
+    (Opening); a `val` let-bound in an action's body is part of the action. Each declaration ends
+    where the next one opens; the last, at the module's closing brace."""
+    toks, at = [], 0
+    while at < len(text):
+        m = shape.TOKEN.match(text, at)
+        if m is None:
+            raise shape.QuintError(f"offset {at}: unexpected {text[at]!r}")
+        if m["tok"]:
+            toks.append((m["tok"], m.start("tok")))
+        at = m.end()
+    words = [word for word, _ in toks]
+    opened = next((i for i in range(len(words)) if words[i:i + 3] == ["module", module, "{"]), None)
+    if opened is None:
+        raise shape.QuintError(f"no module {module}")
+    depth = 0
+    for close in range(opened + 2, len(toks)):
+        depth += {"{": 1, "}": -1}.get(words[close], 0)
+        if depth == 0:
+            break
+    else:
+        raise shape.QuintError(f"module {module} is not closed")
+    body = toks[opened + 3:close]
+    parser = Opening([shape.Tok(word, text.count("\n", 0, offset) + 1) for word, offset in body],
+                     text.count("\n", 0, toks[close][1]) + 1)
+    parser.module()
+    found = [(body[i + (body[i][0] == "pure")][0], body[i][1]) for i in parser.opens]
+    return [(kind, lo, hi) for (kind, lo), (_, hi) in zip(found, [*found[1:], (None, toks[close][1])])]
 
 
 class FittedModelTest(unittest.TestCase):
@@ -638,46 +702,118 @@ class FittedModelTest(unittest.TestCase):
         except (shape.QuintError, shape.Reject):
             return None
 
+    def unmutated(self, text, q, guard, mutants):
+        """The actions the step of `text` takes that no mutant of `mutants` updates, by the rule
+        below, sorted; None where shape.py does not read `text` in the reachable reading."""
+        def split(body):
+            items = shape.parts(body)
+            return [i for i in items if i[0] != "assign"], {i[1]: i[2] for i in items if i[0] == "assign"}
+
+        before = self.normal_forms(text, q, guard)
+        if before is None:
+            return None
+        actions = [(lo, hi) for kind, lo, hi in declarations(text, q["spec"]) if kind == "action"]
+        updated, uncounted = set(), {None, *self.audit.runner().NO_BASELINE}
+        for m in mutants:
+            anchor = m["anchor"]
+            if m["kind"] != "quint" or m["target"] != q["file"] or m["expect"].get("killed_by") in uncounted \
+                    or text.count(anchor) != 1:
+                continue
+            at = text.index(anchor)
+            after = self.normal_forms(text.replace(anchor, m["replacement"]), q, guard)
+            if not any(lo <= at and at + len(anchor) <= hi for lo, hi in actions) or after is None \
+                    or after.keys() != before.keys():
+                continue
+            changed = [k for k in before if before[k] != after[k]]
+            if len({k[0] for k in changed}) == 1 and all(
+                    split(before[k])[0] == split(after[k])[0] and split(before[k])[1] != split(after[k])[1]
+                    for k in changed):
+                updated.add(changed[0][0])
+        return sorted({k[0] for k in before} - updated)
+
     def test_each_action_of_a_fitted_model_has_a_recorded_update_mutant(self):
         """Every action the step takes has a recorded `quint` mutant, expected killed by a link
         with a baseline, that changes only a value the action assigns. A link with a baseline
         must pass the unmutated model, so its kill tells the mutant apart from the model;
         run.py's NO_BASELINE names the links without one (quint_control: the control violates
-        the invariant by design). The mutant's anchor lies in an action's own declaration;
-        applied, the model stays in the reachable reading, and in shape.py's normal form (both
-        modes) the instances it changes are of that one action, each with the same guard
-        conjuncts and another value assigned to some var. Re-running the recorded mutants of a
-        model then exercises each action its fit wrote out, not only the lines it kept."""
-        def split(body):
-            items = shape.parts(body)
-            return [i for i in items if i[0] != "assign"], {i[1]: i[2] for i in items if i[0] == "assign"}
-
+        the invariant by design). The mutant's anchor lies in an action's own declaration, one
+        at the module's top level (`declarations`); applied, the model stays in the reachable
+        reading, and in shape.py's normal form (both modes) the instances it changes are of that
+        one action, each with the same guard conjuncts and another value assigned to some var.
+        Re-running the recorded mutants of a model then exercises each action its fit wrote
+        out, not only the lines it kept."""
         for ob in FITTED:
             with self.subTest(ob):
                 q, guard = self.model(ob)
                 text = (ROOT / q["file"]).read_text(encoding="utf-8")
-                before = self.normal_forms(text, q, guard)
-                self.assertIsNotNone(before, f"shape.py does not read {q['file']} in the reachable reading")
-                starts = [(d.start(), d[1]) for d in DECLARATION.finditer(text)] + [(len(text), "")]
-                actions = [(at, end) for (at, kind), (end, _) in zip(starts, starts[1:]) if kind == "action"]
                 mutants = json.loads((ROOT / "formal/mutants" / f"{ob}.json").read_text(encoding="utf-8"))
-                updated, uncounted = set(), {None, *self.audit.runner().NO_BASELINE}
-                for m in mutants["mutants"]:
-                    anchor = m["anchor"]
-                    if m["kind"] != "quint" or m["target"] != q["file"] or m["expect"].get("killed_by") in uncounted \
-                            or text.count(anchor) != 1:
-                        continue
-                    at = text.index(anchor)
-                    after = self.normal_forms(text.replace(anchor, m["replacement"]), q, guard)
-                    if not any(lo <= at and at + len(anchor) <= hi for lo, hi in actions) or after is None \
-                            or after.keys() != before.keys():
-                        continue
-                    changed = [k for k in before if before[k] != after[k]]
-                    if len({k[0] for k in changed}) == 1 and all(
-                            split(before[k])[0] == split(after[k])[0] and split(before[k])[1] != split(after[k])[1]
-                            for k in changed):
-                        updated.add(changed[0][0])
-                self.assertEqual([], sorted({k[0] for k in before} - updated))
+                missing = self.unmutated(text, q, guard, mutants["mutants"])
+                self.assertIsNotNone(missing, f"shape.py does not read {q['file']} in the reachable reading")
+                self.assertEqual([], missing)
+
+    def test_a_declaration_runs_to_the_next_one_at_the_top_level_of_its_module(self):
+        """A `val` let-bound in an action's body, in braces as group_buy_core's pledge had one or
+        not, is part of the action; a brace or a keyword in a comment or a string opens nothing;
+        the last declaration ends at its module's closing brace, not at the next module; the
+        module read is the one named, not the file's first."""
+        text = ("module m {\n"
+                "  const GUARDED: bool  /* }\nval hidden = { */\n"
+                "  pure val S = \"} val x {\"\n"
+                "  var xs: Set[str]\n"
+                "  type Phase = Open | Shut(int)\n"
+                "  action add(x: str): bool = {\n"
+                "    val joined = xs.union(Set(x))  // } def y\n"
+                "    all { not(xs.contains(x)), xs' = joined }\n"
+                "  }\n"
+                "  action keep = val same = xs\n"
+                "    all { xs' = same }\n"
+                "  pure def f(n: int): int = n\n"
+                "}\n"
+                "module n { const K: int }\n")
+        self.assertEqual([("const", "const GUARDED: bool  /* }\nval hidden = { */\n  "),
+                          ("val", "pure val S = \"} val x {\"\n  "),
+                          ("var", "var xs: Set[str]\n  "),
+                          ("type", "type Phase = Open | Shut(int)\n  "),
+                          ("action", "action add(x: str): bool = {\n    val joined = xs.union(Set(x))  // } def y\n"
+                                     "    all { not(xs.contains(x)), xs' = joined }\n  }\n  "),
+                          ("action", "action keep = val same = xs\n    all { xs' = same }\n  "),
+                          ("def", "pure def f(n: int): int = n\n")],
+                         [(kind, text[lo:hi]) for kind, lo, hi in declarations(text, "m")])
+        self.assertEqual([("const", "const K: int ")],
+                         [(kind, text[lo:hi]) for kind, lo, hi in declarations(text, "n")])
+
+    def test_an_update_past_a_nested_val_counts_for_its_action(self):
+        """The rule credits an action with a mutant anchored past a `val` nested in its body: the
+        `leading vals` fixture's add binds `bumped` before its all { … }, in braces and, with
+        them taken away (shape.py reads both), without. Without a mutant of its own, add is
+        named."""
+        q = {"file": "m.qnt", "spec": "m"}
+        mutants = [{"kind": "quint", "target": "m.qnt", "anchor": anchor, "replacement": replacement,
+                    "expect": {"killed_by": "quint_verify"}}
+                   for anchor, replacement in (("on' = true", "on' = false"), ("n' = bumped", "n' = bumped + 1"))]
+        braced = FIXTURES["leading vals"]
+        bare = braced.replace("bool = { val ready", "bool = val ready").replace("ticks' = ticks + 1 } }",
+                                                                                "ticks' = ticks + 1 }")
+        self.assertEqual((1, 1), (braced.count("bool = { val ready"), braced.count("ticks' = ticks + 1 } }")))
+        self.assertEqual([([], ["add"])] * 2, [tuple(self.unmutated(text, q, "GUARDED", chosen)
+                                                      for chosen in (mutants, mutants[:1])) for text in (braced, bare)])
+
+    def test_an_update_anchored_outside_every_action_counts_for_none(self):
+        """The rule credits an action only with a mutant anchored in that action's own declaration:
+        the `helper def` fixture's add assigns n' = bump(n), bump a `pure def` of the module, and a
+        mutant of bump's body changes add's update alone, in every instance and mode, yet add is
+        named until a mutant in add's own declaration changes it."""
+        q, text = {"file": "m.qnt", "spec": "m"}, FIXTURES["helper def"]
+        flip, helper, own = ({"kind": "quint", "target": "m.qnt", "anchor": anchor, "replacement": replacement,
+                              "expect": {"killed_by": "quint_verify"}}
+                             for anchor, replacement in (("on' = true", "on' = false"), ("k + 1", "k + 2"),
+                                                         ("n' = bump(n)", "n' = n")))
+        before = self.normal_forms(text, q, "GUARDED")
+        after = self.normal_forms(text.replace(helper["anchor"], helper["replacement"]), q, "GUARDED")
+        self.assertEqual(([1, 1, 1], {"add"}), ([text.count(m["anchor"]) for m in (flip, helper, own)],
+                                                {k[0] for k in before if before[k] != after[k]}))
+        self.assertEqual((["add"], []), (self.unmutated(text, q, "GUARDED", [flip, helper]),
+                                         self.unmutated(text, q, "GUARDED", [flip, helper, own])))
 
 
 class CliTest(unittest.TestCase):

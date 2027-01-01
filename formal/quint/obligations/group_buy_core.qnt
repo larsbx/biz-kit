@@ -10,8 +10,18 @@
 // - The module never reserves stock or moves money ("does not charge, take
 //   custody, reserve stock").
 // Abstracted: unit pledges from buyers a/b/c, threshold 2, no prices, no
-// expiry, no versions. GUARDED switches off both rules (keep the first
-// activation, refuse post-activation withdrawal).
+// expiry, no versions. Not modelled: before activation a pledge step drops
+// the pledges that have expired (transition/4's `current`).
+//
+// Form: every action is one all { … } of guard conjuncts and one assignment
+// to each var, the form formal/sameness/shape.py's reachable reading
+// (`--method reachable`) takes. A pledge is pledgeCross when it brings the
+// pledges to THRESHOLD and activates the round, else pledgeJoin. GUARDED
+// switches off both rules: the control drops the two fence conjuncts, the
+// round not yet activated, in pledgeCross (keep the first activation) and in
+// withdraw (refuse withdrawal after it). `activations`, a ghost, counts the
+// transitions that set `activated` and saturates at 2, so the control's
+// reachable states are finite.
 module group_buy_core_spec {
   const GUARDED: bool
 
@@ -20,7 +30,7 @@ module group_buy_core_spec {
 
   var pledged: Set[str]
   var activated: bool
-  var activations: int         // times a transition set `activated`
+  var activations: int         // ghost: transitions that set `activated`, at most 2
   var boundAtActivation: Set[str]
   var stockMoved: int
   var moneyMoved: int
@@ -30,36 +40,38 @@ module group_buy_core_spec {
     boundAtActivation' = Set(), stockMoved' = 0, moneyMoved' = 0,
   }
 
-  action pledge(b: str): bool = {
-    val joined = pledged.union(Set(b))
-    val crosses = joined.size() >= THRESHOLD
-    val activate = crosses and (not(activated) or not(GUARDED))
-    all {
-      not(pledged.contains(b)),
-      pledged' = joined,
-      activated' = (activated or crosses),
-      activations' = if (activate) activations + 1 else activations,
-      boundAtActivation' = if (activate) joined else boundAtActivation,
-      stockMoved' = stockMoved, moneyMoved' = moneyMoved,
-    }
+  action pledgeCross(b: str): bool = all {
+    not(pledged.contains(b)),
+    pledged.union(Set(b)).size() >= THRESHOLD,
+    not(GUARDED) or not(activated),
+    pledged' = pledged.union(Set(b)), activated' = true,
+    activations' = if (activations < 2) activations + 1 else 2,
+    boundAtActivation' = pledged.union(Set(b)), stockMoved' = stockMoved, moneyMoved' = moneyMoved,
+  }
+
+  action pledgeJoin(b: str): bool = all {
+    not(pledged.contains(b)),
+    activated or pledged.union(Set(b)).size() < THRESHOLD,
+    pledged' = pledged.union(Set(b)), activated' = activated, activations' = activations,
+    boundAtActivation' = boundAtActivation, stockMoved' = stockMoved, moneyMoved' = moneyMoved,
   }
 
   action withdraw(b: str): bool = all {
     pledged.contains(b),
     not(GUARDED) or not(activated),
-    pledged' = pledged.exclude(Set(b)),
-    activated' = activated, activations' = activations,
+    pledged' = pledged.exclude(Set(b)), activated' = activated, activations' = activations,
     boundAtActivation' = boundAtActivation, stockMoved' = stockMoved, moneyMoved' = moneyMoved,
   }
 
   action step = nondet b = BUYERS.oneOf()
-    any { pledge(b), withdraw(b) }
+    any { pledgeCross(b), pledgeJoin(b), withdraw(b) }
 
   val obligation = all {
-    activations <= 1,
-    activated implies (activations == 1 and boundAtActivation.size() >= THRESHOLD
-                       and boundAtActivation.subseteq(pledged)),
-    stockMoved == 0, moneyMoved == 0,
+    activations == (if (activated) 1 else 0),
+    activated implies boundAtActivation.size() >= THRESHOLD,
+    activated implies boundAtActivation.subseteq(pledged),
+    stockMoved == 0,
+    moneyMoved == 0,
   }
 
   // The round bound and a later pledge joined it.

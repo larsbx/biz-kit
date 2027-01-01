@@ -1,0 +1,207 @@
+{
+  "obligation": "group_buy_core.binding",
+  "guards": [
+    {
+      "model": "quint",
+      "conjunct": "pledgeCross: the round is not yet activated"
+    },
+    {
+      "model": "quint",
+      "conjunct": "withdraw: the round is not yet activated"
+    }
+  ],
+  "mutants": [
+    {
+      "id": "N-cross-fence",
+      "kind": "conjunct",
+      "target": "formal/quint/obligations/group_buy_core.qnt",
+      "anchor": ">= THRESHOLD,\n    not(GUARDED) or not(activated),\n",
+      "replacement": ">= THRESHOLD,\n",
+      "expect": {
+        "killed_by": "quint_verify"
+      },
+      "guard": 0
+    },
+    {
+      "id": "N-withdraw-fence",
+      "kind": "conjunct",
+      "target": "formal/quint/obligations/group_buy_core.qnt",
+      "anchor": "pledged.contains(b),\n    not(GUARDED) or not(activated),\n",
+      "replacement": "pledged.contains(b),\n",
+      "expect": {
+        "killed_by": "quint_verify"
+      },
+      "guard": 1
+    },
+    {
+      "id": "Q-cross-pledged",
+      "kind": "quint",
+      "target": "formal/quint/obligations/group_buy_core.qnt",
+      "anchor": "pledged' = pledged.union(Set(b)), activated' = true",
+      "replacement": "pledged' = pledged, activated' = true",
+      "expect": {
+        "killed_by": "quint_verify"
+      }
+    },
+    {
+      "id": "Q-cross-activated",
+      "kind": "quint",
+      "target": "formal/quint/obligations/group_buy_core.qnt",
+      "anchor": "activated' = true",
+      "replacement": "activated' = activated",
+      "expect": {
+        "killed_by": "quint_verify"
+      }
+    },
+    {
+      "id": "Q-cross-count",
+      "kind": "quint",
+      "target": "formal/quint/obligations/group_buy_core.qnt",
+      "anchor": "activations' = if (activations < 2) activations + 1 else 2",
+      "replacement": "activations' = activations",
+      "expect": {
+        "killed_by": "quint_verify"
+      }
+    },
+    {
+      "id": "Q-cross-bound",
+      "kind": "quint",
+      "target": "formal/quint/obligations/group_buy_core.qnt",
+      "anchor": "boundAtActivation' = pledged.union(Set(b))",
+      "replacement": "boundAtActivation' = pledged",
+      "expect": {
+        "killed_by": "quint_verify"
+      }
+    },
+    {
+      "id": "Q-cross-stock",
+      "kind": "quint",
+      "target": "formal/quint/obligations/group_buy_core.qnt",
+      "anchor": "pledged.union(Set(b)), stockMoved' = stockMoved",
+      "replacement": "pledged.union(Set(b)), stockMoved' = stockMoved + 1",
+      "expect": {
+        "killed_by": "quint_verify"
+      }
+    },
+    {
+      "id": "Q-cross-money",
+      "kind": "quint",
+      "target": "formal/quint/obligations/group_buy_core.qnt",
+      "anchor": "pledged.union(Set(b)), stockMoved' = stockMoved, moneyMoved' = moneyMoved",
+      "replacement": "pledged.union(Set(b)), stockMoved' = stockMoved, moneyMoved' = moneyMoved + 1",
+      "expect": {
+        "killed_by": "quint_verify"
+      }
+    },
+    {
+      "id": "Q-join-pledged",
+      "kind": "quint",
+      "target": "formal/quint/obligations/group_buy_core.qnt",
+      "anchor": "pledged' = pledged.union(Set(b)), activated' = activated",
+      "replacement": "pledged' = Set(b), activated' = activated",
+      "expect": {
+        "killed_by": "quint_verify"
+      }
+    },
+    {
+      "id": "Q-join-activated",
+      "kind": "quint",
+      "target": "formal/quint/obligations/group_buy_core.qnt",
+      "anchor": "pledged' = pledged.union(Set(b)), activated' = activated",
+      "replacement": "pledged' = pledged.union(Set(b)), activated' = true",
+      "expect": {
+        "killed_by": "quint_verify"
+      }
+    },
+    {
+      "id": "Q-join-count",
+      "kind": "quint",
+      "target": "formal/quint/obligations/group_buy_core.qnt",
+      "anchor": "union(Set(b)), activated' = activated, activations' = activations",
+      "replacement": "union(Set(b)), activated' = activated, activations' = activations + 1",
+      "expect": {
+        "killed_by": "quint_verify"
+      }
+    },
+    {
+      "id": "Q-join-bound",
+      "kind": "quint",
+      "target": "formal/quint/obligations/group_buy_core.qnt",
+      "anchor": "union(Set(b)), activated' = activated, activations' = activations,\n    boundAtActivation' = boundAtActivation",
+      "replacement": "union(Set(b)), activated' = activated, activations' = activations,\n    boundAtActivation' = Set(b)",
+      "expect": {
+        "killed_by": "quint_verify"
+      }
+    },
+    {
+      "id": "Q-withdraw-activated",
+      "kind": "quint",
+      "target": "formal/quint/obligations/group_buy_core.qnt",
+      "anchor": "exclude(Set(b)), activated' = activated",
+      "replacement": "exclude(Set(b)), activated' = true",
+      "expect": {
+        "killed_by": "quint_verify"
+      }
+    },
+    {
+      "id": "Q-withdraw-count",
+      "kind": "quint",
+      "target": "formal/quint/obligations/group_buy_core.qnt",
+      "anchor": "exclude(Set(b)), activated' = activated, activations' = activations",
+      "replacement": "exclude(Set(b)), activated' = activated, activations' = activations + 1",
+      "expect": {
+        "killed_by": "quint_verify"
+      }
+    },
+    {
+      "id": "N-inv-activations",
+      "kind": "conjunct",
+      "target": "formal/quint/obligations/group_buy_core.qnt",
+      "anchor": "  val obligation = all {\n    activations == (if (activated) 1 else 0),\n    activated implies boundAtActivation.size() >= THRESHOLD,\n    activated implies boundAtActivation.subseteq(pledged),\n    stockMoved == 0,\n    moneyMoved == 0,\n  }\n",
+      "replacement": "  val obligation =\n    all { activated implies boundAtActivation.size() >= THRESHOLD, activated implies boundAtActivation.subseteq(pledged), stockMoved == 0, moneyMoved == 0 }\n      implies (activations == (if (activated) 1 else 0))\n",
+      "expect": {
+        "killed_by": "quint_control"
+      }
+    },
+    {
+      "id": "N-inv-bound-size",
+      "kind": "conjunct",
+      "target": "formal/quint/obligations/group_buy_core.qnt",
+      "anchor": "  val obligation = all {\n    activations == (if (activated) 1 else 0),\n    activated implies boundAtActivation.size() >= THRESHOLD,\n    activated implies boundAtActivation.subseteq(pledged),\n    stockMoved == 0,\n    moneyMoved == 0,\n  }\n",
+      "replacement": "  val obligation =\n    all { activations == (if (activated) 1 else 0), activated implies boundAtActivation.subseteq(pledged), stockMoved == 0, moneyMoved == 0 }\n      implies (activated implies boundAtActivation.size() >= THRESHOLD)\n",
+      "expect": {
+        "equivalent": "activated implies boundAtActivation.size() >= THRESHOLD is false on none of the control's 60 reachable states, so quint_control cannot refute its N2: the control lifts only the two not-yet-activated fences, and in both modes only pledgeCross sets activated, which no action clears, and only it gives boundAtActivation a new value: the pledges it joins, which its guard brings to THRESHOLD or more. The updates keep it, not the fences; that the code's do too is not established: \"refinement: the model states and checks the obligation; no artifact links the Elixir implementation to the model\""
+      }
+    },
+    {
+      "id": "N-inv-bound-pledged",
+      "kind": "conjunct",
+      "target": "formal/quint/obligations/group_buy_core.qnt",
+      "anchor": "  val obligation = all {\n    activations == (if (activated) 1 else 0),\n    activated implies boundAtActivation.size() >= THRESHOLD,\n    activated implies boundAtActivation.subseteq(pledged),\n    stockMoved == 0,\n    moneyMoved == 0,\n  }\n",
+      "replacement": "  val obligation =\n    all { activations == (if (activated) 1 else 0), activated implies boundAtActivation.size() >= THRESHOLD, stockMoved == 0, moneyMoved == 0 }\n      implies (activated implies boundAtActivation.subseteq(pledged))\n",
+      "expect": {
+        "killed_by": "quint_control"
+      }
+    },
+    {
+      "id": "N-inv-stock",
+      "kind": "conjunct",
+      "target": "formal/quint/obligations/group_buy_core.qnt",
+      "anchor": "  val obligation = all {\n    activations == (if (activated) 1 else 0),\n    activated implies boundAtActivation.size() >= THRESHOLD,\n    activated implies boundAtActivation.subseteq(pledged),\n    stockMoved == 0,\n    moneyMoved == 0,\n  }\n",
+      "replacement": "  val obligation =\n    all { activations == (if (activated) 1 else 0), activated implies boundAtActivation.size() >= THRESHOLD, activated implies boundAtActivation.subseteq(pledged), moneyMoved == 0 }\n      implies (stockMoved == 0)\n",
+      "expect": {
+        "model_gap": "stockMoved == 0 is false on none of the control's 60 reachable states, so quint_control cannot refute its N2: \"no action writes stockMoved or moneyMoved, so that conjunct holds by construction; CoopSubstrate.GroupBuys.Stock reserves stock outside this module\""
+      }
+    },
+    {
+      "id": "N-inv-money",
+      "kind": "conjunct",
+      "target": "formal/quint/obligations/group_buy_core.qnt",
+      "anchor": "  val obligation = all {\n    activations == (if (activated) 1 else 0),\n    activated implies boundAtActivation.size() >= THRESHOLD,\n    activated implies boundAtActivation.subseteq(pledged),\n    stockMoved == 0,\n    moneyMoved == 0,\n  }\n",
+      "replacement": "  val obligation =\n    all { activations == (if (activated) 1 else 0), activated implies boundAtActivation.size() >= THRESHOLD, activated implies boundAtActivation.subseteq(pledged), stockMoved == 0 }\n      implies (moneyMoved == 0)\n",
+      "expect": {
+        "model_gap": "moneyMoved == 0 is false on none of the control's 60 reachable states, so quint_control cannot refute its N2: \"no action writes stockMoved or moneyMoved, so that conjunct holds by construction; CoopSubstrate.GroupBuys.Stock reserves stock outside this module\""
+      }
+    }
+  ]
+}
