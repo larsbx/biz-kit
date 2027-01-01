@@ -133,9 +133,20 @@ class Host:
         if self.output:
             self.output.flush()
         log_path = self.harness.receipts / f"host-{self.counter}.log"
-        diagnostic = [line for line in log_path.read_text().splitlines()
-                      if line.startswith("RESTAURANT_PEER_")]
-        return RuntimeError(message + "; see " + log_path.name + "; " + "; ".join(diagnostic))
+        # These are synthetic acceptance-process logs, already uploaded as
+        # diagnostics. Include their bounded tail so a replay startup error
+        # can be diagnosed without unpacking the archives. Redact runtime
+        # credentials and private fixture key files before emitting it.
+        text = log_path.read_text()
+        private_values = [value for key, value in self.env.items()
+                          if any(part in key for part in ("PASSWORD", "SECRET", "SEED"))]
+        private_values += [path.read_text().strip()
+                           for path in self.harness.work.glob("*.seed")]
+        for value in private_values:
+            if value:
+                text = text.replace(value, "[redacted]")
+        diagnostic = text.splitlines()[-60:]
+        return RuntimeError(message + "; see " + log_path.name + "\\n" + "\\n".join(diagnostic))
 
     def command(self, action: str, **fields) -> dict:
         token = secrets.token_hex(12)
