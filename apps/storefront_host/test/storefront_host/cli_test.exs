@@ -48,4 +48,82 @@ defmodule StorefrontHost.CLITest do
       end
     end
   end
+
+  describe "vendor custody, rotate and peer trust" do
+    test "a vendor key made outside the repository signs certificates and lists its trust checks",
+         %{tmp_dir: dir} do
+      vendor = Path.join(dir, "vendor")
+      key = Path.join(vendor, "v1.key")
+      trust = Path.join(vendor, "trust.json")
+      cert = Path.join(dir, "member.json")
+      list = Path.join(dir, "revocations.json")
+      buyer = Path.join(dir, "buyer")
+      fp = String.duplicate("ab", 32)
+
+      assert {:ok, ["ok: vendor key v1 in " <> _]} = CLI.run(["vendor", "keygen", vendor, "v1"])
+      assert {:error, "refused: :exists"} = CLI.run(["vendor", "keygen", vendor, "v1"])
+
+      assert {:ok, ["ok: certificate for https://alpha.example/actor" <> _]} =
+               CLI.run([
+                 "vendor",
+                 "certify",
+                 key,
+                 "https://alpha.example/actor",
+                 fp,
+                 "2027-12-31",
+                 cert
+               ])
+
+      {:ok, keys} = StorefrontHost.Vendor.trust(trust)
+
+      assert {:ok, %{fingerprint: ^fp}} =
+               cert |> File.read!() |> Jason.decode!() |> StorefrontHost.MemberCert.verify(keys)
+
+      assert {:ok, [_]} =
+               CLI.run([
+                 "vendor",
+                 "revoke",
+                 "--key",
+                 key,
+                 list,
+                 "1",
+                 "https://beta.example/actor",
+                 "2026-12-30"
+               ])
+
+      assert {:ok, %{seq: 1}} =
+               list |> File.read!() |> Jason.decode!() |> StorefrontHost.Revocations.verify(keys)
+
+      # A buyer bootstrapped from the demo trust refuses it; given the vendor's trust, learns it.
+      assert {:ok, ["ok"]} = CLI.run(["peer", "init", buyer, "Buyer Home"])
+      assert {:error, "refused: :forged"} = CLI.run(["peer", "learn", buyer, list])
+      assert {:ok, ["ok"]} = CLI.run(["peer", "trust", buyer, trust])
+      assert {:ok, ["ok"]} = CLI.run(["peer", "learn", buyer, list])
+
+      assert {:error, "usage: vendor certify" <> _} =
+               CLI.run(["vendor", "certify", key, "a", fp, "someday", cert])
+
+      assert {:error, "refused: :malformed"} =
+               CLI.run(["vendor", "certify", trust, "a", fp, "2027-12-31", cert])
+    end
+
+    test "rotate replaces a stopped home's key and keeps the old one listed", %{tmp_dir: dir} do
+      {:ok, %{pair: first}} =
+        StorefrontHost.Durable.open(
+          dir,
+          &StorefrontHost.Demo.published(&1, "https://a.example/actor", "bakery")
+        )
+
+      assert {:ok, ["ok: key " <> line]} = CLI.run(["rotate", dir])
+      [id, fingerprint] = String.split(line, " fingerprint ")
+
+      {:ok, %{pair: second, store: store}} =
+        StorefrontHost.Durable.open(dir, fn _ -> flunk("reseeded") end)
+
+      assert second.id == id
+      assert StorefrontHost.Feed.fingerprint(second.public) == fingerprint
+      assert StorefrontCore.keys(store)["demo-1"] == first.public
+      assert {:error, "refused: :enoent"} = CLI.run(["rotate", Path.join(dir, "none")])
+    end
+  end
 end

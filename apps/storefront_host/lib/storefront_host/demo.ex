@@ -108,8 +108,9 @@ defmodule StorefrontHost.Demo do
 
   @doc "`seller`'s empty store selling `releases`, signing with `pair`."
   def store(%{public: public} = pair, seller, releases) do
-    shop = Shop.new(seller, Map.new(releases, &{&1, fingerprint(&1)}), @key_id, signer(pair))
-    StorefrontCore.new(shop, TestAdapter, TestAdapter.new(@fee), %{@key_id => public})
+    id = Map.get(pair, :id, @key_id)
+    shop = Shop.new(seller, Map.new(releases, &{&1, fingerprint(&1)}), id, signer(pair))
+    StorefrontCore.new(shop, TestAdapter, TestAdapter.new(@fee), %{id => public})
   end
 
   @doc "What `seller`'s host verified about a release: nothing beyond its identity."

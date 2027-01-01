@@ -44,16 +44,23 @@ defmodule StorefrontHost.MemberCert do
 
   @doc "The vouched actor, key fingerprint and membership, when `doc` is signed by a key in `trust`."
   @spec verify(term(), %{String.t() => binary()}) ::
-          {:ok, %{actor: String.t(), fingerprint: String.t(), membership: Membership.t()}}
+          {:ok,
+           %{
+             actor: String.t(),
+             fingerprint: String.t(),
+             issued_on: Date.t(),
+             membership: Membership.t()
+           }}
           | {:error, :malformed | :forged | :tampered}
   def verify(doc, trust) when is_map(trust) do
-    with {:ok, paid, signature} <- decode(doc),
+    with {:ok, paid, issued_on, signature} <- decode(doc),
          {:ok, key} <- Map.fetch(trust, doc["key_id"]) |> found(),
          true <- Canonical.signed_by?(payload(doc), signature, key) || {:error, :tampered} do
       {:ok,
        %{
          actor: doc["actor"],
          fingerprint: doc["fingerprint"],
+         issued_on: issued_on,
          membership: Membership.new(doc["actor"], paid, doc["grace_days"])
        }}
     end
@@ -67,9 +74,9 @@ defmodule StorefrontHost.MemberCert do
          true <- Enum.all?(@fields -- ["grace_days"], &Canonical.text?(doc[&1])),
          true <- is_integer(doc["grace_days"]) and doc["grace_days"] >= 0,
          {:ok, paid} <- Date.from_iso8601(doc["paid_through"]),
-         {:ok, _} <- Date.from_iso8601(doc["issued_on"]),
+         {:ok, issued_on} <- Date.from_iso8601(doc["issued_on"]),
          {:ok, signature} <- Base.decode64(doc["signature"]) do
-      {:ok, paid, signature}
+      {:ok, paid, issued_on, signature}
     else
       _ -> {:error, :malformed}
     end

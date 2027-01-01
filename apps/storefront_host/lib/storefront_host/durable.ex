@@ -3,38 +3,48 @@ defmodule StorefrontHost.Durable do
   A seller home's state in a directory (gate N1 of docs/roadmap.md), so a
   restart loses no order, charge, issued entitlement or signing key.
 
-    `key.bin`    the home's signing key pair, written once, mode 0600
+    `key.bin`    the home's signing key pair and its key id, mode 0600
+    `retired.bin` the public keys it replaced, by key id (gate N4), still
+                  served so what they signed keeps verifying
     `store.bin`  the `StorefrontCore` store, without its signing function
     `package.bin` the standalone package, once built while the seller was
                   active (gate N3), so a sale keeps its download after a
                   lapse and a restart (S4)
 
-  Every write is crash-safe: the bytes go to `NAME.tmp`, are synced, and are
+  Every write is crash-safe: the bytes go to a file in `NAME.tmp.d`, a
+  directory only the owner can enter (`stage!/1`), are synced, and are
   renamed over `NAME`, then the directory is synced. A reader sees the old
-  file or the new one, never part of one; a `.tmp` left by a crash is
-  ignored. A store that does not decode is refused (`:malformed`), never
+  file or the new one, never part of one, and no other user can read a
+  private file's bytes while they are written; a stage left by a crash is
+  removed by the next write. A store that does not decode is refused (`:malformed`), never
   replaced by a fresh one, so a damaged directory stops the home instead of
   silently forgetting its sales.
 
   The signing function is not written: it is rebuilt from `key.bin` on
-  load (`StorefrontHost.Demo.signer/1`). The private key on disk is the
-  demo's custody; real custody is gate N4.
+  load (`StorefrontHost.Demo.signer/1`), as are the shop's key id and the
+  published keys. The private key is the home's own: generated in the
+  directory, never sent anywhere, and replaced by `rotate!/1`
+  (docs/n4-key-custody.md).
   """
 
   alias StorefrontHost.Demo
 
   @key "key.bin"
+  @retired "retired.bin"
+  @first_id "demo-1"
   @store "store.bin"
   @package "package.bin"
 
-  @type pair :: %{public: binary(), private: binary()}
+  @type pair :: %{public: binary(), private: binary(), id: String.t()}
 
   @doc """
   Opens the home in `dir`, creating it on first use: a fresh key, and the
-  store `seed.(pair)` returns. Returns the key pair and the stored store.
+  store `seed.(pair)` returns. Returns the key pair and the stored store. A
+  home whose store is there but whose key is not is refused (`:no_key`),
+  never given a fresh key under its old id: `rotate!/1` recovers it.
   """
   @spec open(Path.t(), (pair() -> StorefrontCore.t())) ::
-          {:ok, %{pair: pair(), store: StorefrontCore.t()}} | {:error, :malformed}
+          {:ok, %{pair: pair(), store: StorefrontCore.t()}} | {:error, :malformed | :no_key}
   def open(dir, seed) do
     File.mkdir_p!(dir)
 
@@ -60,6 +70,38 @@ defmodule StorefrontHost.Durable do
         :erlang.term_to_binary(%{store | shop: %{shop | signer: nil}})
       )
 
+  @doc """
+  Replaces the signing key of the home in `dir`, which must not be running:
+  a fresh key pair with a new key id becomes `key.bin`, and the old public
+  key joins `retired.bin`, so the home keeps serving it in `/keys.json` and
+  what it signed keeps verifying. Its private key is not kept. The home
+  signs with the new key from its next start; buyers move their pin on the
+  vendor certificate for it (K1, `StorefrontHost.Peers.rotate/5`). A home
+  whose key was lost gets a new one this way and keeps its store.
+  """
+  @spec rotate!(Path.t()) :: {:ok, pair()} | {:error, :enoent | :malformed}
+  def rotate!(dir) do
+    with {:ok, old} <- current(dir),
+         {:ok, retired} <- retired(dir) do
+      new = Demo.keypair()
+
+      new =
+        Map.put(
+          new,
+          :id,
+          "key-" <> binary_part(StorefrontHost.Feed.fingerprint(new.public), 0, 12)
+        )
+
+      # The old public key is retired before the new key replaces it: a crash
+      # between the two leaves the old key current and also listed, never lost.
+      retired = if old, do: Map.put(retired, old.id, old.public), else: retired
+      write!(Path.join(dir, @retired), :erlang.term_to_binary(retired))
+
+      write!(Path.join(dir, @key), :erlang.term_to_binary(new), 0o600)
+      {:ok, new}
+    end
+  end
+
   @doc "Keeps `package`, built while the seller was active, in `dir`."
   @spec keep_package!(Path.t(), PackageCore.Package.t()) :: :ok
   def keep_package!(dir, %PackageCore.Package{} = package),
@@ -81,15 +123,53 @@ defmodule StorefrontHost.Durable do
 
     case File.read(path) do
       {:ok, bytes} ->
+        decode(bytes, &pair/1)
+
+      {:error, :enoent} ->
+        if File.exists?(Path.join(dir, @store)) do
+          {:error, :no_key}
+        else
+          pair = Map.put(Demo.keypair(), :id, @first_id)
+          write!(Path.join(dir, @key), :erlang.term_to_binary(pair), 0o600)
+          {:ok, pair}
+        end
+    end
+  end
+
+  # The key `rotate!/1` replaces: none when it was lost but the home's store
+  # is there (recovery).
+  defp current(dir) do
+    case File.read(Path.join(dir, @key)) do
+      {:ok, bytes} ->
+        decode(bytes, &pair/1)
+
+      {:error, :enoent} ->
+        if File.exists?(Path.join(dir, @store)), do: {:ok, nil}, else: {:error, :enoent}
+
+      error ->
+        error
+    end
+  end
+
+  # A key written before key ids were kept is the first one.
+  defp pair(%{public: <<_::256>>, private: <<_::256>>} = pair),
+    do: Map.put_new(pair, :id, @first_id)
+
+  defp pair(_), do: nil
+
+  defp retired(dir) do
+    case File.read(Path.join(dir, @retired)) do
+      {:ok, bytes} ->
         decode(bytes, fn
-          %{public: <<_::256>>, private: <<_::256>>} = pair -> pair
-          _ -> nil
+          %{} = keys ->
+            if Enum.all?(keys, &match?({id, <<_::256>>} when is_binary(id), &1)), do: keys
+
+          _ ->
+            nil
         end)
 
       {:error, :enoent} ->
-        pair = Demo.keypair()
-        write!(Path.join(dir, @key), :erlang.term_to_binary(pair), 0o600)
-        {:ok, pair}
+        {:ok, %{}}
     end
   end
 
@@ -106,10 +186,15 @@ defmodule StorefrontHost.Durable do
   end
 
   defp read(dir, pair) do
-    with {:ok, bytes} <- File.read(Path.join(dir, @store)) do
+    with {:ok, retired} <- retired(dir),
+         {:ok, bytes} <- File.read(Path.join(dir, @store)) do
       decode(bytes, fn
         %StorefrontCore{shop: shop} = store ->
-          %{store | shop: %{shop | signer: Demo.signer(pair)}}
+          %{
+            store
+            | shop: %{shop | signer: Demo.signer(pair), key_id: pair.id},
+              keys: Map.put(retired, pair.id, pair.public)
+          }
 
         _ ->
           nil
@@ -148,23 +233,46 @@ defmodule StorefrontHost.Durable do
 
   @doc """
   Writes `bytes` to `path` crash-safe: a reader, or a process restarted
-  after a kill, sees the old file or the new one, never part of one.
+  after a kill, sees the old file or the new one, never part of one. The
+  file is written inside `stage!/1` and given `mode` before it is renamed
+  into place, so a private file is never readable by anyone else.
   """
   @spec write!(Path.t(), iodata(), non_neg_integer()) :: :ok
   def write!(path, bytes, mode \\ 0o644) do
-    tmp = path <> ".tmp"
-    {:ok, io} = :file.open(tmp, [:write, :raw, :binary])
+    stage = stage!(path)
+    tmp = Path.join(stage, Path.basename(path))
 
     try do
-      :ok = :file.write(io, bytes)
-      :ok = :file.sync(io)
-    after
-      :ok = :file.close(io)
-    end
+      {:ok, io} = :file.open(tmp, [:write, :exclusive, :raw, :binary])
 
-    File.chmod!(tmp, mode)
-    File.rename!(tmp, path)
-    sync_dir!(Path.dirname(path))
+      try do
+        :ok = :file.write(io, bytes)
+        :ok = :file.sync(io)
+      after
+        :ok = :file.close(io)
+      end
+
+      File.chmod!(tmp, mode)
+      File.rename!(tmp, path)
+      sync_dir!(Path.dirname(path))
+    after
+      File.rm_rf!(stage)
+    end
+  end
+
+  @doc """
+  An empty directory beside `path` that only its owner can enter, made
+  before any byte is written: a file created in it cannot be opened by
+  anyone else, whatever the umask, even through a handle taken before its
+  own mode is set. A stage left by a crash is removed first.
+  """
+  @spec stage!(Path.t()) :: Path.t()
+  def stage!(path) do
+    stage = path <> ".tmp.d"
+    File.rm_rf!(stage)
+    File.mkdir!(stage)
+    File.chmod!(stage, 0o700)
+    stage
   end
 
   @doc """
