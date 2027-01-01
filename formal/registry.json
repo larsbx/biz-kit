@@ -883,7 +883,7 @@
       "catalog_role": "first_formal_obligation",
       "catalog_obligation_sha256": "ca6732def6f4faadd4310fec1d8d66cabfcbd2a6e235eba10321420621911a08",
       "statement": "BindingRound sets activated once at the first threshold crossing, refuses withdrawal after it, and never moves stock or money.",
-      "level": "modeled",
+      "level": "dual",
       "model_fit": "abstracted",
       "quint": {
         "file": "formal/quint/obligations/group_buy_core.qnt",
@@ -895,6 +895,30 @@
           "obligationWitness"
         ],
         "max_steps": 6
+      },
+      "lean": {
+        "modules": [
+          "BizKitVectors",
+          "BizKitGroupBuyCoreBinding"
+        ],
+        "model_theorem": {
+          "name": "BizKitGroupBuyCoreBinding.M.reachable_obligation",
+          "statement": "∀ {σ : BizKitGroupBuyCoreBinding.M.State}, BizKitGroupBuyCoreBinding.M.Reachable true σ → BizKitGroupBuyCoreBinding.M.Obligation σ"
+        },
+        "bridge_theorem": {
+          "name": "BizKitGroupBuyCoreBinding.P.reachable_binding",
+          "statement": "∀ {σ : BizKitGroupBuyCoreBinding.P.State}, BizKitGroupBuyCoreBinding.P.Reachable true σ → BizKitGroupBuyCoreBinding.M.Obligation (BizKitGroupBuyCoreBinding.P.sproj σ)"
+        },
+        "also": [
+          "BizKitGroupBuyCoreBinding.P.step_proj",
+          "BizKitGroupBuyCoreBinding.P.reachable_proj",
+          "BizKitGroupBuyCoreBinding.P.reachable_bound",
+          "BizKitGroupBuyCoreBinding.P.activated_once"
+        ],
+        "witnesses": {
+          "obligationWitness": "BizKitGroupBuyCoreBinding.Instances.witness_reachable"
+        },
+        "control": "BizKitGroupBuyCoreBinding.Instances.control_violates"
       },
       "vacuous_conjuncts": [],
       "not_established": [

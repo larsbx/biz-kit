@@ -319,11 +319,21 @@ committed vectors, `apps/dispatch_core/test/fixtures/formal/last_mile.vec`, are
 checked by the kernel and replayed through `apply/4`
 (`formal/vectors/README.md`), and its mutant file records code mutants of its
 guard, of its vacuous conjuncts and of what the app's own tests leave unpinned,
-and adapter mutants. This README states no other obligation's level: the audit's
-JSON report lists every obligation's level under `levels`. Each obligation's
-`not_established` lists what it leaves open, and `refinement_claimed` is false:
-no entry claims that the Elixir implementation refines its model. Phase 4a of
-the ledger below states exactly what the levels establish.
+and adapter mutants. `group_buy_core.binding` is at `dual`: in
+`formal/lean/BizKitGroupBuyCoreBinding.lean`, `M` transliterates its Quint
+model, `P` follows the shape of `GroupBuyCore.BindingRound.apply/4` on the
+instance offer, and every state the fenced `P` (the code's
+`:binding_pledge_cannot_be_withdrawn` clause) reaches projects to one where
+`M`'s obligation holds (`P.reachable_binding`). `P.activated_once` and
+`P.reachable_bound` state the bridge on `P`'s own fields: a step sets the
+activation once, to pledges that reach the first tier's minimum, and never
+changes it after; an activated round bound at least that many pledges, and each
+bound buyer still holds one. This README states no other obligation's level: the
+audit's JSON report lists every obligation's level under `levels`. Each
+obligation's `not_established` lists what it leaves open, and
+`refinement_claimed` is false: no entry claims that the Elixir implementation
+refines its model. Phase 4a of the ledger below states exactly what the levels
+establish.
 
 ```sh
 python3 -I -m unittest discover -s scripts/tests -p 'test_formal_registry*.py' -v
