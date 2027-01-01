@@ -93,6 +93,8 @@ with these options.
 | `:private_store` | Private DETS file in an operator-owned directory with mode 0700. Holds assessment attempts and saved answers for this pilot. Use the same path across restarts. |
 | `:forms` | The reviewed, server-side catalog. Key by form ID with values `%{scope: {class, assessment_id, route}, digest: sha256_hex, artifact: sealed_form_path}`. The digest identifies the exact learner sheet; keys and scoring material stay in teacher custody. |
 | `:admit` | Trusted host callback `(principal, action, %{scope: scope, learner: learner}) -> {:ok, admission_receipt} | {:error, reason}`. Resolve against current signed school staff admission for that learner and scope. Actions are `:assign`, `:retest`, and `:review`. The runtime records the actor and receipt. |
+| `:max_decryptions` | Maximum simultaneous opens, default 4. A full pool returns `:unavailable` before consuming an assigned attempt. |
+| `:decrypt_timeout_ms` | Positive integer up to 60,000, default 10,000. The earlier of this budget and the exclusive start deadline governs question release. |
 | `:tclmesh` | Map with `:python`, `:backend`, `:ledger`, `:deployment`, `:signing_key`, `:verification_key`, and `:product_key`. Use the pinned TclMesh assessment driver and deployment-specific keys in private operator storage. |
 
 Mount `SchoolOps.AssessmentSocket.upgrade/6` after host authentication with a
@@ -111,3 +113,47 @@ disconnect, expiry, teacher-only retests, and closed state after restart.
 Locally, set `TCLMESH_ASSESSMENT_BACKEND` to the pinned checkout's
 `backends/license`, install Python `cryptography`, and run `mix test` from
 `apps/school_ops`.
+
+### Grant execution and recovery
+
+The assessment server reserves a temporary worker and monitors the original
+caller. It syncs `:active` to DETS **before** sending the worker its grant.
+During that pending phase status reports the consumed attempt as active, but
+writes are refused. Only a matching worker result, a live original caller,
+a still-valid session and unexpired deadlines permit delivery. No call to
+TclMesh runs in the shared server. The server still serializes DETS syncs,
+session checks and host admission callbacks.
+
+Once consumed, a timed-out or failed open closes as unavailable. Transport
+loss or session withdrawal at release closes as disconnected. Both pending
+and delivered attempts recover as disconnected after restart. A worker may
+already have consumed the signed grant when cancelled. Never retry it.
+Use the scoped teacher retest with a different reviewed digest.
+
+The pilot requires a POSIX host with Python 3 on PATH for the standard-library
+watchdog. It launches the configured interpreter in its own process group
+and kills that group on timeout or port EOF. The adapter accepts at most
+1 MiB of encoded output. The Linux tests check process exit through /proc.
+A barrier in the synthetic interpreter holds just one grant before the real
+pinned driver. Tests exercise a second WebSocket's save and submit, another
+sitting's deadline, slot exhaustion, worker loss, session revocation, start
+expiry, restart and late messages after a fresh-form retest.
+
+### Lifecycle evidence
+
+From this directory, use the repository Lean toolchain and Quint 0.32.0.
+
+```sh
+lean -DwarningAsError=true formal/ProtectedAssessment.lean
+quint typecheck formal/protected_assessment.qnt
+quint test formal/protected_assessment.qnt --backend=typescript
+quint run formal/protected_assessment.qnt --backend=typescript --invariant=safety --max-samples=1000 --max-steps=20 --seed=595
+```
+
+Lean proves properties of per-assignment transitions, including commutation
+with a distinct learner's submission at fixed time. Quint samples schedules
+and checks explicit traces with a pending opener and a second active learner.
+The models assume fresh tokens, durable writes, reliable clocks and correct
+host admission. They do not establish scheduler latency, OS cleanup or
+implementation correspondence. The integration tests exercise those runtime
+boundaries with synthetic data.
