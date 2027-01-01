@@ -34,7 +34,12 @@
 #   6. (N4) the vendor revokes beta from today: every home serves the signed
 #      list, alpha and gamma learn it when they sync, show none of beta's
 #      listings and refuse its feed and a new purchase, and keep what they
-#      bought from it.
+#      bought from it;
+#   7. (N4) gamma replaces its signing key while stopped, and is restarted
+#      on its directory with a certificate for the new key: alpha follows
+#      the new key when it syncs (K1), buys from gamma under it, keeps its
+#      first purchase, which still verifies against the old key gamma
+#      still serves beside the new one.
 #
 # Needs iproute2 and root (it uses sudo when not root). Locally and in CI
 # (the virtual-network job of the storefront_host workflow).
@@ -260,5 +265,27 @@ for h in alpha gamma; do
   grep -q "^$(actor beta) ${release[beta]} " <<<"$(cli "$h" peer installed "$work/$h/buyer")" ||
     fail "$h lost what it bought from beta"
 done
+
+# 7. Gamma replaces its key; alpha follows it on the vendor's certificate.
+old_fp=$(field "$work/gamma.json" fingerprint)
+first=$(kept alpha gamma)
+cp "$first/entitlement.json" "$work/alpha-gamma-first.json"
+gamma_lock=$(lock_of "$(cli alpha peer installed "$work/alpha/buyer")" gamma)
+"${as_root[@]}" kill "${beam_pid[gamma]}"
+wait "${seller_pid[gamma]}" 2>/dev/null || true
+cli gamma rotate "$work/gamma/seller" | grep -q "^ok: key key-" || fail "gamma could not rotate its key"
+start gamma
+[ "$(field "$work/gamma.json" fingerprint)" != "$old_fp" ] || fail "gamma kept its old key"
+out=$(cli alpha peer sync "$work/alpha/buyer" 2>&1) || true
+sync_line "$out" gamma ":ok" "alpha did not follow gamma's new key"
+cli alpha peer buy "$work/alpha/buyer" "$(actor gamma)" "${release[gamma]}" >/dev/null ||
+  fail "alpha could not buy from gamma under its new key"
+grep -q "^$(actor gamma) ${release[gamma]} $gamma_lock" <<<"$(cli alpha peer installed "$work/alpha/buyer")" ||
+  fail "alpha lost what it bought from gamma"
+in_home alpha curl -sf "$(url gamma)/keys.json" >"$work/gamma-keys.json" || fail "gamma serves no keys"
+[ "$(python3 -c 'import json,sys; print(len(json.load(open(sys.argv[1]))))' "$work/gamma-keys.json")" = 2 ] ||
+  fail "gamma does not serve its old key beside the new one"
+cli alpha verify "$work/alpha-gamma-first.json" "$work/gamma-keys.json" --holder "Alpha Home" \
+  --lock "$gamma_lock" >/dev/null || fail "alpha's first entitlement from gamma no longer verifies"
 
 echo "N2 gate passed"

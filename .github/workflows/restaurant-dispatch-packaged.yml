@@ -13,6 +13,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: restaurant-packaged-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
@@ -28,7 +29,7 @@ jobs:
         env: { POSTGRES_USER: postgres, POSTGRES_PASSWORD: postgres }
         ports: ['127.0.0.1::5432']
         options: >-
-          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 20
+          --health-cmd "pg_isready -h 127.0.0.1 -U postgres -d postgres" --health-interval 5s --health-timeout 5s --health-retries 20
     env:
       EVENTSTORE_USERNAME: postgres
       EVENTSTORE_PASSWORD: postgres
@@ -52,6 +53,13 @@ jobs:
           sudo apt-get install -y postgresql-client-16 openssl
           echo /usr/lib/postgresql/16/bin >> "$GITHUB_PATH"
       - run: mix local.hex --force && mix local.rebar --force
+      - name: Inspect prior packaged startup diagnostic
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/larsbx/biz-kit/actions/artifacts/18409730976/zip > "$RUNNER_TEMP/prior-packaged.zip"
+          unzip -Z1 "$RUNNER_TEMP/prior-packaged.zip" | python3 -c 'import sys; print("".join(p for p in sys.stdin if "host-" in p or "restaurant-migrate" in p))'
+          unzip -p "$RUNNER_TEMP/prior-packaged.zip" 'run/host-1.log'
       - name: Catalog and stock delivery across independent bundled runtimes
         env:
           EVENTSTORE_PORT: ${{ job.services.postgres.ports['5432'] }}

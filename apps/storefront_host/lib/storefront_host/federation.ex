@@ -7,7 +7,8 @@ defmodule StorefrontHost.Federation do
 
   The only network calls are to URLs the home was told to follow: the
   peer's `/keys.json` (and `/member.json`) when following, its
-  `/revocations.json` and `/feed.json` when syncing, and its checkout when
+  `/revocations.json` and `/feed.json` when syncing (and `/keys.json`
+  again when the seller has replaced its key, K1), and its checkout when
   buying. Every answer is checked by
   `Peers` before it changes anything. Memberships are judged on the day the
   command runs.
@@ -64,7 +65,7 @@ defmodule StorefrontHost.Federation do
       Enum.map_reduce(Map.keys(home.peers) |> Enum.sort(), home, fn actor, home ->
         result =
           with {:ok, feed} <- get_json(Peers.url(home, actor) <> "/feed.json"),
-               do: Peers.ingest(home, actor, feed, Date.utc_today())
+               do: ingest(home, actor, feed)
 
         case result do
           {:ok, home} -> {{actor, :ok}, home}
@@ -75,6 +76,25 @@ defmodule StorefrontHost.Federation do
 
     :ok = save(dir, home)
     verdicts
+  end
+
+  # F2-F3, and K1 when the seller has replaced its key: the feed is then
+  # checked under the key the seller serves for it and the vendor
+  # certificate it carries.
+  defp ingest(home, actor, feed) do
+    case Peers.ingest(home, actor, feed, Date.utc_today()) do
+      {:error, :rotated} ->
+        with {:ok, keys} <- get_json(Peers.url(home, actor) <> "/keys.json"),
+             do: Peers.rotate(home, actor, keys, feed, Date.utc_today())
+
+      result ->
+        result
+    end
+  end
+
+  @doc "Replaces the vendor keys the home trusts (gate N4, `Peers.trust/2`)."
+  def trust(dir, trust) do
+    with {:ok, home} <- load(dir), do: save(dir, Peers.trust(home, trust))
   end
 
   @doc "R1: holds the vendor's revocation list in the file `path`, handed over by hand."
@@ -105,10 +125,24 @@ defmodule StorefrontHost.Federation do
            ) ||
              {:error, :not_listed},
          {:ok, doc} <- purchase(url, release, home.holder),
-         {:ok, home} <- Peers.accept(home, actor, release, doc, Date.utc_today()) do
+         {:ok, home} <- accept(home, actor, release, doc) do
       keep(dir, actor, release, doc, Peers.pinned(home, actor))
       :ok = save(dir, home)
       {:ok, List.last(Peers.installed(home))}
+    end
+  end
+
+  # F4, K2; a sale under a key the seller replaced since the last sync
+  # follows the key (K1) first.
+  defp accept(home, actor, release, doc) do
+    case Peers.accept(home, actor, release, doc, Date.utc_today()) do
+      {:error, :rotated} ->
+        with {:ok, feed} <- get_json(Peers.url(home, actor) <> "/feed.json"),
+             {:ok, home} <- ingest(home, actor, feed),
+             do: Peers.accept(home, actor, release, doc, Date.utc_today())
+
+      result ->
+        result
     end
   end
 

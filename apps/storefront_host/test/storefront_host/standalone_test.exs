@@ -287,6 +287,29 @@ defmodule StorefrontHost.StandaloneTest do
       assert {404, _} = post(lapsed <> "/orders/#{later}/package", token: later_token)
     end
 
+    @tag :tmp_dir
+    test "a sale made before the home rotated its key still downloads a package that installs (K2)",
+         %{tmp_dir: dir} do
+      base = start(dir: dir)
+      {id, token} = bought(base)
+      {200, _} = post(base <> "/orders/#{id}/entitlement", token: token)
+      stop_supervised!(Server)
+      {:ok, _} = StorefrontHost.Durable.rotate!(dir)
+
+      rotated = start(dir: dir)
+      assert {200, body} = post(rotated <> "/orders/#{id}/package", token: token)
+      bundle = Jason.decode!(body)
+      {200, current} = get(rotated <> "/keys.json")
+
+      # The entitlement stays under the old key; the licence is signed now,
+      # by the key the home holds, under that key's own id.
+      assert bundle["licence"]["key_id"] != bundle["entitlement"]["key_id"]
+      assert Map.has_key?(Jason.decode!(current), bundle["licence"]["key_id"])
+
+      assert {:ok, %PackageCore.Installed{product: "school", holder: @holder}} =
+               Standalone.check(bundle, keys(rotated), @holder)
+    end
+
     test "is refused without the order's token" do
       base = start([])
       {id, token} = bought(base)

@@ -317,4 +317,8 @@ of 2026-12-29 in [its decisions table](../roadmap.md#owner-decisions).
    purchase already made. *Built (gate N4):* a numbered, cumulative revocation
    list signed by the vendor key, which any home serves and a buyer learns
    from any peer when it syncs (`StorefrontHost.Revocations`, rules R1-R3,
-   formal/quint/obligations/storefront_host_revocation.qnt).
+   formal/quint/obligations/storefront_host_revocation.qnt). The vendor key is
+   kept outside the repository and rotated by key id, and each home rotates
+   its own key, which buyers follow on a vendor certificate (rules K1-K2,
+   formal/quint/obligations/storefront_host_rotation.qnt;
+   [key custody](../n4-key-custody.md)).

@@ -67,7 +67,7 @@ defmodule StorefrontHost.Web do
              (is_binary(token) and StorefrontCore.authorized?(store, id, token)) ||
                {:error, :token},
            {:ok, doc} <- StorefrontCore.deliver(store, id, token),
-           do: StorefrontHost.Standalone.bundle(opts[:standalone] || %{}, doc, opts[:sign])
+           do: StorefrontHost.Standalone.bundle(opts[:standalone] || %{}, doc, store.shop)
 
     case result do
       {:ok, bundle} -> json(conn, bundle)
