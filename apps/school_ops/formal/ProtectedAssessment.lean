@@ -68,6 +68,16 @@ theorem release_iff (s : Slot) (a w t : Nat) (alive auth ok : Bool) :
   · split <;> simp_all
   · simp_all
 
+theorem completion_cannot_release_twice (s : Slot) (a w t u : Nat)
+    (alive auth ok : Bool) (pending : matchesJob s a w) :
+    (finish (finish s a w t alive auth ok).1 a w u true true true).2 = false := by
+  have doneOnce : (finish s a w t alive auth ok).1.phase ≠ .pending := by
+    unfold finish
+    rw [if_pos pending]
+    split <;> simp
+  generalize (finish s a w t alive auth ok).1 = nextSlot at doneOnce ⊢
+  simp [finish, matchesJob, doneOnce]
+
 theorem stale_ignored (s : Slot) (a w t : Nat) (alive auth ok : Bool)
     (h : a ≠ s.attempt ∨ w ≠ s.token) :
     finish s a w t alive auth ok = (s, false) := by
@@ -116,6 +126,19 @@ theorem independent_submit (slots : Nat → Slot) (i j a p t : Nat)
     simp [update, ne]
   · simp [update, hi]
 
+theorem peer_can_submit (slots : Nat → Slot) (i j t : Nat) (f : Slot → Slot)
+    (ne : j ≠ i) (active : (slots j).phase = .sitting) (early : t < (slots j).endTime) :
+    (submit (update slots i f j) (slots j).attempt (slots j).owner t true).phase =
+      .submitted := by
+  simp [update, ne, submit, active, early]
+
+#print axioms full_does_not_consume
+#print axioms stale_ignored
+#print axioms recovery_no_retry
+#print axioms pending_no_submit
+#print axioms wrong_owner_no_submit
+#print axioms peer_can_submit
+#print axioms completion_cannot_release_twice
 #print axioms release_iff
 #print axioms timeout_terminal
 #print axioms retest_requires_fresh_authority

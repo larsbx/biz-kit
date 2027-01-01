@@ -120,7 +120,8 @@ The assessment server reserves a temporary worker and monitors the original
 caller. It syncs `:active` to DETS **before** sending the worker its grant.
 During that pending phase status reports the consumed attempt as active, but
 writes are refused. Only a matching worker result, a live original caller,
-a still-valid session and unexpired deadlines permit delivery. No call to
+a still-valid session and unexpired deadlines permit delivery. Only the
+original owner may explicitly disconnect during the wait. No call to
 TclMesh runs in the shared server. The server still serializes DETS syncs,
 session checks and host admission callbacks.
 

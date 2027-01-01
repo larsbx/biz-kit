@@ -390,6 +390,46 @@ defmodule SchoolOps.ProtectedAssessmentTest do
     assert {:error, :closed} = open(c, slow)
   end
 
+  @tag :tmp_dir
+  @tag gated: true
+  test "only the pending owner may cancel and even that owner cannot submit", c do
+    a = assign(c, window())
+    %{assignment: id, attempt: attempt} = a
+    gate = barrier(c, a)
+    request = :gen_server.send_request(c.server, {:start, c.learner_session, id, attempt})
+    await_marker(gate)
+
+    other = Task.async(fn -> ProtectedAssessment.disconnect(c.server, id, attempt) end)
+    assert {:error, :closed} = Task.await(other)
+    assert {:error, :closed} = ProtectedAssessment.save(c.server, id, attempt, "early")
+    assert {:error, :closed} = ProtectedAssessment.submit(c.server, id, attempt, "early")
+    assert :ok = ProtectedAssessment.disconnect(c.server, id, attempt)
+    assert {:reply, {:error, :disconnected}} = :gen_server.wait_response(request, 1_000)
+    assert {:ok, %{status: :disconnected, answers: ""}} = review(c, a)
+    assert_reaped(gate)
+  end
+
+  @tag :tmp_dir
+  test "watchdog enforces its own timeout while the BEAM port stays open", c do
+    directory = Path.join(:code.priv_dir(:school_ops), "protected_assessment")
+    script = Path.join(directory, "watchdog.py")
+    command = "import os,time; print(os.getpid(), flush=True); time.sleep(30)"
+    args = ["-I", "-S", script, "1000", c.opts[:tclmesh].python, "-c", command]
+
+    port =
+      Port.open({:spawn_executable, System.find_executable("python3")}, [
+        :binary,
+        :exit_status,
+        :use_stdio,
+        {:args, args}
+      ])
+
+    assert_receive {^port, {:data, line}}, 2_000
+    pid = String.trim(line)
+    assert_receive {^port, {:exit_status, 1}}, 2_000
+    refute File.exists?("/proc/" <> pid)
+  end
+
   defp peer_context(c), do: %{c | learner: c.peer, learner_session: c.peer_session}
 
   defp open(c, a),

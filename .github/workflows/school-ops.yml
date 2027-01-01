@@ -15,7 +15,7 @@ on:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || startsWith(github.ref, 'refs/heads/school-ops/') }}
 
 permissions:
   contents: read
@@ -86,7 +86,6 @@ jobs:
           apps/school_ops/test/protected_assessment_test.exs
           apps/school_ops/test/test_helper.exs
       - name: Test SchoolOps shared-domain integration
-        if: ${{ !cancelled() }}
         working-directory: apps/school_ops
         env:
           TCLMESH_ASSESSMENT_BACKEND: ${{ github.workspace }}/.tclmesh-assessment/backends/license

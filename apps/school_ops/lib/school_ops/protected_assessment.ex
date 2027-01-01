@@ -154,13 +154,14 @@ defmodule SchoolOps.ProtectedAssessment do
   end
 
   def handle_call({:disconnect, id, attempt_id}, {pid, _}, state) do
-    case live(state, id, attempt_id, pid) do
-      {:ok, _live} ->
+    case state.live[id] do
+      %{pid: ^pid, attempt: ^attempt_id} = live ->
         {:ok, record} = lookup(id)
-        {:reply, :ok, close(state, record, :disconnected)}
+        reason = elapsed(record.current, live) || :disconnected
+        {:reply, :ok, close(state, record, reason)}
 
-      {:error, _} = error ->
-        {:reply, error, state}
+      _ ->
+        {:reply, {:error, :closed}, state}
     end
   end
 
