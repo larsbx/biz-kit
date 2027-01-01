@@ -201,6 +201,7 @@ jobs:
           otp-version: '27.3.4'
           elixir-version: '1.19.0'
       - name: Install pinned verification tools
+        id: tools
         run: |
           mkdir -p "$RUNNER_TEMP/taskcore-contract"
           test -x "$JAVA_HOME_17_X64/bin/java"
@@ -214,6 +215,7 @@ jobs:
       - name: Check published OpenAPI, deterministic Quint replays and TLC
         run: python3 formal/delivery/check_contract.py --output "$RUNNER_TEMP/taskcore-contract"
       - name: Replay the Elixir runtime with the synthetic host
+        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
         run: python3 formal/delivery/check_runtime.py --output "$RUNNER_TEMP/taskcore-contract/runtime"
       - name: Archive the exact-revision contract and replay receipts
         if: always()

@@ -1,5 +1,6 @@
 module delivery_replay {
-  import delivery_safety.* from "./delivery_safety"
+  import delivery_safety_spec(CONSENT_CHECK = true, FENCED = true, SAFE_RECOVERY = true,
+    IDEMPOTENT = true, RETAIN = true, IMMUTABLE = true).* from "./delivery_safety"
 
   run retryAfterFinalAbsenceTest =
     init.then(admit).then(claimBy(1)).then(beginBy(1)).then(expireLease)

@@ -32,9 +32,12 @@ def check_publication(model, source):
     qnt = source.read_text()
     entry = re.search(r"module " + re.escape(model["main"]) + r" \{(.*?)\n\}", qnt, re.S)
     require(entry is not None, "Configured Quint module is absent")
-    constants = dict(re.findall(r"\b([A-Z_]+) = (true|false)\b", entry[1]))
-    require(constants == {name: str(value).lower() for name, value in model["constants"].items()},
-            "Published flags differ from the selected model")
+    expected_flags = {name: str(value).lower() for name, value in model["constants"].items()}
+    flags = r"\b([A-Z_]+) = (true|false)\b"
+    replay_source = (CONTRACT / "delivery_replay.qnt").read_text()
+    require(dict(re.findall(flags, entry[1])) == expected_flags
+            and dict(re.findall(flags, replay_source)) == expected_flags,
+            "Published flags differ from the selected model or deterministic replays")
     bounds = model["bounds"]
     for name in ("maxAttempts", "maxEpoch", "maxVersion"):
         require(f"  pure val {name} = {bounds[name]}\n" in qnt, f"Stale model bound {name}")
@@ -72,6 +75,12 @@ def main():
                                 stderr=subprocess.STDOUT, timeout=timeout, check=False)
         (output / f"{name}.log").write_text(result.stdout)
         print(result.stdout, end="", flush=True)
+        if result.returncode != 0 and "--out" in argv:
+            details = Path(argv[argv.index("--out") + 1])
+            if details.is_file():
+                data = json.loads(details.read_text())
+                print({key: data[key] for key in ("errors", "failed", "ignored") if key in data},
+                      flush=True)
         require(result.returncode == 0, f"{name} exited {result.returncode}")
         return result.stdout
 
