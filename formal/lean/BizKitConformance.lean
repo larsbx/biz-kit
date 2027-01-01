@@ -1,4 +1,5 @@
 import BizKitDispatchCoreLastMileCheck
+import BizKitGroupBuyCoreBindingCheck
 import BizKitKeyFenceCheck
 import BizKitVectorFile
 import BizKitVectorsSelfTest

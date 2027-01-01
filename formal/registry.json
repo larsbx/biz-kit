@@ -970,9 +970,61 @@
           "control"
         ]
       },
+      "conformance": {
+        "kind": "vectors",
+        "boundary": false,
+        "surface": [
+          "GroupBuyCore.BindingRound.apply/4"
+        ],
+        "test": "apps/group_buy_core/test/formal/binding_vectors_test.exs",
+        "vectors": "apps/group_buy_core/test/fixtures/formal/binding.vec",
+        "generator": [
+          "formal_vectors",
+          "gen",
+          "group_buy_core.binding"
+        ],
+        "kernel_check": {
+          "module": "BizKitGroupBuyCoreBindingCheck",
+          "theorem": "BizKitGroupBuyCoreBinding.Conformance.binding_vectors_hold"
+        },
+        "instances": [
+          "I0"
+        ],
+        "ghosts": [
+          "activations",
+          "boundAtActivation",
+          "stockMoved",
+          "moneyMoved"
+        ],
+        "min": {
+          "vectors": 200,
+          "steps": 2600,
+          "probe_states": 64,
+          "verdict_classes": [
+            "ok",
+            "duplicate",
+            "invalid_binding_command",
+            "invalid_identifier",
+            "idempotency_conflict",
+            "stale_binding_version",
+            "unauthorized_or_expired_pledge",
+            "invalid_pledge",
+            "price_ceiling_below_activation_tier",
+            "expired_pledge",
+            "already_binding",
+            "duplicate_member_pledge",
+            "invalid_pledges",
+            "duplicate_pledge",
+            "oversubscribed",
+            "binding_pledge_cannot_be_withdrawn",
+            "unknown_or_unauthorized_pledge"
+          ]
+        },
+        "mutants": "formal/mutants/group_buy_core.binding.json"
+      },
       "vacuous_conjuncts": [],
       "not_established": [
-        "refinement: the model states and checks the obligation; no artifact links the Elixir implementation to the model",
+        "refinement for histories outside the committed vectors, and for constants beyond the listed instances",
         "no action writes stockMoved or moneyMoved, so that conjunct holds by construction; CoopSubstrate.GroupBuys.Stock reserves stock outside this module",
         "pre-activation expiry"
       ]

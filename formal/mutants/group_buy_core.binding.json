@@ -362,6 +362,106 @@
       "expect": {
         "killed_by": "S3"
       }
+    },
+    {
+      "id": "GP-check-order",
+      "kind": "lean",
+      "target": "formal/lean/BizKitGroupBuyCoreBinding.lean",
+      "anchor": "    if !idOk then (.invalidIdentifier, σ)\n    else if !exact then (.invalidBindingCommand, σ)",
+      "replacement": "    if !exact then (.invalidBindingCommand, σ)\n    else if !idOk then (.invalidIdentifier, σ)",
+      "expect": {
+        "killed_by": "kernel"
+      }
+    },
+    {
+      "id": "GP-capacity",
+      "kind": "lean",
+      "target": "formal/lean/BizKitGroupBuyCoreBinding.lean",
+      "anchor": "if capacity < ps.length then .error .oversubscribed",
+      "replacement": "if capacity ≤ ps.length then .error .oversubscribed",
+      "expect": {
+        "killed_by": "kernel"
+      }
+    },
+    {
+      "id": "GP-activation",
+      "kind": "lean",
+      "target": "formal/lean/BizKitGroupBuyCoreBinding.lean",
+      "anchor": "if minQuantity ≤ ps.length then some ps else none",
+      "replacement": "if minQuantity < ps.length then some ps else none",
+      "expect": {
+        "killed_by": "kernel"
+      }
+    },
+    {
+      "id": "GP-duplicate-id",
+      "kind": "lean",
+      "target": "formal/lean/BizKitGroupBuyCoreBinding.lean",
+      "anchor": "        else if (σ.pledges.map (·.id)).contains i then .error .duplicatePledge\n        else\n",
+      "replacement": "        else\n",
+      "expect": {
+        "killed_by": "kernel"
+      }
+    },
+    {
+      "id": "GP-withdraw-fence",
+      "kind": "lean",
+      "target": "formal/lean/BizKitGroupBuyCoreBinding.lean",
+      "anchor": "    if g && σ.activated.isSome then .error .bindingPledgeCannotBeWithdrawn\n    else if actor == b",
+      "replacement": "    if actor == b",
+      "expect": {
+        "killed_by": "kernel"
+      }
+    },
+    {
+      "id": "GP-seen",
+      "kind": "lean",
+      "target": "formal/lean/BizKitGroupBuyCoreBinding.lean",
+      "anchor": "      | .ok τ => (.accepted, { τ with seen := (actor, cmd) :: σ.seen })",
+      "replacement": "      | .ok τ => (.accepted, τ)",
+      "expect": {
+        "killed_by": "kernel"
+      }
+    },
+    {
+      "id": "GP-resend-actor",
+      "kind": "lean",
+      "target": "formal/lean/BizKitGroupBuyCoreBinding.lean",
+      "anchor": "if actor == a && same then (.duplicate, σ)",
+      "replacement": "if same then (.duplicate, σ)",
+      "expect": {
+        "killed_by": "kernel"
+      }
+    },
+    {
+      "id": "GS-sproj-bound",
+      "kind": "lean",
+      "target": "formal/lean/BizKitGroupBuyCoreBinding.lean",
+      "anchor": "   (σ.activated.getD []).map (·.buyer), 0, 0⟩",
+      "replacement": "   σ.pledges.map (·.buyer), 0, 0⟩",
+      "expect": {
+        "killed_by": "S1"
+      }
+    },
+    {
+      "id": "GS-eproj-cross",
+      "kind": "lean",
+      "target": "formal/lean/BizKitGroupBuyCoreBinding.lean",
+      "anchor": "then some (.pledgeCross b)",
+      "replacement": "then some (.pledgeJoin b)",
+      "expect": {
+        "killed_by": "S1"
+      }
+    },
+    {
+      "id": "GS-eproj-withdraw",
+      "kind": "lean",
+      "target": "formal/lean/BizKitGroupBuyCoreBinding.lean",
+      "anchor": "    else some (.pledgeJoin b)\n  | .send _ _ _ _ (.withdraw b ..) => some (.withdraw b)",
+      "replacement": "    else some (.pledgeJoin b)\n  | .send _ _ _ _ (.withdraw b ..) => none",
+      "expect": {
+        "killed_by": "S1"
+      }
     }
   ]
 }

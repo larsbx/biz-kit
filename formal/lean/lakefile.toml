@@ -120,6 +120,10 @@ name = "BizKitDispatchCoreLastMileCheck"
 needs = ["last_mile_vectors"]
 
 [[lean_lib]]
+name = "BizKitGroupBuyCoreBindingCheck"
+needs = ["binding_vectors"]
+
+[[lean_lib]]
 name = "BizKitConformance"
 
 # A module that reads a vector file needs it, so that a change to the file rebuilds the module.
@@ -141,6 +145,11 @@ text = true
 [[input_file]]
 name = "last_mile_vectors"
 path = "../../apps/dispatch_core/test/fixtures/formal/last_mile.vec"
+text = true
+
+[[input_file]]
+name = "binding_vectors"
+path = "../../apps/group_buy_core/test/fixtures/formal/binding.vec"
 text = true
 
 # The sameness links' tool (formal/sameness/check.sh): Init only, no default target.

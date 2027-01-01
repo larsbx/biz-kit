@@ -329,7 +329,11 @@ projects to one where `M`'s obligation holds (`P.reachable_binding`).
 `P.activated_once` and `P.reachable_bound` state the bridge on `P`'s own fields:
 a step sets the activation once, to pledges that reach the first tier's minimum,
 and never changes it after; an activated round bound at least that many pledges,
-and each bound buyer still holds one. This README states no other obligation's
+and each bound buyer still holds one. Its committed vectors,
+`apps/group_buy_core/test/fixtures/formal/binding.vec`, are checked by the
+kernel and replayed through `apply/4` (`formal/vectors/README.md`); with no code
+mutant per guard and no adapter mutants recorded, it stays `agreed`. This README
+states no other obligation's
 level: the audit's JSON report lists every obligation's level under `levels`.
 Each obligation's `not_established` lists what it leaves open, and
 `refinement_claimed` is false: no entry claims that the Elixir implementation

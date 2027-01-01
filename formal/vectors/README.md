@@ -167,8 +167,9 @@ then builds the kernel check modules, whose theorems may rest on `propext` and
 `Quot.sound` only, as `checkAll_sound` does: no `Classical.choice`. Each module is
 built after its imports, within the sum of the `max_kernel_seconds` of every
 link it checks (a link's `budget_override`, else the registry's budget):
-`BizKitKeyFenceCheck` checks both key fences within 150 s + 60 s, and
-`BizKitDispatchCoreLastMileCheck` the last mile within 60 s. The budget
+`BizKitKeyFenceCheck` checks both key fences within 150 s + 60 s,
+`BizKitDispatchCoreLastMileCheck` the last mile within 60 s, and
+`BizKitGroupBuyCoreBindingCheck` the binding round within 60 s. The budget
 binds an unbuilt module, as in the `vectors` job, which keeps no `.lake`: a
 module already built takes no time. Each such
 theorem must state `checkAll <spec> (vector_parts% "<file>" 50).flatten = true`,
@@ -190,16 +191,17 @@ write `apps/coop_substrate/test/fixtures/formal/key_fence.vec` and
 `BizKitKeyFence.Conformance.coopSpec` and `restaurantSpec`
 (`formal/lean/BizKitKeyFenceVectors.lean`): `P` at ι₀ (`I0`) and ι₁ (`I1`). The
 first line names the obligation and the spec, the second the generator, the
-third the composition, all drawn by `mkStdGen 1`: every event from each initial
-state (`plain`, and for the coop link `seeded`, Quint's `PRE_FENCE`) alone,
-fenced and unfenced; walks of 12 events, every third probed after one of its
-steps; control walks; walks after 12 unfenced events; walks at ι₁, each of the
-coop link's with a pair of claims the code tells apart by an ι₁ atom (two
-operator ids, two key ids of one tenant's dispatchers), by its SCF accountant's
-holder (two accountant ids in one entity, one accountant id in two entities) or
-by its catalog holder (two merchants' catalog grants on one key). The generator
-fails if a required verdict class occurs on no fenced step; a `pre` step or a
-control vector's step does not count.
+third the composition, each part made as the generator's section says: depth 1,
+every event from each initial state (`plain`, and for the coop link `seeded`,
+Quint's `PRE_FENCE`) alone, fenced and unfenced; then `walks` parts: walks of 12
+events, every third probed after one of its steps; control walks; walks after 12
+unfenced events; walks at ι₁, each of the coop link's with a pair of claims the
+code tells apart by an ι₁ atom (two operator ids, two key ids of one tenant's
+dispatchers), by its SCF accountant's holder (two accountant ids in one entity,
+one accountant id in two entities) or by its catalog holder (two merchants'
+catalog grants on one key). The generator fails if a required verdict class
+occurs on no fenced step; a `pre` step or a control vector's step does not
+count.
 
 The coop link replays every event kind of `P` and probes all but the frames
 (`frame 0`, `frame 1`: `RestaurantMenuPublishedV1` and
@@ -240,21 +242,21 @@ files were first committed.
 `BizKitDispatchCoreLastMile.Conformance.lastMileSpec`
 (`formal/lean/BizKitDispatchCoreLastMileVectors.lean`): `P`, the shape of
 `DispatchCore.LastMile.apply/4` with refs as tokens, at one instance, `I0`, from
-`plain` (`LastMile.new/2`). Its third line names the composition, all drawn by
-`mkStdGen 1`: each event a walk chooses from the initial state alone, fenced and
-unfenced; 128 walks of 20 events, 64 of their steps probed on the whole
-alphabet; and the shortest admitted path, of at most 7 events, to each of the 29
-presence classes (the phase, the cancel request, `held?` and the exception ref)
-that `cover` must reach. A walk chooses among the events of the alphabet `P`
-admits at its state and a sample of refusals (one event per envelope check,
-every producer's resend, a map without an id, and dispatch's
-`:cancel_confirmed`, dispatch's `:picked_up` without a reference and commerce's
-`:ready`), so that it moves on about one step in five: 524 of the walks' 2,560
-steps are admitted. Every vector is guarded but depth 1's control half, at the
-initial state, where the fence cannot yet differ: `LastMile` has no unfenced
-appender to fold a step the fence refuses, so the file has no control walks and
-no walks after unfenced events. The generator fails if a verdict class occurs
-on no fenced step.
+`plain` (`LastMile.new/2`). Its third line names the composition, each part made
+as the generator's section says: depth 1, each event a walk chooses from the
+initial state alone, fenced and unfenced; a `walks` part, 128 walks of 20
+events, 64 of their steps probed on the whole alphabet; and a `cover` part, the
+shortest admitted path, of at most 7 events, to each of the 29 presence classes
+(the phase, the cancel request, `held?` and the exception ref). A walk chooses
+among the events of the alphabet `P` admits at its state and a sample of
+refusals (one event per envelope check, every producer's resend, a map without
+an id, and dispatch's `:cancel_confirmed`, dispatch's `:picked_up` without a
+reference and commerce's `:ready`), so that it moves on about one step in five:
+524 of the walks' 2,560 steps are admitted. Every vector is guarded but
+depth 1's control half, at the initial state, where the fence cannot yet differ:
+`LastMile` has no unfenced appender to fold a step the fence refuses, so the
+file has no control walks and no walks after unfenced events. The generator
+fails if a verdict class occurs on no fenced step.
 
 Event tokens: `send own|other id|noid current|stale <producer> <op>` (a fresh
 event, of the state's merchant or not, with an id or without one, at the
@@ -283,6 +285,62 @@ fresh id per step (a probe's own), reads the map and the struct back, judges
 `{:ok, _, :accepted}` admitted and folds the returned struct, and names every
 other outcome by a fixed table: `duplicate` for `{:ok, gate, :duplicate}` with
 the struct unchanged, else the error atom. It has no frame types.
+
+## The binding round's file
+
+`formal_vectors gen group_buy_core.binding` writes
+`apps/group_buy_core/test/fixtures/formal/binding.vec` from
+`BizKitGroupBuyCoreBinding.Conformance.bindingSpec`
+(`formal/lean/BizKitGroupBuyCoreBindingVectors.lean`): `P`, the shape of
+`GroupBuyCore.BindingRound.apply/4` at the instance offer (capacity 3, the first
+tier's minimum 2) and `now`, with buyers and pledge ids as tokens, at one
+instance, `I0`, from `plain` (`BindingRound.new/2`). Its third line names the
+composition, each part made as the generator's section says: depth 1, each event
+a walk chooses from the initial state alone, fenced and unfenced; a `walks`
+part, 128 walks of 20 events, 64 of their steps probed on the whole alphabet;
+and a `cover` part, the shortest admitted path, of at most 3 events, to each of
+the 22 presence classes (each buyer bound at activation, pledged, or neither). A
+walk chooses among the events of the alphabet `P` admits at its state and the
+events of a sample it refuses there (each buyer's own pledge and own withdrawal,
+one event per envelope check and per pledge check alone, a's pledge under b's
+id, a's withdrawal of b's pledge, every buyer's resend, a's other resend and an
+empty map): 356 of the walks' 2,560 steps are admitted. Every vector is guarded
+but depth 1's control half, at the initial state, where the fence cannot yet
+differ: `BindingRound` has no unfenced appender to fold a step the fence
+refuses, so the file has no control walks and no walks after unfenced events.
+The generator fails if a verdict class occurs on no fenced step.
+
+Event tokens: `send <actor> id|noid exact|loose current|stale <command>` (a
+command under a fresh id or an empty one, with exactly its op's keys or one
+more, at the state's version or one past it), the command `pledge <buyer> <id>
+ev|noev ok|below|nocap live|expired valid|invalid` (the pledge's buyer and id,
+an evidence ref or a blank one, a price ceiling at the first tier's price, below
+it or none valid, an expiry after `now` or at it, the offer's revision or
+another) or `withdraw <buyer> <id> ev|noev`; the buyers `a` to `d` and the ids
+`pa` to `pd`; `resend <actor> same|other` (the last admitted command again,
+under its id, or with another evidence ref; with none admitted, a map without
+an id); and `malformed` (an empty map). The alphabet is every buyer's own pledge
+and own withdrawal; the envelope refusals in `apply/4`'s order and the pledge
+refusals in `transition/4`'s, each alone and with every later check also
+failing; a's pledge under b's id, valid and not; a's withdrawals of b's pledge,
+under another id and without evidence; every resend; and `malformed`. Verdict
+tokens: `ok` (`{:ok, _, :accepted}`), `duplicate` (`{:ok, _, :duplicate}`) and
+the error atoms of `apply/4`. State lines: `activated`, `version` (the commands
+admitted), `pledges <buyer> <id>` for each pledge held, `seen <k> <actor>
+<command>` for each admitted command, `k` its admission index and expected
+version, and the ghost `boundAtActivation <buyer> <id>`, the pledges the
+activating quote covered, which `sproj` reads and the adapter's `pi` drops. The
+`inv` line is `M.Obligation` of the state's projection. S1 runs every distinct
+edge the projections of the file's steps traverse.
+`formal/lean/BizKitGroupBuyCoreBindingCheck.lean` checks the file in parts of 50
+vectors, in 13 to 22 s (measured alone).
+`apps/group_buy_core/test/formal/binding_vectors_test.exs` replays it through
+`BindingRound.apply/4`, one test per vector: its adapter builds each actor and
+command map from fixed tables, a fresh id per step (a probe's own), reads the
+map and the struct back, judges `{:ok, _, :accepted}` admitted and folds the
+returned struct, and names every other outcome by a fixed table: `duplicate` for
+`{:ok, gate, :duplicate}` with the struct unchanged, else the error atom. It has
+no frame types.
 
 ## Self-test
 

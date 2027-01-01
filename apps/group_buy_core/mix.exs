@@ -6,7 +6,10 @@ defmodule GroupBuyCore.MixProject do
       app: :group_buy_core,
       version: "0.1.0",
       elixir: "~> 1.19",
-      deps: []
+      deps: [],
+      # The conformance vectors' reader, which the formal test loads
+      # (formal/vectors/sync_reader.sh): not a test file.
+      test_ignore_filters: ["test/formal/formal_vectors.ex"]
     ] ++ umbrella_paths()
   end
 
