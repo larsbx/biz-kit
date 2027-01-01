@@ -1092,14 +1092,89 @@ class LevelTest(Fixture):
         self.assertEqual([], [f"{ob} states {o['level']}, its evidence supports {computed.get(ob)}"
                               for ob, o in registry["obligations"].items() if o["level"] != computed.get(ob)])
 
-    def test_the_pilot_keeps_its_definition_of_done_levels(self):
-        """§4.0's DoD as a floor: the key fences may rise, but no change that weakens the evidence and
-        the stated level together takes them below boundary (coop) and conformant (restaurant)."""
+    def test_the_pilot_and_f2_keep_their_definition_of_done_levels(self):
+        """§4.0's DoD as a floor, and F2's (docs/architecture/2026-12-30-formal-layer-f2.md §1): an
+        obligation may rise, but no change that weakens the evidence and the stated level together takes
+        the key fences below boundary (coop) and conformant (restaurant), or the last mile below
+        conformant."""
         _, report = committed_audit()
-        floors = {"coop_substrate.key_fence": "boundary", "restaurant_core.key_fence": "conformant"}
+        floors = {"coop_substrate.key_fence": "boundary", "restaurant_core.key_fence": "conformant",
+                  "dispatch_core.last_mile": "conformant"}
         level = {ob: (report.levels.get(ob) or "none").partition(" ")[0] for ob in floors}
         self.assertEqual([], [f"{ob} is at {level[ob]}, below its floor {floor}" for ob, floor in floors.items()
                               if level[ob] not in lib.LEVELS[lib.LEVELS.index(floor):]])
+
+    # What dispatch_core.last_mile's level rests on, pinned whole (F2's LM5): the entries that commit adds
+    # or changes, each of which fails here when it is dropped, emptied or changed, and the enforcer record
+    # each vacuous conjunct names (LAST_MILE_ENFORCERS).
+    LAST_MILE = {
+        "statement": "LastMile cancel_confirmed only before pickup; pickup refs are never fabricated or erased by "
+                     "cancellation, and a delivery is never cancelled.",
+        "level": "conformant",
+        "vacuous_conjuncts": [
+            {"model": "quint", "conjunct": "pickedUp iff pickupRef", "mutant": "N-inv-pickup",
+             "enforced_by": "CM-pick-ref"},
+            {"model": "quint", "conjunct": 'delivered implies phase == "delivered"', "mutant": "N-inv-delivered",
+             "enforced_by": "CM-ready-delivered"}],
+        "not_established": [
+            "refinement for histories outside the committed vectors, and for constants beyond the listed instances",
+            "Lean ≡ Quint beyond Quint's instance I0: `reachable` is exhaustive there, relative to shape.py's "
+            "reachable reading (formal/sameness/shape.py) and the alphabet check",
+            "concurrency, persistence and the host",
+            "the BEAM, the Elixir compiler and the vectors reader (formal_vectors.ex), which are trusted",
+            "`exception` is read as `in_transit` and `held?` is not in the model; refs are not authenticated "
+            "evidence; LastMile has no operational writer",
+            "delivery proof refs: no code mutant that VC_T kills breaks `delivered iff proofRef`, which no control "
+            "state falsifies: no committed fenced step offers a delivery without a proof ref, so code that admits "
+            "one is refuted only at a probe (VC_P) and code that forgets the ref only by ST",
+            "an event resent under its id by its producer but changed: P's resend is the last admitted event "
+            "unchanged, so no vector sends another event under a seen id, and apply/4 compares a resent event "
+            "with the stored one only where they are equal"]}
+
+    # Whether a code mutant breaks its conjunct cannot be read from the mutant file, so each enforcer record
+    # is pinned whole: a change to its anchor, replacement or expect fails here and is reviewed with the entry.
+    LAST_MILE_ENFORCERS = {
+        "CM-pick-ref": {
+            "id": "CM-pick-ref", "kind": "code", "target": "apps/dispatch_core/lib/dispatch_core/last_mile.ex",
+            "anchor": "with :ok <- reference(proof) do\n      {:ok, %{state | phase: :in_transit, pickup_ref: proof}}\n"
+                      "    end",
+            "replacement": "{:ok, %{state | phase: :in_transit, pickup_ref: proof}}",
+            "expect": {"killed_by": "VC_T"}},
+        "CM-ready-delivered": {
+            "id": "CM-ready-delivered", "kind": "code", "target": "apps/dispatch_core/lib/dispatch_core/last_mile.ex",
+            "anchor": "defp transition(%{phase: :awaiting_ready} = state, :commerce, %{op: :ready}) do",
+            "replacement": "defp transition(%{phase: phase} = state, :commerce, %{op: :ready})\n"
+                           "       when phase in [:awaiting_ready, :delivered] do",
+            "expect": {"killed_by": "VC_T"}}}
+
+    def test_the_last_mile_states_what_its_level_rests_on(self):
+        """dispatch_core.last_mile's statement, level, vacuous conjuncts and gaps. Each vacuous conjunct is a
+        conjunct of its Quint invariant. Its mutant is that conjunct's N2 on the model, whole: its anchor is
+        the invariant's definition, its replacement that definition with the other conjuncts implying the
+        conjunct, and it is not recorded as killed by the control. Its enforcer is a code mutant that VC_T
+        kills (formal_registry._enforces, F2's D8), and every enforcer an entry names is pinned whole."""
+        registry, _ = committed_audit()
+        o = registry["obligations"]["dispatch_core.last_mile"]
+        self.assertEqual(self.LAST_MILE, {key: o.get(key) for key in self.LAST_MILE})
+        root, q = source.parents[1], o["quint"]
+        model = (root / q["file"]).read_text(encoding="utf-8")
+        [definition] = re.finditer(rf"^  val {re.escape(q['invariant'])} = all \{{\n(.*?)\n  \}}\n", model, re.S | re.M)
+        conjuncts = [c.strip() for c in definition.group(1).split(",") if c.strip()]
+        mutants = {m["id"]: m for m in module.mutant_files(root, registry)["dispatch_core.last_mile"]["mutants"]}
+        for v in o["vacuous_conjuncts"]:
+            with self.subTest(conjunct=v["conjunct"]):
+                self.assertIn(v["conjunct"], conjuncts)
+                n2, enforcer = mutants[v["mutant"]], mutants[v["enforced_by"]]
+                others = ", ".join(c for c in conjuncts if c != v["conjunct"])
+                self.assertEqual({"id": v["mutant"], "kind": "conjunct", "target": q["file"],
+                                  "anchor": definition.group(0),
+                                  "replacement": f"  val {q['invariant']} =\n    all {{ {others} }}\n"
+                                                 f"      implies ({v['conjunct']})\n"},
+                                 {key: value for key, value in n2.items() if key != "expect"})
+                self.assertNotEqual({"killed_by": "quint_control"}, n2["expect"], "the control breaks the conjunct")
+                self.assertEqual(("code", {"killed_by": "VC_T"}), (enforcer["kind"], enforcer["expect"]))
+        self.assertEqual(self.LAST_MILE_ENFORCERS,
+                         {v["enforced_by"]: mutants[v["enforced_by"]] for v in o["vacuous_conjuncts"]})
 
     def test_loose_caps_the_level_at_agreed(self):
         self.assertEqual("agreed", self.level(lambda o: o.update(model_fit="loose")))
@@ -2103,16 +2178,16 @@ class AffectedTest(Fixture):
         self.assertEqual([("code,adapter", True, False, False), ("quint,conjunct", False, True, True),
                           ("lean", False, True, True)], flags(module.mutant_shards("b.full", file)))
 
-    def test_the_key_fences_code_shards_install_beam_alone(self):
-        """Their Quint, conjunct and Lean mutants are judged by sameness links, which run Lean and Quint. The
-        last mile's file has no code or adapter mutants yet, so no code shard."""
+    def test_the_committed_code_shards_install_beam_alone(self):
+        """The key fences' and the last mile's Quint, conjunct and Lean mutants are judged by sameness links,
+        which run Lean and Quint; each file's code and adapter mutants by the conformance test alone."""
         registry = lib.parse((ROOT / lib.REGISTRY).read_text(encoding="utf-8"))
         shards = [{k: s[k] for k in ("shard", "beam", "lean", "quint")}
                   for ob, file in module.mutant_files(ROOT, registry).items() for s in module.mutant_shards(ob, file)]
         every = (("code-adapter", True), ("quint-conjunct", False), ("lean", False))
         self.assertEqual([{"shard": f"{ob}-{kinds}", "beam": beam, "lean": not beam, "quint": not beam}
                           for ob, groups in (("coop_substrate.key_fence", every),
-                                             ("dispatch_core.last_mile", every[1:]),
+                                             ("dispatch_core.last_mile", every),
                                              ("restaurant_core.key_fence", every))
                           for kinds, beam in groups],
                          shards)

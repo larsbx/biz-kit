@@ -634,8 +634,8 @@
       "app": "dispatch_core",
       "catalog_role": "first_formal_obligation",
       "catalog_obligation_sha256": "5fa10bd5fa3e7a707ff3d7c0ce4b0d09123d914ba130678805fafd787fc13f42",
-      "statement": "LastMile cancel_confirmed only before pickup; pickup and delivery refs are never fabricated or erased by cancellation.",
-      "level": "agreed",
+      "statement": "LastMile cancel_confirmed only before pickup; pickup refs are never fabricated or erased by cancellation, and a delivery is never cancelled.",
+      "level": "conformant",
       "model_fit": "abstracted",
       "quint": {
         "file": "formal/quint/obligations/dispatch_core.qnt",
@@ -780,10 +780,28 @@
         },
         "mutants": "formal/mutants/dispatch_core.last_mile.json"
       },
-      "vacuous_conjuncts": [],
+      "vacuous_conjuncts": [
+        {
+          "model": "quint",
+          "conjunct": "pickedUp iff pickupRef",
+          "mutant": "N-inv-pickup",
+          "enforced_by": "CM-pick-ref"
+        },
+        {
+          "model": "quint",
+          "conjunct": "delivered implies phase == \"delivered\"",
+          "mutant": "N-inv-delivered",
+          "enforced_by": "CM-ready-delivered"
+        }
+      ],
       "not_established": [
         "refinement for histories outside the committed vectors, and for constants beyond the listed instances",
-        "the exception and held phases; refs are not authenticated evidence; LastMile has no operational writer"
+        "Lean ≡ Quint beyond Quint's instance I0: `reachable` is exhaustive there, relative to shape.py's reachable reading (formal/sameness/shape.py) and the alphabet check",
+        "concurrency, persistence and the host",
+        "the BEAM, the Elixir compiler and the vectors reader (formal_vectors.ex), which are trusted",
+        "`exception` is read as `in_transit` and `held?` is not in the model; refs are not authenticated evidence; LastMile has no operational writer",
+        "delivery proof refs: no code mutant that VC_T kills breaks `delivered iff proofRef`, which no control state falsifies: no committed fenced step offers a delivery without a proof ref, so code that admits one is refuted only at a probe (VC_P) and code that forgets the ref only by ST",
+        "an event resent under its id by its producer but changed: P's resend is the last admitted event unchanged, so no vector sends another event under a seen id, and apply/4 compares a resent event with the stored one only where they are equal"
       ]
     },
     "federation_core.attribution": {

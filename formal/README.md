@@ -303,7 +303,9 @@ RestaurantCore's own judge and fold. Their twins are `K`, `R` and `P`, the fence
 the append gate implements for the holders their statements name (role keys,
 restaurant grants, dispatchers, procurement routes and operators, SCF
 accountants, merchant catalog keys), in `formal/lean/BizKitKeyFence.lean`,
-proved for every reachable state. `dispatch_core.last_mile` is at `agreed`: in
+proved for every reachable state. `dispatch_core.last_mile` is the first
+obligation of the rollout's F2
+(`docs/architecture/2026-12-30-formal-layer-f2.md`): in
 `formal/lean/BizKitDispatchCoreLastMile.lean`, `M` transliterates its Quint
 model, which method `reachable` certifies against it through the codec in
 `formal/lean/BizKitDispatchCoreLastMileVectors.lean`, `P` follows the shape of
@@ -315,13 +317,13 @@ or proof ref is set exactly when its event was admitted, a cancelled delivery
 admitted no pickup, and an admitted delivery leaves the phase `delivered`. Its
 committed vectors, `apps/dispatch_core/test/fixtures/formal/last_mile.vec`, are
 checked by the kernel and replayed through `apply/4`
-(`formal/vectors/README.md`); with no code mutant per guard and no adapter
-mutants recorded, it stays `agreed`. The audit's JSON report lists every
-obligation's level under `levels`. Each obligation's `not_established` lists
-what it leaves open, and
-`refinement_claimed` is false: no entry claims that the Elixir implementation
-refines its model. Phase 4a of the ledger below states exactly what the levels
-establish.
+(`formal/vectors/README.md`), and its mutant file records code mutants of its
+guard, of its vacuous conjuncts and of what the app's own tests leave unpinned,
+and adapter mutants. This README states no other obligation's level: the audit's
+JSON report lists every obligation's level under `levels`. Each obligation's
+`not_established` lists what it leaves open, and `refinement_claimed` is false:
+no entry claims that the Elixir implementation refines its model. Phase 4a of
+the ledger below states exactly what the levels establish.
 
 ```sh
 python3 -I -m unittest discover -s scripts/tests -p 'test_formal_registry*.py' -v
@@ -453,7 +455,7 @@ compared; S3 certifies Apalache's shortest trace to each witness and to the
 control's violation as reachable in Lean, by `decide`, and pins the registered
 witness or control theorem to the proposition certified. S1 to S3 are sampled.
 `formal/mutants/<obligation>.json` lists Quint and Lean mutants, each with the
-link that must kill it; `run.py` checks that it does. Since each key fence's
+link that must kill it; `run.py` checks that it does. For each obligation whose
 conformance block names its mutant file, RegistryPins also checks that the Lean
 twin's `fenceConjuncts` equals the guards the file lists.
 
@@ -591,8 +593,12 @@ the app's own test replays them through the named Elixir surface, one event
 after another, in memory. The registry records this as `conformant`, and as
 `boundary` when that surface is a production admission boundary (see
 [Formal obligation registry](#formal-obligation-registry)). It is in place for
-the two key fences only; the consumer's transitions above, and every other
-obligation, have no vector link yet. For the key fences it establishes exactly:
+the obligations the audit lists at `conformant` or `boundary` (`levels` in its
+JSON report); the consumer's transitions above, and every other obligation, have
+no such link yet. The rows that name the key fences' theorems and files hold for
+them, an obligation's own row for it, a row that names a sameness method for the
+obligations whose `sameness` block names that method, and every other row for
+each. It establishes exactly:
 
 | Artifact | Establishes | Trusted base | Bound |
 | --- | --- | --- | --- |
@@ -608,8 +614,9 @@ obligation, have no vector link yet. For the key fences it establishes exactly:
 | Freshness (`formal/vectors/check.sh`) | Each file is byte for byte the generator's output | The Lean compiler | – |
 | ExUnit replay | The adapter reads every envelope it built back as its event (`[SEC]`); on those envelopes the real surface gives every verdict rule by rule, domain atoms included, and folds exactly the admitted events (`[VC_T]`), reaches the model's state after every step (`[ST]`), judges the probe alphabet at every probed state (`[VC_P]`) and (coop) admits frame events without effect (`[FR]`) | The adapter (γ, α_ev, α, ρ, π; mutation-tested, it decides nothing), the reader and driver `formal_vectors.ex`, ExUnit and the BEAM | Finite: the committed histories |
 | Receipts (`--check-receipts`) | The replay ran at the head on the committed file and met the registry's minimums, frame types and reviewed type inventory | The receipt checker | – |
-| Mutants (`run.py`) | Each of the 126 code, adapter, Quint, conjunct and Lean mutants behaves as recorded: 125 killed by the named check, and one equivalent that every check passes | The mutant list and the runner | Finite |
+| Mutants (`run.py`) | Each code, adapter, Quint, conjunct and Lean mutant of an obligation's file behaves as recorded: killed by the named check, or, recorded equivalent or a model gap, passed by every check of its kind; the key fences' 128 are 127 killed and one equivalent | The mutant list and the runner | Finite |
 | The audit and ratchet | Every level is the computed one, names resolve in scope, no evidence shrinks against the base | `scripts/formal_registry*.py` | Static |
+| `dispatch_core.last_mile`: `M.reachable_obligation`; `P.reachable_proj`, `P.reachable_last_mile`, `P.reachable_seen`; sameness method `reachable`; `last_mile_vectors_hold`; its replay and its 74 mutants | Every state the fenced `M` reaches satisfies the Quint `obligation`, and every state the code-shaped `P` (`DispatchCore.LastMile.apply/4`) reaches projects to one where it holds; `M` and the Quint model agree at every state Lean reaches at ι₀, on every action instance there (enabledness, successors, every var and registered predicate); every verdict, state change, probe and `inv` token in the committed file is what `P.step` computes, and `apply/4` replays them; 73 mutants are killed by the named check and one, a resend changed under its id, which no vector sends, is a model gap | As the rows above; for sameness, shape.py's reachable reading and the alphabet comparison in place of the Lean-proved locality | The theorems unbounded; sameness exhaustive at ι₀, given the reading; the file: 181 vectors at ι₀ |
 
 It does not establish refinement for other histories, inputs outside the
 adapter's image, keys bound by event types the fence does not hold (member keys,

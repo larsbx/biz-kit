@@ -26,26 +26,36 @@ be reached by simulation and by Apalache within the obligation's
 `witness_max_steps`. The models abstract the rule, not the Elixir code:
 coverage here is **not** a claim that the implementation refines the model.
 
-## The key fences: models checked further
+## Models checked further
 
-Two files hold a second obligation in the same three-module layout, with more
-witnesses: `coop_substrate.qnt`'s `key_fence_spec` and `restaurant_core.qnt`'s
-`restaurant_key_fence_spec`. Every other model here is at level `modeled`;
-these two carry the evidence of the levels above it (`formal/README.md`): a
-Lean twin in `formal/lean/BizKitKeyFence.lean`, proved for every reachable
-state; agreement with that twin at the model's constants; and committed vectors
-the app's code replays. `coop_substrate.key_fence` is at `boundary`, replayed
-through the append gate, and `restaurant_core.key_fence` at `conformant`,
-replayed through RestaurantCore. Neither claims refinement: the vectors are
-finitely many histories at two instances.
+The audit's JSON report lists every obligation's level (`formal/README.md`). An
+obligation modelled here that it lists above `modeled` also has a Lean theorem,
+named in its registry entry, with a Lean witness for each of the model's
+witnesses and a Lean control wherever the model has one. From `agreed` up, a
+Lean twin agrees with the model at the model's constants (the entry's
+`sameness` block); from `conformant` up, the app's code replays committed,
+kernel-checked vectors of the twin, with receipts and killed mutants (its
+`conformance` block). None claims refinement: the vectors are finitely many
+histories at fixed instances.
 
-More than Quint reads their text. `formal/sameness/shape.py` classifies each
-action and the invariant, and the `local` method refuses a definition outside
-its grammar. Lean docstrings quote their actions, `obligation`, the witnesses
-and the helpers these use (`free`, `rotated`, `roleKey`), and the audit
-requires each quote to equal the current definition. A change to either model
-must keep its twin, the quotes, the vectors and the mutants in step, and
-`formal-coverage.yml` checks every one of them on such a change.
+The key fences are the pilot. Two files hold a second obligation in the same
+three-module layout, with more witnesses: `coop_substrate.qnt`'s
+`key_fence_spec` and `restaurant_core.qnt`'s `restaurant_key_fence_spec`. Their
+twin is in `formal/lean/BizKitKeyFence.lean`, proved for every reachable state;
+`coop_substrate.key_fence` is at `boundary`, replayed through the append gate,
+and `restaurant_core.key_fence` at `conformant`, replayed through
+RestaurantCore.
+
+More than Quint reads the text of a model whose entry has a `sameness` block,
+as each one at `agreed` or above does. `formal/sameness/shape.py` classifies
+each action and the invariant, and methods `local` and `reachable` refuse a
+definition outside shape.py's reading for the method. Lean docstrings quote the
+definitions that block's quotes name (for the key fences, their actions,
+`obligation`, the witnesses and the helpers these use: `free`, `rotated`,
+`roleKey`), and the audit requires each quote to equal the current definition.
+A change to such a model must keep its twin and the quotes in step, and from
+`conformant` up its vectors and mutants too; `formal-coverage.yml` checks every
+one of them on such a change.
 
 ## Where the code does not (fully) enforce the obligation
 

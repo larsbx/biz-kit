@@ -397,6 +397,359 @@
       "expect": {
         "killed_by": "S1"
       }
+    },
+    {
+      "id": "CM-confirm-transit",
+      "kind": "code",
+      "target": "apps/dispatch_core/lib/dispatch_core/last_mile.ex",
+      "anchor": "when phase in [:awaiting_ready, :ready_for_pickup] do",
+      "replacement": "when phase not in @terminal do",
+      "expect": {
+        "killed_by": "VC_T"
+      },
+      "guard": 0
+    },
+    {
+      "id": "CM-confirm-ready-only",
+      "kind": "code",
+      "target": "apps/dispatch_core/lib/dispatch_core/last_mile.ex",
+      "anchor": "when phase in [:awaiting_ready, :ready_for_pickup] do",
+      "replacement": "when phase in [:awaiting_ready] do",
+      "expect": {
+        "killed_by": "VC_T"
+      },
+      "guard": 0
+    },
+    {
+      "id": "CM-confirm-delivered",
+      "kind": "code",
+      "target": "apps/dispatch_core/lib/dispatch_core/last_mile.ex",
+      "anchor": "when phase in [:awaiting_ready, :ready_for_pickup] do",
+      "replacement": "when phase in [:awaiting_ready, :ready_for_pickup, :delivered] do",
+      "expect": {
+        "killed_by": "VC_T"
+      },
+      "guard": 0
+    },
+    {
+      "id": "CM-confirm-unrequested",
+      "kind": "code",
+      "target": "apps/dispatch_core/lib/dispatch_core/last_mile.ex",
+      "anchor": "defp transition(%{cancel_requested?: true, phase: phase} = state, :dispatch, %{",
+      "replacement": "defp transition(%{phase: phase} = state, :dispatch, %{",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "CM-confirm-producer",
+      "kind": "code",
+      "target": "apps/dispatch_core/lib/dispatch_core/last_mile.ex",
+      "anchor": "defp transition(%{cancel_requested?: true, phase: phase} = state, :dispatch, %{",
+      "replacement": "defp transition(%{cancel_requested?: true, phase: phase} = state, _producer, %{",
+      "expect": {
+        "killed_by": "VC_P"
+      }
+    },
+    {
+      "id": "CM-pick-ref",
+      "kind": "code",
+      "target": "apps/dispatch_core/lib/dispatch_core/last_mile.ex",
+      "anchor": "with :ok <- reference(proof) do\n      {:ok, %{state | phase: :in_transit, pickup_ref: proof}}\n    end",
+      "replacement": "{:ok, %{state | phase: :in_transit, pickup_ref: proof}}",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "CM-ready-delivered",
+      "kind": "code",
+      "target": "apps/dispatch_core/lib/dispatch_core/last_mile.ex",
+      "anchor": "defp transition(%{phase: :awaiting_ready} = state, :commerce, %{op: :ready}) do",
+      "replacement": "defp transition(%{phase: phase} = state, :commerce, %{op: :ready})\n       when phase in [:awaiting_ready, :delivered] do",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "CM-deliver-ref",
+      "kind": "code",
+      "target": "apps/dispatch_core/lib/dispatch_core/last_mile.ex",
+      "anchor": "with :ok <- reference(proof) do\n      {:ok, %{state | phase: :delivered, delivery_proof_ref: proof}}\n    end",
+      "replacement": "{:ok, %{state | phase: :delivered, delivery_proof_ref: proof}}",
+      "expect": {
+        "killed_by": "VC_P"
+      }
+    },
+    {
+      "id": "CM-deliver-store",
+      "kind": "code",
+      "target": "apps/dispatch_core/lib/dispatch_core/last_mile.ex",
+      "anchor": "{:ok, %{state | phase: :delivered, delivery_proof_ref: proof}}",
+      "replacement": "{:ok, %{state | phase: :delivered}}",
+      "expect": {
+        "killed_by": "ST"
+      }
+    },
+    {
+      "id": "CM-id-ref",
+      "kind": "code",
+      "target": "apps/dispatch_core/lib/dispatch_core/last_mile.ex",
+      "anchor": ":ok <- reference(id) do",
+      "replacement": ":ok <- :ok do",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "CM-order-scope-id",
+      "kind": "code",
+      "target": "apps/dispatch_core/lib/dispatch_core/last_mile.ex",
+      "anchor": "with :ok <- scope(state, merchant),\n         :ok <- reference(id) do",
+      "replacement": "with :ok <- reference(id),\n         :ok <- scope(state, merchant) do",
+      "expect": {
+        "killed_by": "VC_P"
+      }
+    },
+    {
+      "id": "CM-dup-event",
+      "kind": "code",
+      "target": "apps/dispatch_core/lib/dispatch_core/last_mile.ex",
+      "anchor": "{:ok, {^producer, ^event}} ->",
+      "replacement": "{:ok, {^producer, _}} ->",
+      "expect": {
+        "model_gap": "another event under a seen id from the same producer is answered duplicate; an event resent under its id by its producer but changed: P's resend is the last admitted event unchanged, so no vector sends another event under a seen id, and apply/4 compares a resent event with the stored one only where they are equal"
+      }
+    },
+    {
+      "id": "CM-dup-state",
+      "kind": "code",
+      "target": "apps/dispatch_core/lib/dispatch_core/last_mile.ex",
+      "anchor": "{:ok, state, :duplicate}",
+      "replacement": "{:ok, %{state | version: state.version + 1}, :duplicate}",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "CM-seen-producer",
+      "kind": "code",
+      "target": "apps/dispatch_core/lib/dispatch_core/last_mile.ex",
+      "anchor": "seen: Map.put(state.seen, id, {producer, event})",
+      "replacement": "seen: Map.put(state.seen, id, {:commerce, event})",
+      "expect": {
+        "killed_by": "ST"
+      }
+    },
+    {
+      "id": "CM-fallback-atom",
+      "kind": "code",
+      "target": "apps/dispatch_core/lib/dispatch_core/last_mile.ex",
+      "anchor": "def apply(_, _, _, _), do: {:error, :invalid_last_mile_event}",
+      "replacement": "def apply(_, _, _, _), do: {:error, :invalid_reference}",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "CM-ready-any",
+      "kind": "code",
+      "target": "apps/dispatch_core/lib/dispatch_core/last_mile.ex",
+      "anchor": "defp transition(%{phase: :awaiting_ready} = state, :commerce, %{op: :ready}) do",
+      "replacement": "defp transition(state, :commerce, %{op: :ready}) do",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "CM-ready-producer",
+      "kind": "code",
+      "target": "apps/dispatch_core/lib/dispatch_core/last_mile.ex",
+      "anchor": "defp transition(%{phase: :awaiting_ready} = state, :commerce, %{op: :ready}) do",
+      "replacement": "defp transition(%{phase: :awaiting_ready} = state, _producer, %{op: :ready}) do",
+      "expect": {
+        "killed_by": "VC_P"
+      }
+    },
+    {
+      "id": "CM-pick-producer",
+      "kind": "code",
+      "target": "apps/dispatch_core/lib/dispatch_core/last_mile.ex",
+      "anchor": ":dispatch,\n         %{op: :picked_up, pickup_ref: proof}",
+      "replacement": "_producer,\n         %{op: :picked_up, pickup_ref: proof}",
+      "expect": {
+        "killed_by": "VC_P"
+      }
+    },
+    {
+      "id": "CM-exc-delivered",
+      "kind": "code",
+      "target": "apps/dispatch_core/lib/dispatch_core/last_mile.ex",
+      "anchor": "%{phase: :in_transit} = state,\n         :dispatch,\n         %{op: :exception, reason_ref: proof}\n       ) do",
+      "replacement": "%{phase: phase} = state,\n         :dispatch,\n         %{op: :exception, reason_ref: proof}\n       )\n       when phase in [:in_transit, :delivered] do",
+      "expect": {
+        "killed_by": "VC_P"
+      }
+    },
+    {
+      "id": "CM-exc-producer",
+      "kind": "code",
+      "target": "apps/dispatch_core/lib/dispatch_core/last_mile.ex",
+      "anchor": ":dispatch,\n         %{op: :exception, reason_ref: proof}",
+      "replacement": "_producer,\n         %{op: :exception, reason_ref: proof}",
+      "expect": {
+        "killed_by": "VC_P"
+      }
+    },
+    {
+      "id": "CM-exc-ref",
+      "kind": "code",
+      "target": "apps/dispatch_core/lib/dispatch_core/last_mile.ex",
+      "anchor": "with :ok <- reference(proof) do\n      {:ok, %{state | phase: :exception, exception_ref: proof}}\n    end",
+      "replacement": "{:ok, %{state | phase: :exception, exception_ref: proof}}",
+      "expect": {
+        "killed_by": "VC_P"
+      }
+    },
+    {
+      "id": "CM-res-producer",
+      "kind": "code",
+      "target": "apps/dispatch_core/lib/dispatch_core/last_mile.ex",
+      "anchor": ":dispatch,\n         %{op: :resolved, resolution_ref: proof}",
+      "replacement": "_producer,\n         %{op: :resolved, resolution_ref: proof}",
+      "expect": {
+        "killed_by": "VC_P"
+      }
+    },
+    {
+      "id": "CM-res-ref",
+      "kind": "code",
+      "target": "apps/dispatch_core/lib/dispatch_core/last_mile.ex",
+      "anchor": "with :ok <- reference(proof) do\n      {:ok, %{state | phase: :in_transit, exception_ref: proof}}\n    end",
+      "replacement": "{:ok, %{state | phase: :in_transit, exception_ref: proof}}",
+      "expect": {
+        "killed_by": "VC_P"
+      }
+    },
+    {
+      "id": "CM-res-keeps-reason",
+      "kind": "code",
+      "target": "apps/dispatch_core/lib/dispatch_core/last_mile.ex",
+      "anchor": "{:ok, %{state | phase: :in_transit, exception_ref: proof}}",
+      "replacement": "{:ok, %{state | phase: :in_transit}}",
+      "expect": {
+        "killed_by": "ST"
+      }
+    },
+    {
+      "id": "CM-cancel-twice",
+      "kind": "code",
+      "target": "apps/dispatch_core/lib/dispatch_core/last_mile.ex",
+      "anchor": "defp transition(%{phase: phase, cancel_requested?: false} = state, :commerce, %{op: :cancel})",
+      "replacement": "defp transition(%{phase: phase} = state, :commerce, %{op: :cancel})",
+      "expect": {
+        "killed_by": "VC_P"
+      }
+    },
+    {
+      "id": "CM-cancel-producer",
+      "kind": "code",
+      "target": "apps/dispatch_core/lib/dispatch_core/last_mile.ex",
+      "anchor": "defp transition(%{phase: phase, cancel_requested?: false} = state, :commerce, %{op: :cancel})",
+      "replacement": "defp transition(%{phase: phase, cancel_requested?: false} = state, _producer, %{op: :cancel})",
+      "expect": {
+        "killed_by": "VC_P"
+      }
+    },
+    {
+      "id": "CM-cancel-terminal",
+      "kind": "code",
+      "target": "apps/dispatch_core/lib/dispatch_core/last_mile.ex",
+      "anchor": "when phase not in @terminal do\n    {:ok, %{state | cancel_requested?: true}}",
+      "replacement": "do\n    {:ok, %{state | cancel_requested?: true}}",
+      "expect": {
+        "killed_by": "VC_P"
+      }
+    },
+    {
+      "id": "CM-uncertain-producer",
+      "kind": "code",
+      "target": "apps/dispatch_core/lib/dispatch_core/last_mile.ex",
+      "anchor": "defp transition(%{phase: phase} = state, :observer, %{op: :uncertain})",
+      "replacement": "defp transition(%{phase: phase} = state, _producer, %{op: :uncertain})",
+      "expect": {
+        "killed_by": "VC_P"
+      }
+    },
+    {
+      "id": "CM-uncertain-terminal",
+      "kind": "code",
+      "target": "apps/dispatch_core/lib/dispatch_core/last_mile.ex",
+      "anchor": "when phase not in @terminal do\n    {:ok, %{state | held?: true}}",
+      "replacement": "do\n    {:ok, %{state | held?: true}}",
+      "expect": {
+        "killed_by": "VC_P"
+      }
+    },
+    {
+      "id": "A-gamma-merchant",
+      "kind": "adapter",
+      "target": "apps/dispatch_core/test/formal/last_mile_vectors_test.exs",
+      "anchor": "@merchants %{\"own\" => \"merchant-a\", \"other\" => \"merchant-b\"}",
+      "replacement": "@merchants %{\"own\" => \"merchant-a\", \"other\" => \"merchant-a\"}",
+      "expect": {
+        "killed_by": "SEC"
+      }
+    },
+    {
+      "id": "A-alpha-event-noid",
+      "kind": "adapter",
+      "target": "apps/dispatch_core/test/formal/last_mile_vectors_test.exs",
+      "anchor": "id = if id == nil, do: \"noid\", else: \"id\"",
+      "replacement": "id = \"id\"",
+      "expect": {
+        "killed_by": "SEC"
+      }
+    },
+    {
+      "id": "A-alpha-exception-ref",
+      "kind": "adapter",
+      "target": "apps/dispatch_core/test/formal/last_mile_vectors_test.exs",
+      "anchor": "      [\"exception_ref\", ref_token(gate.exception_ref)],\n      [\"cancel_requested?\"",
+      "replacement": "      [\"cancel_requested?\"",
+      "expect": {
+        "killed_by": "ST"
+      }
+    },
+    {
+      "id": "A-rho-terminal",
+      "kind": "adapter",
+      "target": "apps/dispatch_core/test/formal/last_mile_vectors_test.exs",
+      "anchor": "  def rho({:error, {:error, reason}}, _envelope, _gate) when reason in @refusals,\n    do: [Atom.to_string(reason)]",
+      "replacement": "  def rho({:error, {:error, reason}}, _envelope, _gate) when reason in @refusals,\n    do: [Atom.to_string(if reason == :terminal_delivery, do: :invalid_transition_or_authority, else: reason)]",
+      "expect": {
+        "killed_by": "VC_T"
+      }
+    },
+    {
+      "id": "A-pi-delivered",
+      "kind": "adapter",
+      "target": "apps/dispatch_core/test/formal/last_mile_vectors_test.exs",
+      "anchor": "  def pi([\"delivered\", _]), do: nil\n  def pi(line), do: line",
+      "replacement": "  def pi(line), do: line",
+      "expect": {
+        "killed_by": "ST"
+      }
+    },
+    {
+      "id": "A-judge-duplicate",
+      "kind": "adapter",
+      "target": "apps/dispatch_core/test/formal/last_mile_vectors_test.exs",
+      "anchor": "      {:ok, _next, :accepted} -> :ok\n",
+      "replacement": "      {:ok, _next, _} -> :ok\n",
+      "expect": {
+        "killed_by": "VC_T"
+      }
     }
   ]
 }
