@@ -73,7 +73,7 @@ theorem completion_cannot_release_twice (s : Slot) (a w t u : Nat)
     (finish (finish s a w t alive auth ok).1 a w u true true true).2 = false := by
   have doneOnce : (finish s a w t alive auth ok).1.phase ≠ .pending := by
     unfold finish
-    rw [if_pos pending]
+    rw [ite_eq_left pending]
     split <;> simp
   generalize (finish s a w t alive auth ok).1 = nextSlot at doneOnce ⊢
   simp [finish, matchesJob, doneOnce]
