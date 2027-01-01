@@ -11,10 +11,12 @@ defmodule StorefrontHost.Durable do
                   active (gate N3), so a sale keeps its download after a
                   lapse and a restart (S4)
 
-  Every write is crash-safe: the bytes go to `NAME.tmp`, are synced, and are
+  Every write is crash-safe: the bytes go to a file in `NAME.tmp.d`, a
+  directory only the owner can enter (`stage!/1`), are synced, and are
   renamed over `NAME`, then the directory is synced. A reader sees the old
-  file or the new one, never part of one; a `.tmp` left by a crash is
-  ignored. A store that does not decode is refused (`:malformed`), never
+  file or the new one, never part of one, and no other user can read a
+  private file's bytes while they are written; a stage left by a crash is
+  removed by the next write. A store that does not decode is refused (`:malformed`), never
   replaced by a fresh one, so a damaged directory stops the home instead of
   silently forgetting its sales.
 
@@ -231,23 +233,46 @@ defmodule StorefrontHost.Durable do
 
   @doc """
   Writes `bytes` to `path` crash-safe: a reader, or a process restarted
-  after a kill, sees the old file or the new one, never part of one.
+  after a kill, sees the old file or the new one, never part of one. The
+  file is written inside `stage!/1` and given `mode` before it is renamed
+  into place, so a private file is never readable by anyone else.
   """
   @spec write!(Path.t(), iodata(), non_neg_integer()) :: :ok
   def write!(path, bytes, mode \\ 0o644) do
-    tmp = path <> ".tmp"
-    {:ok, io} = :file.open(tmp, [:write, :raw, :binary])
+    stage = stage!(path)
+    tmp = Path.join(stage, Path.basename(path))
 
     try do
-      :ok = :file.write(io, bytes)
-      :ok = :file.sync(io)
-    after
-      :ok = :file.close(io)
-    end
+      {:ok, io} = :file.open(tmp, [:write, :exclusive, :raw, :binary])
 
-    File.chmod!(tmp, mode)
-    File.rename!(tmp, path)
-    sync_dir!(Path.dirname(path))
+      try do
+        :ok = :file.write(io, bytes)
+        :ok = :file.sync(io)
+      after
+        :ok = :file.close(io)
+      end
+
+      File.chmod!(tmp, mode)
+      File.rename!(tmp, path)
+      sync_dir!(Path.dirname(path))
+    after
+      File.rm_rf!(stage)
+    end
+  end
+
+  @doc """
+  An empty directory beside `path` that only its owner can enter, made
+  before any byte is written: a file created in it cannot be opened by
+  anyone else, whatever the umask, even through a handle taken before its
+  own mode is set. A stage left by a crash is removed first.
+  """
+  @spec stage!(Path.t()) :: Path.t()
+  def stage!(path) do
+    stage = path <> ".tmp.d"
+    File.rm_rf!(stage)
+    File.mkdir!(stage)
+    File.chmod!(stage, 0o700)
+    stage
   end
 
   @doc """

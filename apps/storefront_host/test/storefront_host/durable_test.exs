@@ -77,6 +77,26 @@ defmodule StorefrontHost.DurableTest do
     assert File.read!(Path.join(dir, "store.bin")) == "not a store"
   end
 
+  test "a private write is staged where only its owner can open it, and leaves nothing when it fails",
+       %{tmp_dir: dir} do
+    path = Path.join(dir, "secret.key")
+    stale = path <> ".tmp.d"
+    File.mkdir!(stale)
+    File.write!(Path.join(stale, "secret.key"), "stale")
+    File.chmod!(stale, 0o755)
+
+    stage = Durable.stage!(path)
+    assert Bitwise.band(File.stat!(stage).mode, 0o777) == 0o700
+    assert File.ls!(stage) == []
+
+    assert_raise MatchError, fn -> Durable.write!(path, [:not_bytes], 0o600) end
+    assert File.ls!(dir) == []
+
+    Durable.write!(path, "seed", 0o600)
+    assert Bitwise.band(File.stat!(path).mode, 0o777) == 0o600
+    assert File.ls!(dir) == ["secret.key"]
+  end
+
   test "the key is written once and readable by its owner only", %{tmp_dir: dir} do
     start(dir)
     stop_supervised!(:home)

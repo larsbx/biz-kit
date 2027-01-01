@@ -59,17 +59,23 @@ defmodule StorefrontHost.Standalone do
     %{package: package || nil, membership: membership}
   end
 
-  @spec bundle(offer(), map(), (binary() -> binary())) :: {:ok, map()} | {:error, :standalone}
+  @doc """
+  The bundle for a delivered entitlement: the package, the entitlement as
+  sold, and a runtime licence signed now by `shop`'s current key under that
+  key's own id. A sale made before the home rotated its key keeps its
+  entitlement under the retired key, which the home still serves (K2).
+  """
+  @spec bundle(offer(), map(), EntitlementCore.Shop.t()) :: {:ok, map()} | {:error, :standalone}
   def bundle(
         %{package: %Package{} = package, membership: %Membership{} = m},
         entitlement_doc,
-        sign
+        %EntitlementCore.Shop{key_id: key_id, signer: sign}
       ) do
     with {:ok, e} <- Receipt.decode(entitlement_doc),
          true <- e.release == package.release["id"],
          true <- Membership.status(m, e.issued_on) != :lapsed do
       licence =
-        PackageCore.issue_licence(package, e.id, e.holder, e.seller, e.issued_on, e.key_id, sign)
+        PackageCore.issue_licence(package, e.id, e.holder, e.seller, e.issued_on, key_id, sign)
 
       {:ok,
        %{
@@ -82,7 +88,7 @@ defmodule StorefrontHost.Standalone do
     end
   end
 
-  def bundle(_offer, _entitlement_doc, _sign), do: {:error, :standalone}
+  def bundle(_offer, _entitlement_doc, _shop), do: {:error, :standalone}
 
   @spec check(term(), %{String.t() => binary()}, String.t()) ::
           {:ok, PackageCore.Installed.t()} | {:error, atom()}
