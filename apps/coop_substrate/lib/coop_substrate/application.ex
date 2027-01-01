@@ -7,6 +7,8 @@ defmodule CoopSubstrate.Application do
 
   alias BizKit.Cluster.Singleton
 
+  @max_restarts Application.compile_env(:coop_substrate, :supervisor_max_restarts, 3)
+
   @impl true
   def start(_type, _args) do
     # Crypto self-test gates boot (phase1a_plan step 3): a substrate that
@@ -39,7 +41,12 @@ defmodule CoopSubstrate.Application do
         # After Log, whose gate it reads; only when configured.
         children = children ++ CoopSubstrate.Derivations.Scheduler.children()
 
-        opts = [strategy: :one_for_one, name: CoopSubstrate.Supervisor]
+        opts = [
+          strategy: :one_for_one,
+          name: CoopSubstrate.Supervisor,
+          max_restarts: @max_restarts
+        ]
+
         Supervisor.start_link(children, opts)
 
       {:error, reason} ->
