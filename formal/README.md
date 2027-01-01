@@ -319,18 +319,19 @@ committed vectors, `apps/dispatch_core/test/fixtures/formal/last_mile.vec`, are
 checked by the kernel and replayed through `apply/4`
 (`formal/vectors/README.md`), and its mutant file records code mutants of its
 guard, of its vacuous conjuncts and of what the app's own tests leave unpinned,
-and adapter mutants. `group_buy_core.binding` is at `dual`: in
+and adapter mutants. `group_buy_core.binding` is at `agreed`: in
 `formal/lean/BizKitGroupBuyCoreBinding.lean`, `M` transliterates its Quint
-model, `P` follows the shape of `GroupBuyCore.BindingRound.apply/4` on the
-instance offer, and every state the fenced `P` (the code's
-`:binding_pledge_cannot_be_withdrawn` clause) reaches projects to one where
-`M`'s obligation holds (`P.reachable_binding`). `P.activated_once` and
-`P.reachable_bound` state the bridge on `P`'s own fields: a step sets the
-activation once, to pledges that reach the first tier's minimum, and never
-changes it after; an activated round bound at least that many pledges, and each
-bound buyer still holds one. This README states no other obligation's level: the
-audit's JSON report lists every obligation's level under `levels`. Each
-obligation's `not_established` lists what it leaves open, and
+model, which method `reachable` certifies against it through the codec in
+`formal/lean/BizKitGroupBuyCoreBindingVectors.lean`, `P` follows the shape of
+`GroupBuyCore.BindingRound.apply/4` on the instance offer, and every state the
+fenced `P` (the code's `:binding_pledge_cannot_be_withdrawn` clause) reaches
+projects to one where `M`'s obligation holds (`P.reachable_binding`).
+`P.activated_once` and `P.reachable_bound` state the bridge on `P`'s own fields:
+a step sets the activation once, to pledges that reach the first tier's minimum,
+and never changes it after; an activated round bound at least that many pledges,
+and each bound buyer still holds one. This README states no other obligation's
+level: the audit's JSON report lists every obligation's level under `levels`.
+Each obligation's `not_established` lists what it leaves open, and
 `refinement_claimed` is false: no entry claims that the Elixir implementation
 refines its model. Phase 4a of the ledger below states exactly what the levels
 establish.
@@ -431,39 +432,43 @@ below pins their statements.
 `formal/sameness/check.sh` compares a Lean twin with its Quint model at Quint's
 instance, the only one it has, through `formal_vectors` (`lake build
 formal_vectors` in `formal/lean`), the twin's codec in
-`formal/lean/BizKitKeyFenceVectors.lean` for the key fences or
-`formal/lean/BizKitDispatchCoreLastMileVectors.lean` for the last mile. With
+`formal/lean/BizKitKeyFenceVectors.lean` for the key fences,
+`formal/lean/BizKitDispatchCoreLastMileVectors.lean` for the last mile or
+`formal/lean/BizKitGroupBuyCoreBindingVectors.lean` for the binding round. With
 method `local`, the key fences', the link `local` is exhaustive there, relative
 to the shape classifier `formal/sameness/shape.py`: every action instance on the
 probe family of its Lean shape, in both modes, the invariant on every state of
 at most two elements, and Apalache on the initial states. With method
-`reachable`, the last mile's, `local` is exhaustive there too, for a twin that
-is deterministic per action instance, relative to shape.py's reachable reading
-(`--method reachable`: every action body one `all { … }` assigning every var
-once): `formal_vectors quint-reach` runs every action instance at every state
-Lean reaches in each mode, at most `max_states` of them, a tool error above that
-(the family is never cut short), each run expecting every registered predicate
-before its step and, where Lean steps, after it (`.fail()` where Lean refuses),
-with the same initial-state checks; the alphabets and initial states being
-equal, so are the reachable sets. The last mile's codec lists every var as a
-component and no ghost, since every ghost var of its model is read by its
-invariant, and `quint-reach` refuses a codec that lists a ghost (`FAIL local:
-ghosts: …`). Method `depth` has no family: `formal_vectors` has no depth-bounded
-family, so the audit refuses it and `check.sh` stops on it with a tool error.
-For the key fences, the ghost `revoked`, which no guard and not the invariant
-reads (`local` refuses a spec where one does), is compared only by S1 to S3, and
-their witnesses only by S2 and S3. For the last mile, `local` compares every
-var, its model's ghosts `pickedUp` and `delivered` included, and its witness is
-compared by `local`, S2 and S3, not by S1: the reachable family expects every
-registered predicate, and S1 the invariant alone. For the key fences and the
-last mile alike, S1 runs in Quint every distinct edge the projections of the
-obligation's committed vectors traverse or, without vector conformance, the
-edges of seeded Lean walks of the twin in both modes, each from the whole state
-before its step, any ghost included, both polarities of the invariant among
-them; S2 replays Quint's walks in Lean, every successor and predicate value
-compared; S3 certifies Apalache's shortest trace to each witness and to the
-control's violation as reachable in Lean, by `decide`, and pins the registered
-witness or control theorem to the proposition certified. S1 to S3 are sampled.
+`reachable`, the last mile's and the binding round's, `local` is exhaustive
+there too, for a twin that is deterministic per action instance, relative to
+shape.py's reachable reading (`--method reachable`: every action body one
+`all { … }` assigning every var once): `formal_vectors quint-reach` runs every
+action instance at every state Lean reaches in each mode, at most `max_states`
+of them, a tool error above that (the family is never cut short), each run
+expecting every registered predicate before its step and, where Lean steps,
+after it (`.fail()` where Lean refuses), with the same initial-state checks; the
+alphabets and initial states being equal, so are the reachable sets. The last
+mile's and the binding round's codecs list every var as a component and no
+ghost, since every ghost var of their models is read by their invariants, and
+`quint-reach` refuses a codec that lists a ghost (`FAIL local: ghosts: …`).
+Method `depth` has no family: `formal_vectors` has no depth-bounded family, so
+the audit refuses it and `check.sh` stops on it with a tool error. For the key
+fences, the ghost `revoked`, which no guard and not the invariant reads (`local`
+refuses a spec where one does), is compared only by S1 to S3, and their
+witnesses only by S2 and S3. For the last mile and the binding round, `local`
+compares every var, their models' ghosts included (the last mile's `pickedUp`
+and `delivered`, the binding round's `activations`, `boundAtActivation`,
+`stockMoved` and `moneyMoved`), and their witnesses are compared by `local`, S2
+and S3, not by S1: the reachable family expects every registered predicate, and
+S1 the invariant alone. For the key fences, the last mile and the binding round
+alike, S1 runs in Quint every distinct edge the projections of the obligation's
+committed vectors traverse or, without vector conformance, the edges of seeded
+Lean walks of the twin in both modes, each from the whole state before its step,
+any ghost included, both polarities of the invariant among them; S2 replays
+Quint's walks in Lean, every successor and predicate value compared; S3
+certifies Apalache's shortest trace to each witness and to the control's
+violation as reachable in Lean, by `decide`, and pins the registered witness or
+control theorem to the proposition certified. S1 to S3 are sampled.
 `formal/mutants/<obligation>.json` lists Quint and Lean mutants, each with the
 link that must kill it; `run.py` checks that it does. For each obligation whose
 conformance block names its mutant file, RegistryPins also checks that the Lean

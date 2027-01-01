@@ -883,7 +883,7 @@
       "catalog_role": "first_formal_obligation",
       "catalog_obligation_sha256": "ca6732def6f4faadd4310fec1d8d66cabfcbd2a6e235eba10321420621911a08",
       "statement": "BindingRound sets activated once at the first threshold crossing, refuses withdrawal after it, and never moves stock or money.",
-      "level": "dual",
+      "level": "agreed",
       "model_fit": "abstracted",
       "quint": {
         "file": "formal/quint/obligations/group_buy_core.qnt",
@@ -899,7 +899,8 @@
       "lean": {
         "modules": [
           "BizKitVectors",
-          "BizKitGroupBuyCoreBinding"
+          "BizKitGroupBuyCoreBinding",
+          "BizKitGroupBuyCoreBindingVectors"
         ],
         "model_theorem": {
           "name": "BizKitGroupBuyCoreBinding.M.reachable_obligation",
@@ -919,6 +920,55 @@
           "obligationWitness": "BizKitGroupBuyCoreBinding.Instances.witness_reachable"
         },
         "control": "BizKitGroupBuyCoreBinding.Instances.control_violates"
+      },
+      "sameness": {
+        "method": "reachable",
+        "instance": "I0",
+        "model": "M",
+        "max_states": 128,
+        "quotes": [
+          {
+            "lean": "BizKitGroupBuyCoreBinding.M.initial",
+            "quint": "init"
+          },
+          {
+            "lean": "BizKitGroupBuyCoreBinding.M.step",
+            "quint": "pledgeCross"
+          },
+          {
+            "lean": "BizKitGroupBuyCoreBinding.M.step",
+            "quint": "pledgeJoin"
+          },
+          {
+            "lean": "BizKitGroupBuyCoreBinding.M.step",
+            "quint": "withdraw"
+          },
+          {
+            "lean": "BizKitGroupBuyCoreBinding.M.Obligation",
+            "quint": "obligation"
+          },
+          {
+            "lean": "BizKitGroupBuyCoreBinding.M.Witness",
+            "quint": "obligationWitness"
+          }
+        ],
+        "edges": {
+          "max": 3000
+        },
+        "itf": {
+          "seed": 1,
+          "traces": 1000,
+          "steps": 25,
+          "control_traces": 100
+        },
+        "predicates": [
+          "obligation",
+          "obligationWitness"
+        ],
+        "certificates": [
+          "witnesses",
+          "control"
+        ]
       },
       "vacuous_conjuncts": [],
       "not_established": [

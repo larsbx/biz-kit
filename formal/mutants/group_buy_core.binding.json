@@ -154,6 +154,26 @@
       }
     },
     {
+      "id": "Q-withdraw-pledged",
+      "kind": "quint",
+      "target": "formal/quint/obligations/group_buy_core.qnt",
+      "anchor": "pledged' = pledged.exclude(Set(b))",
+      "replacement": "pledged' = pledged",
+      "expect": {
+        "killed_by": "local"
+      }
+    },
+    {
+      "id": "Q-withdraw-bound",
+      "kind": "quint",
+      "target": "formal/quint/obligations/group_buy_core.qnt",
+      "anchor": "    boundAtActivation' = boundAtActivation, stockMoved' = stockMoved, moneyMoved' = moneyMoved,\n  }\n\n  action step",
+      "replacement": "    boundAtActivation' = Set(b), stockMoved' = stockMoved, moneyMoved' = moneyMoved,\n  }\n\n  action step",
+      "expect": {
+        "killed_by": "local"
+      }
+    },
+    {
       "id": "N-inv-activations",
       "kind": "conjunct",
       "target": "formal/quint/obligations/group_buy_core.qnt",
@@ -170,7 +190,7 @@
       "anchor": "  val obligation = all {\n    activations == (if (activated) 1 else 0),\n    activated implies boundAtActivation.size() >= THRESHOLD,\n    activated implies boundAtActivation.subseteq(pledged),\n    stockMoved == 0,\n    moneyMoved == 0,\n  }\n",
       "replacement": "  val obligation =\n    all { activations == (if (activated) 1 else 0), activated implies boundAtActivation.subseteq(pledged), stockMoved == 0, moneyMoved == 0 }\n      implies (activated implies boundAtActivation.size() >= THRESHOLD)\n",
       "expect": {
-        "equivalent": "activated implies boundAtActivation.size() >= THRESHOLD is false on none of the control's 60 reachable states, so quint_control cannot refute its N2: the control lifts only the two not-yet-activated fences, and in both modes only pledgeCross sets activated, which no action clears, and only it gives boundAtActivation a new value: the pledges it joins, which its guard brings to THRESHOLD or more. The updates keep it, not the fences; that the code's do too is not established: \"refinement: the model states and checks the obligation; no artifact links the Elixir implementation to the model\""
+        "killed_by": "local"
       }
     },
     {
@@ -190,7 +210,7 @@
       "anchor": "  val obligation = all {\n    activations == (if (activated) 1 else 0),\n    activated implies boundAtActivation.size() >= THRESHOLD,\n    activated implies boundAtActivation.subseteq(pledged),\n    stockMoved == 0,\n    moneyMoved == 0,\n  }\n",
       "replacement": "  val obligation =\n    all { activations == (if (activated) 1 else 0), activated implies boundAtActivation.size() >= THRESHOLD, activated implies boundAtActivation.subseteq(pledged), moneyMoved == 0 }\n      implies (stockMoved == 0)\n",
       "expect": {
-        "model_gap": "stockMoved == 0 is false on none of the control's 60 reachable states, so quint_control cannot refute its N2: \"no action writes stockMoved or moneyMoved, so that conjunct holds by construction; CoopSubstrate.GroupBuys.Stock reserves stock outside this module\""
+        "killed_by": "local"
       }
     },
     {
@@ -200,7 +220,147 @@
       "anchor": "  val obligation = all {\n    activations == (if (activated) 1 else 0),\n    activated implies boundAtActivation.size() >= THRESHOLD,\n    activated implies boundAtActivation.subseteq(pledged),\n    stockMoved == 0,\n    moneyMoved == 0,\n  }\n",
       "replacement": "  val obligation =\n    all { activations == (if (activated) 1 else 0), activated implies boundAtActivation.size() >= THRESHOLD, activated implies boundAtActivation.subseteq(pledged), stockMoved == 0 }\n      implies (moneyMoved == 0)\n",
       "expect": {
-        "model_gap": "moneyMoved == 0 is false on none of the control's 60 reachable states, so quint_control cannot refute its N2: \"no action writes stockMoved or moneyMoved, so that conjunct holds by construction; CoopSubstrate.GroupBuys.Stock reserves stock outside this module\""
+        "killed_by": "local"
+      }
+    },
+    {
+      "id": "Q-alphabet",
+      "kind": "quint",
+      "target": "formal/quint/obligations/group_buy_core.qnt",
+      "anchor": "  action step = nondet b = BUYERS.oneOf()\n    any { pledgeCross(b), pledgeJoin(b), withdraw(b) }",
+      "replacement": "  action idle = all {\n    pledged' = pledged, activated' = activated, activations' = activations,\n    boundAtActivation' = boundAtActivation, stockMoved' = stockMoved, moneyMoved' = moneyMoved,\n  }\n\n  action step = nondet b = BUYERS.oneOf()\n    any { pledgeCross(b), pledgeJoin(b), withdraw(b), idle }",
+      "expect": {
+        "killed_by": "local"
+      }
+    },
+    {
+      "id": "L-withdraw-pledged",
+      "kind": "lean",
+      "target": "formal/lean/BizKitGroupBuyCoreBinding.lean",
+      "anchor": "      some { σ with pledged := exclude σ.pledged b }",
+      "replacement": "      some σ",
+      "expect": {
+        "killed_by": "local"
+      }
+    },
+    {
+      "id": "L-cross-fence",
+      "kind": "lean",
+      "target": "formal/lean/BizKitGroupBuyCoreBinding.lean",
+      "anchor": "decide (THRESHOLD ≤ size (union1 σ.pledged b)) &&\n        (!guarded || !σ.activated) then",
+      "replacement": "decide (THRESHOLD ≤ size (union1 σ.pledged b)) then",
+      "expect": {
+        "killed_by": "local"
+      }
+    },
+    {
+      "id": "L-join-guard",
+      "kind": "lean",
+      "target": "formal/lean/BizKitGroupBuyCoreBinding.lean",
+      "anchor": "(σ.activated || decide (size (union1 σ.pledged b) < THRESHOLD))",
+      "replacement": "(σ.activated || decide (size (union1 σ.pledged b) ≤ THRESHOLD))",
+      "expect": {
+        "killed_by": "local"
+      }
+    },
+    {
+      "id": "L-cross-count",
+      "kind": "lean",
+      "target": "formal/lean/BizKitGroupBuyCoreBinding.lean",
+      "anchor": "                    activations := if σ.activations < 2 then σ.activations + 1 else 2,",
+      "replacement": "                    activations := if σ.activations < 1 then σ.activations + 1 else 1,",
+      "expect": {
+        "killed_by": "local"
+      }
+    },
+    {
+      "id": "L-cross-bound",
+      "kind": "lean",
+      "target": "formal/lean/BizKitGroupBuyCoreBinding.lean",
+      "anchor": "                    boundAtActivation := union1 σ.pledged b }",
+      "replacement": "                    boundAtActivation := σ.pledged }",
+      "expect": {
+        "killed_by": "local"
+      }
+    },
+    {
+      "id": "L-initial",
+      "kind": "lean",
+      "target": "formal/lean/BizKitGroupBuyCoreBinding.lean",
+      "anchor": "def initial : State := ⟨[], false, 0, [], 0, 0⟩",
+      "replacement": "def initial : State := ⟨[\"a\"], false, 0, [], 0, 0⟩",
+      "expect": {
+        "killed_by": "local"
+      }
+    },
+    {
+      "id": "L-inv-bound-pledged",
+      "kind": "lean",
+      "target": "formal/lean/BizKitGroupBuyCoreBinding.lean",
+      "anchor": "    (σ.activated = true → subseteq σ.boundAtActivation σ.pledged = true) ∧\n    σ.stockMoved = 0",
+      "replacement": "    σ.stockMoved = 0",
+      "expect": {
+        "killed_by": "local"
+      }
+    },
+    {
+      "id": "L-witness",
+      "kind": "lean",
+      "target": "formal/lean/BizKitGroupBuyCoreBinding.lean",
+      "anchor": "def Witness (σ : State) : Prop := ¬(σ.activated = true ∧ size σ.pledged = 3)",
+      "replacement": "def Witness (σ : State) : Prop := ¬(σ.activated = true ∧ size σ.pledged = 2)",
+      "expect": {
+        "killed_by": "local"
+      }
+    },
+    {
+      "id": "C-print-bound",
+      "kind": "lean",
+      "target": "formal/lean/BizKitGroupBuyCoreBindingVectors.lean",
+      "anchor": ".atoms \"boundAtActivation\" M.BUYERS (·.boundAtActivation)",
+      "replacement": ".atoms \"boundAtActivation\" M.BUYERS (·.pledged)",
+      "expect": {
+        "killed_by": "S1"
+      }
+    },
+    {
+      "id": "C-decode-cross",
+      "kind": "lean",
+      "target": "formal/lean/BizKitGroupBuyCoreBindingVectors.lean",
+      "anchor": "  | \"pledgeCross\" => return .pledgeCross b",
+      "replacement": "  | \"pledgeCross\" => return .pledgeJoin b",
+      "expect": {
+        "killed_by": "S2"
+      }
+    },
+    {
+      "id": "C-decode-pledged",
+      "kind": "lean",
+      "target": "formal/lean/BizKitGroupBuyCoreBindingVectors.lean",
+      "anchor": "fun σ ps => { σ with pledged := ps }",
+      "replacement": "fun σ ps => { σ with boundAtActivation := ps }",
+      "expect": {
+        "killed_by": "S2"
+      }
+    },
+    {
+      "id": "W-witness",
+      "kind": "lean",
+      "target": "formal/lean/BizKitGroupBuyCoreBinding.lean",
+      "anchor": "theorem witness_reachable : ∃ σ, M.Reachable true σ ∧ ¬ M.Witness σ :=",
+      "replacement": "theorem witness_reachable : ∃ σ, M.Reachable true σ :=",
+      "expect": {
+        "killed_by": "S3"
+      }
+    },
+    {
+      "id": "W-control",
+      "kind": "lean",
+      "target": "formal/lean/BizKitGroupBuyCoreBinding.lean",
+      "anchor": "theorem control_violates : ∃ σ, M.Reachable false σ ∧ ¬ M.Obligation σ :=",
+      "replacement": "theorem control_violates : ∃ σ, M.Reachable false σ :=",
+      "expect": {
+        "killed_by": "S3"
       }
     }
   ]

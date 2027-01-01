@@ -1,5 +1,6 @@
 import BizKitKeyFenceVectors
 import BizKitDispatchCoreLastMileVectors
+import BizKitGroupBuyCoreBindingVectors
 
 /-!
 # formal_vectors — the sameness links' tool
@@ -275,6 +276,8 @@ def ghostlyToy : SamenessSpec := { ReachToy.spec with components := ["opened", "
 #guard compare ReachToy.spec (asReachable (codecShape ReachToy.spec)) matches .ok []
 #guard compare BizKitDispatchCoreLastMile.Codec.lastMile (asReachable (codecShape BizKitDispatchCoreLastMile.Codec.lastMile))
   matches .ok []
+#guard compare BizKitGroupBuyCoreBinding.Codec.binding (asReachable (codecShape BizKitGroupBuyCoreBinding.Codec.binding))
+  matches .ok []
 open BizKitKeyFence.Codec in
 #guard [coop, restaurant].all fun spec =>
   (match compare spec (asReachable (codecShape spec)) with | .ok [fail] => fail.startsWith "ghosts: " | _ => false) &&
@@ -541,7 +544,8 @@ def certify (spec : SamenessSpec) (target : String) (dir : System.FilePath) (the
 
 /-- The codecs, one per obligation with sameness links; `list` prints them in this order. -/
 def codecs : List SamenessSpec :=
-  [BizKitKeyFence.Codec.coop, BizKitKeyFence.Codec.restaurant, BizKitDispatchCoreLastMile.Codec.lastMile]
+  [BizKitKeyFence.Codec.coop, BizKitKeyFence.Codec.restaurant, BizKitDispatchCoreLastMile.Codec.lastMile,
+   BizKitGroupBuyCoreBinding.Codec.binding]
 
 /-- The vector links, one per obligation with a committed vector file. -/
 def links : List Link :=

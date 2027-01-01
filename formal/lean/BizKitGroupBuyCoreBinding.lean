@@ -104,16 +104,21 @@ def size (s : List String) : Nat := s.length
 /-- `s.subseteq(t)`. -/
 def subseteq (s t : List String) : Bool := s.all t.contains
 
-/-- `init`: nothing pledged, not activated, every count 0. -/
+/-- Quint `init`, its one initial state: nothing pledged, not activated, every count 0.
+```quint
+action init = all {
+  pledged' = Set(), activated' = false, activations' = 0,
+  boundAtActivation' = Set(), stockMoved' = 0, moneyMoved' = 0,
+}
+``` -/
 def initial : State := ⟨[], false, 0, [], 0, 0⟩
 
 def Init (σ : State) : Prop := σ = initial
 
 instance (σ : State) : Decidable (Init σ) := by unfold Init; infer_instance
 
-/-- One Quint action, `none` where its guard is false; `guarded` is `GUARDED`.
-
-```
+/-- One Quint action of `step`, `none` where its guard is false; `guarded` is `GUARDED`:
+```quint
 action pledgeCross(b: str): bool = all {
   not(pledged.contains(b)),
   pledged.union(Set(b)).size() >= THRESHOLD,
@@ -122,12 +127,16 @@ action pledgeCross(b: str): bool = all {
   activations' = if (activations < 2) activations + 1 else 2,
   boundAtActivation' = pledged.union(Set(b)), stockMoved' = stockMoved, moneyMoved' = moneyMoved,
 }
+```
+```quint
 action pledgeJoin(b: str): bool = all {
   not(pledged.contains(b)),
   activated or pledged.union(Set(b)).size() < THRESHOLD,
   pledged' = pledged.union(Set(b)), activated' = activated, activations' = activations,
   boundAtActivation' = boundAtActivation, stockMoved' = stockMoved, moneyMoved' = moneyMoved,
 }
+```
+```quint
 action withdraw(b: str): bool = all {
   pledged.contains(b),
   not(GUARDED) or not(activated),
@@ -153,9 +162,8 @@ def step (guarded : Bool) (σ : State) : Action → Option State
       some { σ with pledged := exclude σ.pledged b }
     else none
 
-/-- Quint's `obligation`:
-
-```
+/-- Quint `val obligation`:
+```quint
 val obligation = all {
   activations == (if (activated) 1 else 0),
   activated implies boundAtActivation.size() >= THRESHOLD,
@@ -173,8 +181,11 @@ def Obligation (σ : State) : Prop :=
 
 instance (σ : State) : Decidable (Obligation σ) := by unfold Obligation; infer_instance
 
-/-- Quint's `obligationWitness`, `not(activated and pledged.size() == 3)`: false once the round
-bound and a later pledge joined it. -/
+/-- Quint `val obligationWitness`, which the witness check finds where it is false: once the
+round bound and a later pledge joined it.
+```quint
+val obligationWitness = not(activated and pledged.size() == 3)
+``` -/
 def Witness (σ : State) : Prop := ¬(σ.activated = true ∧ size σ.pledged = 3)
 
 instance (σ : State) : Decidable (Witness σ) := by unfold Witness; infer_instance
@@ -1650,13 +1661,13 @@ example : runs.all fun (es, vs) => verdicts (Code.apply true) es == vs && verdic
 example (σ : P.State) : P.sproj σ = ⟨σ.pledges.map (·.buyer), σ.activated.isSome,
     if σ.activated.isSome then 1 else 0, (σ.activated.getD []).map (·.buyer), 0, 0⟩ := rfl
 example (σ : P.State) (e : P.Event) : P.eproj σ e =
-    match e with
+    (match e with
     | .send _ _ _ _ (.pledge b ..) =>
       if σ.activated.isNone && decide (P.minQuantity ≤ σ.pledges.length + 1) then
         some (.pledgeCross b)
       else some (.pledgeJoin b)
     | .send _ _ _ _ (.withdraw b ..) => some (.withdraw b)
-    | _ => none := rfl
+    | _ => none) := rfl
 
 -- At concrete states: `new/2` at Quint's initial state, and the bound buyers apart from the
 -- pledged ones.
