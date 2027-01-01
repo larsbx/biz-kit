@@ -129,6 +129,14 @@ class Host:
         self.counter = 0
         self.executable = str(harness.root / "bin/restaurant")
 
+    def failure(self, message: str) -> RuntimeError:
+        if self.output:
+            self.output.flush()
+        log_path = self.harness.receipts / f"host-{self.counter}.log"
+        diagnostic = [line for line in log_path.read_text().splitlines()
+                      if line.startswith("RESTAURANT_PEER_")]
+        return RuntimeError(message + "; see " + log_path.name + "; " + "; ".join(diagnostic))
+
     def command(self, action: str, **fields) -> dict:
         token = secrets.token_hex(12)
         work = self.harness.work
@@ -137,7 +145,9 @@ class Host:
         source.replace(work / "request.json")
         deadline = time.monotonic() + 45
         while time.monotonic() < deadline:
-            release.require(self.child is not None and self.child.poll() is None, "restaurant peer exited")
+            release.require(self.child is not None, "restaurant peer was not started")
+            if self.child.poll() is not None:
+                raise self.failure("restaurant peer exited during " + action)
             response = work / "response.json"
             if response.exists():
                 value = json.loads(response.read_text())
@@ -167,12 +177,7 @@ class Host:
         deadline = time.monotonic() + 60
         while time.monotonic() < deadline:
             if self.child.poll() is not None:
-                self.output.flush()
-                log_path = self.harness.receipts / f"host-{self.counter}.log"
-                diagnostic = [line for line in log_path.read_text().splitlines()
-                              if line.startswith("RESTAURANT_PEER_")]
-                raise RuntimeError("packaged restaurant exited during boot; see "
-                                   + log_path.name + "; " + "; ".join(diagnostic))
+                raise self.failure("packaged restaurant exited during boot")
             connection = http.client.HTTPConnection("127.0.0.1", int(env["RESTAURANT_PORT"]), timeout=1)
             try:
                 connection.request("GET", "/")
@@ -264,10 +269,12 @@ def run(restaurant_archive: Path, dispatch_archive: Path, revision: str, destina
 
             placed = host.command("place")
             order = placed["order_id"]
-            require(placed["state"] == "placed" and placed["stock"] == {"on_hand": 2, "available": 0},
+            require(placed["state"] == "placed" and placed["delivery_phase"] is None
+                    and placed["stock"] == {"on_hand": 2, "available": 0},
                     "paid and gift lines did not reserve the complete basket")
             ready = host.command("ready", order_id=order)
-            require(ready["state"] == "ready" and ready["stock"] == {"on_hand": 0, "available": 0},
+            require(ready["state"] == "ready" and ready["delivery_phase"] == "requested"
+                    and ready["stock"] == {"on_hand": 0, "available": 0},
                     "preparation did not commit stock")
             trip = peer.peer("worker", order_id=order)
             reference = f"restaurant:{chapter}:{merchant}:{order}"

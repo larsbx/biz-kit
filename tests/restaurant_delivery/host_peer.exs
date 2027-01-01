@@ -164,6 +164,7 @@ defmodule RestaurantDeliveryAcceptance.HostPeer do
       {:ok, raw} ->
         :ok = File.rm(request)
         input = Jason.decode!(raw)
+        Process.put(:acceptance_stage, "command:" <> input["action"])
         result = command(input)
         result = Map.merge(result, %{
           request_id: input["request_id"], host_pid: System.pid(), bundled_erts: true
@@ -209,7 +210,7 @@ defmodule RestaurantDeliveryAcceptance.HostPeer do
     steps = Enum.filter(events, &(&1.type == "RestaurantDeliveryStepV1"))
 
     %{
-      order_id: id, state: order.state, delivery_phase: order.delivery.phase,
+      order_id: id, state: order.state, delivery_phase: get_in(order, [:delivery, :phase]),
       menu_revision: order.menu_revision, total: order.total, lines: order.lines,
       stock: %{on_hand: stock.locations["kitchen"], available: available},
       head: %{global_seq: Log.head().global_seq, global_hash: Base.encode16(Log.head().global_hash, case: :lower)},
