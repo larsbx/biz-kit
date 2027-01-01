@@ -55,19 +55,30 @@ theorem transitive {s t u : Buyer} (a : Extends s t) (b : Extends t u) :
   obtain ⟨lt, st, _, _, es, is₁⟩ := a
   obtain ⟨gt, tu, ids, keys, et, is₂⟩ := b
   refine ⟨Nat.lt_trans lt gt, ?_, ids, keys, et.trans es, is₂.trans is₁⟩
-  have h := congrArg (List.take s.history.length) tu
-  rw [List.take_take, Nat.min_eq_left (Nat.le_of_lt lt)] at h
-  exact h.trans st
+  have ab := List.prefix_iff_eq_take.mpr st.symm
+  have bc := List.prefix_iff_eq_take.mpr tu.symm
+  exact (List.prefix_iff_eq_take.mp (List.IsPrefix.trans ab bc)).symm
 
 /-- Even an intermediate row that was never the local head is retained. -/
 theorem retains_skipped {s t : Buyer} (h : Extends s t) (k : Key)
     (mem : k ∈ s.history) : k ∈ t.history := by
   have same := h.2.1
   rw [← same] at mem
-  have both : k ∈ t.history.take s.history.length ++ t.history.drop s.history.length :=
-    List.mem_append.mpr (Or.inl mem)
-  rw [List.take_append_drop] at both
-  exact both
+  exact List.mem_of_mem_take mem
+
+/-- Every key added by any later extension differs from every earlier row
+    under both projections, even if neither key was individually pinned. -/
+theorem no_reuse {s t : Buyer} (h : Extends s t) (old fresh : Key)
+    (a : old ∈ s.history) (b : fresh ∈ t.history.drop s.history.length) :
+    old.1 ≠ fresh.1 ∧ old.2 ≠ fresh.2 := by
+  obtain ⟨_, same, ids, keys, _, _⟩ := h
+  have parts := List.take_append_drop s.history.length t.history
+  rw [same] at parts
+  rw [← parts, List.map_append, List.nodup_append] at ids keys
+  exact ⟨ids.2.2 old.1 (List.mem_map_of_mem (f := Prod.fst) a)
+      fresh.1 (List.mem_map_of_mem (f := Prod.fst) b),
+    keys.2.2 old.2 (List.mem_map_of_mem (f := Prod.snd) a)
+      fresh.2 (List.mem_map_of_mem (f := Prod.snd) b)⟩
 
 def record (s : Buyer) (r : Receipt) (verified : Bool) : Buyer :=
   if verified = true ∧ s.history.getLast? = some r.1 then

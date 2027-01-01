@@ -2085,6 +2085,7 @@
         "also": [
           "BizKitStorefrontRotation.transitive",
           "BizKitStorefrontRotation.retains_skipped",
+          "BizKitStorefrontRotation.no_reuse",
           "BizKitStorefrontRotation.no_new_retired",
           "BizKitStorefrontRotation.preserves_purchase",
           "BizKitStorefrontRotation.installs_persist"
