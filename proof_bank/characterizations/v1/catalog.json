@@ -338,7 +338,7 @@
       "proof_status": "not_proven",
       "runtime_conformance": "not_established",
       "evidence_git_blobs": {
-        "mix.exs": "c66ce69808c12a80dfd3ba2cf978f8f1194f1718",
+        "mix.exs": "1893f22cb9fc81e0e9d7d0589895106ded17fd04",
         "docs/architecture/2026-10-24-modular-business-platform.md": "2c6be683a48cbd269ace68383b6b9e5883466c6c"
       }
     },
@@ -2373,6 +2373,17 @@
       "registered": [],
       "refreshed_paths": [
         "apps/storefront_host/lib/storefront_host/web.ex"
+      ],
+      "renamed": {},
+      "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"
+    },
+    {
+      "at_sha": "e23e35abf0c9f1576637f7685fc9100dfccc9893",
+      "date": "2027-01-01",
+      "decision": "owner: register and refresh; re-characterize at the next milestone",
+      "registered": [],
+      "refreshed_paths": [
+        "mix.exs"
       ],
       "renamed": {},
       "meaning": "Pinned bytes updated without re-inspection; characterizations still describe source_sha"
