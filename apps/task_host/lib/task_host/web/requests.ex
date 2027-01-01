@@ -258,6 +258,9 @@ defmodule TaskHost.Web.Requests do
         {:stale_todo_version, _, _} ->
           {409, "stale_todo_version"}
 
+        {:stale_experiment_revision, _, _} ->
+          {409, "stale_experiment_revision"}
+
         # What the ledger would refuse, named, so the page can say why.
         {:invalid, reason} ->
           {409, ledger_reason(reason)}

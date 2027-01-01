@@ -8,7 +8,7 @@ defmodule TaskCore.LessonWorkflowTest do
   """
   use ExUnit.Case, async: true
 
-  alias TaskCore.{Admission, Event, State, Steps}
+  alias TaskCore.{Admission, Event, Experiments, State, Steps}
 
   defmodule Host do
     @moduledoc false
@@ -38,7 +38,7 @@ defmodule TaskCore.LessonWorkflowTest do
     @impl true
     def read_blueprint(digest) do
       case Enum.find(
-             [curriculum(), curriculum_v2()],
+             [curriculum(), curriculum_v2(), experimental_curriculum()],
              &(digest(encode(&1)) == digest)
            ) do
         nil -> {:error, :not_found}
@@ -70,6 +70,27 @@ defmodule TaskCore.LessonWorkflowTest do
         curriculum(),
         ["roadmaps", Access.at(0), "workflows", Access.at(0), "tasks"],
         &(&1 ++ [test])
+      )
+    end
+
+    def experimental_curriculum do
+      update_in(
+        curriculum(),
+        ["roadmaps", Access.at(0), "workflows", Access.at(0), "tasks", Access.at(1)],
+        &Map.put(&1, "experiment", %{
+          "hypotheses" => ["A worked example reduces errors."],
+          "inputs" => %{"examples" => "count"},
+          "outputs" => %{"errors" => "count"},
+          "objective" => %{"metric" => "errors", "direction" => "minimize"},
+          "constraints" => %{
+            "example_budget" => %{
+              "on" => "inputs",
+              "metric" => "examples",
+              "op" => "at_most",
+              "limit" => 1
+            }
+          }
+        })
       )
     end
   end
@@ -167,6 +188,83 @@ defmodule TaskCore.LessonWorkflowTest do
   end
 
   describe "a curriculum as a blueprint" do
+    test "an experiment stays attached to its workflow task and ranks observations by plan", %{
+      school: s
+    } do
+      {s, blueprint_revision} = apply_blueprint!(s, Host.experimental_curriculum(), "v2")
+      assert Experiments.history(s.state.tasks[key("intro")]) == nil
+
+      s =
+        step!(
+          s,
+          {:instantiate, blueprint_revision, "autumn", "fractions",
+           %{"intro" => "pilot", "adding" => "next"}},
+          "workflow-run"
+        )
+
+      task = s.state.tasks[key("pilot")]
+
+      assert [%{revision: 1, event_id: "workflow-run", definition: plan}] =
+               Experiments.history(task).revisions
+
+      observe = fn revision, id, time, examples, errors ->
+        {:record_experiment_observation, "pilot", revision, id,
+         %{
+           "observed_at_ms" => time,
+           "source" => "classroom worksheet",
+           "inputs" => %{"examples" => examples},
+           "outputs" => %{"errors" => errors}
+         }}
+      end
+
+      assert admit(prepare(s, observe.(2, "test", 30, 1, 1)), s) ==
+               {:error, :unknown_experiment_revision}
+
+      assert admit(prepare(s, observe.(1, "test", 30, 1, 1.0)), s) ==
+               {:error, :invalid_experiment_observation}
+
+      revised = put_in(plan, ["constraints", "example_budget", "limit"], 2)
+
+      edit =
+        prepare(s, {:define_experiment, "pilot", 1, revised, "The lesson now has more time."})
+
+      s = fold!(s, edit)
+      assert admit(edit, s) == {:error, {:stale_experiment_revision, 1, 2}}
+
+      late = prepare(s, observe.(1, "late", 10, 1, 3))
+      assert admit(%{late | signers: [@marker]}, s) == {:error, :task_operator_key_mismatch}
+
+      s =
+        s
+        |> step!(observe.(1, "over-budget", 20, 2, 0))
+        |> fold!(late)
+        |> step!(observe.(1, "same-score-later", 40, 1, 2))
+        |> step!(observe.(1, "better", 30, 1, 2))
+        |> step!(observe.(2, "over-budget", 20, 2, 0))
+
+      assert admit(late, s) == {:error, :experiment_observation_exists}
+
+      assert %{
+               revision: 2,
+               observation_count: 5,
+               revisions: [previous, current]
+             } = Experiments.history(s.state.tasks[key("pilot")])
+
+      assert previous.best_observation_id == "better"
+
+      assert Enum.map(previous.observations, &{&1.id, &1.violated_constraints}) ==
+               [
+                 {"late", []},
+                 {"over-budget", ["example_budget"]},
+                 {"better", []},
+                 {"same-score-later", []}
+               ]
+
+      assert current.best_observation_id == "over-budget"
+      assert Map.delete(s.state.tasks[key("pilot")], :experiment) == Map.delete(task, :experiment)
+      assert s.state.tasks[key("next")].blueprint.predecessor_ids == ["pilot"]
+    end
+
     test "applying it builds the hierarchy; a run creates every lesson", %{school: s} do
       {s, revision} = apply_blueprint!(s, Host.curriculum(), "v1")
 

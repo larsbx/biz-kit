@@ -238,6 +238,11 @@ defmodule TaskCore.Hierarchy do
             review: nil
           }
         })
+        |> TaskCore.Experiments.define(
+          env,
+          definition["experiment"],
+          "Defined in the workflow blueprint"
+        )
         |> Map.put(
           :blueprint,
           %{

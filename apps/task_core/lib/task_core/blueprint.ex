@@ -43,7 +43,7 @@ defmodule TaskCore.Blueprint do
   Omitting the contract preserves the original schema-2 behavior.
   """
 
-  alias TaskCore.{Dag, DoD}
+  alias TaskCore.{Dag, DoD, Experiments}
   alias TaskCore.Blueprint.ReadinessContract
 
   @schema_version 2
@@ -146,7 +146,7 @@ defmodule TaskCore.Blueprint do
            exact_keys(
              t,
              ~w(id title definition_of_done),
-             ~w(description depends_on artifact_requirements),
+             ~w(description depends_on artifact_requirements experiment),
              "task definition"
            ),
          {:ok, id} <- identifier(t["id"], "task id"),
@@ -154,7 +154,8 @@ defmodule TaskCore.Blueprint do
          {:ok, description} <- optional_text(t["description"], 2_000, "task #{id} description"),
          :ok <- criteria(t["definition_of_done"], id),
          {:ok, depends_on} <- names(t, "depends_on", id),
-         {:ok, requirements} <- names(t, "artifact_requirements", id) do
+         {:ok, requirements} <- names(t, "artifact_requirements", id),
+         :ok <- experiment(t, id) do
       {:ok,
        %{
          "id" => id,
@@ -163,11 +164,21 @@ defmodule TaskCore.Blueprint do
          "depends_on" => depends_on,
          "artifact_requirements" => requirements
        }
+       |> Map.merge(Map.take(t, ["experiment"]))
        |> then(&if(description, do: Map.put(&1, "description", description), else: &1))}
     end
   end
 
   defp task(_), do: {:error, "task definition must be a mapping"}
+
+  defp experiment(%{"experiment" => definition}, id) do
+    case Experiments.validate_definition(definition) do
+      :ok -> :ok
+      {:error, _} -> {:error, "task #{id} experiment is invalid"}
+    end
+  end
+
+  defp experiment(_task, _id), do: :ok
 
   defp criteria(value, id) do
     case DoD.validate_criteria(value) do
