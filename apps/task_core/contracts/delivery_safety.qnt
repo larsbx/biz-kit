@@ -45,9 +45,12 @@ module delivery_safety_spec {
     st.holder == w, not(st.expired), st.tokenVersion.get(w) == st.version,
     st.tokenEpoch.get(w) == st.epoch,
   }
-  action claimBy(w: int): bool = all {
+  def canClaim(w: int): bool = and {
     w.in(workers), s.consent, s.window, s.version < maxVersion, s.epoch < maxEpoch,
     s.phase == "pending" or (s.phase == "leased" and s.expired),
+  }
+  action claimBy(w: int): bool = all {
+    canClaim(w),
     s' = s.with("phase", "leased").with("version", s.version + 1)
       .with("epoch", s.epoch + 1).with("holder", w).with("expired", false)
       .with("tokenVersion", s.tokenVersion.set(w, s.version + 1))
@@ -57,10 +60,13 @@ module delivery_safety_spec {
     nondet w = workers.oneOf()
     claimBy(w)
   }
-  action beginBy(w: int): bool = all {
+  def canBegin(w: int): bool = and {
     w.in(workers), s.phase == "leased", s.window, s.version < maxVersion,
     s.attempts < maxAttempts, s.consent or not(CONSENT_CHECK),
     live(s, w) or (not(FENCED) and s.tokenEpoch.get(w) > 0),
+  }
+  action beginBy(w: int): bool = all {
+    canBegin(w),
     s' = s.with("phase", "unknown").with("version", s.version + 1)
       .with("attempts", s.attempts + 1).with("absence", false)
       .with("requests", s.requests.union(Set(s.attempts + 1)))
@@ -120,9 +126,11 @@ module delivery_safety_spec {
   }
   // One authenticated acknowledgment per accepted attempt in this abstraction.
   // An exact replay with a current CAS leaves the row and version untouched.
-  action acknowledgeAgain(expected: int, n: int): bool = all {
+  def canAcknowledgeAgain(expected: int, n: int): bool = and {
     expected == s.version, s.phase == "provider_accepted", s.acknowledged == n,
-    s' = s,
+  }
+  action acknowledgeAgain(expected: int, n: int): bool = all {
+    canAcknowledgeAgain(expected, n), s' = s,
   }
   // Provider assumption: this attestation excludes both past acceptance and
   // every old/delayed request. An ordinary 404 or timeout does NOT implement it.

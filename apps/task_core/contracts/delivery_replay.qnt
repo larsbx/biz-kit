@@ -11,7 +11,7 @@ module delivery_replay {
 
   run withdrawalBeforeBeginTest =
     init.then(admit).then(claimBy(1)).then(withdraw)
-      .then(beginBy(1).fail()).then(observeWithdrawal)
+      .expect(not(canBegin(1))).then(observeWithdrawal)
       .expect(safety and s.phase == "suppressed" and s.attempts == 0
         and s.requests == Set())
 
@@ -22,14 +22,15 @@ module delivery_replay {
 
   run restartWithLostReplyTest =
     init.then(admit).then(claimBy(1)).then(beginBy(1)).then(receiveAttempt(1))
-      .then(restartOrLostReply).then(expireLease).then(claimBy(2).fail())
-      .expect(safety and s.phase == "unknown" and s.attempts == 1 and s.count == 1)
+      .then(restartOrLostReply).then(expireLease)
+      .expect(safety and not(canClaim(2)) and s.phase == "unknown"
+        and s.attempts == 1 and s.count == 1)
 
   run duplicateAcknowledgmentTest =
     init.then(admit).then(claimBy(1)).then(beginBy(1)).then(receiveAttempt(1))
       .then(receiveAttempt(1)).then(recordAcceptedAt(s.version, 1))
-      .then(acknowledgeAgain(s.version - 1, 1).fail())
-      .then(acknowledgeAgain(s.version, 2).fail())
+      .expect(not(canAcknowledgeAgain(s.version - 1, 1))
+        and not(canAcknowledgeAgain(s.version, 2)))
       .then(acknowledgeAgain(s.version, 1))
       .expect(safety and s.phase == "provider_accepted" and s.version == 4
         and s.count == 1 and s.acknowledged == 1)
