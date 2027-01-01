@@ -107,6 +107,55 @@ defmodule StorefrontHost.CLITest do
                CLI.run(["vendor", "certify", trust, "a", fp, "2027-12-31", cert])
     end
 
+    test "vendor epochs survive a vendor key change", %{tmp_dir: dir} do
+      alias StorefrontHost.{Feed, MemberCert, Vendor}
+
+      {:ok, first} = Vendor.keygen(dir, "issuer-1")
+      out = Path.join(dir, "member.json")
+      fp = fn k -> Feed.fingerprint(k) end
+
+      issue = fn key, epoch, id, public ->
+        CLI.run([
+          "vendor",
+          "certify",
+          key,
+          "actor",
+          fp.(public),
+          "2028-01-01",
+          out,
+          "--seller-key-id",
+          id,
+          "--epoch",
+          to_string(epoch)
+        ])
+      end
+
+      assert {:error, _} = issue.(first.key, 2, "b", "B")
+      assert {:ok, _} = issue.(first.key, 1, "a", "A")
+      assert {:ok, _} = issue.(first.key, 1, "a", "A")
+      assert {:error, _} = issue.(first.key, 1, "a", "B")
+      assert {:error, _} = issue.(first.key, 3, "c", "C")
+      assert {:error, _} = issue.(first.key, 2, "a", "B")
+      assert {:error, _} = issue.(first.key, 2, "b", "A")
+      {:ok, second} = Vendor.keygen(dir, "issuer-2")
+      assert {:ok, _} = issue.(second.key, 2, "b", "B")
+      assert {:error, _} = issue.(first.key, 1, "a", "A")
+      {:ok, trust} = Vendor.trust(second.trust)
+      doc = Jason.decode!(File.read!(out))
+      assert {:ok, v} = MemberCert.verify(doc, Map.take(trust, ["issuer-2"]))
+      assert v.history == [[1, "a", fp.("A")], [2, "b", fp.("B")]]
+      [journal] = Path.wildcard(Path.join(dir, "rotation-*.json"))
+      File.write!(journal, "{}")
+      assert {:error, _} = issue.(second.key, 3, "c", "C")
+    end
+
+    test "buyer init and competing writers cannot reset local history", %{tmp_dir: dir} do
+      assert {:ok, _} = CLI.run(["peer", "init", dir, "buyer"])
+      assert {:error, "refused: :exists"} = CLI.run(["peer", "init", dir, "other"])
+      File.mkdir!(Path.join(dir, "peers.lock"))
+      assert {:error, "refused: :busy"} = CLI.run(["peer", "sync", dir])
+    end
+
     test "rotate replaces a stopped home's key and keeps the old one listed", %{tmp_dir: dir} do
       {:ok, %{pair: first}} =
         StorefrontHost.Durable.open(

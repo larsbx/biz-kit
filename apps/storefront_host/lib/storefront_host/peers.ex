@@ -44,16 +44,12 @@ defmodule StorefrontHost.Peers do
   Replacing a seller's signing key (gate N4,
   formal/quint/obligations/storefront_host_rotation.qnt):
 
-    K1 a feed under a key id that is not pinned is not ingested
-       (`:rotated`); `rotate/5` moves the pin to that key only if the feed
-       carries a certificate for the actor, signed by a trusted vendor key,
-       vouching for that key, dated no earlier than the one the pin rests
-       on, while the seller is a member and not revoked, and the key was
-       never pinned before (`:retired`). The old key is kept, retired on
-       the new certificate's day.
-    K2 an entitlement installs under the pinned key, or under a retired key
-       if dated no later than the day it was retired (V4, R3 still apply);
-       what was bought under the old key is owned for good (S4).
+    K1 a new pin needs a trusted vendor's signed history extending the
+       local prefix, including every skipped epoch. A legacy certificate
+       alone cannot move the pin. A renewal keeps the entire prefix.
+    K2 only the active pin admits new purchases. An exact purchase verified
+       and recorded before retirement remains installable (S4), regardless
+       of changes to the catalogue. Dates never prove prior observation.
 
   Every refusal leaves the state unchanged.
   """
@@ -66,6 +62,8 @@ defmodule StorefrontHost.Peers do
             trust: %{},
             peers: %{},
             installed: [],
+            anchors: %{},
+            purchases: %{},
             revocations: %{seq: 0, entries: %{}}
 
   @type t :: %__MODULE__{}
@@ -75,53 +73,63 @@ defmodule StorefrontHost.Peers do
     do: %__MODULE__{holder: holder, trust: trust}
 
   @doc "F1: follows `actor` at `url`, pinning the key in `keys` (`/keys.json`) with `fingerprint`."
-  @spec follow(t(), String.t(), String.t(), map(), String.t()) ::
-          {:ok, t()} | {:error, :fingerprint}
   def follow(%__MODULE__{} = home, actor, url, keys, fingerprint) do
-    pinned =
-      Enum.find_value(keys, fn {id, encoded} ->
-        with true <- is_binary(encoded),
-             {:ok, key} <- Base.decode64(encoded),
-             true <- Feed.fingerprint(key) == fingerprint,
-             do: {id, key},
-             else: (_ -> nil)
-      end)
-
-    case pinned do
-      nil ->
-        {:error, :fingerprint}
-
-      key ->
-        {:ok,
-         put_in(home.peers[actor], %{
-           url: url,
-           key: key,
-           seq: 0,
-           listings: [],
-           member: nil,
-           pinned_on: nil,
-           retired: %{}
-         })}
-    end
+    with {:ok, key} <- find_key(keys, fingerprint, nil),
+         do: attach(home, actor, url, key, nil)
   end
 
-  @doc "V1: follows `actor` at `url`, pinning the key the certificate `cert` vouches for."
-  @spec follow_member(t(), String.t(), String.t(), map(), term(), Date.t()) ::
-          {:ok, t()}
-          | {:error,
-             :malformed | :forged | :tampered | :wrong_actor | :revoked | :lapsed | :fingerprint}
+  defp find_key(keys, fingerprint, expected) when is_map(keys) do
+    Enum.find_value(keys, {:error, :fingerprint}, fn {id, encoded} ->
+      with true <- is_binary(id) and (is_nil(expected) or expected == id),
+           true <- is_binary(encoded),
+           {:ok, <<_::256>> = key} <- Base.decode64(encoded),
+           true <- Feed.fingerprint(key) == fingerprint,
+           do: {:ok, {id, key}},
+           else: (_ -> nil)
+    end)
+  end
+
+  defp find_key(_, _, _), do: {:error, :fingerprint}
+
+  @doc "V1: follow by certificate without resetting a previous pin or sequence."
   def follow_member(%__MODULE__{} = home, actor, url, keys, cert, today) do
-    with {:ok, vouched} <- vouched(home, actor, cert),
+    with {:ok, v} <- vouched(home, actor, cert),
          :ok <- unrevoked(home, actor, today),
-         :ok <- if(member?(vouched.membership, today), do: :ok, else: {:error, :lapsed}),
-         {:ok, home} <- follow(home, actor, url, keys, vouched.fingerprint) do
-      {:ok,
-       update_in(
-         home.peers[actor],
-         &%{&1 | member: vouched.membership, pinned_on: vouched.issued_on}
-       )}
+         :ok <- current_date(v, today),
+         true <- member?(v.membership, today) || {:error, :lapsed},
+         id = if(v.history != [], do: Enum.at(List.last(v.history), 1)),
+         {:ok, key} <- find_key(keys, v.fingerprint, id) do
+      attach(home, actor, url, key, v)
     end
   end
+
+  defp attach(home, actor, url, key, v) do
+    previous = home.peers[actor] || home.anchors[actor]
+
+    initial = %{key: key, seq: 0, retired: %{}, history: [], pinned_on: nil}
+    peer = previous || initial
+
+    with {:ok, peer} <- reattach(peer, key, v, home.peers[actor]) do
+      peer = Map.merge(peer, %{url: url, listings: [], member: v && v.membership})
+      peers = Map.put(home.peers, actor, peer)
+      {:ok, %{home | peers: peers, anchors: Map.delete(home.anchors, actor)}}
+    end
+  end
+
+  defp reattach(%{key: key} = peer, key, v, _active), do: renew(peer, v)
+
+  # On re-subscription V1 can advance an inactive anchor. No listing is
+  # restored until a fresh F2/F3 feed, just as on initial subscription.
+  defp reattach(peer, {id, key}, %{} = v, nil) do
+    with :ok <- never_pinned(peer, id, key),
+         :ok <- not_older(peer.pinned_on, v.issued_on),
+         :ok <- matches_key(v, {id, key}),
+         :ok <- continuity(peer, v.history, :move) do
+      {:ok, move(peer, {id, key}, v)}
+    end
+  end
+
+  defp reattach(_, _, _, _), do: {:error, :rotation_required}
 
   @doc """
   Replaces the vendor keys the home trusts (`trust.json`, gate N4): a
@@ -170,7 +178,13 @@ defmodule StorefrontHost.Peers do
              | :fingerprint
              | :not_member
              | :revoked
-             | :grace}
+             | :grace
+             | :history
+             | :history_required
+             | :key_id
+             | :future_cert
+             | :rotated
+             | :retired}
   def ingest(%__MODULE__{} = home, actor, doc, today) do
     with {:ok, peer} <- peer(home, actor),
          {id, key} = peer.key,
@@ -178,15 +192,14 @@ defmodule StorefrontHost.Peers do
          :ok <- Feed.verify(doc, %{id => key}),
          :ok <- if(doc["actor"] == actor, do: :ok, else: {:error, :wrong_actor}),
          :ok <- if(doc["seq"] > peer.seq, do: :ok, else: {:error, :stale}),
-         {:ok, member} <- carried(home, actor, peer, doc["member"]),
+         {:ok, peer} <- carried(home, actor, peer, doc["member"], today),
          :ok <- unrevoked(home, actor, today),
-         :ok <- may_list(member, peer.listings, doc["listings"], today) do
+         :ok <- may_list(peer.member, peer.listings, doc["listings"], today) do
       {:ok,
        put_in(home.peers[actor], %{
          peer
          | seq: doc["seq"],
-           listings: doc["listings"],
-           member: member
+           listings: doc["listings"]
        })}
     end
   end
@@ -216,19 +229,25 @@ defmodule StorefrontHost.Peers do
          :ok <- never_pinned(peer, id, key),
          {:ok, cert} <- if(doc["member"], do: {:ok, doc["member"]}, else: {:error, :uncertified}),
          {:ok, vouched} <- vouched(home, actor, cert),
-         :ok <- not_older(peer.pinned_on, vouched.issued_on) do
-      {old_id, old_key} = peer.key
-
-      moved = %{
-        peer
-        | key: {id, key},
-          pinned_on: vouched.issued_on,
-          member: vouched.membership,
-          retired: Map.put(peer.retired, old_id, {old_key, vouched.issued_on})
-      }
-
+         :ok <- not_older(peer.pinned_on, vouched.issued_on),
+         :ok <- current_date(vouched, today),
+         :ok <- matches_key(vouched, {id, key}),
+         :ok <- continuity(peer, vouched.history, :move) do
+      moved = move(peer, {id, key}, vouched)
       ingest(put_in(home.peers[actor], moved), actor, doc, today)
     end
+  end
+
+  defp move(peer, key, v) do
+    {old_id, old_key} = peer.key
+
+    Map.merge(peer, %{
+      key: key,
+      history: v.history,
+      pinned_on: v.issued_on,
+      member: v.membership,
+      retired: Map.put(peer.retired, old_id, {old_key, v.issued_on})
+    })
   end
 
   @doc "V2: every listing of every peer that is a member on `today`, from its last accepted feed."
@@ -257,21 +276,63 @@ defmodule StorefrontHost.Peers do
           | {:error,
              :not_followed | :not_member | :revoked | :not_listed | :lock_mismatch | atom()}
   def accept(%__MODULE__{} = home, actor, release, doc, today) do
-    with {:ok, peer} <- peer(home, actor),
-         {:ok, lock} <- listed_lock(peer, release),
-         {:ok, keys} <- signing_key(peer, doc),
-         :ok <- verify(doc, home.holder, lock, keys),
-         :ok <- sold_while_member(home, actor, peer.member, doc, today) do
-      entry = %{actor: actor, release: release, lock: lock}
+    with {:ok, home} <- remember(home, actor, release, doc, today) do
+      entry = %{actor: actor, release: release, lock: doc["lock"]}
       {:ok, %{home | installed: Enum.uniq(home.installed ++ [entry])}}
     end
+  end
+
+  @doc """
+  Record an exact verified purchase, possibly before installing it. This
+  buyer-owned evidence survives a rotation. An order id, a seller-supplied
+  date or an existing install of the same release is insufficient.
+  """
+  def remember(%__MODULE__{} = home, actor, release, doc, today) do
+    with {:ok, peer} <- peer(home, actor),
+         {:ok, e} <- Receipt.decode(doc) do
+      ref = {actor, release, Receipt.encode(e)}
+
+      case home.purchases do
+        %{^ref => {id, key}} ->
+          with :ok <- verify(doc, home.holder, e.lock, %{id => key}),
+               :ok <- unrevoked(home, actor, e.issued_on),
+               false <- Date.after?(e.issued_on, today) && {:error, :not_member},
+               do: {:ok, home}
+
+        _ ->
+          with {:ok, lock} <- listed_lock(peer, release),
+               :ok <- pinned_id(peer, doc),
+               {id, key} = peer.key,
+               :ok <- verify(doc, home.holder, lock, %{id => key}),
+               true <- e.seller == actor || {:error, :wrong_actor},
+               true <- e.release == release || {:error, :wrong_release},
+               :ok <- sold_while_member(home, actor, peer.member, doc, today) do
+            {:ok, %{home | purchases: Map.put(home.purchases, ref, peer.key)}}
+          end
+      end
+    end
+  end
+
+  @doc "The original signing key of a locally verified purchase."
+  def purchase_key(home, actor, release, doc) do
+    {:ok, e} = Receipt.decode(doc)
+    Map.fetch!(home.purchases, {actor, release, Receipt.encode(e)})
   end
 
   @doc "Everything installed, oldest first."
   def installed(%__MODULE__{installed: installed}), do: installed
 
-  @doc "F5: forgets `actor`'s key and listings; keeps what was bought from it."
-  def unfollow(%__MODULE__{} = home, actor), do: %{home | peers: Map.delete(home.peers, actor)}
+  @doc "F5: drop the subscription, retaining the local floor and purchases."
+  def unfollow(%__MODULE__{} = home, actor) do
+    case Map.pop(home.peers, actor) do
+      {nil, _} ->
+        home
+
+      {peer, peers} ->
+        anchor = Map.take(peer, [:key, :seq, :pinned_on, :history, :retired])
+        %{home | peers: peers, anchors: Map.put(home.anchors, actor, anchor)}
+    end
+  end
 
   @doc "Writes the home to `path`."
   def save!(%__MODULE__{} = home, path),
@@ -290,7 +351,9 @@ defmodule StorefrontHost.Peers do
       home = struct(__MODULE__, Map.from_struct(home))
 
       peers =
-        Map.new(home.peers, fn {a, p} -> {a, Map.merge(%{pinned_on: nil, retired: %{}}, p)} end)
+        Map.new(home.peers, fn {a, p} ->
+          {a, Map.merge(%{pinned_on: nil, retired: %{}, history: []}, p)}
+        end)
 
       {:ok, %{home | peers: peers}}
     else
@@ -309,31 +372,39 @@ defmodule StorefrontHost.Peers do
   end
 
   # K1: a feed is ingested only under the pinned key id.
-  defp pinned_id(%{key: {id, _}, retired: retired}, doc) do
+  defp pinned_id(%{key: {id, _}, retired: retired, history: history}, doc) do
     cond do
       not is_map(doc) or doc["key_id"] == id -> :ok
       Map.has_key?(retired, doc["key_id"]) -> {:error, :retired}
+      retired?(history, doc["key_id"], nil) -> {:error, :retired}
       true -> {:error, :rotated}
     end
   end
 
-  defp served(keys, doc) do
+  defp served(keys, doc) when is_map(keys) do
     with %{"key_id" => id} when is_binary(id) <- doc,
          encoded when is_binary(encoded) <- keys[id],
-         {:ok, key} <- Base.decode64(encoded) do
+         {:ok, <<_::256>> = key} <- Base.decode64(encoded) do
       {:ok, id, key}
     else
       _ -> {:error, :malformed}
     end
   end
 
+  defp served(_, _), do: {:error, :malformed}
+
+  defp retired?(history, id, fp) do
+    Enum.any?(Enum.drop(history, -1), fn [_, past, digest] -> past == id or digest == fp end)
+  end
+
   # K1: the pin never returns to a key it left, under any id.
-  defp never_pinned(%{key: {pinned_id, pinned}, retired: retired}, id, key) do
+  defp never_pinned(%{key: {pinned_id, pinned}, retired: retired} = peer, id, key) do
     left = Enum.map(retired, fn {_id, {k, _on}} -> k end)
 
     cond do
       key == pinned or id == pinned_id -> {:error, :rotated}
       key in left or Map.has_key?(retired, id) -> {:error, :retired}
+      retired?(peer.history, id, Feed.fingerprint(key)) -> {:error, :retired}
       true -> :ok
     end
   end
@@ -343,43 +414,69 @@ defmodule StorefrontHost.Peers do
   defp not_older(pinned_on, on),
     do: if(Date.before?(on, pinned_on), do: {:error, :stale_cert}, else: :ok)
 
-  # K2: the key an entitlement is checked under: the pinned one, or a retired
-  # one if the entitlement is dated no later than the day it was retired.
-  defp signing_key(%{key: {id, key}, retired: retired}, doc) do
-    case Receipt.decode(doc) do
-      {:ok, %{key_id: ^id}} ->
-        {:ok, %{id => key}}
-
-      {:ok, %{key_id: old, issued_on: on}} ->
-        case retired do
-          %{^old => {key, until}} ->
-            if Date.after?(on, until), do: {:error, :retired}, else: {:ok, %{old => key}}
-
-          _ ->
-            {:error, :rotated}
-        end
-
-      _ ->
-        {:ok, %{id => key}}
-    end
-  end
-
   defp vouched(home, actor, cert) do
     with {:ok, vouched} <- MemberCert.verify(cert, home.trust) do
       if vouched.actor == actor, do: {:ok, vouched}, else: {:error, :wrong_actor}
     end
   end
 
-  # V5: the membership held after a feed carrying `cert`, which must vouch for the pinned key.
-  defp carried(_home, _actor, peer, nil), do: {:ok, peer.member}
+  defp current_date(v, today),
+    do: if(Date.after?(v.issued_on, today), do: {:error, :future_cert}, else: :ok)
 
-  defp carried(home, actor, peer, cert) do
-    {_id, key} = peer.key
+  defp matches_key(v, {id, key}) do
+    cond do
+      v.fingerprint != Feed.fingerprint(key) -> {:error, :fingerprint}
+      v.history == [] -> :ok
+      Enum.at(List.last(v.history), 1) == id -> :ok
+      true -> {:error, :key_id}
+    end
+  end
 
-    with {:ok, vouched} <- vouched(home, actor, cert),
-         :ok <-
-           if(vouched.fingerprint == Feed.fingerprint(key), do: :ok, else: {:error, :fingerprint}) do
-      {:ok, later(peer.member, vouched.membership)}
+  # A v1 pin anchors the first authenticated history at its exact id and
+  # fingerprint. Pre-upgrade retired pins must occur before this anchor.
+  defp continuity(%{history: []}, [], :renew), do: :ok
+  defp continuity(_, [], _), do: {:error, :history_required}
+
+  defp continuity(%{history: []} = peer, rows, mode) do
+    {id, key} = peer.key
+    fp = Feed.fingerprint(key)
+    {past, rest} = Enum.split_while(rows, fn [_, k, f] -> k != id or f != fp end)
+    known = Map.new(past, fn [_, k, f] -> {k, f} end)
+
+    retained =
+      Enum.all?(peer.retired, fn {k, {pub, _}} -> known[k] == Feed.fingerprint(pub) end)
+
+    anchored = if mode == :renew, do: length(rest) == 1, else: length(rest) > 1
+    if retained and anchored, do: :ok, else: {:error, :history}
+  end
+
+  defp continuity(peer, rows, :renew),
+    do: if(peer.history == rows, do: :ok, else: {:error, :history})
+
+  defp continuity(peer, rows, :move) do
+    if length(rows) > length(peer.history) and List.starts_with?(rows, peer.history),
+      do: :ok,
+      else: {:error, :history}
+  end
+
+  defp carried(_home, _actor, peer, nil, _today), do: {:ok, peer}
+
+  defp carried(home, actor, peer, cert, today) do
+    with {:ok, v} <- vouched(home, actor, cert),
+         :ok <- current_date(v, today),
+         {:ok, renewed} <- renew(peer, v) do
+      {:ok, %{renewed | member: later(peer.member, v.membership)}}
+    end
+  end
+
+  defp renew(peer, nil), do: {:ok, peer}
+
+  defp renew(peer, v) do
+    with :ok <- matches_key(v, peer.key),
+         :ok <- continuity(peer, v.history, :renew) do
+      fresh = not_older(peer.pinned_on, v.issued_on) == :ok
+      on = if fresh, do: v.issued_on, else: peer.pinned_on
+      {:ok, %{peer | history: v.history, pinned_on: on}}
     end
   end
 
