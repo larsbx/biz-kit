@@ -247,12 +247,21 @@ def ToySpec.skeleton : List String :=
 
 -- The generator fails with `VectorSpec.write`'s error on the first history it refuses, for each
 -- of its reasons: a walk at an instance where the spec lacks the link's initial state, an event
--- whose tokens the spec does not decode, and a probe where the alphabet does not decode.
+-- whose tokens the spec does not decode, and a probe where the alphabet does not decode, whether
+-- none of its events decodes or only one does not (the probe reads the whole alphabet). Then
+-- `Link.text`'s own two: an initial state the spec lacks at `I0`, checked before any history is
+-- written, and a required class no fenced step takes. With the `cover` table above, every throw
+-- in `Link.text`'s call tree has a row.
 #guard ([({ ToySpec.link with parts := [.walks { name := "w", count := 1, inst := "I1" }] },
       "vector v4: no initial state plain at I1"),
     ({ ToySpec.link with tokens := fun _ => ["flip"] }, "vector v0: `flip` is no event of I0"),
     ({ ToySpec.link with spec := { ToySpec with alphabet := fun _ => [["flip"]] } },
-      "vector v4: the alphabet of I0 does not decode")] : List (BizKitVectors.Link × String)).all
+      "vector v4: the alphabet of I0 does not decode"),
+    ({ ToySpec.link with spec := { ToySpec with alphabet := fun _ => [["switch", "on"], ["flip"]] } },
+      "vector v4: the alphabet of I0 does not decode"),
+    ({ ToySpec.link with inits := ["plain", "lit"], parts := [] }, "self_test.lamp: no initial state lit at I0"),
+    ({ ToySpec.link with choices := fun _ _ => [.on], parts := [] },
+      "self_test.lamp: no fenced step takes fence already")] : List (BizKitVectors.Link × String)).all
   fun (l, e) => match l.text with
     | .error e' => e' == e
     | .ok _ => false

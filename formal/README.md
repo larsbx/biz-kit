@@ -312,9 +312,13 @@ model, which method `reachable` certifies against it through the codec in
 (`P.reachable_last_mile`). The projection reads the ghosts from the admitted
 events, and `P.reachable_seen` states the bridge on `P`'s own fields: a pickup
 or proof ref is set exactly when its event was admitted, a cancelled delivery
-admitted no pickup, and an admitted delivery leaves the phase `delivered`. The
-audit's JSON report lists every obligation's level under `levels`. Each
-obligation's `not_established` lists what it leaves open, and
+admitted no pickup, and an admitted delivery leaves the phase `delivered`. Its
+committed vectors, `apps/dispatch_core/test/fixtures/formal/last_mile.vec`, are
+checked by the kernel and replayed through `apply/4`
+(`formal/vectors/README.md`); with no code mutant per guard and no adapter
+mutants recorded, it stays `agreed`. The audit's JSON report lists every
+obligation's level under `levels`. Each obligation's `not_established` lists
+what it leaves open, and
 `refinement_claimed` is false: no entry claims that the Elixir implementation
 refines its model. Phase 4a of the ledger below states exactly what the levels
 establish.

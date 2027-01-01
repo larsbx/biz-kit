@@ -579,7 +579,8 @@ class VectorsTest(Fixture):
         """The real registry's vector links, as the audit of the checkout reads them."""
         registry, report = committed_audit()
         linked = [ob for ob, o in registry["obligations"].items() if o.get("conformance", {}).get("kind") == "vectors"]
-        self.assertEqual(["coop_substrate.key_fence", "restaurant_core.key_fence"], sorted(linked))
+        self.assertEqual(["coop_substrate.key_fence", "dispatch_core.last_mile", "restaurant_core.key_fence"],
+                         sorted(linked))
         self.assertEqual([], [p for p in report.problems if p.split(":")[0] in linked])
 
 
@@ -2103,13 +2104,17 @@ class AffectedTest(Fixture):
                           ("lean", False, True, True)], flags(module.mutant_shards("b.full", file)))
 
     def test_the_key_fences_code_shards_install_beam_alone(self):
-        """Their Quint, conjunct and Lean mutants are judged by sameness links, which run Lean and Quint."""
+        """Their Quint, conjunct and Lean mutants are judged by sameness links, which run Lean and Quint. The
+        last mile's file has no code or adapter mutants yet, so no code shard."""
         registry = lib.parse((ROOT / lib.REGISTRY).read_text(encoding="utf-8"))
         shards = [{k: s[k] for k in ("shard", "beam", "lean", "quint")}
                   for ob, file in module.mutant_files(ROOT, registry).items() for s in module.mutant_shards(ob, file)]
+        every = (("code-adapter", True), ("quint-conjunct", False), ("lean", False))
         self.assertEqual([{"shard": f"{ob}-{kinds}", "beam": beam, "lean": not beam, "quint": not beam}
-                          for ob in ("coop_substrate.key_fence", "restaurant_core.key_fence")
-                          for kinds, beam in (("code-adapter", True), ("quint-conjunct", False), ("lean", False))],
+                          for ob, groups in (("coop_substrate.key_fence", every),
+                                             ("dispatch_core.last_mile", every[1:]),
+                                             ("restaurant_core.key_fence", every))
+                          for kinds, beam in groups],
                          shards)
 
     def test_without_the_umbrella_graph_any_app_path_affects_every_obligation(self):

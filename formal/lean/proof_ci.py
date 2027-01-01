@@ -24,7 +24,8 @@ HELPERS = {'CheckCommercialSourceFence.lean', 'CheckDispatchSpatial.lean',
 # it builds them (--self-test the toy's), checks each registered kernel theorem against propext and
 # Quot.sound, and with --replay replays BizKitConformance fresh, which imports every other one (the
 # registry audit's conformance_root_problems requires it).
-VECTOR_LIBS = {'BizKitVectorFile', 'BizKitVectorsSelfTest', 'BizKitKeyFenceCheck', 'BizKitConformance'}
+VECTOR_LIBS = {'BizKitVectorFile', 'BizKitVectorsSelfTest', 'BizKitKeyFenceCheck', 'BizKitDispatchCoreLastMileCheck',
+               'BizKitConformance'}
 # The roots of the lean_exe tools, which hold no proof: formal_vectors, which formal/sameness/check.sh
 # and formal/vectors/check.sh build and run, and whose output Quint or the kernel checks.
 EXE_ROOTS = {'FormalVectorsMain'}

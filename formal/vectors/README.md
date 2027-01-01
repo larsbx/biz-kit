@@ -167,7 +167,8 @@ then builds the kernel check modules, whose theorems may rest on `propext` and
 `Quot.sound` only, as `checkAll_sound` does: no `Classical.choice`. Each module is
 built after its imports, within the sum of the `max_kernel_seconds` of every
 link it checks (a link's `budget_override`, else the registry's budget):
-`BizKitKeyFenceCheck` checks both key fences within 150 s + 60 s. The budget
+`BizKitKeyFenceCheck` checks both key fences within 150 s + 60 s, and
+`BizKitDispatchCoreLastMileCheck` the last mile within 60 s. The budget
 binds an unbuilt module, as in the `vectors` job, which keeps no `.lake`: a
 module already built takes no time. Each such
 theorem must state `checkAll <spec> (vector_parts% "<file>" 50).flatten = true`,
@@ -231,6 +232,57 @@ line is `K.Obligation` and `R.Obligation` of the final state.
 in 152 s for both (measured alone; 146 s for the files before the catalog
 grants, on the same machine); one declaration per file took 13.5 GB when the
 files were first committed.
+
+## The last mile's file
+
+`formal_vectors gen dispatch_core.last_mile` writes
+`apps/dispatch_core/test/fixtures/formal/last_mile.vec` from
+`BizKitDispatchCoreLastMile.Conformance.lastMileSpec`
+(`formal/lean/BizKitDispatchCoreLastMileVectors.lean`): `P`, the shape of
+`DispatchCore.LastMile.apply/4` with refs as tokens, at one instance, `I0`, from
+`plain` (`LastMile.new/2`). Its third line names the composition, all drawn by
+`mkStdGen 1`: each event a walk chooses from the initial state alone, fenced and
+unfenced; 128 walks of 20 events, 64 of their steps probed on the whole
+alphabet; and the shortest admitted path, of at most 7 events, to each of the 29
+presence classes (the phase, the cancel request, `held?` and the exception ref)
+that `cover` must reach. A walk chooses among the events of the alphabet `P`
+admits at its state and a sample of refusals (one event per envelope check,
+every producer's resend, a map without an id, and dispatch's
+`:cancel_confirmed`, dispatch's `:picked_up` without a reference and commerce's
+`:ready`), so that it moves on about one step in five: 524 of the walks' 2,560
+steps are admitted. Every vector is guarded but depth 1's control half, at the
+initial state, where the fence cannot yet differ: `LastMile` has no unfenced
+appender to fold a step the fence refuses, so the file has no control walks and
+no walks after unfenced events. The generator fails if a verdict class occurs
+on no fenced step.
+
+Event tokens: `send own|other id|noid current|stale <producer> <op>` (a fresh
+event, of the state's merchant or not, with an id or without one, at the
+state's version or not; the producer `commerce`, `dispatch` or `observer`; the
+op `ready`, `picked_up`, `exception`, `resolved` or `delivered`, each with its
+reference or `nil`, `cancel`, `cancel_confirmed` or `uncertain`; the references
+`p1`, `x1`, `x2` and `d1`), `resend own|other <producer>` (the last admitted
+event again, under its id, of the state's merchant or not; with none admitted,
+a map without an id), and `malformed` (a map without an id or a version). The
+alphabet is every producer's every op as a fresh, current event of the state's
+merchant; the envelope refusals in `apply/4`'s order, each alone and with every
+later flag also wrong; every resend; and `malformed`. Verdict tokens: `ok`
+(`{:ok, _, :accepted}`), `duplicate` (`{:ok, _, :duplicate}`) and the error
+atoms of `apply/4`. State lines: `phase`, `pickup_ref`, `delivery_proof_ref`,
+`exception_ref`, `cancel_requested?`, `held?`, `version` (the events admitted),
+`seen <k> <producer> <op>` for each admitted event, `k` its admission index and
+expected version, and the ghosts `pickedUp` and `delivered` of `M`, which
+`sproj` reads from `seen` and the adapter's `pi` drops. The `inv` line is
+`M.Obligation` of the state's projection. S1 runs every distinct edge the
+projections of the file's steps traverse.
+`formal/lean/BizKitDispatchCoreLastMileCheck.lean` checks the file in parts of
+50 vectors, in 19 s (measured alone).
+`apps/dispatch_core/test/formal/last_mile_vectors_test.exs` replays it through
+`LastMile.apply/4`, one test per vector: its adapter builds each event map, a
+fresh id per step (a probe's own), reads the map and the struct back, judges
+`{:ok, _, :accepted}` admitted and folds the returned struct, and names every
+other outcome by a fixed table: `duplicate` for `{:ok, gate, :duplicate}` with
+the struct unchanged, else the error atom. It has no frame types.
 
 ## Self-test
 

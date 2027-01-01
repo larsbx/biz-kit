@@ -269,6 +269,9 @@ inductive Producer where
   | observer
   deriving DecidableEq, Repr
 
+/-- Every producer, in `Producer`'s order. -/
+def producers : List Producer := [.commerce, .dispatch, .observer]
+
 /-- An event's `op`, with the ref field its clause reads: `some r` a reference, `none` a value
 `reference/1` refuses. -/
 inductive Op (R : Type) where
@@ -603,6 +606,10 @@ theorem reachable_seen {σ : State R} (h : Reachable true σ) :
 
 end P
 
+/-- `P`'s state with refs as tokens, as the pins below and BizKitDispatchCoreLastMileVectors take
+it. -/
+abbrev S := P.State String
+
 /-! ## The Quint witness and the control, at Quint's instance -/
 
 namespace Instances
@@ -772,8 +779,6 @@ example : M.fenceConjuncts = 1 := by decide
 
 /-! ### P -/
 
-abbrev S := P.State String
-
 /-- An event of the state's merchant, with a fresh id that is a reference, at its version. -/
 def ok (p : P.Producer) (op : P.Op String) : P.Event String := .send true true true p op
 
@@ -812,7 +817,6 @@ reads. -/
 def at_ (ph : P.Phase) (cr : Bool) : S := ⟨ph, some "p", none, some "x", cr, true, [(.commerce, .ready)]⟩
 
 def pPhases : List P.Phase := [.awaitingReady, .readyForPickup, .inTransit, .exception, .delivered, .cancelled]
-def producers : List P.Producer := [.commerce, .dispatch, .observer]
 
 /-- Every op: each op with a ref, with a reference and with a value `reference/1` refuses. -/
 def ops : List (P.Op String) :=
@@ -883,7 +887,7 @@ def cellHolds (g : Bool) (p : P.Producer) (op : P.Op String) (v : P.Verdict) (σ
 -- Every cell of `transition/3` through `apply/4`, in both modes, without and with a cancel
 -- request: 864 cells, each from its 32 start states.
 example : [true, false].all fun g => [false, true].all fun cr => pPhases.all fun ph =>
-    producers.all fun p => ops.all fun op =>
+    P.producers.all fun p => ops.all fun op =>
       (fun v => (frames ph cr).all (cellHolds g p op v)) (expected g cr ph p op) := by
   decide +kernel
 

@@ -737,9 +737,52 @@
           "control"
         ]
       },
+      "conformance": {
+        "kind": "vectors",
+        "boundary": false,
+        "surface": [
+          "DispatchCore.LastMile.apply/4"
+        ],
+        "test": "apps/dispatch_core/test/formal/last_mile_vectors_test.exs",
+        "vectors": "apps/dispatch_core/test/fixtures/formal/last_mile.vec",
+        "generator": [
+          "formal_vectors",
+          "gen",
+          "dispatch_core.last_mile"
+        ],
+        "kernel_check": {
+          "module": "BizKitDispatchCoreLastMileCheck",
+          "theorem": "BizKitDispatchCoreLastMile.Conformance.last_mile_vectors_hold"
+        },
+        "instances": [
+          "I0"
+        ],
+        "ghosts": [
+          "pickedUp",
+          "delivered"
+        ],
+        "min": {
+          "vectors": 180,
+          "steps": 2600,
+          "probe_states": 64,
+          "verdict_classes": [
+            "ok",
+            "duplicate",
+            "wrong_merchant",
+            "invalid_reference",
+            "idempotency_conflict",
+            "stale_last_mile_version",
+            "terminal_delivery",
+            "requires_transport_resolution",
+            "invalid_transition_or_authority",
+            "invalid_last_mile_event"
+          ]
+        },
+        "mutants": "formal/mutants/dispatch_core.last_mile.json"
+      },
       "vacuous_conjuncts": [],
       "not_established": [
-        "refinement: the model states and checks the obligation; no artifact links the Elixir implementation to the model",
+        "refinement for histories outside the committed vectors, and for constants beyond the listed instances",
         "the exception and held phases; refs are not authenticated evidence; LastMile has no operational writer"
       ]
     },

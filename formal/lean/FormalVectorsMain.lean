@@ -544,7 +544,11 @@ def codecs : List SamenessSpec :=
   [BizKitKeyFence.Codec.coop, BizKitKeyFence.Codec.restaurant, BizKitDispatchCoreLastMile.Codec.lastMile]
 
 /-- The vector links, one per obligation with a committed vector file. -/
-def links : List Link := [BizKitKeyFence.Conformance.coop, BizKitKeyFence.Conformance.restaurant]
+def links : List Link :=
+  [BizKitKeyFence.Conformance.coop, BizKitKeyFence.Conformance.restaurant,
+   BizKitDispatchCoreLastMile.Conformance.lastMileLink]
+
+#guard links.map (·.obligation) == ["coop_substrate.key_fence", "restaurant_core.key_fence", "dispatch_core.last_mile"]
 
 /-- `k` of the obligation's codec. -/
 def codec (ob : String) (k : SamenessSpec → IO UInt32) : IO UInt32 :=

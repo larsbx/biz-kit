@@ -1,3 +1,4 @@
+import BizKitDispatchCoreLastMileCheck
 import BizKitKeyFenceCheck
 import BizKitVectorFile
 import BizKitVectorsSelfTest

@@ -297,6 +297,106 @@
       "expect": {
         "killed_by": "S3"
       }
+    },
+    {
+      "id": "LP-confirm-fence",
+      "kind": "lean",
+      "target": "formal/lean/BizKitDispatchCoreLastMile.lean",
+      "anchor": "(if g then σ.phase = .awaitingReady ∨ σ.phase = .readyForPickup else σ.phase.terminal = false)",
+      "replacement": "σ.phase.terminal = false",
+      "expect": {
+        "killed_by": "kernel"
+      }
+    },
+    {
+      "id": "LP-deliver-exception",
+      "kind": "lean",
+      "target": "formal/lean/BizKitDispatchCoreLastMile.lean",
+      "anchor": "  | .delivered r =>\n    if σ.phase = .inTransit ∧ p = .dispatch then",
+      "replacement": "  | .delivered r =>\n    if (σ.phase = .inTransit ∨ σ.phase = .exception) ∧ p = .dispatch then",
+      "expect": {
+        "killed_by": "kernel"
+      }
+    },
+    {
+      "id": "LP-check-order",
+      "kind": "lean",
+      "target": "formal/lean/BizKitDispatchCoreLastMile.lean",
+      "anchor": "    else if idOk = false then (.invalidReference, σ)\n    else if current = false then (.staleLastMileVersion, σ)",
+      "replacement": "    else if current = false then (.staleLastMileVersion, σ)\n    else if idOk = false then (.invalidReference, σ)",
+      "expect": {
+        "killed_by": "kernel"
+      }
+    },
+    {
+      "id": "LP-uncertain-held",
+      "kind": "lean",
+      "target": "formal/lean/BizKitDispatchCoreLastMile.lean",
+      "anchor": "then .ok { σ with held := true } else no",
+      "replacement": "then .ok σ else no",
+      "expect": {
+        "killed_by": "kernel"
+      }
+    },
+    {
+      "id": "LP-seen",
+      "kind": "lean",
+      "target": "formal/lean/BizKitDispatchCoreLastMile.lean",
+      "anchor": "      | .ok τ => (.accepted, { τ with seen := (p, op) :: σ.seen })",
+      "replacement": "      | .ok τ => (.accepted, τ)",
+      "expect": {
+        "killed_by": "kernel"
+      }
+    },
+    {
+      "id": "LP-resend-producer",
+      "kind": "lean",
+      "target": "formal/lean/BizKitDispatchCoreLastMile.lean",
+      "anchor": "      else if p = q then (.duplicate, σ)",
+      "replacement": "      else if true then (.duplicate, σ)",
+      "expect": {
+        "killed_by": "kernel"
+      }
+    },
+    {
+      "id": "LP-sproj-cancel",
+      "kind": "lean",
+      "target": "formal/lean/BizKitDispatchCoreLastMile.lean",
+      "anchor": "  ⟨phaseName σ.phase, σ.cancelRequested, σ.pickupRef.isSome,",
+      "replacement": "  ⟨phaseName σ.phase, σ.held, σ.pickupRef.isSome,",
+      "expect": {
+        "killed_by": "S1"
+      }
+    },
+    {
+      "id": "LP-sproj-delivered",
+      "kind": "lean",
+      "target": "formal/lean/BizKitDispatchCoreLastMile.lean",
+      "anchor": "    σ.seen.any (·.2.isPickedUp), σ.seen.any (·.2.isDelivered)⟩",
+      "replacement": "    σ.seen.any (·.2.isPickedUp), false⟩",
+      "expect": {
+        "killed_by": "S1"
+      }
+    },
+    {
+      "id": "LP-eproj-deliver",
+      "kind": "lean",
+      "target": "formal/lean/BizKitDispatchCoreLastMile.lean",
+      "anchor": "  | .delivered _ => some .deliver",
+      "replacement": "  | .delivered _ => some .pickUp",
+      "expect": {
+        "killed_by": "S1"
+      }
+    },
+    {
+      "id": "LP-eproj-cancel",
+      "kind": "lean",
+      "target": "formal/lean/BizKitDispatchCoreLastMile.lean",
+      "anchor": "  | .cancel => some .cancel\n  | .cancelConfirmed => some .confirmCancel",
+      "replacement": "  | .cancel => none\n  | .cancelConfirmed => some .confirmCancel",
+      "expect": {
+        "killed_by": "S1"
+      }
     }
   ]
 }
