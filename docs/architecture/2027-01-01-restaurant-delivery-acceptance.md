@@ -104,3 +104,13 @@ Remaining obligations after these gates actually pass:
 
 See the [decommission checklist](2026-11-07-eatsbot-decommission.md) and
 [issue #176](https://github.com/larsbx/biz-kit/issues/176).
+
+## Cold catalog replay startup
+
+The paired gate exposed a cold-start dependency: replaying the catalog invokes
+Money/Localize before the host itself starts. The restaurant release now lists
+`commerce_core` before `coop_substrate`, so the locale loader is running when
+the canonical ledger replays catalog events. The test-only eval coordinator
+mirrors that explicit order. This does not change admission, historical events,
+or replay verification. The outage/restart scenario must still recover the
+same canonical head and assignment; hosted acceptance is required for the fix.

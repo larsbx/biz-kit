@@ -140,6 +140,10 @@ defmodule RestaurantDeliveryAcceptance.HostPeer do
   end
 
   defp serve(work) do
+    # Mirror the production restaurant release's declared commerce-before-
+    # ledger order. A cold catalog replay needs Localize.Locale.Loader alive.
+    Process.put(:acceptance_stage, "start_commerce")
+    {:ok, _} = Application.ensure_all_started(:commerce_core)
     Process.put(:acceptance_stage, "start_host")
     {:ok, _} = Application.ensure_all_started(:restaurant_host)
 

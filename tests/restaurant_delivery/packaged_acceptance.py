@@ -146,7 +146,7 @@ class Host:
             if value:
                 text = text.replace(value, "[redacted]")
         diagnostic = text.splitlines()[-60:]
-        return RuntimeError(message + "; see " + log_path.name + "\\n" + "\\n".join(diagnostic))
+        return RuntimeError(message + "; see " + log_path.name + "\n" + "\n".join(diagnostic))
 
     def command(self, action: str, **fields) -> dict:
         token = secrets.token_hex(12)
