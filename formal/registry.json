@@ -2052,8 +2052,8 @@
     "storefront_host.rotation": {
       "app": "storefront_host",
       "catalog_role": "additional",
-      "statement": "A seller home can replace its signing key (gate N4, owner decision D3: each home controls its own keys): StorefrontHost.Peers ingests a feed only under the pinned key id, and moves the pin to a new key only on a membership certificate the feed carries, signed by a vendor key the buyer home trusts, for the same actor, vouching for that key, dated no earlier than the one the pin rests on, while the seller is a member and not revoked, and only to a key never pinned before, so a stolen, replaced key never takes the pin back; the replaced key is kept, retired on the new certificate's day, and an entitlement signed under it installs only if dated no later than that day, so what was bought under the old key is owned for good; nothing removes an install.",
-      "level": "modeled",
+      "statement": "K1 accepts a rotation only on an authenticated, contiguous, strictly longer history preserving the buyer's entire prefix with distinct key ids and fingerprints. K2 admits new evidence only under the local head. Exactly recorded purchases remain installable and installed purchases persist. A valid prefix may be stale under partition.",
+      "level": "dual",
       "model_fit": "abstracted",
       "quint": {
         "file": "formal/quint/obligations/storefront_host_rotation.qnt",
@@ -2062,18 +2062,39 @@
         "control": "storefront_host_rotation_control",
         "invariant": "obligation",
         "witnesses": [
-          "obligationWitness"
+          "obligationWitness",
+          "partitionWitness"
         ],
         "max_steps": 7
       },
       "vacuous_conjuncts": [],
       "not_established": [
-        "refinement: no replay links StorefrontHost.Peers or StorefrontHost.Durable to the model; contract tests, hand mutants and scripts/virtual-network.sh across homes on a virtual network stand in",
-        "the model has one buyer, one seller otherwise active, keys 0..2 rotating in order and one unvouched key, days 0..5; signatures are verdicts and Ed25519 is assumed unforgeable",
-        "the buyer is assumed to sync between two rotations of a seller: one that skips a key retires the old key from the later certificate's day and has no record of the skipped key, which, stolen with its genuine certificate, can take the pin",
-        "dates are days: on the day of a rotation both keys sign, so a stolen old key can sign an entitlement dated that day which installs; like any entitlement's date it is the signer's claim",
-        "the seller's own key custody (key.bin, mode 0600, in its directory) and the vendor's (StorefrontHost.Vendor, a seed file outside the repository) are operating procedures in docs/n4-key-custody.md, not modelled"
-      ]
+        "No implementation refinement or machine-checked Lean/Quint correspondence. Signatures, strict decoding, seller binding and external policy checks are inputs to the abstract models.",
+        "Quint bounds one actor to three same-day epochs and two receipt identities per key. Lean abstracts complete receipts by identity and starts after bootstrap.",
+        "Neither model proves global freshness, issuer non-equivocation, persistence across disk rollback, or safety of an unseen purchase during a partition. Vendor custody and local state integrity are assumptions.",
+        "A retired signer cannot independently establish a previously unseen purchase. Older installed records and offline archives survive, but a date alone cannot admit a new claim."
+      ],
+      "lean": {
+        "modules": [
+          "BizKitStorefrontRotation"
+        ],
+        "model_theorem": {
+          "name": "BizKitStorefrontRotation.obligation",
+          "statement": "∀ (s t : BizKitStorefrontRotation.Buyer) (c : BizKitStorefrontRotation.Offer), BizKitStorefrontRotation.advance s c = some t → BizKitStorefrontRotation.Extends s t"
+        },
+        "also": [
+          "BizKitStorefrontRotation.transitive",
+          "BizKitStorefrontRotation.retains_skipped",
+          "BizKitStorefrontRotation.no_new_retired",
+          "BizKitStorefrontRotation.preserves_purchase",
+          "BizKitStorefrontRotation.installs_persist"
+        ],
+        "witnesses": {
+          "obligationWitness": "BizKitStorefrontRotation.witness",
+          "partitionWitness": "BizKitStorefrontRotation.partition"
+        },
+        "control": "BizKitStorefrontRotation.control"
+      }
     },
     "restaurant_core.stock": {
       "app": "restaurant_core",
