@@ -19,7 +19,7 @@ defmodule StorefrontHost.Vendor do
   fixed seed, for tests and the virtual network only.
   """
 
-  alias StorefrontHost.{Durable, MemberCert, Revocations}
+  alias StorefrontHost.{Demo, Durable, MemberCert, Revocations}
 
   @schema "biz-kit.vendor-key.v1"
   @id ~r/\A[a-z0-9][a-z0-9._-]{0,63}\z/
@@ -89,9 +89,9 @@ defmodule StorefrontHost.Vendor do
   def revoke(%{key_id: id} = key, seq, revoked, %Date{} = today),
     do: Revocations.issue(seq, revoked, today, id, signer(key))
 
-  # Signs only payloads in Biz-kit's own signing domain, as a home's key does.
-  defp signer(%{seed: seed}),
-    do: fn "biz-kit." <> _ = payload -> :crypto.sign(:eddsa, :none, payload, [seed, :ed25519]) end
+  # Signs only payloads in Biz-kit's own signing domain, through the one
+  # reviewed Ed25519 signing site a home's key uses (Demo.signer/1).
+  defp signer(%{seed: seed}), do: Demo.signer(%{private: seed})
 
   defp existing_trust(path) do
     if File.exists?(path), do: trust(path), else: {:ok, %{}}
