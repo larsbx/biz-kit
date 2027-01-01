@@ -527,17 +527,21 @@ defmodule CoopSubstrate.Tasks.DoDCommandsTest do
     assert CoopSubstrate.ArtifactCustody.submit(c) == {:ok, receipt}
   end
 
-  test "abrupt appender crash recovers committed custody and exact retry watermark", ctx do
+  test "repeated appender crashes recover committed custody and exact retry watermark", ctx do
     {:ok, hash} = CoopSubstrate.Harness.Artifacts.put("crash custody")
     c = custody(ctx, hash)
     {:ok, receipt} = CoopSubstrate.ArtifactCustody.submit(c)
     before = Log.replay(Projection)
-    pid = GenServer.whereis(BizKit.Cluster.Singleton.name(Log))
-    monitor = Process.monitor(pid)
-    Process.exit(pid, :kill)
-    assert_receive {:DOWN, ^monitor, :process, ^pid, :killed}
-    await_appender(pid, 500)
-    assert Log.replay(Projection) == before
+
+    Enum.each(1..4, fn _ ->
+      pid = GenServer.whereis(BizKit.Cluster.Singleton.name(Log))
+      monitor = Process.monitor(pid)
+      Process.exit(pid, :kill)
+      assert_receive {:DOWN, ^monitor, :process, ^pid, :killed}
+      await_appender(pid, 500)
+      assert Log.replay(Projection) == before
+    end)
+
     assert CoopSubstrate.ArtifactCustody.submit(c) == {:ok, receipt}
     assert :ok = Log.verify_chains()
   end
