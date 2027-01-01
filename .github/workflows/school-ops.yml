@@ -11,7 +11,7 @@ on:
       - 'config/**'
       - '.github/workflows/school-ops.yml'
   push:
-    branches: [main]
+    branches: [main, 'school-ops/**']
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}

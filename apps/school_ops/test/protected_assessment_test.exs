@@ -30,19 +30,33 @@ defmodule SchoolOps.ProtectedAssessmentTest do
 
     forms = Map.put(forms, "relabelled-a", forms["pv2-a"])
     {learner, learner_session} = identity("learner")
+    {peer, peer_session} = identity("peer")
     {_outsider, outsider_session} = identity("outsider")
     {teacher, teacher_session} = identity("teacher")
 
     admit = fn
-      ^teacher, action, %{scope: @scope, learner: ^learner}
-      when action in [:assign, :retest, :review] ->
+      ^teacher, action, %{scope: @scope, learner: target}
+      when target in [learner, peer] and action in [:assign, :retest, :review] ->
         {:ok, "synthetic-teacher-approval"}
 
       _, _, _ ->
         {:error, :no_school_grant}
     end
 
+    python =
+      if context[:gated] do
+        path = Path.join(directory, "gated_python.py")
+        File.cp!(Path.join(@fixtures, "gated_python.py"), path)
+        File.chmod!(path, 0o700)
+        File.write!(Path.join(directory, "interpreter"), python)
+        path
+      else
+        python
+      end
+
     opts = [
+      decrypt_timeout_ms: context[:budget] || 10_000,
+      max_decryptions: context[:capacity] || 4,
       private_store: Path.join(directory, "private.dets"),
       forms: forms,
       admit: admit,
@@ -62,6 +76,8 @@ defmodule SchoolOps.ProtectedAssessmentTest do
       opts: opts,
       learner: learner,
       learner_session: learner_session,
+      peer: peer,
+      peer_session: peer_session,
       outsider_session: outsider_session,
       teacher_session: teacher_session
     }
@@ -252,6 +268,173 @@ defmodule SchoolOps.ProtectedAssessmentTest do
 
     assert {:ok, %{status: :disconnected, answers: "Saved before restart"}} =
              ProtectedAssessment.review(server, c.teacher_session, restarted_id, interrupted)
+  end
+
+  @tag :tmp_dir
+  @tag gated: true, capacity: 1
+  test "a stalled grant cannot hold another socket's save or submission", c do
+    peer = peer_context(c)
+    %{assignment: id, attempt: attempt} = assign(peer, window())
+    {socket, pending} = connect(serve(peer, id, attempt))
+    assert {%{"type" => "started"}, _} = read_json(socket, pending)
+
+    {slow, task, gate} = stalled(c)
+    assert_status(c, slow.assignment, :active)
+    assert {:error, :closed} = open(c, slow)
+    assert {:error, :closed} = ProtectedAssessment.submit(c.server, id, attempt, "wrong owner")
+    assert {:error, :attempt_not_replaceable} = replace_form(c, slow, "pv2-b")
+
+    :ok = send_json(socket, %{action: "save", answers: "47"})
+    assert {%{"type" => "saved"}, _} = read_json(socket, <<>>)
+    :ok = send_json(socket, %{action: "submit", answers: "four tens and seven ones"})
+    assert {%{"type" => "submitted"}, _} = read_json(socket, <<>>)
+    :gen_tcp.close(socket)
+    assert_status(peer, id, :submitted)
+
+    assert {:ok, next} = replace_form(peer, %{assignment: id, attempt: attempt}, "pv2-b")
+    assert {:error, :unavailable} = open(peer, next)
+    assert_status(peer, id, :assigned)
+    assert Task.yield(task, 0) == nil
+    File.rm!(gate)
+    assert {:ok, %{questions: "Grade 2" <> _}} = Task.await(task)
+    assert_status(c, slow.assignment, :disconnected)
+    assert {:ok, _} = open(peer, next)
+  end
+
+  @tag :tmp_dir
+  @tag gated: true
+  test "peer starts, disconnects and reaches a sitting deadline while decryption waits", c do
+    {_, task, gate} = stalled(c)
+    peer = peer_context(c)
+    first = assign(peer, window())
+    assert {:ok, _} = open(peer, first)
+    assert :ok = ProtectedAssessment.disconnect(c.server, first.assignment, first.attempt)
+
+    ending = System.system_time(:second) + 4
+    short = %{opens_at: ending - 5, latest_start: ending - 1, ends_at: ending}
+    assert {:ok, next} = replace_form(peer, first, "pv2-b", short)
+    assert {:ok, _} = open(peer, next)
+    %{assignment: id, attempt: attempt} = next
+    assert_receive {:protected_assessment_closed, ^id, ^attempt, :expired}, 5_000
+    assert Task.yield(task, 0) == nil
+    Task.shutdown(task, :brutal_kill)
+    assert_reaped(gate)
+  end
+
+  @tag :tmp_dir
+  @tag gated: true, budget: 1_500
+  test "timeout consumes the attempt, reaps the command and fences a delayed result", c do
+    {slow, task, gate} = stalled(c)
+    job = :sys.get_state(c.server).live[slow.assignment].job
+    assert {:error, :unavailable} = Task.await(task, 3_000)
+    assert_reaped(gate)
+    assert_status(c, slow.assignment, :unavailable)
+    assert {:error, :closed} = open(c, slow)
+    assert {:error, :form_already_used} = replace_form(c, slow, "relabelled-a")
+    assert {:ok, next} = replace_form(c, slow, "pv2-b")
+    assert {:ok, _} = open(c, next)
+    send(c.server, {:grant, slow.assignment, slow.attempt, job.ref, {:ok, "late"}})
+    send(c.server, {:deadline, slow.assignment, slow.attempt, job.ref})
+    assert :ok = ProtectedAssessment.submit(c.server, next.assignment, next.attempt, "62")
+  end
+
+  @tag :tmp_dir
+  @tag gated: true
+  test "latest start closes the pending call even when the sitting would last longer", c do
+    short = %{window() | latest_start: System.system_time(:second) + 3}
+    {slow, task, gate} = stalled(c, short)
+    assert {:error, :expired} = Task.await(task, 4_000)
+    assert_status(c, slow.assignment, :expired)
+    assert_reaped(gate)
+  end
+
+  @tag :tmp_dir
+  @tag gated: true
+  test "session withdrawal during decryption prevents release", c do
+    {slow, task, gate} = stalled(c)
+    Sessions.revoke_reference(c.learner_session)
+    File.rm!(gate)
+    assert {:error, :disconnected} = Task.await(task)
+    assert {:ok, %{status: :disconnected}} = review(c, slow)
+  end
+
+  @tag :tmp_dir
+  @tag gated: true
+  test "a worker crash and a pending caller exit are both terminal", c do
+    {slow, task, gate} = stalled(c)
+    Process.exit(:sys.get_state(c.server).live[slow.assignment].job.pid, :kill)
+    assert {:error, :unavailable} = Task.await(task)
+    assert_status(c, slow.assignment, :unavailable)
+    assert_reaped(gate)
+
+    peer = peer_context(c)
+    {other, caller, marker} = stalled(peer)
+    Task.shutdown(caller, :brutal_kill)
+    assert_status(peer, other.assignment, :disconnected)
+    assert_reaped(marker)
+    assert {:error, :closed} = open(peer, other)
+  end
+
+  @tag :tmp_dir
+  @tag gated: true
+  test "restart during decryption recovers the synced attempt as disconnected", c do
+    slow = assign(c, window())
+    gate = barrier(c, slow)
+    {pid, monitor} = spawn_monitor(fn -> open(c, slow) end)
+    await_marker(gate)
+    :ok = stop_supervised(ProtectedAssessment)
+    assert_receive {:DOWN, ^monitor, :process, ^pid, _}, 2_000
+    assert_reaped(gate)
+    c = %{c | server: start_supervised!({ProtectedAssessment, c.opts})}
+    assert_status(c, slow.assignment, :disconnected)
+    assert {:error, :closed} = open(c, slow)
+  end
+
+  defp peer_context(c), do: %{c | learner: c.peer, learner_session: c.peer_session}
+
+  defp open(c, a),
+    do: ProtectedAssessment.start(c.server, c.learner_session, a.assignment, a.attempt)
+
+  defp review(c, a),
+    do: ProtectedAssessment.review(c.server, c.teacher_session, a.assignment, a.attempt)
+
+  defp replace_form(c, a, form, times \\ window()) do
+    ProtectedAssessment.retest(c.server, c.teacher_session, a.assignment, a.attempt, form, times)
+  end
+
+  defp stalled(c, times \\ window()) do
+    slow = assign(c, times)
+    gate = barrier(c, slow)
+    task = Task.async(fn -> open(c, slow) end)
+    await_marker(gate)
+    {slow, task, gate}
+  end
+
+  defp barrier(c, a) do
+    gate = Path.join(c.tmp_dir, a.attempt)
+    File.touch!(gate)
+    gate
+  end
+
+  defp await_marker(gate) do
+    assert eventually(fn -> File.read(gate <> ".pid") not in [{:error, :enoent}, {:ok, ""}] end)
+  end
+
+  defp assert_reaped(gate) do
+    pid = File.read!(gate <> ".pid")
+    assert eventually(fn -> not File.exists?("/proc/" <> pid) end)
+  end
+
+  defp eventually(check, remaining \\ 100)
+  defp eventually(check, 0), do: check.()
+
+  defp eventually(check, remaining) do
+    if check.() do
+      true
+    else
+      Process.sleep(20)
+      eventually(check, remaining - 1)
+    end
   end
 
   defp identity(subject) do
