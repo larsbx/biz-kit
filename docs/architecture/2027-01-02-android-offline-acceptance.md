@@ -15,7 +15,7 @@ mismatch resets the bounded wait. Radio/default-network guards run around
 and during the real offline sync. Original radio state is restored in
 `finally` and actual online endpoints must recover before replay.
 
-The workflow now pins client `e7f3d9f64ed1bd49ffa737d7300037fb9d8f413e`.
+The workflow now pins client `5e3c7791e023dd3e5de7f33761ac32eee4dbc7ff`.
 It retains three independent emulator trials per native role, the browser
 trial, real signed outbox submission, zero offline server effects, pending
 state and retry assertions, exact signed replay with two server effects,
