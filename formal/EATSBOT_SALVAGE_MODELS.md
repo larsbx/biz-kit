@@ -7,6 +7,18 @@ Related [decommission #176](https://github.com/larsbx/biz-kit/issues/176),
 [MarketingBridge #179](https://github.com/larsbx/biz-kit/pull/179),
 [LastMileBridge #180](https://github.com/larsbx/biz-kit/pull/180).
 
+## Restaurant handoff extension · January 2, 2027
+
+[Packaged acceptance](../docs/architecture/2027-01-01-restaurant-delivery-acceptance.md)
+uses `quint/eatsbot_restaurant_handoff.qnt` and
+`lean/BizKitRestaurantHandoff.lean` for one prepared order with one planned
+trip. A signed pre-custody cancellation closes the order even while SQL
+reconciliation lags. A lost reply can coexist with a committed receipt.
+The two negative models permit a delayed pickup after cancellation or a
+second pickup append. `eatsbot/replay.py` checks observed histories against
+the Lean model. These narrower checks leave the general marketing and
+physical-evidence obligations below open.
+
 ## Formal questions
 
 - \`quint/eatsbot_marketing_candidate.qnt\`: an attributed conversion must

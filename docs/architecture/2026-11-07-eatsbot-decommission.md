@@ -20,6 +20,19 @@ originally read at main `89d5e8a2`; reconciled against main `4136c4f3`, the
 [November 16 R0 inventory](2026-11-16-eatsbot-r0-inventory.md), merged #426/#402,
 and the standalone retirement work.
 
+## Migration status as of January 2, 2027
+
+[#594](https://github.com/larsbx/biz-kit/pull/594) passed the source and
+paired-archive catalog, welcome-gift and stock delivery gates. Its delayed
+pickup after kitchen cancellation was source-only. The
+[extended acceptance gate](2027-01-01-restaurant-delivery-acceptance.md)
+passed locally on the review branch. Both delayed signed pickups were
+refused. Pickup and dropoff recovered after lost replies without duplicate
+custody events. Lean checked all 21 projected checkpoints. Hosted CI on
+the extended gate remains unverified. The restaurant uses the prod profile and Dispatch uses a
+guarded test profile. This evidence concerns R4. R5 host acceptance and R6
+infrastructure retirement remain open under [#176](https://github.com/larsbx/biz-kit/issues/176).
+
 ## Retirement status as of November 24, 2026
 
 **Legacy source retirement is complete in Biz-kit; host and standalone
@@ -160,7 +173,7 @@ code; their UX may be adapted). Restaurant kitchen stages stay in
 | R1 characterization | Seven fixture families pinned: orders, checkout, coupling, pricing, delivery; marketing commission rounding proved equal to the legacy rule | None |
 | R2 pure cores | Retained rules extracted; D5 discounts, since superseded by D7's welcome ladder | Further consumers need their own authority and conformance acceptance |
 | R3 host and admission | #348 and #349/#378 implement the selected replacement | Production acceptance is specific to the deployed host and retained workflow |
-| R4 parallel proof | D1 starts empty; no test-stack data migration; #402 adds delivery fixture acceptance | Actual production/packaged evidence is not implied by the fixture |
+| R4 parallel proof | D1 starts empty. #402 added source acceptance and #594 added paired releases. See the January 2 status above for exception coverage. | Production-configured Dispatch, graphical sessions and observed delivery remain open. |
 | R5 switch and drain | Approved stack source switch in #426; no test-stack drain required | Observe actual host revision and complete host/CD acceptance |
 | R6 retire | Legacy umbrella apps removed in #426; main's Fly machinery removed in eatsbot #41 | Cloud app/database disposition, token revocation, source repository archival |
 
@@ -176,4 +189,4 @@ merged source and synthetic acceptance.
 Historical link anchor retained for the November 16 acceptance report. The
 November 14 snapshot is preserved in
 [the earlier checklist revision](https://github.com/larsbx/biz-kit/blob/1f3a9ac7f1480ecb5575fe4748920b0cb477aa4a/docs/architecture/2026-11-07-eatsbot-decommission.md#migration-status-as-of-november-14-2026).
-Use the November 23 retirement status above for current gates and decisions.
+Use the January 2 migration update and the operational checklist above for current gates.
