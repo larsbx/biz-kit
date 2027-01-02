@@ -16,7 +16,7 @@ defmodule Dispatch.RestaurantHandoffAcceptanceTest do
   alias Dispatch.Fleet.{Assignment, Load}
   alias Dispatch.{RestaurantAutomation, RestaurantDelivery}
   alias Dispatch.Support.{DeliveryPortal, Fixtures, PortalIdentity}
-  alias RestaurantHost.{DeliveryCodes, Management, Orders, World}
+  alias RestaurantHost.{CatalogCommands, DeliveryCodes, Management, Orders, Restaurant, World}
 
   @endpoint RestaurantHost.Web.Endpoint
   @site "Fixture receiving dock"
@@ -103,7 +103,39 @@ defmodule Dispatch.RestaurantHandoffAcceptanceTest do
   end
 
   test "restaurant checkout reaches courier-confirmed delivery exactly once", c do
-    {storefront, board, order_id} = ready_order(c)
+    complete_delivery(c)
+  end
+
+  test "catalog checkout holds paid and welcome-gift stock through courier delivery", c do
+    catalog_stock!(c)
+    complete_delivery(c, true)
+    assert_stock(c, 0, 0)
+  end
+
+  test "a catalog basket short of gift stock refuses without a partial hold", c do
+    catalog_stock!(c)
+    restaurant = Restaurant.published_menu(c.restaurant)
+    gift = Enum.find(Orders.welcome(restaurant, c.principal).choices, &(&1.id == "special"))
+    head = Log.head()
+
+    assert {:error, :out_of_stock} =
+             Orders.place(
+               restaurant,
+               %{"margherita" => 2},
+               "Fixture diner",
+               "too-large",
+               c.principal,
+               "delivery",
+               gift
+             )
+
+    assert Log.head() == head
+    assert Orders.list(restaurant) == []
+    assert_stock(c, 2, 2)
+  end
+
+  defp complete_delivery(c, catalog_stock? \\ false) do
+    {storefront, board, order_id} = ready_order(c, catalog_stock?)
     dropoff_code = DeliveryCodes.code(c.restaurant, order_id, "delivered")
     worker = start_supervised!({RestaurantAutomation, :restaurant})
     reconcile(worker)
@@ -292,7 +324,7 @@ defmodule Dispatch.RestaurantHandoffAcceptanceTest do
     assert :ok = Log.verify_chains()
   end
 
-  defp ready_order(c) do
+  defp ready_order(c, catalog_stock? \\ false) do
     pending = get(build_conn(), "/auth/login")
     uri = pending |> redirected_to() |> URI.parse()
     diner = get(recycle(pending), uri.path <> "?" <> uri.query)
@@ -300,6 +332,11 @@ defmodule Dispatch.RestaurantHandoffAcceptanceTest do
 
     {:ok, storefront, _} = live(recycle(diner), "/")
     storefront |> element("#add-margherita") |> render_click()
+
+    if catalog_stock? do
+      assert has_element?(storefront, "#gift-special")
+      storefront |> element("#gift-special") |> render_click()
+    end
 
     storefront
     |> form("#place", %{name: "Fixture diner", fulfillment: "delivery"})
@@ -309,6 +346,15 @@ defmodule Dispatch.RestaurantHandoffAcceptanceTest do
              Orders.list(c.restaurant)
 
     assert principal == c.principal
+
+    if catalog_stock? do
+      assert %{menu_revision: 2, total: 1325, lines: [paid, gift]} =
+               Orders.get(c.restaurant, order_id)
+
+      assert paid["item_id"] == "margherita"
+      assert %{"item_id" => "special", "gift" => true, "unit_minor" => 0} = gift
+      assert_stock(c, 2, 0)
+    end
     dropoff_code = DeliveryCodes.code(c.restaurant, order_id, "delivered")
     assert render(element(storefront, "#dropoff-code")) =~ dropoff_code
 
@@ -317,10 +363,121 @@ defmodule Dispatch.RestaurantHandoffAcceptanceTest do
 
     for action <- ~w(accept start_preparing mark_ready) do
       board |> element("##{action}-#{order_id}") |> render_click()
+
+      if catalog_stock? do
+        if action == "accept", do: assert_stock(c, 2, 0), else: assert_stock(c, 0, 0)
+      end
     end
 
     assert %{state: :ready, delivery: %{phase: :requested}} = Orders.get(c.restaurant, order_id)
     {storefront, board, order_id}
+  end
+
+  # Use the operator HTTP signing path, with separate catalog and stock keys.
+  # The gift and paid line share one ingredient: a two-unit hold proves that
+  # the free line participates in the same atomic basket reservation.
+  defp catalog_stock!(c) do
+    catalog = operator!(c, "grant-catalog", "catalog")
+    stock = operator!(c, "grant-stock", "larder")
+    url = "http://127.0.0.1:#{c.listener_port}"
+
+    for {id, minor, tags, version} <- [
+          {"margherita", 1250, [], 0},
+          {"special", 3000, ["top_tier"], 1}
+        ] do
+      payload = %{
+        "merchant_id" => c.restaurant.merchant,
+        "product" => %{
+          "schema" => "bizkit.catalog.product.v1",
+          "merchant" => c.restaurant.merchant,
+          "expected_version" => version,
+          "id" => id,
+          "sku" => String.upcase(id),
+          "visibility" => "published",
+          "prices" => [%{"currency" => "USD", "minor_units" => minor}],
+          "variants" => [],
+          "tax_context" => "prepared_food",
+          "name" => String.capitalize(id),
+          "tags" => tags
+        }
+      }
+
+      assert {:ok, _} = CatalogCommands.approve(url, c.chapter, payload, catalog)
+    end
+
+    assert Restaurant.published_menu(c.restaurant).menu_revision == 2
+
+    for item <- ~w(margherita special) do
+      recipe = %{
+        "merchant_id" => c.restaurant.merchant,
+        "item_id" => item,
+        "location" => "kitchen",
+        "requirements" => [%{"item" => "ingredient", "unit" => "each", "per_unit" => 1}]
+      }
+
+      head = Log.head()
+      assert {:error, {403, _}} = CatalogCommands.approve(url, c.chapter, recipe, catalog)
+      assert Log.head() == head
+      assert {:ok, _} = CatalogCommands.approve(url, c.chapter, recipe, stock)
+    end
+
+    receive = %{
+      "merchant_id" => c.restaurant.merchant,
+      "source_ref" => "synthetic-delivery-note",
+      "command" => %{
+        "schema" => "bizkit.inventory.command.v1",
+        "op" => "receive",
+        "id" => "receive-ingredient",
+        "expected_version" => 0,
+        "merchant" => c.restaurant.merchant,
+        "item" => "ingredient",
+        "unit" => "each",
+        "location" => "kitchen",
+        "quantity" => 2
+      }
+    }
+
+    assert {:ok, _} = CatalogCommands.approve(url, c.chapter, receive, stock)
+    assert_stock(c, 2, 2)
+  end
+
+  defp operator!(c, operation, device_id) do
+    {_public_key, seed} = Crypto.generate_keypair()
+    file = Path.join(System.tmp_dir!(), "operator-#{Ash.UUID.generate()}.seed")
+    File.write!(file, Base.encode16(seed))
+    File.chmod!(file, 0o600)
+    on_exit(fn -> File.rm!(file) end)
+    {:ok, signer} = CatalogCommands.load_signer(file)
+    governance = Map.merge(c.governance.signer, %{seed: c.governance.seed})
+
+    assert {:ok, _} =
+             Management.approve(
+               "http://127.0.0.1:#{c.listener_port}",
+               c.chapter,
+               operation,
+               %{
+                 "merchant_id" => c.restaurant.merchant,
+                 "device_id" => device_id,
+                 "key_id" => signer.key_id,
+                 "pubkey" => Base.url_encode64(signer.pubkey, padding: false)
+               },
+               governance
+             )
+
+    signer
+  end
+
+  defp assert_stock(c, on_hand, available) do
+    aggregate =
+      RestaurantCore.Stock.aggregate(
+        Log.gate().restaurant.stock,
+        c.chapter,
+        c.restaurant.merchant,
+        "ingredient"
+      )
+
+    assert aggregate.locations["kitchen"] == on_hand
+    assert InventoryCore.available(aggregate, c.restaurant.merchant, "kitchen") == {:ok, available}
   end
 
   defp start_listener(port) do
