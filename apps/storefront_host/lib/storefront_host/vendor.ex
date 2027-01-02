@@ -85,6 +85,65 @@ defmodule StorefrontHost.Vendor do
   def certify(%{key_id: id} = key, actor, fingerprint, %Date{} = paid_through, grace_days, today),
     do: MemberCert.issue(actor, fingerprint, paid_through, grace_days, today, id, signer(key))
 
+  @doc """
+  Certify the next epoch or renew the exact current key. The actor journal
+  lives beside the vendor's keys, across signer changes. An exclusive lock
+  serializes CLI writers. After a crash inspect the journal before removing
+  a stranded lock and retry with the same epoch and key.
+  """
+  def certify_epoch(path, actor, id, fp, epoch, paid, grace, today) do
+    dir = Path.dirname(path)
+    name = :sha256 |> :crypto.hash(actor) |> Base.encode16(case: :lower)
+    journal = Path.join(dir, "rotation-" <> name <> ".json")
+    lock = journal <> ".lock"
+
+    with :ok <- File.mkdir(lock) do
+      try do
+        with {:ok, key} <- load(path),
+             {:ok, trust} <- trust(Path.join(dir, "trust.json")),
+             true <- trust[key.key_id] == key.public || {:error, :forged},
+             {:ok, rows} <- history(journal, actor, trust, today),
+             {:ok, next} <- advance(rows, [epoch, id, fp]),
+             member = certify(key, actor, fp, paid, grace, today),
+             {:ok, doc} <- MemberCert.checkpoint(member, next, signer(key)),
+             {:ok, _} <- MemberCert.verify(doc, trust) do
+          Durable.write!(journal, Jason.encode!(doc))
+          {:ok, doc}
+        end
+      after
+        File.rmdir!(lock)
+      end
+    end
+  end
+
+  defp history(path, actor, trust, today) do
+    case File.read(path) do
+      {:error, :enoent} ->
+        {:ok, []}
+
+      {:ok, bytes} ->
+        with {:ok, doc} <- Jason.decode(bytes),
+             {:ok, %{actor: ^actor, history: [_ | _] = rows, issued_on: on}} <-
+               MemberCert.verify(doc, trust),
+             false <- Date.after?(on, today) do
+          {:ok, rows}
+        else
+          _ -> {:error, :history}
+        end
+
+      error ->
+        error
+    end
+  end
+
+  defp advance(rows, [epoch, _, _] = row) do
+    cond do
+      List.last(rows) == row -> {:ok, rows}
+      epoch === length(rows) + 1 -> {:ok, rows ++ [row]}
+      true -> {:error, :epoch}
+    end
+  end
+
   @doc "The revocation list numbered `seq` revoking each `{actor, from}`, signed with `key`."
   def revoke(%{key_id: id} = key, seq, revoked, %Date{} = today),
     do: Revocations.issue(seq, revoked, today, id, signer(key))

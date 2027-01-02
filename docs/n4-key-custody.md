@@ -25,8 +25,8 @@ This writes two files:
 
 - `/srv/vendor/vendor-2027.key`: the private key's 32-byte seed, mode 0600.
   It is created exclusively, so an existing key is never overwritten.
-- `/srv/vendor/trust.json`: every vendor public key by key id. This is the
-  only file that leaves the machine.
+- `/srv/vendor/trust.json` contains the public keys buyers provision.
+  Only public trust data and signed documents leave the vendor machine.
 
 Back up the `.key` file to offline media. Anyone who reads it can certify any
 seller.
@@ -36,8 +36,19 @@ and in its `--info` file):
 
 ```sh
 bin/home eval 'StorefrontHost.CLI.main(["vendor", "certify", "/srv/vendor/vendor-2027.key",
-  "https://alpha.example/actor", "<fingerprint>", "2027-12-31", "member.json"])'
+  "https://alpha.example/actor", "<fingerprint>", "2027-12-31", "member.json",
+  "--seller-key-id", "demo-1", "--epoch", "1"])'
 ```
+
+Use the actual seller key id from the home (`demo-1` for its initial key).
+Keep a **single authoritative directory** for all issuers. Back up its
+`rotation-<actor SHA-256>.json` journals together with the keys and trust
+file. Each journal is the last signed checkpoint. The command verifies it
+and persists the next checkpoint before writing the public output. Retry
+the same epoch and key after an interrupted export. Publishing a renewal
+keeps the current epoch, id and fingerprint. Replacing a key requires the
+next integer and fresh values for both identifiers. Never start a new
+journal for a known actor or restore an older journal as current.
 
 The home serves that file with `home ... --member-cert member.json --trust trust.json`.
 `--trust` is what the home checks its own certificate against before it builds
@@ -51,8 +62,11 @@ tests and the virtual network only.
 **Rotate** by generating a new key id in the same directory:
 `vendor keygen /srv/vendor vendor-2028`. That adds the new key to `trust.json`
 beside the old one. Publish the new `trust.json`, certify with the new key from
-then on, and destroy the old `.key` once every certificate it signed has
-expired.
+then on. Reissue each actor's current checkpoint under the new vendor
+key while both public keys are provisioned. Destroy the old `.key` once
+every certificate it signed has expired. If the prior issuer was compromised,
+freeze issuance and reconcile the journal against independently retained
+records first. A journal signed only by a removed issuer fails closed.
 
 **Withdraw a compromised key** by publishing a `trust.json` without it. A buyer
 that takes the new file (`peer trust DIR trust.json`, `Peers.trust/2`) drops
@@ -94,25 +108,70 @@ bin/home eval 'StorefrontHost.CLI.main(["rotate", "DIR"])'
 
 This makes a new key with a new key id (`key-…`) and prints its fingerprint.
 The old public key moves to `DIR/retired.bin`, and the old private key is not
-kept. Have the vendor certify the new fingerprint, then start the home with
-that certificate.
+kept. Give the vendor the new id and fingerprint through an authenticated
+channel. Repeat the certification command with that id, fingerprint and
+the next epoch, then start the home with the resulting certificate.
 
 From then on the home signs with the new key. It still serves the old public
 key in `/keys.json`, so everything the old key signed still verifies.
 
-A buyer home follows the new key when it next syncs, on rule K1
-(`Peers.rotate/5`): it moves its pin only if the feed carries a certificate
-that meets all of these:
-- signed by a vendor key it trusts;
-- for the same actor;
-- vouching for the new key;
-- dated no earlier than the certificate its pin rests on;
+### What a buyer checks
 
-and only to a key it has never pinned before.
+K1 uses a `biz-kit.rotation.v1` envelope at `/member.json` and in the feed.
+Its five fields are `schema`, `member`, `epoch`, `history` and `signature`.
+The nested v1 membership binds the actor, fingerprint, membership dates and
+vendor id. The same vendor signs the length-prefixed v1 payload, its Base64
+signature, the decimal epoch and each ordered row's decimal index, seller
+key id and lowercase SHA-256 fingerprint, under the rotation domain.
+A checkpoint re-attests the whole prefix in one signature. Storage and
+wire size grow linearly with the number of rotations.
 
-Under rule K2, an entitlement signed under the old key installs only if it is
-dated no later than the day of the new certificate. What was bought before
-the rotation stays installable, and a stolen old key cannot take the pin back.
+- Rows start at 1, end at the declared integer epoch and have no gaps or
+  duplicate ids or fingerprints. The final row must identify the key being
+  pinned. A higher number with a different saved prefix fails.
+- A buyer at A can jump to C on the complete signed history A, B, C.
+  It remembers B even if B's public key is unavailable. A genuine B
+  certificate, a later feed sequence or a new alias cannot move it back.
+- Active peers still require a valid new-key feed, advancing sequence,
+  valid membership, grace policy and revocation checks. Future certificates
+  fail. A same-key certificate cannot change the saved history. Replacing
+  vendor trust drops membership while retaining the local history.
+  Unfollowing preserves the last sequence and key history. Following again
+  can only reuse that pin or establish a verified extension before the next
+  feed. Reinitializing an existing buyer directory fails.
+- Legacy v1 certificates can bootstrap or renew a legacy pin. They cannot
+  rotate one or replace an authenticated history. For migration, reconstruct
+  the history in order from independently verified vendor records, including
+  earlier retired keys. The first checkpoint must contain the legacy pin
+  after all locally known retired keys. The buyer cannot detect omissions
+  it never observed before migration. The original command without the two
+  new options still produces a v1 certificate for legacy consumers.
+
+K2 uses **local purchase evidence**. `Peers.accept/5` verifies and records
+the exact signed receipt before installing. `Peers.remember/5` performs
+the same admission without installation. Save its returned state before
+deferring delivery. A replay checks the original signing key, holder,
+actor, release, lock, receipt identity, date and signature against the
+recorded purchase. Revocation on the sale date still applies. Subsequent
+catalogue changes and membership lapse do not erase that record.
+
+After local retirement even a correctly signed, backdated or same-day
+receipt is insufficient on its own. Signing an epoch with a stolen seller
+key would have the same problem. A genuine claim first presented after
+retirement requires independent reconciliation. Do not manufacture prior
+observation from an order number, date or installed release.
+
+Existing installs and offline receipt/key files survive upgrade. Older
+state files lack exact receipt evidence. They keep their installs without
+automatically admitting new claims. Each subsequent purchase archives
+the signed receipt with its own public key under `entitlements/.../history/`,
+including an older export before replacement. Offline verification
+establishes the signature against the retained key, not current authority.
+
+The N3 Node verifier still consumes a single v1 certificate and exactly
+one key. For a new standalone purchase use the nested `member` object and
+only the purchase key selected against the independently expected fingerprint.
+Keep previously pinned purchase records unchanged. Node does not track K1.
 
 **Recovery.** If `key.bin` is lost or exposed, rotate: there is no other way
 to replace a home key.
@@ -128,16 +187,38 @@ to replace a home key.
 Buyers that sync follow the new key. Until they do, they still accept the old
 key, as they would any key they pinned.
 
-## What this does not cover
+## Partitions and recovery boundaries
 
-- A buyer that skips a key, because the seller rotated twice between two of its
-  syncs, has no record of the middle key. Stolen together with its genuine
-  certificate, that key could take the pin. Sync at least as often as sellers
-  rotate.
-- Dates are days. On the day of a rotation both keys sign, so a stolen old key
-  can sign an entitlement dated that day.
-- No hardware security module or key-sharing scheme is used. Custody is a file
-  readable only by its owner, on a machine its owner controls.
+Continuity is relative to the last durable local state. During a partition
+the same A, B prefix is possible whether the vendor stopped at B or already
+issued C. Buyers may accept B and its sales until they learn C. Delayed
+revocations have the same limitation. A malicious issuer can equivocate
+between isolated buyers. A trusted fresh checkpoint or an online authority
+would be needed for a stronger freshness requirement. Neither is assumed.
+Copying an old buyer directory over a newer one can also undo its floor.
 
-The model is [`storefront_host_rotation.qnt`](../formal/quint/obligations/storefront_host_rotation.qnt)
-(obligation `storefront_host.rotation`).
+Vendor commands use an exclusive journal lock. Buyer writes use
+`peers.lock` across the read, checks and save. If a writer dies, stop all
+writers and inspect the last committed state and any partial exports before
+removing a stranded lock directory. Preserve a backup first. These are
+local file locks. No hardware module or distributed consensus is involved.
+
+## Replaying the checks
+
+```sh
+(cd apps/storefront_host && mix test --warnings-as-errors)
+(cd formal/lean && lake build BizKitStorefrontRotation)
+python3 -I scripts/formal_registry_audit.py --plan quint | grep storefront_host_rotation > /tmp/n4.plan
+bash formal/check_coverage.sh /tmp/n4.plan
+node formal/quint/check-storefront-rotation.mjs
+bash scripts/virtual-network.sh
+```
+
+The [Lean model](../formal/lean/BizKitStorefrontRotation.lean) abstracts
+authenticated inputs and exact receipt identity. The [Quint model](../formal/quint/obligations/storefront_host_rotation.qnt)
+bounds a single buyer to three same-day epochs. Its control removes the
+continuity and prior-evidence checks. Its witnesses cover catching up and
+installing a deferred purchase, and accepting a stale prefix. The JavaScript
+enumeration is an independent finite cross-check. None proves that the
+Elixir implementation refines the models. The network test uses the public
+demo vendor and requires Linux network namespaces.

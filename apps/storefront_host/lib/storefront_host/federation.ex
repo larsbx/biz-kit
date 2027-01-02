@@ -21,11 +21,21 @@ defmodule StorefrontHost.Federation do
   @doc "Creates an empty home in `dir` that buys as `holder` and trusts the vendor keys `trust`."
   def init(dir, holder, trust) do
     File.mkdir_p!(dir)
-    save(dir, Peers.new(holder, trust))
+
+    exclusive(dir, fn ->
+      case load(dir) do
+        {:error, :no_home} -> save(dir, Peers.new(holder, trust))
+        {:ok, _} -> {:error, :exists}
+        error -> error
+      end
+    end)
   end
 
   @doc "F1: follows `actor` at `url`, pinning the key whose fingerprint was given out of band."
-  def follow(dir, actor, url, fingerprint) do
+  def follow(dir, actor, url, fingerprint),
+    do: exclusive(dir, fn -> do_follow(dir, actor, url, fingerprint) end)
+
+  defp do_follow(dir, actor, url, fingerprint) do
     with {:ok, home} <- load(dir),
          {:ok, keys} <- get_json(url <> "/keys.json"),
          {:ok, home} <- Peers.follow(home, actor, url, keys, fingerprint),
@@ -33,7 +43,9 @@ defmodule StorefrontHost.Federation do
   end
 
   @doc "V1: follows `actor` at `url`, pinning the key its membership certificate vouches for."
-  def follow(dir, actor, url) do
+  def follow(dir, actor, url), do: exclusive(dir, fn -> do_follow(dir, actor, url) end)
+
+  defp do_follow(dir, actor, url) do
     with {:ok, home} <- load(dir),
          {:ok, keys} <- get_json(url <> "/keys.json"),
          {:ok, cert} <- get_json(url <> "/member.json"),
@@ -47,7 +59,9 @@ defmodule StorefrontHost.Federation do
   its feed. A list is the vendor's, whoever carries it, so it is learned
   before any feed is judged.
   """
-  def sync(dir) do
+  def sync(dir), do: exclusive(dir, fn -> do_sync(dir) end)
+
+  defp do_sync(dir) do
     {:ok, home} = load(dir)
 
     home =
@@ -93,12 +107,16 @@ defmodule StorefrontHost.Federation do
   end
 
   @doc "Replaces the vendor keys the home trusts (gate N4, `Peers.trust/2`)."
-  def trust(dir, trust) do
+  def trust(dir, trust), do: exclusive(dir, fn -> do_trust(dir, trust) end)
+
+  defp do_trust(dir, trust) do
     with {:ok, home} <- load(dir), do: save(dir, Peers.trust(home, trust))
   end
 
   @doc "R1: holds the vendor's revocation list in the file `path`, handed over by hand."
-  def learn(dir, path) do
+  def learn(dir, path), do: exclusive(dir, fn -> do_learn(dir, path) end)
+
+  defp do_learn(dir, path) do
     with {:ok, home} <- load(dir),
          {:ok, list} <- Jason.decode(File.read!(path)),
          {:ok, home} <- Peers.learn(home, list),
@@ -112,10 +130,13 @@ defmodule StorefrontHost.Federation do
   def installed(dir), do: dir |> load!() |> Peers.installed()
 
   @doc "F5: unfollows `actor`, keeping what was bought from it."
-  def unfollow(dir, actor), do: save(dir, Peers.unfollow(load!(dir), actor))
+  def unfollow(dir, actor),
+    do: exclusive(dir, fn -> save(dir, Peers.unfollow(load!(dir), actor)) end)
 
   @doc "F4: buys `release` from `actor` as this home's holder and installs it."
-  def buy(dir, actor, release) do
+  def buy(dir, actor, release), do: exclusive(dir, fn -> do_buy(dir, actor, release) end)
+
+  defp do_buy(dir, actor, release) do
     with {:ok, home} <- load(dir),
          url when is_binary(url) <- Peers.url(home, actor) || {:error, :not_followed},
          true <-
@@ -125,20 +146,23 @@ defmodule StorefrontHost.Federation do
            ) ||
              {:error, :not_listed},
          {:ok, doc} <- purchase(url, release, home.holder),
-         {:ok, home} <- accept(home, actor, release, doc) do
-      keep(dir, actor, release, doc, Peers.pinned(home, actor))
+         {:ok, home} <- accept(dir, home, actor, release, doc) do
       :ok = save(dir, home)
-      {:ok, List.last(Peers.installed(home))}
+      keep(dir, actor, release, doc, Peers.purchase_key(home, actor, release, doc))
+      {:ok, %{actor: actor, release: release, lock: doc["lock"]}}
     end
   end
 
   # F4, K2; a sale under a key the seller replaced since the last sync
   # follows the key (K1) first.
-  defp accept(home, actor, release, doc) do
+  # Commit a verified rotation even when the subsequent receipt fails.
+  # Refusing a purchase must never undo a newly observed checkpoint.
+  defp accept(dir, home, actor, release, doc) do
     case Peers.accept(home, actor, release, doc, Date.utc_today()) do
       {:error, :rotated} ->
         with {:ok, feed} <- get_json(Peers.url(home, actor) <> "/feed.json"),
              {:ok, home} <- ingest(home, actor, feed),
+             :ok <- save(dir, home),
              do: Peers.accept(home, actor, release, doc, Date.utc_today())
 
       result ->
@@ -165,8 +189,51 @@ defmodule StorefrontHost.Federation do
     name = :sha256 |> :crypto.hash(actor) |> Base.encode16(case: :lower) |> binary_part(0, 16)
     kept = Path.join([dir, "entitlements", "#{name}-#{release}"])
     File.mkdir_p!(kept)
-    Durable.write!(Path.join(kept, "entitlement.json"), Jason.encode!(doc))
-    Durable.write!(Path.join(kept, "keys.json"), Jason.encode!(%{id => Base.encode64(key)}))
+    receipt = Path.join(kept, "entitlement.json")
+    keys = Path.join(kept, "keys.json")
+
+    # Preserve even a pre-upgrade pair before replacing the latest export.
+    if File.exists?(receipt) and File.exists?(keys) do
+      archive(kept, File.read!(receipt), File.read!(keys))
+    end
+
+    bytes = Jason.encode!(doc)
+    public = Jason.encode!(%{id => Base.encode64(key)})
+    archive(kept, bytes, public)
+    Durable.write!(receipt, bytes)
+    Durable.write!(keys, public)
+  end
+
+  defp archive(kept, receipt, keys) do
+    digest = :sha256 |> :crypto.hash([receipt, 0, keys]) |> Base.encode16(case: :lower)
+    dir = Path.join([kept, "history", digest])
+    File.mkdir_p!(dir)
+    Durable.write!(Path.join(dir, "entitlement.json"), receipt)
+    Durable.write!(Path.join(dir, "keys.json"), keys)
+  end
+
+  # Atomic replacement alone cannot prevent two processes from committing
+  # out of order. Fail closed on contention or a lock left by a killed VM.
+  defp exclusive(dir, run) do
+    lock = Path.join(dir, "peers.lock")
+
+    case File.mkdir(lock) do
+      :ok ->
+        try do
+          run.()
+        after
+          File.rmdir!(lock)
+        end
+
+      {:error, :eexist} ->
+        {:error, :busy}
+
+      {:error, :enoent} ->
+        {:error, :no_home}
+
+      error ->
+        error
+    end
   end
 
   defp load(dir) do

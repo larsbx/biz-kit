@@ -35,7 +35,7 @@
 #      list, alpha and gamma learn it when they sync, show none of beta's
 #      listings and refuse its feed and a new purchase, and keep what they
 #      bought from it;
-#   7. (N4) gamma replaces its signing key while stopped, and is restarted
+#   7. (N4) gamma rotates twice while stopped, and is restarted
 #      on its directory with a certificate for the new key: alpha follows
 #      the new key when it syncs (K1), buys from gamma under it, keeps its
 #      first purchase, which still verifies against the old key gamma
@@ -113,6 +113,7 @@ url() { echo "http://$1.bk.test:4000"; }
 start() {
   local h=$1 forms=()
   [ "$h" = alpha ] && forms=(--standalone)
+  if [ -s "$work/$h.member.json" ]; then forms+=(--member-cert "$work/$h.member.json"); fi
   rm -f "$work/$h.json"
   cli "$h" home "$(actor "$h")" "${release[$h]}" --dir "$work/$h/seller" --ip "${ip[$h]}" \
     --port 4000 --url "$(url "$h")" --info "$work/$h.json" --revocations "$work/revocations.json" \
@@ -266,14 +267,35 @@ for h in alpha gamma; do
     fail "$h lost what it bought from beta"
 done
 
-# 7. Gamma replaces its key; alpha follows it on the vendor's certificate.
+# 7. Alpha misses the middle epoch and receives the whole signed prefix.
 old_fp=$(field "$work/gamma.json" fingerprint)
 first=$(kept alpha gamma)
 cp "$first/entitlement.json" "$work/alpha-gamma-first.json"
 gamma_lock=$(lock_of "$(cli alpha peer installed "$work/alpha/buyer")" gamma)
 "${as_root[@]}" kill "${beam_pid[gamma]}"
 wait "${seller_pid[gamma]}" 2>/dev/null || true
-cli gamma rotate "$work/gamma/seller" | grep -q "^ok: key key-" || fail "gamma could not rotate its key"
+middle=$(cli gamma rotate "$work/gamma/seller")
+latest=$(cli gamma rotate "$work/gamma/seller")
+# The demo vendor is public and only used in this isolated synthetic network.
+rows=$(python3 - "$old_fp" "$middle" "$latest" <<'PY'
+import json, sys
+history = [[1, "demo-1", sys.argv[1]]]
+for epoch, line in enumerate(sys.argv[2:], 2):
+    ok, key, kid, label, fp = line.split()
+    assert (ok, key, label) == ("ok:", "key", "fingerprint")
+    history.append([epoch, kid, fp])
+print(json.dumps(history))
+PY
+)
+in_home gamma "$rel" eval "
+  alias StorefrontHost.{Demo, MemberCert}
+  rows = $rows
+  today = Date.utc_today()
+  cert = MemberCert.issue(\"$(actor gamma)\", List.last(List.last(rows)), Date.add(today, 365),
+    14, today, \"biz-kit-demo-vendor\", Demo.signer(Demo.vendor()))
+  {:ok, signed} = MemberCert.checkpoint(cert, rows, Demo.signer(Demo.vendor()))
+  IO.puts(Jason.encode!(signed))
+" >"$work/gamma.member.json"
 start gamma
 [ "$(field "$work/gamma.json" fingerprint)" != "$old_fp" ] || fail "gamma kept its old key"
 out=$(cli alpha peer sync "$work/alpha/buyer" 2>&1) || true
@@ -283,8 +305,14 @@ cli alpha peer buy "$work/alpha/buyer" "$(actor gamma)" "${release[gamma]}" >/de
 grep -q "^$(actor gamma) ${release[gamma]} $gamma_lock" <<<"$(cli alpha peer installed "$work/alpha/buyer")" ||
   fail "alpha lost what it bought from gamma"
 in_home alpha curl -sf "$(url gamma)/keys.json" >"$work/gamma-keys.json" || fail "gamma serves no keys"
-[ "$(python3 -c 'import json,sys; print(len(json.load(open(sys.argv[1]))))' "$work/gamma-keys.json")" = 2 ] ||
-  fail "gamma does not serve its old key beside the new one"
+[ "$(python3 -c 'import json,sys; print(len(json.load(open(sys.argv[1]))))' "$work/gamma-keys.json")" = 3 ] ||
+  fail "gamma does not serve all three keys"
+[ "$(find "$first/history" -name entitlement.json | wc -l)" -eq 2 ] ||
+  fail "alpha lost a historical purchase"
+for receipt in "$first"/history/*/entitlement.json; do
+  cli alpha verify "$receipt" "$(dirname "$receipt")/keys.json" --holder "Alpha Home" \
+    --lock "$gamma_lock" >/dev/null || fail "archived receipt lost its original key"
+done
 cli alpha verify "$work/alpha-gamma-first.json" "$work/gamma-keys.json" --holder "Alpha Home" \
   --lock "$gamma_lock" >/dev/null || fail "alpha's first entitlement from gamma no longer verifies"
 

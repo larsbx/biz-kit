@@ -319,6 +319,9 @@ of 2026-12-29 in [its decisions table](../roadmap.md#owner-decisions).
    from any peer when it syncs (`StorefrontHost.Revocations`, rules R1-R3,
    formal/quint/obligations/storefront_host_revocation.qnt). The vendor key is
    kept outside the repository and rotated by key id, and each home rotates
-   its own key, which buyers follow on a vendor certificate (rules K1-K2,
+   its own key. Buyers advance on a vendor-signed extension of their saved
+   history. Only locally recorded purchases can use a retired key. This
+   provides local continuity even if a partition hides later rotations
+   (rules K1-K2,
    formal/quint/obligations/storefront_host_rotation.qnt;
    [key custody](../n4-key-custody.md)).

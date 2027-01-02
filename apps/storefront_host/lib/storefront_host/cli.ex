@@ -11,6 +11,7 @@ defmodule StorefrontHost.CLI do
       peer init|follow|sync|list|buy|installed|unfollow|learn|trust DIR ...
       vendor keygen DIR KEY_ID
       vendor certify KEY ACTOR FINGERPRINT PAID_THROUGH OUT [--grace DAYS]
+                     [--seller-key-id ID --epoch N]
       vendor revoke [--key KEY] OUT SEQ [ACTOR FROM]...
       local demo-files|install|suite|grant|read|relay|revoke|export DIR ...
       verify ENTITLEMENT.json KEYS.json --holder NAME --lock LOCK
@@ -138,13 +139,30 @@ defmodule StorefrontHost.CLI do
     end
   end
 
+  defp certificate(key, actor, fp, paid, grace, opts) do
+    today = Date.utc_today()
+
+    case {opts[:seller_key_id], opts[:epoch]} do
+      {nil, nil} ->
+        with {:ok, vendor} <- Vendor.load(key),
+             do: {:ok, Vendor.certify(vendor, actor, fp, paid, grace, today)}
+
+      {id, n} when is_binary(id) and is_integer(n) and n > 0 ->
+        Vendor.certify_epoch(key, actor, id, fp, n, paid, grace, today)
+
+      _ ->
+        {:error, :epoch}
+    end
+  end
+
   defp certify(args) do
     with {opts, [key, actor, fp, paid, out], []} <-
-           OptionParser.parse(args, strict: [grace: :integer]),
+           OptionParser.parse(args,
+             strict: [grace: :integer, seller_key_id: :string, epoch: :integer]
+           ),
          {:ok, paid} <- Date.from_iso8601(paid),
          grace when grace >= 0 <- Keyword.get(opts, :grace, 14) do
-      with {:ok, vendor} <- Vendor.load(key) do
-        cert = Vendor.certify(vendor, actor, fp, paid, grace, Date.utc_today())
+      with {:ok, cert} <- certificate(key, actor, fp, paid, grace, opts) do
         Durable.write!(out, Jason.encode!(cert))
         {:ok, ["ok: certificate for #{actor} key #{fp} paid through #{paid}"]}
       else
@@ -281,12 +299,10 @@ defmodule StorefrontHost.CLI do
   end
 
   defp command(["sync", dir]) do
-    verdicts = Federation.sync(dir)
-    lines = Enum.map(verdicts, fn {actor, v} -> "sync #{actor}: #{inspect(v)}" end)
-
-    if Enum.all?(verdicts, &match?({_, :ok}, &1)),
-      do: {:lines, lines},
-      else: {:refused, lines, :sync}
+    case Federation.sync(dir) do
+      {:error, _} = error -> error
+      verdicts -> sync_report(verdicts)
+    end
   end
 
   defp command(["list", dir]),
@@ -301,6 +317,14 @@ defmodule StorefrontHost.CLI do
     do: {:lines, Enum.map(Federation.installed(dir), &"#{&1.actor} #{&1.release} #{&1.lock}")}
 
   defp command(_), do: :usage
+
+  defp sync_report(verdicts) do
+    lines = Enum.map(verdicts, fn {actor, v} -> "sync #{actor}: #{inspect(v)}" end)
+
+    if Enum.all?(verdicts, &match?({_, :ok}, &1)),
+      do: {:lines, lines},
+      else: {:refused, lines, :sync}
+  end
 
   defp decode_keys(keys), do: Map.new(keys, fn {id, key} -> {id, Base.decode64!(key)} end)
 
