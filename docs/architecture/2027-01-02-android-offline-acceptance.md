@@ -15,7 +15,7 @@ mismatch resets the bounded wait. Radio/default-network guards run around
 and during the real offline sync. Original radio state is restored in
 `finally` and actual online endpoints must recover before replay.
 
-The workflow now pins client `96ca9d2819a1663592315e9dcc29af359aea9619`.
+The workflow now pins client `e7f3d9f64ed1bd49ffa737d7300037fb9d8f413e`.
 It retains three independent emulator trials per native role, the browser
 trial, real signed outbox submission, zero offline server effects, pending
 state and retry assertions, exact signed replay with two server effects,
@@ -23,7 +23,15 @@ and logout/token refusal checks. Deterministic client controls cover the
 transient disconnect/fallback sequence and interrupted or never-settled
 readiness. No test result is replaced by a fabricated transport outcome.
 
-Acceptance is pending hosted execution of this exact server/client pair.
-Update the PR with actual CI results before merging. The previous #594
+Initial server `429304c956c078f0e0d400e6306e93ca21bc34f9` paired with client
+`96ca9d2819a1663592315e9dcc29af359aea9619` passed all seven jobs in
+[run 53280496068](https://github.com/larsbx/biz-kit/actions/runs/53280496068).
+The client also needed its existing dependency audit repaired. Normal hosted
+Mix/Hex resolution produced a clean retirement/security audit; the resulting
+lockfile is committed and the temporary resolver diagnostic is removed.
+The final pinned pair must pass all applicable CI before merging. Exact
+revision-specific results are recorded in
+[Biz-kit #601](https://github.com/larsbx/biz-kit/pull/601) and
+[d-patch #52](https://github.com/larsbx/d-patch/pull/52). The previous #594
 source/packaged restaurant delivery evidence remains scoped to its recorded
 revision; this fixture repair does not establish deployment or physical delivery.
