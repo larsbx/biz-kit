@@ -38,6 +38,7 @@ module storefront_host_rotation_spec {
   // 0 intact, 1 missing row, 2 conflict at a known row, 3 reused
   // identity, 4 untrusted signature. 1..3 may be vendor-signed.
   action deliver(endEpoch: int, fault: int): bool = {
+    // Parenthesize boolean RHSs so disjunction stays inside each assignment.
     val complete = through(endEpoch)
     val rows = if (fault == 1) complete.exclude(Set(endEpoch)) else complete
     val signed = fault != 4
@@ -50,9 +51,9 @@ module storefront_host_rotation_spec {
       known' = if (move) rows else known,
       high' = if (move and endEpoch > high) endEpoch else high,
       evidence' = evidence, installs' = installs, previous' = installs,
-      bad' = bad or (move and (fault != 0 or endEpoch <= high)),
-      skipped' = skipped or (move and endEpoch > pinned + 1),
-      lagging' = lagging or (move and endEpoch < issued),
+      bad' = (bad or (move and (fault != 0 or endEpoch <= high))),
+      skipped' = (skipped or (move and endEpoch > pinned + 1)),
+      lagging' = (lagging or (move and endEpoch < issued)),
       replayed' = replayed,
     }
   }
@@ -75,9 +76,9 @@ module storefront_host_rotation_spec {
       evidence' = if (current) evidence.union(Set(r)) else evidence,
       installs' = if (now and accepts) installs.union(Set(r)) else installs,
       previous' = installs,
-      bad' = bad or (accepts and k != pinned and not(prior)) or (prior and not(accepts)),
+      bad' = (bad or (accepts and k != pinned and not(prior)) or (prior and not(accepts))),
       skipped' = skipped, lagging' = lagging,
-      replayed' = replayed or (now and prior and k < pinned and not(installs.contains(r))),
+      replayed' = (replayed or (now and prior and k < pinned and not(installs.contains(r)))),
     }
   }
 
