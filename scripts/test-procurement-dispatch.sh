@@ -141,6 +141,10 @@ for name in ("signer-count.log", "dispatch.log", "worker.log", "restaurant-worke
     if (not re.search(r"\b[1-9][0-9]* tests?, 0 failures\b", log)
             or re.search(r"\b[1-9][0-9]* invalid\b", log)):
         raise SystemExit(f"Missing nonempty passing test summary: {name}")
+restaurant_log = (out / "restaurant-worker.log").read_text()
+if (not re.search(r"\b5 tests, 0 failures\b", restaurant_log)
+        or re.search(r"\b[1-9][0-9]* (?:excluded|skipped|invalid)\b", restaurant_log)):
+    raise SystemExit("Expected all five restaurant acceptance scenarios, including catalog/gift/stock")
 # Packaged execution has its own receipt. Never sweep a prior packaged build
 # or its logs into this source-worker result just because the directory exists.
 source_files = ("revision.txt", "toolchain.txt", "runner-controls.log", "dependencies.log",
@@ -154,7 +158,9 @@ result = {
     "trust": "unsigned-runner-observation",
     "checks": {"signer_count_rejection": True, "dispatch_regressions": True,
                "real_worker_assignment_and_custody": True, "machine_contract": True,
-               "restaurant_checkout_to_courier_confirmation": True},
+               "restaurant_checkout_to_courier_confirmation": True,
+               "restaurant_catalog_gift_stock_delivery": True,
+               "restaurant_gift_stock_shortage_atomic": True},
     "files_sha256": logs,
     "packaged_dispatch_worker": False,
     "live_delivery": False,

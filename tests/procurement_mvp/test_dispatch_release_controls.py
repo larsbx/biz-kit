@@ -255,7 +255,7 @@ class SourceReceiptTests(unittest.TestCase):
         marker = '  python3 - "$receipts" "$revision" <<\'PY\'\n'
         cls.program = runner.read_text().split(marker, 1)[1].split("\nPY\n", 1)[0]
 
-    def run_receipt(self, destination, restaurant_log="1 test, 0 failures\n"):
+    def run_receipt(self, destination, restaurant_log="5 tests, 0 failures\n"):
         for name in ("revision.txt", "toolchain.txt", "runner-controls.log", "dependencies.log",
                      "compile.log", "contracts.log"):
             (destination / name).write_text("synthetic runner observation\n")
@@ -274,13 +274,17 @@ class SourceReceiptTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             value = json.loads((destination / "result.json").read_text())
             self.assertTrue(value["checks"]["restaurant_checkout_to_courier_confirmation"])
+            self.assertTrue(value["checks"]["restaurant_catalog_gift_stock_delivery"])
+            self.assertTrue(value["checks"]["restaurant_gift_stock_shortage_atomic"])
             self.assertEqual(value["files_sha256"]["restaurant-worker.log"],
                              hashlib.sha256((destination / "restaurant-worker.log").read_bytes()).hexdigest())
             self.assertNotIn("packaged-acceptance.log", value["files_sha256"])
             self.assertFalse(value["packaged_dispatch_worker"])
 
     def test_missing_empty_failed_or_invalid_restaurant_log_refuses_success(self):
-        for log in (None, "", "1 test, 1 failure\n", "1 test, 0 failures, 1 invalid\n"):
+        for log in (None, "", "5 tests, 1 failure\n", "5 tests, 0 failures, 1 invalid\n",
+                    "3 tests, 0 failures\n", "4 tests, 0 failures\n", "5 tests, 0 failures, 1 skipped\n",
+                    "5 tests, 0 failures, 1 excluded\n"):
             with self.subTest(log=log), tempfile.TemporaryDirectory() as directory:
                 destination = Path(directory)
                 result = self.run_receipt(destination, log)
