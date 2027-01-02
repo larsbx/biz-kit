@@ -16,6 +16,7 @@ defmodule SchoolOps.ProtectedAssessment do
 
   @table __MODULE__
   @max_answers 64_000
+  @default_timeout 10_000
 
   def start_link(opts), do: GenServer.start_link(__MODULE__, opts, name: __MODULE__)
 
@@ -49,14 +50,20 @@ defmodule SchoolOps.ProtectedAssessment do
     forms = Keyword.fetch!(opts, :forms)
     admit = Keyword.fetch!(opts, :admit)
     gate = Keyword.fetch!(opts, :tclmesh)
+    timeout = Keyword.get(opts, :decrypt_timeout_ms, @default_timeout)
+    limit = Keyword.get(opts, :max_decryptions, 4)
 
     with true <- is_function(admit, 3),
+         true <- is_integer(timeout) and timeout in 1..60_000,
+         true <- is_integer(limit) and limit > 0,
          {:ok, %{mode: mode, type: :directory}} <- File.stat(Path.dirname(path)),
          true <- Bitwise.band(mode, 0o077) == 0,
          {:ok, @table} <- :dets.open_file(@table, file: String.to_charlist(path)),
          :ok <- File.chmod(path, 0o600),
-         :ok <- recover() do
-      {:ok, %{admit: admit, gate: gate, forms: forms, live: %{}}}
+         :ok <- recover(),
+         {:ok, workers} <- Task.Supervisor.start_link(max_children: limit) do
+      {:ok,
+       %{admit: admit, gate: gate, forms: forms, live: %{}, workers: workers, timeout: timeout}}
     else
       _ -> {:stop, :private_assessment_store_unavailable}
     end
@@ -90,12 +97,12 @@ defmodule SchoolOps.ProtectedAssessment do
     {:reply, result, state}
   end
 
-  def handle_call({:start, session, id, attempt_id}, {pid, _}, state) do
+  def handle_call({:start, session, id, attempt_id}, {pid, _} = from, state) do
     with true <- node(pid) == node() or {:error, :forbidden},
          {:ok, record} <- learner_record(id, session),
          :ok <- may_start(record.current, attempt_id, now()),
          {:ok, form} <- assigned_form(state, record) do
-      start_sitting(state, record, form, session, pid)
+      start_sitting(state, record, form, session, from)
     else
       {:error, :expired} = error ->
         {_, state} = expire(state, id, attempt_id)
@@ -147,13 +154,14 @@ defmodule SchoolOps.ProtectedAssessment do
   end
 
   def handle_call({:disconnect, id, attempt_id}, {pid, _}, state) do
-    case live(state, id, attempt_id, pid) do
-      {:ok, _live} ->
+    case state.live[id] do
+      %{pid: ^pid, attempt: ^attempt_id} = live ->
         {:ok, record} = lookup(id)
-        {:reply, :ok, close(state, record, :disconnected)}
+        reason = elapsed(record.current, live) || :disconnected
+        {:reply, :ok, close(state, record, reason)}
 
-      {:error, _} = error ->
-        {:reply, error, state}
+      _ ->
+        {:reply, {:error, :closed}, state}
     end
   end
 
@@ -197,21 +205,39 @@ defmodule SchoolOps.ProtectedAssessment do
   end
 
   @impl true
-  def handle_info({:DOWN, monitor, :process, _pid, _reason}, state) do
-    case Enum.find(state.live, fn {_id, live} -> live.monitor == monitor end) do
-      {id, _live} ->
+  def handle_info({:grant, id, attempt, ref, result}, state) do
+    case state.live[id] do
+      %{attempt: ^attempt, job: %{ref: ^ref}} = live ->
         {:ok, record} = lookup(id)
-        {:noreply, close(state, record, :disconnected)}
+        {:noreply, finish_start(state, record, live, result)}
+
+      _ ->
+        {:noreply, state}
+    end
+  end
+
+  def handle_info({:DOWN, ref, :process, _pid, _reason}, state) do
+    match =
+      Enum.find(state.live, fn {_, live} ->
+        live.monitor == ref or match?(%{ref: ^ref}, live.job)
+      end)
+
+    case match do
+      {id, live} ->
+        {:ok, record} = lookup(id)
+        reason = if live.monitor == ref, do: :disconnected, else: :unavailable
+        {:noreply, close(state, record, elapsed(record.current, live) || reason)}
 
       nil ->
         {:noreply, state}
     end
   end
 
-  def handle_info({:deadline, id, attempt}, state) do
-    case lookup(id) do
-      {:ok, %{current: %{id: ^attempt, status: :active}} = record} ->
-        {:noreply, close(state, record, :expired)}
+  def handle_info({:deadline, id, attempt, token}, state) do
+    case state.live[id] do
+      %{attempt: ^attempt, token: ^token} ->
+        {_, state} = expire(state, id, attempt)
+        {:noreply, state}
 
       _ ->
         {:noreply, state}
@@ -221,52 +247,102 @@ defmodule SchoolOps.ProtectedAssessment do
   @impl true
   def terminate(_reason, _state), do: :dets.close(@table)
 
-  defp start_sitting(state, record, form, session, pid) do
-    id = record.id
-    attempt = record.current
-    monitor = Process.monitor(pid)
-    deadline = System.monotonic_time(:millisecond) + max(attempt.ends_at * 1000 - now_ms(), 0)
+  # Reserve capacity before consuming an attempt. The temporary child cannot
+  # invoke TclMesh until this server sends the post-sync message.
+  defp start_sitting(state, record, form, session, {pid, _} = from) do
+    case Task.Supervisor.start_child(state.workers, &await_grant/0) do
+      {:ok, worker} ->
+        id = record.id
+        attempt = record.current
+        ref = Process.monitor(worker)
+        monitor = Process.monitor(pid)
+        started = monotonic_ms()
+        offset = started - now_ms()
+        latest = offset + attempt.latest_start * 1000
+        cutoff = min(latest, started + state.timeout)
+        job = %{pid: worker, ref: ref, from: from, latest: latest, cutoff: cutoff}
 
-    # Commit the one-way transition before TclMesh can release any question.
-    # A host or connection crash at any later point can never restart this form.
-    record = put_in(record.current.status, :active)
-    persist(record)
+        live = %{
+          pid: pid,
+          monitor: monitor,
+          session: session,
+          attempt: attempt.id,
+          deadline: offset + attempt.ends_at * 1000,
+          job: job,
+          token: ref,
+          timer: schedule(id, attempt.id, ref, cutoff)
+        }
 
-    grant = %{id: attempt.id, holder: record.learner, expires_at: attempt.latest_start}
+        persist(put_in(record.current.status, :active))
+        grant = %{id: attempt.id, holder: record.learner, expires_at: attempt.latest_start}
+        send(worker, {:open, self(), ref, id, state.gate, grant, form, cutoff})
+        {:noreply, put_in(state.live[id], live)}
 
-    case AssessmentGrant.open(state.gate, grant, form) do
-      {:ok, questions} ->
-        cond do
-          now() >= attempt.latest_start or System.monotonic_time(:millisecond) >= deadline ->
-            refused_start(state, record, monitor, :expired)
-
-          not Process.alive?(pid) or principal(session) != {:ok, record.learner} ->
-            refused_start(state, record, monitor, :disconnected)
-
-          true ->
-            timer = Process.send_after(self(), {:deadline, id, attempt.id}, deadline, abs: true)
-
-            live = %{
-              pid: pid,
-              monitor: monitor,
-              timer: timer,
-              session: session,
-              deadline: deadline
-            }
-
-            {:reply, {:ok, %{questions: questions, ends_at: attempt.ends_at}},
-             put_in(state.live[id], live)}
-        end
-
-      {:error, reason} ->
-        refused_start(state, record, monitor, reason)
+      {:error, _} ->
+        {:reply, {:error, :unavailable}, state}
     end
   end
 
-  defp refused_start(state, record, monitor, reason) do
-    Process.demonitor(monitor, [:flush])
-    terminal = if reason in [:expired, :disconnected], do: reason, else: :unavailable
-    {:reply, {:error, terminal}, close(state, record, terminal)}
+  defp await_grant do
+    receive do
+      {:open, server, ref, id, gate, grant, form, cutoff} ->
+        result = AssessmentGrant.open(gate, grant, form, cutoff - monotonic_ms())
+        send(server, {:grant, id, grant.id, ref, result})
+    end
+  end
+
+  defp finish_start(state, record, live, result) do
+    attempt = record.current
+    valid = principal(live.session) == {:ok, record.learner} and Process.alive?(live.pid)
+
+    cond do
+      reason = elapsed(attempt, live) ->
+        close(state, record, reason)
+
+      not valid ->
+        close(state, record, :disconnected)
+
+      result == {:error, :expired} ->
+        close(state, record, :expired)
+
+      true ->
+        case result do
+          {:ok, questions} when is_binary(questions) ->
+            cancel(live)
+            timer = schedule(record.id, attempt.id, :active, live.deadline)
+            payload = %{questions: questions, ends_at: attempt.ends_at}
+            GenServer.reply(live.job.from, {:ok, payload})
+            put_in(state.live[record.id], %{live | job: nil, timer: timer, token: :active})
+
+          _ ->
+            close(state, record, :unavailable)
+        end
+    end
+  end
+
+  defp schedule(id, attempt, token, deadline) do
+    Process.send_after(self(), {:deadline, id, attempt, token}, deadline, abs: true)
+  end
+
+  defp elapsed(attempt, live) do
+    time = monotonic_ms()
+    wall = now()
+
+    cond do
+      wall >= attempt.ends_at or time >= live.deadline -> :expired
+      live.job && (wall >= attempt.latest_start or time >= live.job.latest) -> :expired
+      live.job && time >= live.job.cutoff -> :unavailable
+      true -> nil
+    end
+  end
+
+  defp cancel(live) do
+    Process.cancel_timer(live.timer, async: true, info: false)
+
+    if live.job do
+      Process.demonitor(live.job.ref, [:flush])
+      Process.exit(live.job.pid, :kill)
+    end
   end
 
   defp validate_window(%{opens_at: start, latest_start: latest, ends_at: ending})
@@ -293,26 +369,29 @@ defmodule SchoolOps.ProtectedAssessment do
   defp expire(state, id, attempt_id) do
     {:ok, record} = lookup(id)
     attempt = record.current
-    now = now()
-    live = state.live[id]
 
-    cond do
-      attempt.id == attempt_id and attempt.status == :assigned and attempt.latest_start <= now ->
-        {put_in(record.current.status, :expired), close(state, record, :expired)}
+    reason =
+      cond do
+        attempt.id != attempt_id -> nil
+        attempt.status == :assigned and attempt.latest_start <= now() -> :expired
+        attempt.status == :active -> elapsed(attempt, state.live[id])
+        true -> nil
+      end
 
-      attempt.id == attempt_id and attempt.status == :active and
-          (attempt.ends_at <= now or live.deadline <= System.monotonic_time(:millisecond)) ->
-        {put_in(record.current.status, :expired), close(state, record, :expired)}
-
-      true ->
-        {record, state}
+    if reason do
+      {put_in(record.current.status, reason), close(state, record, reason)}
+    else
+      {record, state}
     end
   end
 
   defp live(state, id, attempt, pid) do
     case {state.live[id], lookup(id)} do
-      {%{pid: ^pid} = live, {:ok, %{current: %{id: ^attempt, status: :active}}}} -> {:ok, live}
-      _ -> {:error, :closed}
+      {%{pid: ^pid, job: nil} = live, {:ok, %{current: %{id: ^attempt, status: :active}}}} ->
+        {:ok, live}
+
+      _ ->
+        {:error, :closed}
     end
   end
 
@@ -324,9 +403,15 @@ defmodule SchoolOps.ProtectedAssessment do
         state
 
       {live, rest} ->
-        Process.cancel_timer(live.timer)
+        cancel(live)
         Process.demonitor(live.monitor, [:flush])
-        send(live.pid, {:protected_assessment_closed, record.id, record.current.id, status})
+
+        if live.job do
+          GenServer.reply(live.job.from, {:error, status})
+        else
+          send(live.pid, {:protected_assessment_closed, record.id, record.current.id, status})
+        end
+
         %{state | live: rest}
     end
   end
@@ -424,5 +509,6 @@ defmodule SchoolOps.ProtectedAssessment do
 
   defp id, do: Base.encode16(:crypto.strong_rand_bytes(16), case: :lower)
   defp now, do: System.system_time(:second)
+  defp monotonic_ms, do: System.monotonic_time(:millisecond)
   defp now_ms, do: System.system_time(:millisecond)
 end

@@ -11,16 +11,40 @@ on:
       - 'config/**'
       - '.github/workflows/school-ops.yml'
   push:
-    branches: [main]
+    branches: [main, 'school-ops/**']
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || startsWith(github.ref, 'refs/heads/school-ops/') }}
 
 permissions:
   contents: read
 
 jobs:
+  lifecycle:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - name: Replay two-learner schedules and sample lifecycle safety
+        working-directory: apps/school_ops/formal
+        run: |
+          npm install --prefix "$RUNNER_TEMP/quint" --ignore-scripts --no-audit --no-fund @informalsystems/quint@0.32.0
+          export PATH="$RUNNER_TEMP/quint/node_modules/.bin:$PATH"
+          quint typecheck protected_assessment.qnt
+          quint test protected_assessment.qnt --backend=typescript
+          quint run protected_assessment.qnt --backend=typescript --invariant=safety --max-samples=1000 --max-steps=20 --seed=595
+      - name: Check the lifecycle proofs and print their axiom dependencies
+        if: ${{ !cancelled() }}
+        run: |
+          bash formal/lean/install-toolchain.sh "$RUNNER_TEMP/lean"
+          "$RUNNER_TEMP/lean/bin/lean" -DwarningAsError=true apps/school_ops/formal/ProtectedAssessment.lean
+
   school-ops:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
