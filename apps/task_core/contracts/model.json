@@ -1,0 +1,49 @@
+{
+  "schema": "bizkit-taskcore-delivery-model/v1",
+  "source": "delivery_safety.qnt",
+  "main": "delivery_safety",
+  "init": "init",
+  "step": "step",
+  "invariant": "safety",
+  "constants": {
+    "CONSENT_CHECK": true,
+    "FENCED": true,
+    "SAFE_RECOVERY": true,
+    "IDEMPOTENT": true,
+    "RETAIN": true,
+    "IMMUTABLE": true
+  },
+  "bounds": {
+    "sources": 1,
+    "effects": 1,
+    "workers": [
+      1,
+      2
+    ],
+    "attemptIds": [
+      1,
+      2
+    ],
+    "maxAttempts": 2,
+    "maxEpoch": 3,
+    "maxVersion": 8
+  },
+  "tools": {
+    "quint": "0.32.0",
+    "tlc": {
+      "release": "v1.7.4",
+      "banner": "2.19",
+      "apalacheDistribution": "0.56.1",
+      "archiveSha256": "91125e5a3646b9c9d3a7d921d3323f321fac5071909f72b3960c66ff2f998ee1",
+      "runtimeConfig": "tlc.json"
+    }
+  },
+  "replays": [
+    "retryAfterFinalAbsenceTest",
+    "withdrawalBeforeBeginTest",
+    "withdrawalAfterBeginTest",
+    "restartWithLostReplyTest",
+    "duplicateAcknowledgmentTest"
+  ],
+  "seed": 563
+}

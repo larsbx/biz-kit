@@ -176,7 +176,9 @@ defmodule ProcurementAcceptance.DispatchPeer do
         _ -> raise ArgumentError, "invalid peer action"
       end
 
-    ensure!(Enum.sort(Map.keys(config)) == Enum.sort(@common_fields ++ extras))
+    optional = if Map.has_key?(config, "domain"), do: ["domain"], else: []
+    ensure!(Enum.sort(Map.keys(config)) == Enum.sort(@common_fields ++ extras ++ optional))
+    domain(config)
     ensure!(Path.type(config["state_file"]) == :absolute)
     ensure!(Path.type(config["seed_file"]) == :absolute)
     ensure!(Path.expand(config["state_file"]) == config["state_file"])
@@ -270,7 +272,7 @@ defmodule ProcurementAcceptance.DispatchPeer do
       trust!(origin, certificate(config, "tls.crt"))
     end
 
-    {:ok, route} = RestaurantDelivery.configuration(:procurement)
+    {:ok, route} = RestaurantDelivery.configuration(domain(config))
     {:error, %{reason: {:tls_alert, {alert, detail}}}} = RestaurantDelivery.work(route, "")
 
     refusal =
@@ -292,7 +294,11 @@ defmodule ProcurementAcceptance.DispatchPeer do
 
     config
     |> Map.take(@scope_fields)
-    |> Map.merge(%{"database" => database, "seed_file_sha256" => fingerprint})
+    |> Map.merge(%{
+      "database" => database,
+      "seed_file_sha256" => fingerprint,
+      "domain" => Atom.to_string(domain(config))
+    })
     |> then(fn scope ->
       if packaged?() do
         digest = :crypto.hash(:sha256, File.read!(certificate(config, "tls.crt")))
@@ -417,30 +423,45 @@ defmodule ProcurementAcceptance.DispatchPeer do
   end
 
   defp configure_route(config, state) do
+    prefix = if domain(config) == :restaurant, do: "RESTAURANT", else: "PROCUREMENT"
+    owner = if domain(config) == :restaurant, do: "MERCHANT", else: "COOPERATIVE"
+
     System.put_env(%{
-      "PROCUREMENT_DISPATCH_AUTOMATED" => "true",
-      "PROCUREMENT_DISPATCH_CHAPTER" => config["chapter"],
-      "PROCUREMENT_DISPATCH_COOPERATIVE" => config["cooperative"],
-      "PROCUREMENT_DISPATCH_TENANT" => state["tenant_id"],
-      "PROCUREMENT_DISPATCH_KEY_ID" => config["key_id"],
-      "PROCUREMENT_DISPATCH_SEED_FILE" => config["seed_file"],
-      "PROCUREMENT_DISPATCH_URL" => config["origin"],
-      "PROCUREMENT_DISPATCH_SERVICE_ROLE" => state["service_role_id"],
-      "PROCUREMENT_DISPATCH_COURIER" => state["courier_id"],
-      "PROCUREMENT_DISPATCH_SITE" => config["site"],
-      "PROCUREMENT_DISPATCH_PICKUP" => config["pickup"],
-      "PROCUREMENT_DISPATCH_DROPOFF" => config["dropoff"]
+      "#{prefix}_DISPATCH_AUTOMATED" => "true",
+      "#{prefix}_DISPATCH_CHAPTER" => config["chapter"],
+      "#{prefix}_DISPATCH_#{owner}" => config["cooperative"],
+      "#{prefix}_DISPATCH_TENANT" => state["tenant_id"],
+      "#{prefix}_DISPATCH_KEY_ID" => config["key_id"],
+      "#{prefix}_DISPATCH_SEED_FILE" => config["seed_file"],
+      "#{prefix}_DISPATCH_URL" => config["origin"],
+      "#{prefix}_DISPATCH_SERVICE_ROLE" => state["service_role_id"],
+      "#{prefix}_DISPATCH_COURIER" => state["courier_id"],
+      "#{prefix}_DISPATCH_SITE" => config["site"],
+      "#{prefix}_DISPATCH_PICKUP" => config["pickup"],
+      "#{prefix}_DISPATCH_DROPOFF" => config["dropoff"]
     })
   end
 
+  # Keep the historical wire field `cooperative` for fixture compatibility;
+  # in the restaurant profile it names the merchant. Bind the selected domain
+  # into the persisted scope so one profile cannot reuse the other's rows.
+  defp domain(config) do
+    case Map.get(config, "domain", "procurement") do
+      "procurement" -> :procurement
+      "restaurant" -> :restaurant
+      _ -> raise ArgumentError, "invalid peer domain"
+    end
+  end
+
   defp worker(config, state) do
-    {:ok, worker} = RestaurantAutomation.start_link(:procurement)
+    domain = domain(config)
+    {:ok, worker} = RestaurantAutomation.start_link(domain)
 
     try do
       # Same-sender ordering supplies a barrier after a real worker poll; the
       # timer's initial poll may also execute. Both must use durable state.
       send(worker, :poll)
-      {:procurement, ""} = :sys.get_state(worker, 15_000)
+      {^domain, ""} = :sys.get_state(worker, 15_000)
     after
       GenServer.stop(worker, :normal, 15_000)
     end
@@ -502,7 +523,7 @@ defmodule ProcurementAcceptance.DispatchPeer do
         config["chapter"],
         config["cooperative"],
         config["order_id"],
-        :procurement
+        domain(config)
       )
 
     loads = Ash.read!(Load, tenant: tenant, authorize?: false)
@@ -655,7 +676,7 @@ defmodule ProcurementAcceptance.DispatchPeer do
   end
 
   defp no_ledger! do
-    ensure!(Enum.all?([:coop_substrate, :procurement_host], &(&1 not in started_apps())))
+    ensure!(Enum.all?([:coop_substrate, :procurement_host, :restaurant_host], &(&1 not in started_apps())))
     ensure!(is_nil(Process.whereis(CoopSubstrate.Supervisor)))
     ensure!(is_nil(Process.whereis(ProcurementHost.Supervisor)))
     ensure!(is_nil(Process.whereis(CoopSubstrate.Log)))

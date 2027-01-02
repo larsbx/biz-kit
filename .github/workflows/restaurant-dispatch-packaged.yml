@@ -1,0 +1,66 @@
+name: Restaurant packaged Dispatch acceptance
+on:
+  pull_request:
+    paths:
+      - 'apps/**'
+      - 'config/**'
+      - 'native/**'
+      - 'mix.*'
+      - 'tests/restaurant_delivery/**'
+      - 'tests/procurement_mvp/**'
+      - 'scripts/test-restaurant-dispatch-packaged.sh'
+      - '.github/workflows/restaurant-dispatch-packaged.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: restaurant-packaged-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+env:
+  SOURCE_REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
+jobs:
+  paired-releases:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    services:
+      postgres:
+        image: postgis/postgis:16-3.4@sha256:44126d872ac91993766c341e369c539e8196614321765d36a6f1bab0419a5fa5
+        env: { POSTGRES_USER: postgres, POSTGRES_PASSWORD: postgres }
+        ports: ['127.0.0.1::5432']
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U postgres -d postgres" --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      EVENTSTORE_USERNAME: postgres
+      EVENTSTORE_PASSWORD: postgres
+      EVENTSTORE_HOST: 127.0.0.1
+      PROCUREMENT_DISPATCH_ACCEPTANCE: disposable-local-postgres
+      ERL_FLAGS: '+S 4:4'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.SOURCE_REVISION }}
+          persist-credentials: false
+      - uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1.24.1
+        with: { otp-version: '27.3.4', elixir-version: '1.19.0' }
+      - name: Install pinned Rust
+        run: |
+          rustup toolchain install 1.91.1 --profile minimal
+          rustup default 1.91.1
+      - name: Disposable database clients and TLS tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client-16 openssl
+          echo /usr/lib/postgresql/16/bin >> "$GITHUB_PATH"
+      - run: mix local.hex --force && mix local.rebar --force
+      - name: Catalog and stock delivery across independent bundled runtimes
+        env:
+          EVENTSTORE_PORT: ${{ job.services.postgres.ports['5432'] }}
+        run: bash scripts/test-restaurant-dispatch-packaged.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: restaurant-dispatch-packaged-${{ env.SOURCE_REVISION }}
+          path: .artifacts/restaurant-dispatch-packaged/${{ env.SOURCE_REVISION }}
+          include-hidden-files: true
+          compression-level: 0
+          if-no-files-found: error

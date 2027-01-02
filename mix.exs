@@ -48,6 +48,9 @@ defmodule BizKit.MixProject do
         restaurant: [
           applications: [
             biz_kit_cluster: :permanent,
+            # Replaying catalog events uses Money/Localize. Start that runtime
+            # before the ledger, including when recovering a populated store.
+            commerce_core: :permanent,
             coop_substrate: :permanent,
             restaurant_host: :permanent
           ],

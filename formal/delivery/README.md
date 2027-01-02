@@ -7,6 +7,10 @@ their receipts. The existing Lean proof-shard gate covers `BizKitDeliverySafety`
 These are model and synthetic-policy checks; production host refinement remains
 open.
 
+The [published delivery contract](../../apps/task_core/contracts/README.md)
+adds deterministic Quint replays and a TLC run on the Quint translation, plus
+Elixir replay receipts for the same scenarios.
+
 ## Abstraction and scope
 
 `delivery_safety.qnt` and `DeliverySafety.tla` independently express the same
@@ -14,7 +18,9 @@ finite transition design: one already accepted source event, one logical effect,
 two workers, two possible attempts, at most three lease generations and eight
 row versions. Scope, recipient, provider/account and immutable bytes are
 abstracted into one fixed binding. Deployment changes a worker revision while
-preserving that binding. The mutation control changes the binding deliberately.
+preserving that binding. The mutation control changes the binding deliberately. Quint also names the
+recorded attempt and its duplicate acknowledgement transition explicitly. The
+independent TLA+ model abstracts that replay as a stuttering step.
 
 The complete-bundle receipt/cursor premise comes from the existing effect-bundle
 contract. The admission action treats those writes as atomic; neither model
