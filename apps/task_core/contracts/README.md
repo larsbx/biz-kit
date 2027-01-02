@@ -24,10 +24,13 @@ distribution. [`tlc.json`](tlc.json) pins its runtime settings.
 | Restart after a lost reply | An expired lease leaves a durable unknown outcome and a replacement worker cannot relaunch it. |
 | Duplicate acknowledgement | The same acknowledgement at the current row version is idempotent. A stale version or a different attempt is refused by the replay operation. |
 
-The matching Elixir checks are the final-absence retry and duplicate receipt
-cases in TaskCore's delivery policy suite, and the withdrawal-before-begin,
-withdrawal-after-begin and persisted-snapshot restart cases in its dispatcher
-suite. Each runtime test drives the real policy functions with synthetic ports.
+[`implementation-binding.json`](implementation-binding.json) pairs each Quint
+replay with named ExUnit coverage in the policy and dispatcher suites. The
+contract check verifies the references against the runtime test suite and
+archives the mapping with the source revision. The
+[Proof Bank record](../../../docs/proof-bank/task-core/REFINEMENT_V1.md)
+defines the concrete state mapping, the conditional Lean refinement theorem,
+and the acceptance cases for a PostgreSQL delivery host.
 
 Provider acceptance is scoped to the modeled acknowledgment. The safety result
 depends on stable provider idempotency, retention across delayed arrivals, and

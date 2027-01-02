@@ -62,6 +62,16 @@ def main() -> None:
     if elixir is None:
         raise SystemExit("Elixir is unavailable; no runtime verification was performed")
     env = os.environ.copy()
+    source_sha = env.get("EXPECTED_SOURCE")
+    if source_sha is not None:
+        actual_source = subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True
+        ).strip()
+        changed_sources = subprocess.check_output(
+            ["git", "status", "--porcelain", "--", *FILES], cwd=ROOT, text=True
+        )
+        if source_sha != actual_source or changed_sources:
+            raise SystemExit("Runtime replay requires the expected source revision and clean inputs")
     logs = []
 
     def run(name: str, command: list[str]) -> dict:
@@ -119,6 +129,7 @@ def main() -> None:
     receipt = {
         "schema": "bizkit-delivery-runtime-local/v1",
         "status": "failed" if reasons else "passed",
+        "source_sha": source_sha,
         "base_commit": BASE,
         "scope": "Pure policy and synthetic serialized file-snapshot host/provider ports; no SQL refinement claim",
         "seed": SEED,

@@ -326,6 +326,54 @@ theorem withdrawal_fences_history {deduplicates : Bool} {s t : State}
     rw [ih (withdrawal_persists edge withdrawn)]
     exact no_new_begin_after_withdrawal edge withdrawn
 
+/-- A host execution at its chosen observation boundaries. Host steps must
+include every path that can change the committed grant or begin journal. -/
+inductive HostHistory {Host : Type} (step : Host → Host → Prop) : Host → Host → Prop where
+  | nil (s : Host) : HostHistory step s s
+  | cons : step s t → HostHistory step t u → HostHistory step s u
+
+/-- Proof obligations for a delivery host. Its independently observed
+withdrawal and begin journal must agree with the projection. Every host step
+must project to a delivery step or leave the entire projection unchanged. -/
+structure HostRefinement (Host : Type) (step : Host → Host → Prop)
+    (deduplicates : Bool) where
+  project : Host → State
+  withdrawn : Host → Prop
+  committedBegins : Host → List Dispatch
+  withdrawal_agrees : ∀ s, withdrawn s ↔ (project s).consent = false
+  begins_agree : ∀ s, committedBegins s = (project s).journal
+  step_agrees : ∀ {s t}, step s t →
+    project s = project t ∨ Step deduplicates (project s) (project t)
+
+theorem HostRefinement.project_history {Host : Type} {step : Host → Host → Prop}
+    {deduplicates : Bool} (binding : HostRefinement Host step deduplicates)
+    {s t : Host} (h : HostHistory step s t) :
+    History deduplicates (binding.project s) (binding.project t) := by
+  induction h with
+  | nil => exact History.nil _
+  | cons edge _ ih =>
+    rcases binding.step_agrees edge with same | modeled
+    · simpa only [same] using ih
+    · exact History.cons modeled ih
+
+theorem HostRefinement.reachable_safety {Host : Type} {step : Host → Host → Prop}
+    {deduplicates : Bool} (binding : HostRefinement Host step deduplicates)
+    (origin : Identity) {s t : Host} (started : binding.project s = initial origin)
+    (h : HostHistory step s t) : Safe origin deduplicates (binding.project t) := by
+  have projected := binding.project_history h
+  rw [started] at projected
+  exact BizKitDeliverySafety.reachable_safety origin deduplicates projected
+
+/-- A host that discharges the refinement obligations cannot add a committed
+begin after its scoped withdrawal is observed. Earlier begins remain visible. -/
+theorem HostRefinement.withdrawal_fences_history {Host : Type} {step : Host → Host → Prop}
+    {deduplicates : Bool} (binding : HostRefinement Host step deduplicates)
+    {s t : Host} (h : HostHistory step s t) (withdrawn : binding.withdrawn s) :
+    binding.committedBegins t = binding.committedBegins s := by
+  rw [binding.begins_agree t, binding.begins_agree s]
+  exact BizKitDeliverySafety.withdrawal_fences_history (binding.project_history h)
+    ((binding.withdrawal_agrees s).mp withdrawn)
+
 /-- The delivery identity remains the effect registered by the existing complete
 bundle transaction. The bundle's source derivation and SQL atomicity remain
 upstream obligations, exactly as in `BizKitBundles`. -/

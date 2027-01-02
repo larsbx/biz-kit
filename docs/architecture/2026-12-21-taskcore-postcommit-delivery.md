@@ -273,6 +273,10 @@ adapter additionally needs evidence for the
 specific capabilities above. No production rollout follows merely from
 passing the synthetic checks in this proposal.
 
+The [Proof Bank implementation binding](../proof-bank/task-core/REFINEMENT_V1.md)
+records the transaction observations, source-to-model mapping obligations,
+and concrete acceptance cases for that host.
+
 ## Sources
 
 - [Merged #563](https://github.com/larsbx/biz-kit/pull/563).

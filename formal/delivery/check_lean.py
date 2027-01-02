@@ -132,7 +132,7 @@ def main() -> None:
             else:
                 replay_status = "passed: direct stock-kernel replay; stock CLI timed out"
     source = ROOT / "formal/lean/BizKitDeliverySafety.lean"
-    theorems = re.findall(r"^theorem ([A-Za-z_][A-Za-z0-9_]*)", source.read_text(), re.M)
+    theorems = re.findall(r"^theorem ([A-Za-z_][A-Za-z0-9_.]*)\b", source.read_text(), re.M)
     evidence = {
         "schema": "bizkit-delivery-lean-local/v1",
         "status": "passed" if replay is not None else "partial",

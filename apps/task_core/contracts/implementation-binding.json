@@ -1,0 +1,74 @@
+{
+  "schema": "bizkit-taskcore-delivery-implementation-binding/v1",
+  "scope": "Elixir delivery policy and synthetic file-backed host/provider",
+  "lean": {
+    "source": "formal/lean/BizKitDeliverySafety.lean",
+    "model_theorem": "withdrawal_fences_history",
+    "conditional_host_theorem": "HostRefinement.withdrawal_fences_history"
+  },
+  "replays": [
+    {
+      "quint": "retryAfterFinalAbsenceTest",
+      "exunit": [
+        {
+          "file": "apps/task_core/test/delivery_test.exs",
+          "test": "authoritative final absence retries only the same immutable logical effect"
+        }
+      ]
+    },
+    {
+      "quint": "withdrawalBeforeBeginTest",
+      "exunit": [
+        {
+          "file": "apps/task_core/test/delivery_dispatcher_test.exs",
+          "test": "withdrawal between claim and begin prevents all provider calls"
+        }
+      ]
+    },
+    {
+      "quint": "withdrawalAfterBeginTest",
+      "exunit": [
+        {
+          "file": "apps/task_core/test/delivery_dispatcher_test.exs",
+          "test": "withdrawal after begin cannot prevent plain-provider acceptance, but preserves evidence"
+        },
+        {
+          "file": "apps/task_core/test/delivery_dispatcher_test.exs",
+          "test": "provider port observes committed unknown and acceptance is distinct from delivery"
+        }
+      ]
+    },
+    {
+      "quint": "restartWithLostReplyTest",
+      "exunit": [
+        {
+          "file": "apps/task_core/test/delivery_dispatcher_test.exs",
+          "test": "lost provider reply survives a host snapshot reload without a second send"
+        }
+      ]
+    },
+    {
+      "quint": "duplicateAcknowledgmentTest",
+      "exunit": [
+        {
+          "file": "apps/task_core/test/delivery_test.exs",
+          "test": "duplicate receipts are idempotent and withdrawal preserves accepted evidence"
+        },
+        {
+          "file": "apps/task_core/test/delivery_test.exs",
+          "test": "provider observations bind exact identity, bytes, provider account and attempt"
+        },
+        {
+          "file": "apps/task_core/test/delivery_test.exs",
+          "test": "withdrawal after begin preserves ambiguity and fences old completion writes"
+        }
+      ]
+    }
+  ],
+  "open": [
+    "common transition replay against the production PostgreSQL delivery host",
+    "all-history refinement of that host",
+    "conformance of the production provider to the assumed provider contract",
+    "recipient delivery and liveness"
+  ]
+}

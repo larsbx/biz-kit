@@ -110,6 +110,11 @@ acceptance after withdrawal and locally indistinguishable accepted/lost-reply
 and unaccepted outcomes. These are statements of the abstract model; there is
 no claimed Lean-to-Elixir or Lean-to-PostgreSQL refinement theorem.
 
+`HostRefinement` and its transport theorems spell out what a concrete host must
+prove to inherit model safety and preserve the committed begin journal after
+withdrawal. The [Proof Bank binding](../../docs/proof-bank/task-core/REFINEMENT_V1.md)
+records the required application observations and the open production instance.
+
 With the repository-pinned Lean 4.35.0 toolchain and the existing `axiom-audit`
 source pin (`46024e005996495c65ef609368e11ab39c4222e3`) built with that toolchain:
 
