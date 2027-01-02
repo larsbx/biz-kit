@@ -30,6 +30,10 @@ defmodule TaskHost.Web.CommandController do
            {"action": "complete_todo", "task_id", "todo_id", "key_id"}
            {"action": "drop_todo", "task_id", "todo_id", "reason", "key_id"}
              (docs/architecture/2026-10-20-sprucegoose-salvage.md)
+           {"action": "define_experiment", "task_id", "expected_experiment_revision",
+            "definition", "reason", "key_id"}
+           {"action": "record_experiment_observation", "task_id", "experiment_revision",
+            "observation_id", "observation", "key_id"}
            → 201 {id, type, payload, signing_bytes (base64url), expires_at}
       POST /api/v1/commands/:id  {"signature": base64url}
            → 201 {event_id, global_seq}
@@ -120,6 +124,28 @@ defmodule TaskHost.Web.CommandController do
   defp action(%{"action" => "complete", "task_id" => t, "review_event_id" => r})
        when is_binary(t) and is_binary(r),
        do: {:ok, {:complete, t, r}}
+
+  defp action(%{
+         "action" => "define_experiment",
+         "task_id" => task,
+         "expected_experiment_revision" => revision,
+         "definition" => definition,
+         "reason" => reason
+       })
+       when is_binary(task) and is_integer(revision) and revision >= 0 and is_map(definition) and
+              is_binary(reason),
+       do: {:ok, {:define_experiment, task, revision, definition, reason}}
+
+  defp action(%{
+         "action" => "record_experiment_observation",
+         "task_id" => task,
+         "experiment_revision" => revision,
+         "observation_id" => id,
+         "observation" => observation
+       })
+       when is_binary(task) and is_integer(revision) and revision > 0 and is_binary(id) and
+              is_map(observation),
+       do: {:ok, {:record_experiment_observation, task, revision, id, observation}}
 
   defp action(%{"action" => "revoke_delegation", "delegation_event_id" => d}) when is_binary(d),
     do: {:ok, {:revoke_delegation, d}}

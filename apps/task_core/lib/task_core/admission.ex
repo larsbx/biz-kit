@@ -64,6 +64,7 @@ defmodule TaskCore.Admission do
     |> Map.merge(TaskCore.Access.event_types())
     |> Map.merge(TaskCore.Hierarchy.event_types())
     |> Map.merge(TaskCore.Todos.event_types())
+    |> Map.merge(TaskCore.Experiments.event_types())
     |> Map.merge(TaskCore.Projects.event_types())
     |> Map.merge(TaskCore.Knowledge.event_types())
     |> Map.merge(TaskCore.LegacyImport.event_types())
@@ -196,6 +197,9 @@ defmodule TaskCore.Admission do
 
       Map.has_key?(TaskCore.Todos.event_types(), env.type) ->
         TaskCore.Todos.check(env, gate.orchestration, gate.role_keys)
+
+      Map.has_key?(TaskCore.Experiments.event_types(), env.type) ->
+        TaskCore.Experiments.check(env, gate.orchestration)
 
       Map.has_key?(TaskCore.Projects.event_types(), env.type) ->
         TaskCore.Projects.check(env, gate.orchestration, gate.role_keys)

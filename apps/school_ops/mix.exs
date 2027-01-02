@@ -12,10 +12,16 @@ defmodule SchoolOps.MixProject do
       lockfile: "../../mix.lock",
       deps: [
         {:task_core, in_umbrella: true},
-        {:biz_kit_extension, in_umbrella: true}
+        {:biz_kit_extension, in_umbrella: true},
+        {:biz_kit_identity, in_umbrella: true},
+        {:jason, "~> 1.4"},
+        {:plug, "~> 1.18"},
+        {:websock, "~> 0.5"},
+        {:websock_adapter, "~> 0.7"},
+        {:bandit, "~> 1.12", only: :test}
       ]
     ]
   end
 
-  def application, do: [extra_applications: []]
+  def application, do: [extra_applications: [:crypto], mod: {SchoolOps.Application, []}]
 end

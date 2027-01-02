@@ -38,6 +38,9 @@ state = TaskCore.State.handle_event(event, state)
 
 Model checks: `spec/check.sh` (Quint 0.25).
 
+The [post-commit delivery contract](contracts/README.md) publishes the full Quint
+model, TaskHost OpenAPI, checker pins, and deterministic replay scenarios.
+
 ## Portable blueprint consumers
 
 `TaskCore.Blueprint.normalize/1` validates decoded schema-2 data without a
@@ -90,6 +93,19 @@ first with verified evidence and a separate reviewer before the second can
 become ready. Evaluating this trusted test fixture is **not** a production
 decoder: production hosts must not evaluate source code from a blueprint.
 The ledger/web fixtures separately cover YAML and source verification.
+
+## Experiment tasks
+
+An experiment uses the same task, workflow and Definition of Done as any
+other task. Its plan records hypotheses, named business inputs and outputs
+with units, an objective, and measurable constraints. Operators submit
+observations under the plan used to collect them. Each revision keeps its
+own results, including observations that missed a constraint.
+
+An operator can classify an existing task or a reviewed workflow blueprint
+can include an optional `experiment` plan on a task definition. Each run
+starts that task at experiment revision 1 with its own observation history.
+See [experiment commands and an example](docs/experiments.md).
 
 ## OpenShell sandbox candidate handoff (experimental)
 

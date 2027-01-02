@@ -1,0 +1,457 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "BizKit TaskHost task governance API",
+    "version": "1.0.0",
+    "description": "Read a task and prepare or submit a governance-signed task cancellation. TaskCore's post-commit delivery model is a companion behavioral specification for host-internal operations."
+  },
+  "x-bizkit-delivery-model": {
+    "source": "delivery_safety.qnt",
+    "configuration": "model.json",
+    "replay": "delivery_replay.qnt"
+  },
+  "paths": {
+    "/api/v1/chapters/{chapter_id}/tenants/{tenant_id}/projects/{project_id}/tasks/{task_id}": {
+      "parameters": [
+        {
+          "name": "chapter_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "tenant_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "project_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "task_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "operationId": "readGovernedTask",
+        "summary": "Read a task from the governance projection",
+        "security": [
+          {
+            "CoopGovernance": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Task projection.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Task"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid governance authorization.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Task, held command, or ledger state refused the operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/chapters/{chapter_id}/tenants/{tenant_id}/projects/{project_id}/tasks/{task_id}/cancellation": {
+      "parameters": [
+        {
+          "name": "chapter_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "tenant_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "project_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "task_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "prepareTaskCancellation",
+        "summary": "Prepare the cancellation command for the governance key to sign",
+        "security": [
+          {
+            "CoopGovernance": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrepareCancellation"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Held command and exact signing bytes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HeldCancellation"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The JSON body or a required field is invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid governance authorization.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Task, held command, or ledger state refused the operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The named governance key could not be used.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/chapters/{chapter_id}/tenants/{tenant_id}/projects/{project_id}/tasks/{task_id}/cancellation/{held_id}": {
+      "parameters": [
+        {
+          "name": "chapter_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "tenant_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "project_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "task_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "held_id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "submitTaskCancellation",
+        "summary": "Submit the governance signature over the held command",
+        "description": "The signature is over the signing_bytes returned for this held command.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitCancellation"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Committed cancellation event.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppendedEvent"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The JSON body or a required field is invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The held command is unknown.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Task, held command, or ledger state refused the operation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The signature is invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "CoopGovernance": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "Authorization",
+        "description": "The complete CoopGovernance signed authorization value for this method and path."
+      }
+    },
+    "schemas": {
+      "Task": {
+        "type": "object",
+        "required": [
+          "task_id",
+          "title",
+          "state",
+          "version"
+        ],
+        "properties": {
+          "task_id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "PrepareCancellation": {
+        "type": "object",
+        "required": [
+          "governance_key_id",
+          "reason"
+        ],
+        "properties": {
+          "governance_key_id": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      },
+      "HeldCancellation": {
+        "type": "object",
+        "required": [
+          "id",
+          "type",
+          "expires_at",
+          "signing_bytes",
+          "payload"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "const": "TaskCancelledByGovernanceV1"
+          },
+          "expires_at": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "signing_bytes": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "description": "Unpadded base64url signing bytes."
+          },
+          "payload": {
+            "type": "object",
+            "required": [
+              "tenant_id",
+              "project_id",
+              "task_id",
+              "expected_version",
+              "reason"
+            ],
+            "properties": {
+              "tenant_id": {
+                "type": "string"
+              },
+              "project_id": {
+                "type": "string"
+              },
+              "task_id": {
+                "type": "string"
+              },
+              "expected_version": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "reason": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "SubmitCancellation": {
+        "type": "object",
+        "required": [
+          "signature"
+        ],
+        "properties": {
+          "signature": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{86}$",
+            "description": "Unpadded base64url encoding of the 64-byte Ed25519 signature."
+          }
+        }
+      },
+      "AppendedEvent": {
+        "type": "object",
+        "required": [
+          "event_id",
+          "global_seq"
+        ],
+        "properties": {
+          "event_id": {
+            "type": "string"
+          },
+          "global_seq": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

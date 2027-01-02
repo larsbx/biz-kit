@@ -25,7 +25,9 @@ defmodule TaskHost.OperatorClient do
     "add_todo" => "TaskTodoAddedV1",
     "revise_todo" => "TaskTodoRevisedV1",
     "complete_todo" => "TaskTodoCompletedV1",
-    "drop_todo" => "TaskTodoDroppedV1"
+    "drop_todo" => "TaskTodoDroppedV1",
+    "define_experiment" => "TaskExperimentDefinedV1",
+    "record_experiment_observation" => "TaskExperimentObservedV1"
   }
   @bound_fields ~w(tenant_id project_id principal_id authorization_event_id)
 

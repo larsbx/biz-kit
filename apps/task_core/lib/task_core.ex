@@ -19,6 +19,8 @@ defmodule TaskCore do
       human, before any work and never orphaned; and `TaskCore.Intake`, the
       request types the owner adopts, which fix a typed Definition of Done;
     * `TaskCore.Steps` and `TaskCore.Decisions`: the command a person signs;
+    * `TaskCore.Experiments`: versioned hypotheses and constrained comparison of
+      business observations within a task;
     * `TaskCore.Host`: the two effects a host supplies.
   """
 end

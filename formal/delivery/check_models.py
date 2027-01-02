@@ -59,7 +59,8 @@ def invariant_value(invariant, st):
         "atMostOneAcceptance": st["count"] <= 1,
         "suppressionSound": st["phase"] not in {"pending", "suppressed", "confirmed_no_effect"}
             or (st["count"] == 0 and st["fencedThrough"] >= st["attempts"]),
-        "acceptedHasEvidence": st["phase"] != "provider_accepted" or st["count"] > 0,
+        "acceptedHasEvidence": st["phase"] != "provider_accepted"
+            or (st["count"] > 0 and st["acknowledged"] in st["seen"]),
         "noAdmissionWitness": not (st["phase"] == "pending" and st["bundle"]),
         "noUnknownWitness": not (st["phase"] == "unknown" and st["expired"] and st["count"] == 0),
         "noAcceptedAfterWithdrawal": not st["late"],
@@ -83,7 +84,7 @@ def valid_violation_trace(name, invariant, trace):
         bools = {"consent", "expired", "absence", "badBegin", "badWrite", "badRetry",
                  "window", "late", "bundle"}
         ints = {"version", "epoch", "holder", "attempts", "count", "fencedThrough",
-                "binding", "deployment", "cursor"}
+                "binding", "deployment", "cursor", "acknowledged"}
         maps = {"tokenVersion", "tokenEpoch", "keys"}
         sets = {"requests", "acceptedKeys", "seen"}
         expected_fields = bools | ints | maps | sets | {"phase"}
