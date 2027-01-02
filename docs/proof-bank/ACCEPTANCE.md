@@ -53,6 +53,9 @@ turn a test-file lead into a proved application.
 
 ## Pilot evidence and remaining gates
 
+- TaskCore delivery records the [implementation binding](task-core/REFINEMENT_V1.md),
+  including the standard for source-bound evidence, its conditional Lean
+  refinement theorem and the production host acceptance obligations.
 - Inventory: [single-location pilot](characterizations/v1/INVENTORY_PILOT.md)
   and [per-location refinement boundary](inventory/REFINEMENT_V2.md), tracked in
   [#248](https://github.com/larsbx/biz-kit/issues/248).

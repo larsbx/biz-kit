@@ -271,8 +271,10 @@ defmodule TaskCore.DeliveryDispatcherTest do
     assert {:error, :consent_not_current} =
              DeliveryDispatcher.deliver(:school_checkin, ctx.ports)
 
-    assert Fixture.state(ctx.pid).wire_calls == 0
-    assert Fixture.state(ctx.pid).row.phase == :suppressed
+    state = Fixture.state(ctx.pid)
+    assert state.wire_calls == 0
+    assert state.row.phase == :suppressed
+    assert state.row.attempted_epochs == []
   end
 
   test "withdrawal after begin cannot prevent plain-provider acceptance, but preserves evidence",
@@ -285,11 +287,14 @@ defmodule TaskCore.DeliveryDispatcherTest do
     state = Fixture.state(ctx.pid)
     assert state.row.phase == :unknown
     assert state.row.withdrawn
+    assert [_epoch] = state.row.attempted_epochs
     assert state.wire_calls == 1
     assert map_size(state.provider) == 1
 
-    assert {:ok, %{phase: :provider_accepted, withdrawn: true}} =
+    assert {:ok, %{phase: :provider_accepted, withdrawn: true, attempted_epochs: epochs}} =
              DeliveryDispatcher.reconcile(state.row.effect_id, ctx.ports)
+
+    assert epochs == state.row.attempted_epochs
   end
 
   test "lost provider reply survives a host snapshot reload without a second send", ctx do

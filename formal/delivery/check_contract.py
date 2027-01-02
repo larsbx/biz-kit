@@ -10,11 +10,15 @@ import re
 import shutil
 import subprocess
 
+from check_runtime import NEW_TESTS
+
 
 ROOT = Path(__file__).resolve().parents[2]
 CONTRACT = ROOT / "apps/task_core/contracts"
 CANONICAL = ROOT / "formal/quint/obligations/delivery_safety.qnt"
 ROUTER = ROOT / "apps/task_host/lib/task_host/web/router.ex"
+BINDING = CONTRACT / "implementation-binding.json"
+LEAN_MODEL = "formal/lean/BizKitDeliverySafety.lean"
 
 
 def require(condition, message):
@@ -63,6 +67,34 @@ def check_publication(model, source):
     require(bool(expected) and documented == expected, "OpenAPI does not match TaskController routes")
 
 
+def check_binding(model):
+    binding = json.loads(BINDING.read_text())
+    require(binding["schema"] == "bizkit-taskcore-delivery-implementation-binding/v1",
+            "Unexpected implementation binding schema")
+    require(binding["scope"] == "Elixir delivery policy and synthetic file-backed host/provider",
+            "The published check only binds the synthetic delivery runtime")
+    replays = binding["replays"]
+    require([item["quint"] for item in replays] == model["replays"],
+            "Implementation binding must cover the configured Quint replays once and in order")
+
+    lean = binding["lean"]
+    require(lean["source"] == LEAN_MODEL, "Unexpected delivery Lean source")
+    theorems = re.findall(r"^theorem ([\w.]+)\b", (ROOT / LEAN_MODEL).read_text(), re.M)
+    for key in ("model_theorem", "conditional_host_theorem"):
+        require(lean[key] in theorems, f"Missing delivery Lean theorem: {lean[key]}")
+
+    test_names = {
+        file: re.findall(r'^\s*test\s+"([^"\n]+)"\s*(?:,|do\b)', (ROOT / file).read_text(), re.M)
+        for file in NEW_TESTS
+    }
+    for replay in replays:
+        require(replay["exunit"], f"No ExUnit coverage named for {replay['quint']}")
+        for test in replay["exunit"]:
+            require(test_names.get(test["file"], []).count(test["test"]) == 1,
+                    f"Missing, ambiguous or out-of-suite ExUnit test: {test['file']}: {test['test']}")
+    return binding
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
@@ -87,6 +119,7 @@ def main():
     model = json.loads((CONTRACT / "model.json").read_text())
     source = CONTRACT / model["source"]
     check_publication(model, source)
+    binding = check_binding(model)
     installed = run("quint-version", ["quint", "--version"], 20).strip()
     require(installed == model["tools"]["quint"], "Unexpected Quint version")
     tlc = model["tools"]["tlc"]
@@ -135,6 +168,10 @@ def main():
         "tlc_generated_states": int(states[1]),
         "tlc_distinct_states": int(states[2]),
         "quint_replays": replay["passed"],
+        "implementation_binding": {
+            "scope": binding["scope"],
+            "replays": [item["quint"] for item in binding["replays"]],
+        },
         "sha256": {file.name: digest(file) for file in sorted(release.iterdir())},
     }
     (output / "contract-receipt.json").write_text(json.dumps(receipt, indent=2) + "\n")
