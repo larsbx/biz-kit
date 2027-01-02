@@ -18,34 +18,77 @@ TRIP = dict(order_id="one-order", tenant_id=str(uuid.UUID(int=1)), load_id=str(u
 DIGESTS = dict(picked_up="d" * 64, delivered="e" * 64)
 
 
-def receipt():
-    steps = []
-    for version, op in enumerate(("accept", "picked_up", "delivered")):
-        payload = {key: TRIP[key] for key in ("order_id", "tenant_id", "load_id", "assignment_id")}
-        payload.update(op=op, merchant_id="shop", automated=True, expected_version=version)
-        if version:
-            digest = DIGESTS[op]
-            payload.update(proof_digest=digest, proof_id=str(uuid.UUID(bytes=bytes.fromhex(digest)[:16])))
-        steps.append(dict(chapter="chapter", payload=payload, signer_count=1, signature_count=1,
-                          signer_key_id="acceptance-dispatch", signer_role="restaurant_dispatch"))
-    actions = ["migrate", "bootstrap", "tls_probe", "tls_probe", "worker", "receipt", "receipt",
-               "worker", "receipt", "receipt", "worker", "receipt", "cleanup"]
-    observations = [dict(action=action, ok=True, bundled_erts=True, no_canonical_appender=True,
-                         source_os_pid=str(100 + i)) for i, action in enumerate(actions)]
-    for row, refusal in zip(observations[2:4], ("unknown_ca", "hostname_check_failed")):
+def scenario(cancel):
+    chapter = "cancel" if cancel else "chapter"
+    trip = dict(TRIP)
+    if cancel:
+        trip.update(order_id="cancelled-order", status="CANCELLED")
+        for i, key in enumerate(gate.TRIP_KEYS[1:], 10):
+            trip[key] = str(uuid.UUID(int=i))
+    trip["external_reference"] = f"restaurant:{chapter}:shop:{trip['order_id']}"
+    plan = gate.CANCELLATION if cancel else gate.DELIVERY
+    rows = [dict(action=a) for a in ("migrate", "bootstrap", "tls_probe", "tls_probe")]
+    rows[1].update(tenant_id=trip["tenant_id"], courier_id=trip["courier_id"])
+    for row, refusal in zip(rows[2:], ("unknown_ca", "hostname_check_failed")):
         row.update(tls_refusal=refusal, no_http_request=True)
-    for row, status in zip((row for row in observations if row["action"] == "receipt"), (422, 422, 200, 200, 200)):
-        row.update(portal_status=status, unauthenticated_denied=True, missing_csrf_denied=True)
-    observations[-1]["cleaned_up"] = True
+    for action, status, *portal in plan:
+        row = dict(trip, action=action, status=status)
+        if portal:
+            row.update(phase=portal[0], portal_status=portal[1], unauthenticated_denied=True, missing_csrf_denied=True)
+        if action == "delayed_pickup":
+            row.update(host_status=422, refusal="delivery_order_not_ready", proof_digest=DIGESTS["picked_up"])
+        rows.append(row)
+    rows.append(dict(action="cleanup", cleaned_up=True, tenant_id=trip["tenant_id"]))
+    for i, row in enumerate(rows):
+        row.update(ok=True, bundled_erts=True, no_canonical_appender=True, source_os_pid=str(100+i))
+
+    snapshots = {}
+    steps = []
+
+    def snapshot(keys, pid, state, phase, seq, cancellations=None):
+        for key in keys.split():
+            snapshots[key] = dict(order_id=trip["order_id"], state=state, delivery_phase=phase,
+                menu_revision=2, total=1325, lines=[dict(item_id="margherita"),
+                dict(item_id="special", gift=True, unit_minor=0)], stock=dict(on_hand=0, available=0),
+                verified_chains=True, bundled_erts=True, host_pid=str(pid),
+                head=dict(global_seq=seq, global_hash=f"{seq:064x}"), steps=deepcopy(steps),
+                cancellations=deepcopy(cancellations or []))
+
+    snapshot("ready", 200, "ready", "requested", 20)
+    if cancel:
+        snapshot("planned", 200, "ready", "requested", 20)
+        event = dict(chapter=chapter, signer_count=1, signature_count=1, signer_key_id="board-1",
+                     signer_role="restaurant_device", payload=dict(action="cancel", expected_version=3,
+                     order_id=trip["order_id"], merchant_id="shop"))
+        for i, keys in enumerate(("cancelled", "restored before_poll", "reconciled after_poll repoll")):
+            snapshot(keys, 200+i, "cancelled", None, 21, [event])
+    else:
+        for version, op in enumerate(("accept", "picked_up", "delivered")):
+            payload = {key: trip[key] for key in ("order_id", "tenant_id", "load_id", "assignment_id")}
+            payload.update(op=op, merchant_id="shop", automated=True, expected_version=version)
+            if version:
+                digest = DIGESTS[op]
+                payload.update(proof_digest=digest, proof_id=str(uuid.UUID(bytes=bytes.fromhex(digest)[:16])))
+            steps.append(dict(chapter=chapter, payload=payload, signer_count=1, signature_count=1,
+                              signer_key_id="acceptance-dispatch", signer_role="restaurant_dispatch"))
+            if not version:
+                snapshot("accepted out_of_order", 200, "ready", "accepted", 21)
+                snapshot("restored recovered", 201, "ready", "accepted", 21)
+            else:
+                states = ("dispatched", "in_transit") if version == 1 else ("completed", "delivered")
+                snapshot(op, 200+version, *states, 21+version)
+                snapshot(" ".join(op+"_"+k for k in ("restored", "reconciled", "retry", "duplicate")),
+                         201+version, *states, 21+version)
+    return dict(chapter=chapter, merchant="shop", trip=dict(rows[-2] if cancel else rows[-4]),
+                handoff_code_sha256=dict(DIGESTS), dispatch_observations=rows, snapshots=snapshots,
+                blocked_accepts=1 if cancel else 0, lost_replies=[] if cancel else ["picked_up", "delivered"])
+
+
+def receipt():
     return dict(kind=gate.KIND, revision=REVISION, restaurant_artifact_sha256=HOST_HASH,
                 dispatch_artifact_sha256=PEER_HASH, trust="unsigned-runner-observation",
                 restaurant_profile="prod", dispatch_profile="test", live_delivery=False, browser_checkout=False,
-                checks={key: True for key in gate.CHECKS}, chapter="chapter", merchant="shop", trip=dict(TRIP),
-                handoff_code_sha256=dict(DIGESTS), dispatch_observations=observations,
-                canonical_delivery=dict(order_id="one-order", state="completed", delivery_phase="delivered",
-                    menu_revision=2, total=1325, lines=[dict(item_id="margherita"),
-                    dict(item_id="special", gift=True, unit_minor=0)], stock=dict(on_hand=0, available=0),
-                    verified_chains=True, host_pid="200", head=dict(global_seq=20, global_hash="f" * 64), steps=steps))
+                checks={key: True for key in gate.CHECKS}, delivery=scenario(False), cancellation=scenario(True))
 
 
 class ReceiptControls(unittest.TestCase):
@@ -81,21 +124,21 @@ class ReceiptControls(unittest.TestCase):
         for index in range(3):
             for key in ("order_id", "merchant_id", "tenant_id", "load_id", "assignment_id"):
                 value = receipt()
-                value["canonical_delivery"]["steps"][index]["payload"][key] = "other"
+                value["delivery"]["snapshots"]["delivered"]["steps"][index]["payload"][key] = "other"
                 with self.subTest(index=index, key=key), self.assertRaises(RuntimeError):
                     self.validate(value)
 
     def test_reordered_duplicate_missing_or_wrongly_signed_custody_is_refused(self):
         for indexes in ((0, 1), (0, 2, 1), (0, 1, 2, 2)):
             value = receipt()
-            steps = value["canonical_delivery"]["steps"]
-            value["canonical_delivery"]["steps"] = [deepcopy(steps[i]) for i in indexes]
+            steps = value["delivery"]["snapshots"]["delivered"]["steps"]
+            value["delivery"]["snapshots"]["delivered"]["steps"] = [deepcopy(steps[i]) for i in indexes]
             with self.assertRaises(RuntimeError):
                 self.validate(value)
         for key, wrong in (("signer_count", 2), ("signature_count", 0),
                            ("signer_key_id", "other"), ("signer_role", "procurement_dispatch")):
             value = receipt()
-            value["canonical_delivery"]["steps"][1][key] = wrong
+            value["delivery"]["snapshots"]["delivered"]["steps"][1][key] = wrong
             with self.subTest(key=key), self.assertRaises(RuntimeError):
                 self.validate(value)
 
@@ -112,23 +155,59 @@ class ReceiptControls(unittest.TestCase):
         )
         for mutate in mutations:
             value = receipt()
-            mutate(value["canonical_delivery"])
+            mutate(value["delivery"]["snapshots"]["delivered"])
             with self.assertRaises(RuntimeError):
                 self.validate(value)
 
     def test_co_resident_process_skipped_refusals_and_missing_cleanup_are_refused(self):
         for mutate in (
-            lambda v: v["dispatch_observations"][4].update(source_os_pid="100"),
-            lambda v: v["canonical_delivery"].update(host_pid="100"),
-            lambda v: v["dispatch_observations"][4].update(no_canonical_appender=False),
-            lambda v: v["dispatch_observations"][2].update(no_http_request=False),
-            lambda v: v["dispatch_observations"][5].update(portal_status=200),
-            lambda v: v["dispatch_observations"][5].update(missing_csrf_denied=False),
-            lambda v: v["dispatch_observations"][-1].update(cleaned_up=False),
-            lambda v: v["trip"].update(assignment_count=2),
+            lambda v: v["delivery"]["dispatch_observations"][4].update(source_os_pid="100"),
+            lambda v: v["delivery"]["snapshots"]["delivered"].update(host_pid="100"),
+            lambda v: v["delivery"]["dispatch_observations"][4].update(no_canonical_appender=False),
+            lambda v: v["delivery"]["dispatch_observations"][2].update(no_http_request=False),
+            lambda v: v["delivery"]["dispatch_observations"][5].update(portal_status=200),
+            lambda v: v["delivery"]["dispatch_observations"][5].update(missing_csrf_denied=False),
+            lambda v: v["delivery"]["dispatch_observations"][-1].update(cleaned_up=False),
+            lambda v: v["delivery"]["trip"].update(assignment_count=2),
         ):
             value = receipt()
             mutate(value)
+            with self.assertRaises(RuntimeError):
+                self.validate(value)
+
+    def test_cancel_requires_real_planning_board_authority_refusal_and_recovery(self):
+        for mutate in (
+            lambda c: c.update(blocked_accepts=0),
+            lambda c: c["dispatch_observations"][4].update(status="ACTIVE"),
+            lambda c: c["dispatch_observations"][5].update(refusal="invalid_delivery_record"),
+            lambda c: c["dispatch_observations"][7].update(host_status=200),
+            lambda c: c["dispatch_observations"][7].update(proof_digest=DIGESTS["delivered"]),
+            lambda c: c["dispatch_observations"][6].update(assignment_id=str(uuid.UUID(int=77))),
+            lambda c: c["dispatch_observations"].pop(7),
+            lambda c: c["snapshots"]["before_poll"]["head"].update(global_seq=22),
+            lambda c: c["snapshots"]["after_poll"]["stock"].update(available=2),
+            lambda c: c["snapshots"]["reconciled"].update(host_pid="201"),
+            lambda c: c["snapshots"]["repoll"].update(steps=[{}]),
+            lambda c: c["snapshots"]["cancelled"]["cancellations"][0].update(signer_key_id="storefront"),
+        ):
+            value = receipt()
+            mutate(value["cancellation"])
+            with self.assertRaises(RuntimeError):
+                self.validate(value)
+
+    def test_interrupted_delivery_must_pin_every_prefix_and_duplicate(self):
+        for mutate in (
+            lambda d: d.update(lost_replies=["picked_up"]),
+            lambda d: d["dispatch_observations"][8].update(portal_status=200),
+            lambda d: d["dispatch_observations"][10].update(phase="delivered"),
+            lambda d: d["dispatch_observations"][11].update(load_count=2),
+            lambda d: d["snapshots"]["picked_up_restored"].update(host_pid="201"),
+            lambda d: d["snapshots"]["delivered_reconciled"]["head"].update(global_hash="0"*64),
+            lambda d: d["snapshots"]["picked_up_duplicate"]["steps"].append({}),
+            lambda d: d["snapshots"].pop("delivered_retry"),
+        ):
+            value = receipt()
+            mutate(value["delivery"])
             with self.assertRaises(RuntimeError):
                 self.validate(value)
 

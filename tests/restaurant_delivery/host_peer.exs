@@ -202,6 +202,13 @@ defmodule RestaurantDeliveryAcceptance.HostPeer do
     snapshot(id)
   end
 
+  defp command(%{"action" => "cancel", "order_id" => id}) do
+    r = Restaurant.current() |> Restaurant.published_menu()
+    %{state: :ready, version: version} = Orders.get(r, id)
+    :ok = Orders.step(r, "board-1", id, :cancel, version, "Cancelled before transport acceptance")
+    snapshot(id)
+  end
+
   defp command(%{"action" => "inspect", "order_id" => id}), do: snapshot(id)
 
   defp snapshot(id) do
@@ -212,21 +219,26 @@ defmodule RestaurantDeliveryAcceptance.HostPeer do
     :ok = Log.verify_chains()
     {:ok, events} = Log.read_all()
     steps = Enum.filter(events, &(&1.type == "RestaurantDeliveryStepV1"))
+    cancellations =
+      Enum.filter(events, &(&1.type == "RestaurantOrderStepV1" and &1.payload["action"] == "cancel"))
 
     %{
       order_id: id, state: order.state, delivery_phase: get_in(order, [:delivery, :phase]),
       menu_revision: order.menu_revision, total: order.total, lines: order.lines,
       stock: %{on_hand: stock.locations["kitchen"], available: available},
       head: %{global_seq: Log.head().global_seq, global_hash: Base.encode16(Log.head().global_hash, case: :lower)},
-      steps: Enum.map(steps, fn event ->
-        %{chapter: event.chapter_id, payload: event.payload,
-          signer_count: length(event.signers), signature_count: map_size(event.sigs),
-          signer_key_id: hd(event.signers).key_id, signer_role: hd(event.signers).role}
-      end),
+      steps: Enum.map(steps, &evidence/1),
+      cancellations: Enum.map(cancellations, &evidence/1),
       verified_chains: true,
       pickup_code: DeliveryCodes.code(r, id, "picked_up"),
       dropoff_code: DeliveryCodes.code(r, id, "delivered")
     }
+  end
+
+  defp evidence(event) do
+    %{chapter: event.chapter_id, payload: event.payload,
+      signer_count: length(event.signers), signature_count: map_size(event.sigs),
+      signer_key_id: hd(event.signers).key_id, signer_role: hd(event.signers).role}
   end
 
   defp write_private(path, bytes) do

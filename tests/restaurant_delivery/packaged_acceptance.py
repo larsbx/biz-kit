@@ -29,21 +29,24 @@ import dispatch_release_acceptance as dispatch
 import packaged_dispatch_acceptance as packaged
 import release_acceptance as release
 
-KIND = "restaurant-dispatch-two-packaged-processes-v1"
+KIND = "restaurant-dispatch-two-packaged-processes-v2"
 CHECKS = frozenset({
     "catalog_operator_http", "gift_and_paid_stock_held", "preparation_commits_stock",
     "separate_appender", "authenticated_courier", "out_of_order_refused",
     "endpoint_outage_inert", "host_restart_replay", "worker_restart_same_assignment",
     "delivery_completed", "duplicate_receipt_inert", "ledger_chains_verified",
+    "planned_before_custody", "board_cancelled", "delayed_pickup_refused_twice",
+    "cancel_recovery_same_assignment", "pickup_reply_lost", "dropoff_reply_lost",
+    "duplicate_pickup_inert", "duplicate_dropoff_inert",
     "tls_unknown_ca_refused", "tls_wrong_hostname_refused", "disposable_cleanup",
 })
 
 
-def validate_delivery(value: dict, trip: dict, chapter: str, merchant: str,
-                      proof_digests: dict[str, str]) -> None:
+def validate_snapshot(value, trip, chapter, merchant, proof_digests, state, phase, count) -> None:
     require = release.require
-    require(value.get("state") == "completed" and value.get("delivery_phase") == "delivered",
-            "restaurant did not complete delivery")
+    require(value.get("state") == state and "delivery_phase" in value and value["delivery_phase"] == phase
+            and value.get("bundled_erts") is True and (state == "cancelled" or value.get("cancellations") == []),
+            "wrong canonical phase or cancellation")
     require(value.get("menu_revision") == 2 and value.get("total") == 1325,
             "catalog revision or paid-only tax changed")
     lines = value.get("lines", [])
@@ -56,8 +59,9 @@ def validate_delivery(value: dict, trip: dict, chapter: str, merchant: str,
     require(type(head.get("global_seq")) is int and head["global_seq"] > 0
             and re.fullmatch(r"[0-9a-f]{64}", head.get("global_hash", "")) is not None,
             "missing canonical ledger head")
-    steps = value.get("steps", [])
-    require([row.get("payload", {}).get("op") for row in steps] == ["accept", "picked_up", "delivered"],
+    steps = value.get("steps")
+    require(isinstance(steps, list), "missing custody history")
+    require([row.get("payload", {}).get("op") for row in steps] == ["accept", "picked_up", "delivered"][:count],
             "duplicate, missing or reordered custody events")
     require(value.get("order_id") == trip.get("order_id"), "wrong canonical order")
     for version, row in enumerate(steps):
@@ -92,33 +96,129 @@ def validate_receipt(value: dict, revision: str, restaurant_hash: str, dispatch_
             and value.get("browser_checkout") is False, "receipt overstates execution scope")
     require(set(value.get("checks", {})) == CHECKS
             and all(result is True for result in value["checks"].values()), "missing or failed gate")
-    observations = value.get("dispatch_observations", [])
-    expected = ["migrate", "bootstrap", "tls_probe", "tls_probe", "worker", "receipt", "receipt",
-                "worker", "receipt", "receipt", "worker", "receipt", "cleanup"]
-    require([row.get("action") for row in observations] == expected
-            and all(row.get("ok") is True and row.get("bundled_erts") is True
-                    and row.get("no_canonical_appender") is True for row in observations),
-            "missing independent bundled worker observations")
-    pids = [row.get("source_os_pid") for row in observations]
+    for name in ("delivery", "cancellation"):
+        require(isinstance(value.get(name), dict), "missing " + name)
+        validate_case(value[name], name == "cancellation")
+    a, b = value["delivery"], value["cancellation"]
+    require(a["chapter"] != b["chapter"] and all(a["trip"][k] != b["trip"][k] for k in TRIP_KEYS),
+            "scenarios reused identities")
+
+
+TRIP_KEYS = ("order_id", "tenant_id", "load_id", "assignment_id", "courier_id")
+# Action, durable SQL status, optional portal phase and status.
+DELIVERY = [
+    ("worker", "ACTIVE"),
+    ("receipt", "ACTIVE", "delivered", 422), ("receipt", "ACTIVE", "picked_up", 422),
+    ("worker", "ACTIVE"),
+    ("receipt", "ACTIVE", "picked_up", 422), ("worker", "ACTIVE"),
+    ("receipt", "ACTIVE", "picked_up", 200), ("receipt", "ACTIVE", "picked_up", 200),
+    ("receipt", "ACTIVE", "delivered", 422), ("worker", "COMPLETED"),
+    ("receipt", "COMPLETED", "delivered", 200), ("receipt", "COMPLETED", "delivered", 200),
+]
+CANCELLATION = [
+    ("worker", "PLANNED"), ("delayed_pickup", "PLANNED"), ("worker", "CANCELLED"),
+    ("delayed_pickup", "CANCELLED"), ("worker", "CANCELLED"),
+]
+
+
+def validate_case(case, cancelled):
+    require = release.require
+    rows = case.get("dispatch_observations", [])
+    plan = CANCELLATION if cancelled else DELIVERY
+    expected = ["migrate", "bootstrap", "tls_probe", "tls_probe", *[s[0] for s in plan], "cleanup"]
+    require([r.get("action") for r in rows] == expected and all(
+        r.get("ok") is True and r.get("bundled_erts") is True and r.get("no_canonical_appender") is True
+        for r in rows), "missing independent bundled worker observations")
+    pids = [r.get("source_os_pid") for r in rows]
     require(all(isinstance(pid, str) and pid.isdecimal() for pid in pids)
             and len(set(pids)) == len(pids), "worker process recovery was not independent")
-    require(value.get("canonical_delivery", {}).get("host_pid") not in pids,
-            "restaurant and Dispatch shared a runtime")
-    require({row.get("tls_refusal") for row in observations if row["action"] == "tls_probe"}
-            == packaged.REFUSALS and all(row.get("no_http_request") is True for row in observations
-                                        if row["action"] == "tls_probe"), "incomplete TLS refusals")
-    receipts = [row for row in observations if row["action"] == "receipt"]
-    require([row.get("portal_status") for row in receipts] == [422, 422, 200, 200, 200]
-            and all(row.get("unauthenticated_denied") is True and row.get("missing_csrf_denied") is True
-                    for row in receipts), "courier refusal or authentication evidence missing")
-    require(observations[-1].get("cleaned_up") is True, "Dispatch cleanup did not finish")
-    trip = value.get("trip", {})
-    require(all(dispatch.uuid_value(trip.get(key)) for key in
-                ("tenant_id", "load_id", "assignment_id", "courier_id"))
-            and trip.get("status") == "COMPLETED" and trip.get("load_count") == 1
-            and trip.get("assignment_count") == 1, "missing unique completed SQL assignment")
-    validate_delivery(value.get("canonical_delivery", {}), trip, value["chapter"], value["merchant"],
-                      value["handoff_code_sha256"])
+    require({r.get("tls_refusal") for r in rows[2:4]} == packaged.REFUSALS
+            and all(r.get("no_http_request") is True for r in rows[2:4]), "incomplete TLS refusals")
+    trip = case.get("trip", {})
+    chapter, merchant = case.get("chapter"), case.get("merchant")
+    require(chapter and merchant and trip.get("order_id") and all(
+        dispatch.uuid_value(trip.get(k)) for k in TRIP_KEYS[1:]), "invalid SQL identity")
+    require(rows[-1].get("cleaned_up") is True and rows[-1].get("tenant_id") == trip["tenant_id"]
+            and all(rows[1].get(k) == trip[k] for k in ("tenant_id", "courier_id")),
+            "bootstrap or cleanup identity mismatch")
+    require(trip == (rows[-2] if cancelled else rows[-4]), "wrong terminal SQL observation")
+    ref = f"restaurant:{chapter}:{merchant}:{trip['order_id']}"
+    digests = case.get("handoff_code_sha256", {})
+    require(all(re.fullmatch(r"[0-9a-f]{64}", digests.get(k, "")) for k in ("picked_up", "delivered"))
+            and digests["picked_up"] != digests["delivered"], "missing distinct handoff commitments")
+    for row, (action, status, *portal) in zip(rows[4:-1], plan, strict=True):
+        require(row.get("status") == status and row.get("external_reference") == ref
+                and row.get("assignment_count") == 1 and row.get("load_count") == 1
+                and all(row.get(k) == trip[k] for k in TRIP_KEYS), "SQL trip changed at " + action)
+        if action == "receipt":
+            require([row.get("phase"), row.get("portal_status")] == portal
+                    and row.get("unauthenticated_denied") is True and row.get("missing_csrf_denied") is True,
+                    "wrong receipt phase, outcome or authentication")
+        if action == "delayed_pickup":
+            require(row.get("host_status") == 422 and row.get("refusal") == "delivery_order_not_ready"
+                    and row.get("proof_digest") == digests["picked_up"], "missing exact signed pickup refusal")
+
+    snapshots = case.get("snapshots", {})
+    blocked = case.get("blocked_accepts")
+    require(type(blocked) is int and (blocked > 0 if cancelled else blocked == 0)
+            and case.get("lost_replies") == ([] if cancelled else ["picked_up", "delivered"]),
+            "missing or unexpected interruption")
+    boots = ["ready", "restored", "reconciled"] if cancelled else [
+        "ready", "restored", "picked_up_restored", "delivered_restored"]
+    hosts = [snapshots.get(k, {}).get("host_pid") for k in boots]
+    require(all(isinstance(pid, str) and pid.isdecimal() and pid not in pids for pid in hosts)
+            and len(set(hosts)) == len(hosts), "missing independent cold restart")
+
+    groups = [
+        "ready planned cancelled", "restored before_poll", "reconciled after_poll repoll"
+    ] if cancelled else [
+        "ready accepted out_of_order", "restored recovered picked_up",
+        "picked_up_restored picked_up_reconciled picked_up_retry picked_up_duplicate delivered",
+        "delivered_restored delivered_reconciled delivered_retry delivered_duplicate"
+    ]
+    for pid, labels in zip(hosts, groups, strict=True):
+        require(all(snapshots.get(key, {}).get("host_pid") == pid for key in labels.split()),
+                "missing snapshot or unexpected host switch")
+
+    def stable(first, *later):
+        original = snapshots.get(first)
+        require(original is not None, "missing " + first)
+        for key in later:
+            row = snapshots.get(key, {})
+            require(row.get("host_pid") in hosts and dict(row, host_pid=original["host_pid"]) == original,
+                    "canonical state changed at " + key)
+
+    ready = snapshots["ready"]
+    validate_snapshot(ready, trip, chapter, merchant, digests, "ready", "requested", 0)
+    seq = ready["head"]["global_seq"]
+    if cancelled:
+        stable("ready", "planned")
+        stable("cancelled", "restored", "before_poll", "reconciled", "after_poll", "repoll")
+        final = snapshots["cancelled"]
+        validate_snapshot(final, trip, chapter, merchant, digests, "cancelled", None, 0)
+        events = final.get("cancellations", [])
+        require(len(events) == 1 and final["head"]["global_seq"] == seq + 1,
+                "expected one kitchen cancellation")
+        event = events[0]
+        payload = event.get("payload", {})
+        require(event.get("chapter") == chapter and event.get("signer_role") == "restaurant_device"
+                and event.get("signer_key_id") == "board-1" and event.get("signer_count") == 1
+                and event.get("signature_count") == 1 and payload.get("merchant_id") == merchant
+                and payload.get("order_id") == trip["order_id"] and payload.get("action") == "cancel"
+                and payload.get("expected_version") == 3, "wrong signed kitchen event")
+    else:
+        stable("accepted", "out_of_order", "restored", "recovered")
+        for phase in ("picked_up", "delivered"):
+            stable(phase, *(phase + suffix for suffix in ("_restored", "_reconciled", "_retry", "_duplicate")))
+        previous = ready
+        for count, (key, state, phase) in enumerate([
+            ("accepted", "ready", "accepted"), ("picked_up", "dispatched", "in_transit"),
+            ("delivered", "completed", "delivered")], 1):
+            current = snapshots[key]
+            validate_snapshot(current, trip, chapter, merchant, digests, state, phase, count)
+            require(current["head"]["global_seq"] == seq + count
+                    and current["steps"][:-1] == previous["steps"], "non-contiguous custody prefix")
+            previous = current
 
 
 class Host:
@@ -219,7 +319,116 @@ class Host:
             self.output.close()
 
 
-def run(restaurant_archive: Path, dispatch_archive: Path, revision: str, destination: Path) -> dict:
+class Interruption:
+    """The peer is serial. Faults apply only to the signed write endpoint."""
+
+    def __init__(self):
+        self.mode = None
+        self.blocked = 0
+        self.lost = []
+
+    def __call__(self, method, path, status):
+        if (method, path) != ("POST", "/api/restaurant-delivery"):
+            return False
+        if self.mode == "before_accept" and status is None:
+            self.blocked += 1
+            return True
+        if self.mode in ("picked_up", "delivered") and status == 201:
+            self.lost.append(self.mode)
+            self.mode = None
+            return True
+        return False
+
+
+def public_snapshot(row):
+    return {key: val for key, val in row.items() if key not in ("pickup_code", "dropoff_code", "request_id")}
+
+
+def exercise(host, peer, ready, fault, cancellation):
+    order = ready["order_id"]
+    digests = {phase: hashlib.sha256(ready[field].encode()).hexdigest() for phase, field in
+               (("picked_up", "pickup_code"), ("delivered", "dropoff_code"))}
+    history = {}
+
+    def observe(label, snapshot=None):
+        row = snapshot or host.command("inspect", order_id=order)
+        history[label] = public_snapshot(row)
+
+    def restart():
+        host.stop()
+        host.start()
+
+    def worker():
+        return peer.peer("worker", order_id=order)
+
+    def courier(phase):
+        code = ready["pickup_code" if phase == "picked_up" else "dropoff_code"]
+        return peer.peer("receipt", order_id=order, phase=phase, handoff_token=code)
+
+    observe("ready", ready)
+    if cancellation:
+        # Work reads still reach the host. The real worker commits PLANNED,
+        # but cannot publish acceptance before the signed board cancellation.
+        fault.mode = "before_accept"
+        worker()
+        fault.mode = None
+        observe("planned")
+        observe("cancelled", host.command("cancel", order_id=order))
+        restart()
+        observe("restored")
+        for label in ("before_poll", "after_poll"):
+            peer.peer("delayed_pickup", order_id=order, handoff_token=ready["pickup_code"])
+            observe(label)
+            if label == "before_poll":
+                restart()
+                worker()
+                observe("reconciled")
+        trip = worker()
+        observe("repoll")
+    else:
+        worker()
+        observe("accepted")
+        courier("delivered")
+        observe("out_of_order")
+        host.stop()
+        courier("picked_up")
+        host.start()
+        observe("restored")
+        worker()
+        observe("recovered")
+        for phase in ("picked_up", "delivered"):
+            fault.mode = phase
+            courier(phase)
+            release.require(fault.mode is None, "no successful write to interrupt at " + phase)
+            observe(phase)
+            restart()
+            observe(phase + "_restored")
+            trip = worker()
+            observe(phase + "_reconciled")
+            courier(phase)
+            observe(phase + "_retry")
+            courier(phase)
+            observe(phase + "_duplicate")
+    return dict(trip=trip, handoff_code_sha256=digests, snapshots=history,
+                blocked_accepts=fault.blocked, lost_replies=fault.lost)
+
+
+def run(restaurant_archive, dispatch_archive, revision, destination):
+    result = dict(kind=KIND, revision=revision,
+                  restaurant_artifact_sha256=release.digest(restaurant_archive),
+                  dispatch_artifact_sha256=release.digest(dispatch_archive),
+                  trust="unsigned-runner-observation", restaurant_profile="prod", dispatch_profile="test",
+                  live_delivery=False, browser_checkout=False)
+    for name in ("delivery", "cancellation"):
+        folder = destination / name
+        folder.mkdir(exist_ok=True)
+        result[name] = run_case(restaurant_archive, dispatch_archive, revision, folder, name == "cancellation")
+    result["checks"] = {key: True for key in CHECKS}
+    validate_receipt(result, revision, release.digest(restaurant_archive), release.digest(dispatch_archive))
+    return result
+
+
+def run_case(restaurant_archive: Path, dispatch_archive: Path, revision: str, destination: Path, cancellation: bool) -> dict:
     require = release.require
     require(os.environ.get("PROCUREMENT_DISPATCH_ACCEPTANCE") == release.MODE
             and os.environ.get("EVENTSTORE_HOST") == "127.0.0.1", "explicit disposable loopback opt-in required")
@@ -267,7 +476,8 @@ def run(restaurant_archive: Path, dispatch_archive: Path, revision: str, destina
                         env=host_env, label="restaurant-migrate")
             host.start()
             cert, key, ca = packaged.fixture_tls(harness)
-            proxy = release.proxy(port, cert, key)
+            fault = Interruption()
+            proxy = release.proxy(port, cert, key, interrupt=fault)
             origin = f"https://127.0.0.1:{proxy.server_address[1]}"
             peer = packaged.PackagedDelivery(harness, origin, dispatch_archive, revision)
             peer.config.update(domain="restaurant")
@@ -287,52 +497,8 @@ def run(restaurant_archive: Path, dispatch_archive: Path, revision: str, destina
             require(ready["state"] == "ready" and ready["delivery_phase"] == "requested"
                     and ready["stock"] == {"on_hand": 0, "available": 0},
                     "preparation did not commit stock")
-            trip = peer.peer("worker", order_id=order)
-            reference = f"restaurant:{chapter}:{merchant}:{order}"
-
-            def same_trip(row: dict, status: str):
-                require(row.get("status") == status and row.get("load_count") == 1
-                        and row.get("assignment_count") == 1 and row.get("external_reference") == reference
-                        and row.get("tenant_id") == peer.identity["tenant_id"]
-                        and row.get("courier_id") == peer.identity["courier_id"]
-                        and all(row.get(field) == trip.get(field) for field in
-                                ("order_id", "load_id", "assignment_id")), "assignment changed across processes")
-
-            same_trip(trip, "ACTIVE")
-            accepted = host.command("inspect", order_id=order)
-            refused = peer.peer("receipt", order_id=order, phase="delivered", handoff_token=ready["dropoff_code"])
-            require(refused["portal_status"] == 422, "out-of-order dropoff was admitted")
-            require(host.command("inspect", order_id=order)["head"] == accepted["head"], "refusal appended")
-            host.stop()
-            failed = peer.peer("receipt", order_id=order, phase="picked_up", handoff_token=ready["pickup_code"])
-            require(failed["portal_status"] == 422, "pickup succeeded while the host was down")
-            host.start()
-            restored = host.command("inspect", order_id=order)
-            require(restored["head"] == accepted["head"] and restored["host_pid"] != accepted["host_pid"],
-                    "host replay changed the canonical prefix or did not restart")
-            same_trip(peer.peer("worker", order_id=order), "ACTIVE")
-            require(host.command("inspect", order_id=order)["head"] == accepted["head"], "worker duplicated acceptance")
-            picked = peer.peer("receipt", order_id=order, phase="picked_up", handoff_token=ready["pickup_code"])
-            require(picked["portal_status"] == 200, "authenticated pickup failed")
-            delivered = peer.peer("receipt", order_id=order, phase="delivered", handoff_token=ready["dropoff_code"])
-            require(delivered["portal_status"] == 200, "authenticated dropoff failed")
-            completed = peer.peer("worker", order_id=order)
-            same_trip(completed, "COMPLETED")
-            final = host.command("inspect", order_id=order)
-            retry = peer.peer("receipt", order_id=order, phase="delivered", handoff_token=ready["dropoff_code"])
-            require(retry["portal_status"] == 200 and host.command("inspect", order_id=order)["head"] == final["head"],
-                    "duplicate receipt changed canonical history")
-            digests = {phase: hashlib.sha256(ready[field].encode()).hexdigest() for phase, field in
-                       (("picked_up", "pickup_code"), ("delivered", "dropoff_code"))}
-            final = {key: value for key, value in final.items() if key not in ("pickup_code", "dropoff_code", "request_id")}
-            validate_delivery(final, completed, chapter, merchant, digests)
-            result = dict(kind=KIND, revision=revision,
-                          restaurant_artifact_sha256=release.digest(restaurant_archive),
-                          dispatch_artifact_sha256=release.digest(dispatch_archive),
-                          trust="unsigned-runner-observation", restaurant_profile="prod", dispatch_profile="test",
-                          live_delivery=False, browser_checkout=False, chapter=chapter, merchant=merchant,
-                          checks={key: True for key in CHECKS}, canonical_delivery=final,
-                          trip=completed, handoff_code_sha256=digests)
+            result = exercise(host, peer, ready, fault, cancellation)
+            result.update(chapter=chapter, merchant=merchant)
         finally:
             try:
                 if peer is not None and peer.state.exists():
@@ -345,7 +511,6 @@ def run(restaurant_archive: Path, dispatch_archive: Path, revision: str, destina
                 harness.cleanup()
         require(result is not None and peer is not None, "acceptance did not finish")
         result["dispatch_observations"] = peer.observations
-        validate_receipt(result, revision, release.digest(restaurant_archive), release.digest(dispatch_archive))
         return result
 
 
@@ -360,10 +525,10 @@ def main():
     destination.mkdir(parents=True, exist_ok=True)
     receipt = destination / "receipt.json"
     receipt.unlink(missing_ok=True)
-    for path in destination.glob("*.log"):
+    for path in destination.rglob("*.log"):
         path.unlink()
     result = run(args.restaurant_archive.resolve(), args.dispatch_archive.resolve(), args.revision, destination)
-    result["log_sha256"] = {path.name: release.digest(path) for path in sorted(destination.glob("*.log"))}
+    result["log_sha256"] = {str(path.relative_to(destination)): release.digest(path) for path in sorted(destination.rglob("*.log"))}
     temporary = receipt.with_suffix(".tmp")
     temporary.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n")
     temporary.replace(receipt)

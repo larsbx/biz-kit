@@ -114,11 +114,16 @@ defmodule ProcurementAcceptance.DispatchPeer do
           "tls_probe" ->
             tls_probe(config, state)
 
-          action when action in ["worker", "receipt"] ->
+          action when action in ["worker", "receipt", "delayed_pickup"] ->
             world = owned_world!(state)
             configure_route(config, state)
             if packaged?(), do: trust!(config["origin"], certificate(config, "tls.crt"))
-            if action == "worker", do: worker(config, state), else: receipt(config, state, world)
+
+            case action do
+              "worker" -> worker(config, state)
+              "receipt" -> receipt(config, state, world)
+              "delayed_pickup" -> delayed_pickup(config, state)
+            end
         end
 
       no_ledger!()
@@ -171,6 +176,10 @@ defmodule ProcurementAcceptance.DispatchPeer do
           ensure!(packaged?())
           ~w(probe_origin expected_tls_error)
 
+        "delayed_pickup" ->
+          ensure!(packaged?() and domain(config) == :restaurant)
+          ~w(order_id handoff_token)
+
         "worker" -> ["order_id"]
         "receipt" -> ~w(order_id phase handoff_token)
         _ -> raise ArgumentError, "invalid peer action"
@@ -202,10 +211,11 @@ defmodule ProcurementAcceptance.DispatchPeer do
       ensure!(config["probe_origin"] != config["origin"])
     end
 
-    if config["action"] in ["worker", "receipt"], do: ensure!(order_id?(config["order_id"]))
+    if "order_id" in extras, do: ensure!(order_id?(config["order_id"]))
 
-    if config["action"] == "receipt" do
-      ensure!(config["phase"] in ["picked_up", "delivered"])
+    if "phase" in extras, do: ensure!(config["phase"] in ["picked_up", "delivered"])
+
+    if "handoff_token" in extras do
       ensure!(is_binary(config["handoff_token"]) and byte_size(config["handoff_token"]) == 22)
       {:ok, <<_::128>>} = Base.url_decode64(config["handoff_token"], padding: false)
     end
@@ -467,6 +477,36 @@ defmodule ProcurementAcceptance.DispatchPeer do
     end
 
     Map.put(trip_snapshot!(config, state), :action, "worker")
+  end
+
+  # An in-flight signed command must reach the host even when the courier
+  # portal would reject a PLANNED or CANCELLED assignment locally.
+  defp delayed_pickup(config, state) do
+    trip = trip_snapshot!(config, state)
+    ensure!(trip.status in ["PLANNED", "CANCELLED"])
+    {:ok, route} = RestaurantDelivery.configuration(:restaurant)
+    digest = :crypto.hash(:sha256, config["handoff_token"])
+    {:ok, proof_id} = digest |> binary_part(0, 16) |> Ecto.UUID.load()
+    hex = Base.encode16(digest, case: :lower)
+
+    command = %{
+      "op" => "picked_up",
+      "order_id" => trip.order_id,
+      "load_id" => trip.load_id,
+      "assignment_id" => trip.assignment_id,
+      "command_id" => "picked_up-" <> proof_id,
+      "expected_version" => 1,
+      "proof_id" => proof_id,
+      "proof_digest" => hex
+    }
+
+    {:error, {:restaurant_refused, 422, body}} =
+      RestaurantDelivery.publish_automated(command, route)
+
+    %{"error" => "delivery_order_not_ready"} = refusal = Jason.decode!(body)
+    ensure!(map_size(refusal) == 1)
+    Map.merge(trip, %{action: "delayed_pickup", host_status: 422,
+                      refusal: refusal["error"], proof_digest: hex})
   end
 
   defp receipt(config, state, world) do

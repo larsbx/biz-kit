@@ -170,7 +170,7 @@ class Browser:
 
 
 def proxy(backend_port: int, certificate: Path, key: Path, observations: Queue | None = None,
-          *, received: Queue | None = None):
+          *, received: Queue | None = None, interrupt=None):
     class Forward(http.server.BaseHTTPRequestHandler):
         def log_message(self, *_):
             pass  # No cookies, credentials or request bodies in receipts.
@@ -190,12 +190,20 @@ def proxy(backend_port: int, certificate: Path, key: Path, observations: Queue |
                 return
             body = self.rfile.read(length) if length else None
             headers = {k: v for k, v in self.headers.items() if k.lower() not in {"connection", "transfer-encoding"}}
+            # Optional fixture-only fault at the HTTP boundary. Never expose
+            # credentials or bodies to the observer. None means pre-forward.
+            if interrupt and interrupt(self.command, self.path, None):
+                self.send_error(503)
+                return
             headers["X-Forwarded-Proto"] = "https"
             connection = http.client.HTTPConnection("127.0.0.1", backend_port, timeout=15)
             try:
                 connection.request(self.command, self.path, body=body, headers=headers)
                 result = connection.getresponse()
                 payload = result.read()
+                if interrupt and interrupt(self.command, self.path, result.status):
+                    self.close_connection = True
+                    return
                 self.send_response(result.status)
                 for name, value in result.getheaders():
                     if name.lower() not in {"connection", "transfer-encoding", "content-length"}:
