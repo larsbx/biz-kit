@@ -32,3 +32,20 @@ else
   echo "ERROR: negative control not refuted" >&2
   exit 1
 fi
+
+# Check the separate two-store model of pre-custody cancellation.
+handoff=eatsbot_restaurant_handoff.qnt
+quint typecheck "$handoff"
+quint test "$handoff"
+quint run "$handoff" --invariant=safety --max-samples=1500 --max-steps=15 --seed=1
+quint verify "$handoff" --invariant=safety --max-steps=7
+for mutant in eatsbot_late_pickup_bug eatsbot_repeat_pickup_bug; do
+  out=$(quint run "$handoff" --main="$mutant" --invariant=safety \
+    --max-samples=10000 --max-steps=15 --seed=1 2>&1 || true)
+  if ! grep -q '\[violation\]' <<< "$out"; then
+    echo "$out" >&2
+    echo "ERROR: $mutant did not violate handoff safety" >&2
+    exit 1
+  fi
+  echo "Negative control: $mutant violates handoff safety"
+done

@@ -6,6 +6,10 @@ on:
       - 'config/**'
       - 'native/**'
       - 'mix.*'
+      - 'formal/eatsbot/**'
+      - 'formal/lean/BizKitRestaurantHandoff.lean'
+      - 'formal/lean/lean-toolchain'
+      - 'formal/lean/install-toolchain.sh'
       - 'tests/restaurant_delivery/**'
       - 'tests/procurement_mvp/**'
       - 'scripts/test-restaurant-dispatch-packaged.sh'
@@ -56,6 +60,13 @@ jobs:
         env:
           EVENTSTORE_PORT: ${{ job.services.postgres.ports['5432'] }}
         run: bash scripts/test-restaurant-dispatch-packaged.sh
+      - name: Replay both receipt histories in Lean
+        run: |
+          bash formal/lean/install-toolchain.sh "$RUNNER_TEMP/restaurant-lean"
+          export PATH="$RUNNER_TEMP/restaurant-lean/bin:$PATH"
+          python3 -I -m unittest discover -s formal/eatsbot
+          python3 -I formal/eatsbot/replay.py \
+            ".artifacts/restaurant-dispatch-packaged/$SOURCE_REVISION" --revision "$SOURCE_REVISION"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
